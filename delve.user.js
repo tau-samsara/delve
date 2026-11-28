@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.42.3
+// @version      0.42.4
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -4251,9 +4251,27 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     if (saved) tapes.forEach(tape => tapeTable.append(savedRow(tape)));
     else stack.forEach(entry => tapeTable.append(stackRow(entry)));
   }
+  // In watch mode the panel is as tall as the whole guide (in the guide view its height is fixed); the tape table is shorter, so the panel is held at the guide's height.
+  let heldGuide = null;
+  function holdGuideHeight(grid, hold) {
+    if (!hold) { grid.style.minHeight = ''; heldGuide = null; return; }
+    if (heldGuide === grid) return;
+    grid.style.minHeight = '';
+    const inTapesMode = root.hasAttribute('data-delve-tapes-mode');
+    root.removeAttribute('data-delve-tapes-mode');
+    if (tapeTable) tapeTable.style.display = 'none';
+    const guideHeight = grid.offsetHeight;
+    if (tapeTable) tapeTable.style.display = '';
+    if (inTapesMode) root.setAttribute('data-delve-tapes-mode', '1');
+    grid.style.minHeight = guideHeight + 'px';
+    heldGuide = grid;
+  }
+  window.addEventListener('resize', () => { heldGuide = null; });
   function removeTapesUi() {
     if (modeTabs) modeTabs.remove();
     if (tapeTable) tapeTable.remove();
+    const panel = guidePanel();
+    if (panel) holdGuideHeight(panel, false);
     removeSaveButton();
     root.removeAttribute('data-delve-modes');
     root.removeAttribute('data-delve-tapes-mode');
@@ -4279,6 +4297,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     }
     if (grid.firstElementChild !== modeTabs) grid.prepend(modeTabs);
     if (!root.hasAttribute('data-delve-modes')) root.setAttribute('data-delve-modes', '1');
+    holdGuideHeight(grid, tapesMode && !!grid.closest('.app--watch'));
     if (root.hasAttribute('data-delve-tapes-mode') !== tapesMode) root.toggleAttribute('data-delve-tapes-mode', tapesMode);
     if (!tapesMode) { if (tapeTable) tapeTable.remove(); paintTabs(); return; }
     if (!tapeTable) tapeTable = el('div', 'delve-tapes-view');

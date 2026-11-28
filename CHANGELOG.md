@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.42.4 - 2026-11-28
+- In watch mode, switching between GUIDE and TAPES no longer changes the size of the guide panel.
+
 ## 0.42.3 - 2026-11-28
 - Play in the tape stack keeps you in the view you were in, guide or watch, instead of always opening the guide.
 
