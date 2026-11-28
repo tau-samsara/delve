@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.42.1
+// @version      0.42.2
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -4019,8 +4019,26 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
           details: { channel: channelId, version: 1, items: items.map(() => ({})), build: templateManifest.build },
         };
       }
+      const logomark = { type: 'pixel', rows: [   // a cassette: k outline, c channel colour, p label, d shade
+        '................',
+        '................',
+        '.kkkkkkkkkkkkkk.',
+        '.kcccccccccccck.',
+        '.kcppppppppppck.',
+        '.kcpkkkkkkkkpck.',
+        '.kcppppppppppck.',
+        '.kcccccccccccck.',
+        '.kcckkkkkkkkcck.',
+        '.kcckpkkkkpkcck.',
+        '.kcckkkkkkkkcck.',
+        '.kcccccccccccck.',
+        '.kcddddddddddck.',
+        '.kkkkkkkkkkkkkk.',
+        '................',
+        '................',
+      ] };
       lineup.channels.push({
-        id: channelId, name: 'TAPES', emoji: '📼', color: '#ffd740', description: 'Your saved tapes, one after another.', family: null, logomark: null, dial: -1,
+        id: channelId, name: 'TAPES', emoji: '📼', color: '#ffd740', description: 'Your saved tapes, one after another.', family: null, logomark, dial: -1,
         stats: { items: items.length, videoSeconds: items.reduce((sum, item) => sum + item.duration, 0) },
         versions: [{ v: 1, manifest: 'manifests/' + channelId + '/v1.json', details: 'details/' + channelId + '/v1.json', epochMs: built.epochMs, effectiveAtMs: built.epochMs, startIndex }],
       });

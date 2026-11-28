@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.42.2 - 2026-11-28
+- The TAPES channel has its own cassette icon in the guide and on the channel page.
+
 ## 0.42.1 - 2026-11-28
 - Commenting and reacting are switched off on the TAPES channel.
 
