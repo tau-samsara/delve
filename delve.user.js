@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.42.7
+// @version      0.42.8
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -1230,7 +1230,8 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
     { block: '.app--watch .stage-player-info > .player-info-current', title: '.player-info-title', cls: 'player-info-desc' },
   ];
   function ensureNowLinks() {
-    if (!settings.programInfo) { document.querySelectorAll('.delve-now-links').forEach(n => n.remove()); return; }
+    if (!settings.programInfo) document.querySelectorAll('.delve-now-links').forEach(n => n.remove());
+    if (!settings.programInfo && !settings.tapesOn) return;   // Save tape reads the same lookup
     NOW_BLOCKS.forEach(t => {
       const block = document.querySelector(t.block);
       if (!block) return;
@@ -1239,14 +1240,14 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
       const title = titleEl && titleEl.textContent.trim();
       if (!chId || !title) return;
       const key = chId + '|' + title;
-      if (nowCache.has(key)) return putNowLinks(block, key, t.cls);
+      if (nowCache.has(key)) return settings.programInfo ? putNowLinks(block, key, t.cls) : undefined;
       if (nowPending === key) return;
       nowPending = key;
       const el1 = block.querySelector('.vcr-elapsed'), el2 = block.querySelector('.vcr-remaining');
       const durSec = clockSecs(el1 && el1.textContent) + clockSecs(el2 && el2.textContent);
       findProgram(chId, title, durSec).then(found => {
         nowCache.set(key, { detail: found.detail, item: found.item });
-      }).catch(() => {}).then(() => { nowPending = ''; ensureNowLinks(); });
+      }).catch(() => {}).then(() => { nowPending = ''; ensureNowLinks(); if (settings.tapesOn) ensureTapes(); });
     });
   }
 
@@ -1429,6 +1430,20 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
     } catch (e) {
       show({ c, start, end, error: !c.marathon, found: c.marathon ? { ch: null, item: null, detail: null } : null, tuned });
     }
+  }
+
+  // A saved tape's own card (from a row in the TAPES tab); needs the card's home, so the guide or Split's watch mode.
+  function openTapeCard(tape) {
+    if (!settings.programInfo || !hasProgramInfo()) return;
+    reserveStageHeight();
+    openToken++;
+    progState = { channelId: null, baseline: highlightedChannel() };
+    markCell(null);
+    if (!pollTimer) pollTimer = setInterval(pollSelection, 400);
+    const item = tape.item;
+    const info = { c: { title: item.title, year: item.year || '', durSec: item.duration, marathon: false, tip: '' }, start: null, end: null, found: { ch: null, item, detail: tape.detail || {} }, tuned: false };
+    lastInfo = { cell: null, info };
+    render(info);
   }
 
   // Capture phase: the first click never reaches the site, so the preview does not change.
@@ -3893,8 +3908,7 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
   }
 
   // ---------------------------------------------------------------------------
-  // Tape stack. A tape is a program saved from its info card: the playlist item the site plays from, plus your note and a
-  // flag. The stack is a mode of the guide panel (a TAPES tab beside GUIDE) and plays as a TAPES channel: the page's fetch is wrapped
+  // Tape stack. A tape is a program saved from its info card: the playlist item the site plays from, as the site lists it. The stack is a mode of the guide panel (a TAPES tab beside GUIDE) and plays as a TAPES channel: the page's fetch is wrapped
   // so the site's lineup holds one more channel, which the site loads, tunes and plays like any other. Stored apart from the
   // settings, so "Reset all settings" keeps the tapes.
   // ---------------------------------------------------------------------------
@@ -3904,7 +3918,6 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
   const TAPES_MODE_KEY = 'delve-tapes-mode';     // sessionStorage: '1' while the TAPES tab is the one showing
   const TAPES_VIEW_KEY = 'delve-tapes-view';     // sessionStorage: 'stack' or 'saved', the view of the TAPES tab
   const STACK_KEY = 'tape-stack';
-  const TAPE_FLAGS = [['', 'Normal'], ['broken', 'Broken'], ['quiet', 'Quiet']];
 
   const TAPES_CSS = `
 .delve-modebar { position: sticky; top: 0; left: 0; z-index: 9; flex: 0 0 auto; box-sizing: border-box; height: 52px; padding: 8px; display: flex; gap: var(--space-2, 8px); background: inherit; }
@@ -3919,14 +3932,13 @@ html[data-delve-tapes-mode] :is(.app--guide, .app--watch:not(.app--channel)) .tv
 .delve-tape-views { display: flex; gap: var(--space-2, 8px); padding: 0 0 8px; }
 .delve-tape-views .view-switch-key { flex: 0 0 160px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
 .delve-tape-head, .delve-tape-row { display: grid; align-items: center; gap: var(--space-2, 8px); padding: 6px 8px; }
-.delve-saved-row { grid-template-columns: 72px minmax(0, 1.2fr) 84px 130px minmax(120px, 1fr) 40px; }
-.delve-stack-row { grid-template-columns: 28px 72px minmax(0, 1fr) 84px 72px 40px; }
+.delve-saved-row { grid-template-columns: 72px minmax(0, 1fr) 84px 80px; }
+.delve-stack-row { grid-template-columns: 28px 72px minmax(0, 1fr) 84px 72px 88px; }
 @media (max-width: 640px) {
-  .delve-stack-row { grid-template-columns: 20px 56px minmax(0, 1fr) 56px 36px; }
+  .delve-stack-row { grid-template-columns: 20px 56px minmax(0, 1fr) 56px 72px; }
   .delve-stack-row > .delve-tape-length { display: none; }
-  .delve-saved-row { grid-template-columns: 76px minmax(0, 1fr) 96px 36px; }
+  .delve-saved-row { grid-template-columns: 76px minmax(0, 1fr) 72px; }
   .delve-saved-row > .delve-tape-length { display: none; }
-  .delve-saved-row > .delve-tape-note { grid-column: 1 / -1; grid-row: 2; }
   .delve-tape-views .view-switch-key { flex: 1 1 0; }
   .delve-tape-head { display: none; }
 }
@@ -3936,15 +3948,15 @@ html[data-delve-tapes-mode] :is(.app--guide, .app--watch:not(.app--channel)) .tv
 .delve-tape-action:disabled { opacity: .5; cursor: default; }
 .delve-tape-head { color: var(--cyan, #00ccdd); font-size: 12px; letter-spacing: 1px; text-transform: uppercase; border-bottom: 1px solid var(--border-color, rgb(38, 82, 178)); }
 .delve-tape-row { border-bottom: 1px solid var(--border-color, rgb(38, 82, 178)); }
-.delve-tape-row[data-flag="broken"] .delve-tape-name { text-decoration: line-through; opacity: .6; }
+.delve-tape-row { cursor: pointer; }
 .delve-tape-title { display: flex; align-items: baseline; gap: var(--space-2, 8px); min-width: 0; }
 .delve-tape-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .delve-tape-play, .delve-tape-remove, .delve-tape-action { min-height: 30px; padding: 0 8px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
 .delve-tape-play:disabled { opacity: .4; cursor: default; }
-.delve-tape-flag { width: 100%; min-height: 30px; height: 30px; }
-.delve-tape-note { box-sizing: border-box; width: 100%; height: 30px; padding: 0 8px; background: var(--bg-deep, #060b1e); color: inherit; border: 1px solid var(--border-color, rgb(38, 82, 178)); font: inherit; }
+html[data-delve-tapes-empty] .grid-row[data-channel="delve-tapes"] { display: none !important; }
 html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .react-wrap, .reaction-bar-inline) { display: none !important; }
 .guide-actions .delve-tape-save { margin-left: auto; }
+.delve-tape-save-row .delve-tape-save { min-height: 24px; padding: 0 8px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
 .delve-prog-labelrow .delve-tape-save { margin-left: auto; min-height: 24px; padding: 0 8px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
 `;
 
@@ -3964,8 +3976,6 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
       const seen = new Set();
       return list.filter(validTape).filter(t => !seen.has(tapeKey(t.item)) && seen.add(tapeKey(t.item))).map(t => ({
         item: t.item,
-        note: typeof t.note === 'string' ? t.note : '',
-        flag: TAPE_FLAGS.some(([key]) => key === t.flag) ? t.flag : '',
         detail: t.detail && typeof t.detail === 'object' && !Array.isArray(t.detail) ? t.detail : null,   // null: not looked up yet
       }));
     } catch (e) { return []; }
@@ -4008,6 +4018,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   }
   let stack = loadStack();
   function saveStack() {
+    tapesChannelDirty = true;
     try { GM_setValue(STACK_KEY, stack); }
     catch (e) { console.warn('[delve] could not save the tape stack', e); }
   }
@@ -4022,31 +4033,42 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   const isSaved = item => tapes.some(t => tapeKey(t.item) === tapeKey(item));
   function toggleTape(item) {
     if (isSaved(item)) removeTape(tapes.find(t => tapeKey(t.item) === tapeKey(item)));
-    else { tapes.push({ item: JSON.parse(JSON.stringify(item)), note: '', flag: '', detail: null }); saveTapes(); fillTapeDetails(); }
+    else { tapes.push({ item: JSON.parse(JSON.stringify(item)), detail: null }); saveTapes(); fillTapeDetails(); }
     renderTapes();
   }
 
-  // Runs in the page (see addTapesChannel); self-contained because it is serialized to text. The channel is added to every
+  // Runs in the page (see installTapesHelper); self-contained because it is serialized to text. The channel is added to every
   // lineup the site loads, and its manifest and details are answered from the saved items. Everything else is untouched.
-  function tapesPageHelper(channelId, items, details, startIndex) {
+  // The site re-reads its lineup every few minutes and when the tab becomes visible; an update from Delve (new items) makes it
+  // do so at once. A channel the site already has can't be removed by a lineup, so with no items it is sent as "coming soon".
+  function tapesPageHelper(channelId, initial) {
     const realFetch = window.fetch.bind(window);
     const json = body => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
-    let built = null;
-    let version = 1;   // changes with the items and details: the site caches by address
-    for (const ch of JSON.stringify([items, details])) version = (version * 31 + ch.charCodeAt(0)) % 2000000011;
+    let state = initial;
+    let version = 0;
+    let current = null;   // the newest built version: { version, epochMs, startIndex, items, manifest, details }
+    const built = {};     // by version: the site asks for each version's files by address
+    let templateManifest = null;
+    let building = null;   // lineups are read several at once; they share one build
+    async function build(lineup, url) {
+      if (!templateManifest) {
+        const template = lineup.channels.find(c => c && !c.comingSoon && c.versions && c.versions.length);
+        if (!template) return;
+        templateManifest = await realFetch(url.replace(/lineup\.json.*$/, '') + template.versions[0].manifest).then(r => r.json());
+      }
+      version = Math.max(Math.floor(Date.now() / 1000), version + 1);   // later versions win on the site
+      const epochMs = Date.now();
+      current = built[version] = {
+        version, epochMs, startIndex: state.startIndex, items: state.items,
+        manifest: { engine: templateManifest.engine, channel: channelId, version, items: state.items, bumps: [], audio: [], platform: templateManifest.platform, ads: null, build: templateManifest.build },
+        details: { channel: channelId, version, items: state.details, build: templateManifest.build },
+      };
+    }
     async function addChannel(response, url) {
       const lineup = await response.clone().json();
-      const template = lineup.channels.find(c => c && !c.comingSoon && c.versions && c.versions.length);
-      if (!template) return response;
-      if (!built) {
-        const templateManifest = await realFetch(url.replace(/lineup\.json.*$/, '') + template.versions[0].manifest).then(r => r.json());
-        const epochMs = Date.now();
-        built = {
-          epochMs,
-          manifest: { engine: templateManifest.engine, channel: channelId, version, items, bumps: [], audio: [], platform: templateManifest.platform, ads: null, build: templateManifest.build },
-          details: { channel: channelId, version, items: details, build: templateManifest.build },
-        };
-      }
+      if (state.items.length && !current) await (building = building || build(lineup, url).finally(() => { building = null; }));
+      if (!current) return response;
+      const empty = !state.items.length;
       const logomark = { type: 'pixel', rows: [   // 32x32 like the site's channels: c channel colour (ring, body), l light, d shade, p label, s label lines, k field
         '.....cccccccccccccccccccccc.....',
         '...cccccccccccccccccccccccccc...',
@@ -4083,8 +4105,9 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
       ] };
       lineup.channels.push({
         id: channelId, name: 'TAPES', emoji: '📼', color: '#ffd740', description: 'Your saved tapes, one after another.', family: null, logomark, dial: -1,
-        stats: { items: items.length, videoSeconds: items.reduce((sum, item) => sum + item.duration, 0) },
-        versions: [{ v: version, manifest: 'manifests/' + channelId + '/v' + version + '.json', details: 'details/' + channelId + '/v' + version + '.json', epochMs: built.epochMs, effectiveAtMs: built.epochMs, startIndex }],
+        comingSoon: empty || undefined,
+        stats: { items: current.items.length, videoSeconds: current.items.reduce((sum, item) => sum + item.duration, 0) },
+        versions: [{ v: current.version, manifest: 'manifests/' + channelId + '/v' + current.version + '.json', details: 'details/' + channelId + '/v' + current.version + '.json', epochMs: current.epochMs, effectiveAtMs: current.epochMs, startIndex: current.startIndex }],
       });
       return json(lineup);
     }
@@ -4093,24 +4116,48 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
       if (/\/lineup\.json(\?|$)/.test(url)) {
         return realFetch(input, init).then(response => (response.ok ? addChannel(response, url).catch(() => response) : response));
       }
-      if (built && url.indexOf('/manifests/' + channelId + '/') >= 0) return Promise.resolve(json(built.manifest));
-      if (built && url.indexOf('/details/' + channelId + '/') >= 0) return Promise.resolve(json(built.details));
+      const files = /\/(manifests|details)\/([^/]+)\/v(\d+)\.json/.exec(url);
+      if (files && files[2] === channelId && built[files[3]]) return Promise.resolve(json(files[1] === 'manifests' ? built[files[3]].manifest : built[files[3]].details));
       return realFetch(input, init);
     };
+    window.addEventListener('delve-tapes-update', event => {
+      try { state = JSON.parse(event.detail); } catch (e) { return; }
+      if (state.items.length) current = null;   // rebuilt as a new version on the next lineup
+      document.dispatchEvent(new Event('visibilitychange'));   // the site re-reads its lineup when the tab becomes visible
+    });
   }
-  function addTapesChannel() {
-    const playableTapes = stack.filter(e => e.on).map(stackedTape).filter(t => t.flag !== 'broken');
-    const playable = playableTapes.map(t => t.item);
-    if (!playable.length) return;
-    let startId = '';
-    try { startId = sessionStorage.getItem(TAPES_START_KEY) || ''; sessionStorage.removeItem(TAPES_START_KEY); } catch (e) { /* start at the first tape */ }
-    const startIndex = Math.max(0, playable.findIndex(item => tapeKey(item) === startId));
+  let tapesHelperInstalled = false, tapesChannelDirty = false, tapesChannelWasOn = settings.tapesOn;
+  function tapesChannelState(startIndex) {
+    const playableTapes = stack.filter(e => e.on).map(stackedTape);
+    return { items: playableTapes.map(t => t.item), details: playableTapes.map(t => t.detail || {}), startIndex };
+  }
+  function installTapesHelper(state) {
     try {
       const s = document.createElement('script');
-      s.textContent = '(' + tapesPageHelper.toString() + ')(' + JSON.stringify(TAPES_CHANNEL_ID) + ',' + JSON.stringify(playable) + ',' + JSON.stringify(playableTapes.map(t => t.detail || {})) + ',' + startIndex + ');';
+      s.textContent = '(' + tapesPageHelper.toString() + ')(' + JSON.stringify(TAPES_CHANNEL_ID) + ',' + JSON.stringify(state) + ');';
       (document.head || root).appendChild(s);
       s.remove();
+      tapesHelperInstalled = true;
     } catch (e) { console.warn('[delve] could not add the TAPES channel; playing the stack is unavailable'); }
+  }
+  function addTapesChannel() {
+    const state = tapesChannelState(0);
+    let startId = '';
+    try { startId = sessionStorage.getItem(TAPES_START_KEY) || ''; sessionStorage.removeItem(TAPES_START_KEY); } catch (e) { /* start at the first tape */ }
+    state.startIndex = Math.max(0, state.items.findIndex(item => tapeKey(item) === startId));
+    root.toggleAttribute('data-delve-tapes-empty', !state.items.length);
+    installTapesHelper(state);
+  }
+  // Stack or feature changes reach the page's channel at once; the site shows or drops the channel on its next lineup read.
+  function syncTapesChannel() {
+    tapesChannelDirty = false;
+    tapesChannelWasOn = settings.tapesOn;
+    const state = settings.tapesOn ? tapesChannelState(0) : { items: [], details: [], startIndex: 0 };
+    root.toggleAttribute('data-delve-tapes-empty', !state.items.length);
+    if (tapesHelperInstalled) { window.dispatchEvent(new CustomEvent('delve-tapes-update', { detail: JSON.stringify(state) })); return; }
+    if (!state.items.length) return;
+    installTapesHelper(state);
+    document.dispatchEvent(new Event('visibilitychange'));
   }
   if (settings.tapesOn) { addTapesChannel(); fillTapeDetails(); }
 
@@ -4121,7 +4168,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     btn.type = 'button';
     const paint = () => {
       const saved = isSaved(item);
-      btn.textContent = saved ? '★ Saved' : '☆ Save tape';
+      btn.textContent = saved ? 'Saved' : 'Save tape';
       btn.setAttribute('aria-pressed', String(saved));
     };
     btn.addEventListener('click', () => { toggleTape(item); paint(); });
@@ -4133,26 +4180,37 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   // program the site's "Now playing" block shows (found by the same lookup that adds its IMDb / Archive links).
   let tapeCardItem = null, tapeSaveButton = null;
   function removeSaveButton() {
+    if (tapeSaveButton && tapeSaveButton.parentNode && tapeSaveButton.parentNode.matches('.delve-tape-save-row')) tapeSaveButton.parentNode.remove();
     if (tapeSaveButton) tapeSaveButton.remove();
     tapeSaveButton = null;
   }
-  function nowPlayingItem() {
-    const { block, title } = NOW_BLOCKS[0];
+  function nowPlayingItem(blockIndex) {
+    const { block, title } = NOW_BLOCKS[blockIndex];
     const titleElement = document.querySelector(block + ' ' + title);
-    const channelId = highlightedChannel();
+    const channelId = blockIndex === 0 ? highlightedChannel() : decodeURIComponent(location.pathname.split('/')[1] || '');
     const found = titleElement && channelId && nowCache.get(channelId + '|' + titleElement.textContent.trim());
     return (found && found.item) || null;
   }
-  function ensureSaveButton(col) {
-    const actions = col.querySelector(':scope > .guide-actions');
-    const item = tapeCardItem || nowPlayingItem();
-    if (!actions || !item) { removeSaveButton(); return; }
-    if (!tapeSaveButton || tapeSaveButton.dataset.itemId !== tapeKey(item)) {
+  // Where the button goes: the guide's action row, or, in watch mode with no card open, the player info under the player.
+  function ensureSaveButton() {
+    const actions = document.querySelector('.app--guide .stage-info-col > .guide-actions');
+    const playerInfo = actions || tapeCardItem ? null : document.querySelector(NOW_BLOCKS[1].block);
+    const host = actions || playerInfo;
+    const item = host && (actions ? tapeCardItem || nowPlayingItem(0) : nowPlayingItem(1));
+    if (!host || !item) { removeSaveButton(); return; }
+    const buttonKey = tapeKey(item) + (actions ? '|row' : '|info');
+    if (!tapeSaveButton || tapeSaveButton.dataset.itemId !== buttonKey) {
       removeSaveButton();
-      tapeSaveButton = makeTapeButton(item, true);
-      if (tapeSaveButton) tapeSaveButton.dataset.itemId = tapeKey(item);
+      tapeSaveButton = makeTapeButton(item, !!actions);
+      if (tapeSaveButton) tapeSaveButton.dataset.itemId = buttonKey;
     }
-    if (tapeSaveButton && tapeSaveButton.parentNode !== actions) actions.append(tapeSaveButton);
+    if (!tapeSaveButton) return;
+    if (actions) { if (tapeSaveButton.parentNode !== actions) actions.append(tapeSaveButton); return; }
+    if (!tapeSaveButton.parentNode || !tapeSaveButton.parentNode.matches('.delve-tape-save-row') || tapeSaveButton.parentNode.parentNode !== playerInfo) {
+      const row = el('div', 'guide-info-now-desc delve-tape-save-row');
+      row.append(tapeSaveButton);
+      playerInfo.insertBefore(row, playerInfo.querySelector('.vcr-progress'));
+    }
   }
 
   // The guide panel gets two tabs, GUIDE and TAPES. TAPES hides the guide and shows the tape stack as a table in its place.
@@ -4163,7 +4221,6 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   }
   let modeTabs = null, tapeTable = null, tapesMode = readTapesMode();
   const guidePanel = () => document.querySelector(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid');
-  const infoColumn = () => document.querySelector('.app--guide .stage-info-col');
   function paintTabs() {
     if (!modeTabs) return;
     modeTabs.querySelectorAll('button').forEach(b => {
@@ -4198,37 +4255,24 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   };
   function savedRow(tape) {
     const row = el('div', 'delve-tape-row delve-saved-row');
-    row.dataset.flag = tape.flag;
     const add = el('button', 'bbtn bbtn-outline delve-tape-action', isStacked(tape) ? 'In stack' : 'Add');
     add.type = 'button';
     add.disabled = isStacked(tape);
     add.setAttribute('aria-label', 'Add ' + tape.item.title + ' to the stack');
     add.addEventListener('click', () => { stack.push({ key: tapeKey(tape.item), on: true }); saveStack(); renderTapes(); });
-    const flag = el('select', 'delve-select bbtn bbtn-outline delve-tape-flag');
-    flag.setAttribute('aria-label', 'Flag for ' + tape.item.title);
-    TAPE_FLAGS.forEach(([key, name]) => { const o = el('option', null, name); o.value = key; flag.append(o); });
-    flag.value = tape.flag;
-    flag.addEventListener('change', () => { tape.flag = flag.value; saveTapes(); renderTapes(); });
-    const note = el('input', 'delve-tape-note');
-    note.type = 'text';
-    note.value = tape.note;
-    note.placeholder = 'Note';
-    note.setAttribute('aria-label', 'Note for ' + tape.item.title);
-    note.addEventListener('input', () => { tape.note = note.value; saveTapes(); });
-    const remove = el('button', 'bbtn bbtn-outline delve-tape-remove', '✕');
+    const remove = el('button', 'bbtn bbtn-outline delve-tape-remove', 'Delete');
     remove.type = 'button';
-    remove.title = 'Remove from saved tapes';
-    remove.setAttribute('aria-label', 'Remove ' + tape.item.title);
+    remove.title = 'Delete from saved tapes';
+    remove.setAttribute('aria-label', 'Delete ' + tape.item.title + ' from saved tapes');
     remove.addEventListener('click', () => { removeTape(tape); renderTapes(); });
-    row.append(add, tapeTitleCell(tape), el('div', 'delve-tape-length', fmtDur(tape.item.duration)), flag, note, remove);
+    row.addEventListener('click', e => { if (!e.target.closest('button')) openTapeCard(tape); });
+    row.append(add, tapeTitleCell(tape), el('div', 'delve-tape-length', fmtDur(tape.item.duration)), remove);
     return row;
   }
   let draggedEntry = null;
   function stackRow(entry) {
     const tape = stackedTape(entry);
-    const broken = tape.flag === 'broken';
     const row = el('div', 'delve-tape-row delve-stack-row');
-    row.dataset.flag = tape.flag;
     row.draggable = true;
     row.addEventListener('dragstart', e => { draggedEntry = entry; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', entry.key); });
     row.addEventListener('dragend', () => { draggedEntry = null; row.classList.remove('delve-drop-before', 'delve-drop-after'); });
@@ -4254,20 +4298,20 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     grip.title = 'Drag to reorder';
     const play = el('button', 'bbtn bbtn-gold delve-tape-play', 'Play');
     play.type = 'button';
-    play.disabled = broken || !entry.on;
+    play.disabled = !entry.on;
     play.setAttribute('aria-label', 'Play from ' + tape.item.title);
     play.addEventListener('click', () => playFrom(entry));
-    const onOff = el('button', 'bbtn bbtn-outline delve-tape-action', broken || !entry.on ? 'Off' : 'On');
+    const onOff = el('button', 'bbtn bbtn-outline delve-tape-action', entry.on ? 'On' : 'Off');
     onOff.type = 'button';
-    onOff.disabled = broken;
-    onOff.setAttribute('aria-pressed', String(entry.on && !broken));
+    onOff.setAttribute('aria-pressed', String(entry.on));
     onOff.setAttribute('aria-label', 'Play ' + tape.item.title + ' on the channel');
     onOff.addEventListener('click', () => { entry.on = !entry.on; saveStack(); renderTapes(); });
-    const out = el('button', 'bbtn bbtn-outline delve-tape-remove', '✕');
+    const out = el('button', 'bbtn bbtn-outline delve-tape-remove', 'Remove');
     out.type = 'button';
-    out.title = 'Take out of the stack';
-    out.setAttribute('aria-label', 'Take ' + tape.item.title + ' out of the stack');
+    out.title = 'Remove from the stack';
+    out.setAttribute('aria-label', 'Remove ' + tape.item.title + ' from the stack');
     out.addEventListener('click', () => { stack = stack.filter(x => x !== entry); saveStack(); renderTapes(); });
+    row.addEventListener('click', e => { if (!e.target.closest('button, .delve-tape-grip')) openTapeCard(tape); });
     row.append(grip, play, tapeTitleCell(tape), el('div', 'delve-tape-length', fmtDur(tape.item.duration)), onOff, out);
     return row;
   }
@@ -4291,7 +4335,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
       return;
     }
     const head = el('div', 'delve-tape-head ' + (saved ? 'delve-saved-row' : 'delve-stack-row'));
-    (saved ? ['', 'Tape', 'Length', 'Flag', 'Note', ''] : ['', '', 'Tape', 'Length', 'On', '']).forEach(name => head.append(el('div', null, name)));
+    (saved ? ['', 'Tape', 'Length', ''] : ['', '', 'Tape', 'Length', 'On', '']).forEach(name => head.append(el('div', null, name)));
     tapeTable.append(head);
     if (saved) tapes.forEach(tape => tapeTable.append(savedRow(tape)));
     else stack.forEach(entry => tapeTable.append(stackRow(entry)));
@@ -4317,16 +4361,15 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     if (tapeTable) tapeTable.remove();
     const panel = guidePanel();
     if (panel) holdGuideHeight(panel, false);
-    removeSaveButton();
     root.removeAttribute('data-delve-modes');
     root.removeAttribute('data-delve-tapes-mode');
   }
   function ensureTapes() {
+    if (tapesChannelDirty || settings.tapesOn !== tapesChannelWasOn) syncTapesChannel();
     const onTapesChannel = settings.tapesOn && decodeURIComponent(location.pathname.split('/')[1] || '') === TAPES_CHANNEL_ID;
     if (root.hasAttribute('data-delve-tapes-channel') !== onTapesChannel) root.toggleAttribute('data-delve-tapes-channel', onTapesChannel);
     const grid = settings.tapesOn ? guidePanel() : null;
-    const col = settings.tapesOn ? infoColumn() : null;
-    if (col) ensureSaveButton(col); else removeSaveButton();
+    if (settings.tapesOn) ensureSaveButton(); else removeSaveButton();
     if (!grid) { removeTapesUi(); return; }
     if (!modeTabs) {
       modeTabs = el('div', 'delve-modebar cv-tabs view-switch');

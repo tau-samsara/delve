@@ -158,28 +158,26 @@ The total number of people watching, copied from the site's own figure: a badge 
 
 ### Tape stack
 
-A personal playlist of programs. With this on, a **☆ Save tape** button appears at the right end of the guide's WATCH / VIEW CHANNEL row, for the program whose card is open or, when no card is open, for the one the site's Now playing block shows (this needs Program information on, which finds the program); saved programs show **★ Saved**, and pressing it again removes the tape. (In Split's watch view, where the guide sits below the player, the button is at the top of the card instead.) Marathon blocks have no single video and can't be saved.
+A personal playlist of programs. With this on, a **Save tape** button saves the program shown: in the guide it sits at the right end of the WATCH / VIEW CHANNEL row, for the program whose card is open or, when no card is open, for the one the site's Now playing block shows. In watch mode it sits under the description in the player info, or at the top of the program card when one is open (Split's watch view). Saved programs show **Saved**; pressing it again removes the tape. Marathon blocks have no single video and can't be saved. The guide's own button needs no other feature; opening a program's card needs Program information.
 
 A saved tape keeps the program's details (description, director, stars, season and episode, IMDb link), so the TAPES channel shows them under the player and on the guide's info card. Tapes saved before 0.42.7 get theirs after one page load.
 
 The guide panel gets two tabs, **GUIDE** and **TAPES (n)**. TAPES hides the guide and shows your tapes in two views, **Saved** and **Stack**.
 
-**Saved** is every tape you have saved, one row each, for editing and removing:
+**Saved** is every tape you have saved, one row each. Click a row to show the tape's program information in the info card (needs Program information on):
 
 - **Add**: puts the tape at the end of the stack (it shows **In stack** once added)
 - the tape's title, year and length
-- a **flag**: **Normal**, **Broken** (struck through) or **Quiet**
-- a **note** (saved as you type)
-- **✕** to remove the tape from your saved tapes (it leaves the stack too)
+- **Delete** removes the tape from your saved tapes (it leaves the stack too)
 
 **Stack** is the playlist of the TAPES channel, in play order. Tapes are not in it until you add them from Saved.
 
 - **☰**: drag a row to reorder the stack
 - **Play**: reloads the guide with the TAPES channel tuned in the preview, starting at that tape; you stay in the view you were in (guide or watch) and on the TAPES tab
-- **On / Off**: whether the channel plays the tape. A Broken tape is always Off and can't be switched on until you change its flag
-- **✕** takes the tape out of the stack and keeps it saved
+- **On / Off**: whether the channel plays the tape
+- **Remove** takes the tape out of the stack and keeps it saved
 
-The tapes in the stack also play as a channel. When the stack has tapes that are On, a **TAPES** channel is added at the bottom of the guide (the site shows its number as `--`, and a cassette as its icon) and plays them in stack order, one after another, looping, starting when the page loads, or at the tape you chose with **Play**. You tune it, watch it and rewind it like any other channel, except that commenting and reacting are switched off on it. The channel is built when the page loads, so changes to the stack show up in it after a reload.
+The tapes in the stack also play as a channel. When the stack has tapes that are On, a **TAPES** channel is added at the bottom of the guide (the site shows its number as `--`, and a cassette as its icon) and plays them in stack order, one after another, looping, starting when the page loads, or at the tape you chose with **Play**. You tune it, watch it and rewind it like any other channel, except that commenting and reacting are switched off on it. Changes to the stack show up in the channel without a reload: it is added, updated or removed in the guide within a few seconds (the site re-reads its channel list when asked to; a channel with no tapes On is hidden).
 
 Tapes are stored by Delve in your browser, apart from the settings, so **Reset all settings** keeps them and switching the feature off keeps them too. Nothing is sent anywhere; the TAPES channel exists only in your browser, and the site's player plays the same archive.org video files it plays for any channel.
 

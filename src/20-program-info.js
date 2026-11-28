@@ -282,7 +282,8 @@
     { block: '.app--watch .stage-player-info > .player-info-current', title: '.player-info-title', cls: 'player-info-desc' },
   ];
   function ensureNowLinks() {
-    if (!settings.programInfo) { document.querySelectorAll('.delve-now-links').forEach(n => n.remove()); return; }
+    if (!settings.programInfo) document.querySelectorAll('.delve-now-links').forEach(n => n.remove());
+    if (!settings.programInfo && !settings.tapesOn) return;   // Save tape reads the same lookup
     NOW_BLOCKS.forEach(t => {
       const block = document.querySelector(t.block);
       if (!block) return;
@@ -291,14 +292,14 @@
       const title = titleEl && titleEl.textContent.trim();
       if (!chId || !title) return;
       const key = chId + '|' + title;
-      if (nowCache.has(key)) return putNowLinks(block, key, t.cls);
+      if (nowCache.has(key)) return settings.programInfo ? putNowLinks(block, key, t.cls) : undefined;
       if (nowPending === key) return;
       nowPending = key;
       const el1 = block.querySelector('.vcr-elapsed'), el2 = block.querySelector('.vcr-remaining');
       const durSec = clockSecs(el1 && el1.textContent) + clockSecs(el2 && el2.textContent);
       findProgram(chId, title, durSec).then(found => {
         nowCache.set(key, { detail: found.detail, item: found.item });
-      }).catch(() => {}).then(() => { nowPending = ''; ensureNowLinks(); });
+      }).catch(() => {}).then(() => { nowPending = ''; ensureNowLinks(); if (settings.tapesOn) ensureTapes(); });
     });
   }
 
@@ -481,6 +482,20 @@
     } catch (e) {
       show({ c, start, end, error: !c.marathon, found: c.marathon ? { ch: null, item: null, detail: null } : null, tuned });
     }
+  }
+
+  // A saved tape's own card (from a row in the TAPES tab); needs the card's home, so the guide or Split's watch mode.
+  function openTapeCard(tape) {
+    if (!settings.programInfo || !hasProgramInfo()) return;
+    reserveStageHeight();
+    openToken++;
+    progState = { channelId: null, baseline: highlightedChannel() };
+    markCell(null);
+    if (!pollTimer) pollTimer = setInterval(pollSelection, 400);
+    const item = tape.item;
+    const info = { c: { title: item.title, year: item.year || '', durSec: item.duration, marathon: false, tip: '' }, start: null, end: null, found: { ch: null, item, detail: tape.detail || {} }, tuned: false };
+    lastInfo = { cell: null, info };
+    render(info);
   }
 
   // Capture phase: the first click never reaches the site, so the preview does not change.
