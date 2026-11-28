@@ -173,7 +173,7 @@ The guide panel gets two tabs, **GUIDE** and **TAPES (n)**. TAPES hides the guid
 **Stack** is the playlist of the TAPES channel, in play order. Tapes are not in it until you add them from Saved.
 
 - **☰**: drag a row to reorder the stack
-- **Play**: reloads the guide with the TAPES channel tuned in the preview, starting at that tape; you stay in the guide and on the TAPES tab
+- **Play**: reloads the guide with the TAPES channel tuned in the preview, starting at that tape; you stay in the view you were in (guide or watch) and on the TAPES tab
 - **On / Off**: whether the channel plays the tape. A Broken tape is always Off and can't be switched on until you change its flag
 - **✕** takes the tape out of the stack and keeps it saved
 

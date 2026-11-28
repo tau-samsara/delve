@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.42.2
+// @version      0.42.3
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -4128,13 +4128,15 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     });
     modeTabs.querySelector('[data-view="tapes"]').textContent = 'Tapes (' + tapes.length + ')';
   }
-  // Reload onto the guide with the TAPES channel tuned: the site opens on the channel in localStorage "spelunkr-last-channel".
+  // Reload with the TAPES channel tuned: the guide opens on the channel in localStorage "spelunkr-last-channel". In watch the
+  // page is reloaded on the channel's own address; the site opens a channel address in watch when history.state has a returnTo.
   function playFrom(entry) {
     try {
       sessionStorage.setItem(TAPES_START_KEY, entry.key);
       localStorage.setItem('spelunkr-last-channel', TAPES_CHANNEL_ID);
     } catch (e) { console.warn('[delve] could not tune the TAPES channel; Play from here is unavailable'); return; }
-    location.assign('/');
+    if (document.querySelector('.app--watch:not(.app--channel)')) history.replaceState({ ...history.state, returnTo: TAPES_CHANNEL_ID, watch: true }, '', '/' + TAPES_CHANNEL_ID);
+    location.reload();
   }
   const readTapesView = () => { try { return sessionStorage.getItem(TAPES_VIEW_KEY) === 'stack' ? 'stack' : 'saved'; } catch (e) { return 'saved'; } };
   let tapesView = readTapesView();
