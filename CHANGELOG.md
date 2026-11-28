@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.42.9 - 2026-11-28
+- Added: A marathon block's card now has a Save tape button on each show in its list, so the shows can be saved as tapes one by one.
+
 ## 0.42.8 - 2026-11-28
 - Changed: The Save tape button no longer has a star, and reads Save tape or Saved.
 - Changed: With Program information off, Save tape also works in the guide, and in watch mode it sits under the description in the player info.

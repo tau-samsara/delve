@@ -349,6 +349,12 @@
           const det = el('div', 'guide-info-upcoming-details');
           det.append(el('span', 'guide-info-upcoming-title', s.title));
           row.append(el('span', 'guide-info-upcoming-time', s.time), det);
+          if (settings.tapesOn && progState && progState.channelId) {   // a show is an ordinary program of the channel: find it by title
+            findProgram(progState.channelId, s.title, 0).then(found => {
+              const saveButton = row.isConnected && makeTapeButton(found.item);
+              if (saveButton) row.append(saveButton);
+            }).catch(() => {});
+          }
           list.append(row);
         });
         p.append(list);

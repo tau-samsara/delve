@@ -158,7 +158,7 @@ The total number of people watching, copied from the site's own figure: a badge 
 
 ### Tape stack
 
-A personal playlist of programs. With this on, a **Save tape** button saves the program shown: in the guide it sits at the right end of the WATCH / VIEW CHANNEL row, for the program whose card is open or, when no card is open, for the one the site's Now playing block shows. In watch mode it sits under the description in the player info, or at the top of the program card when one is open (Split's watch view). Saved programs show **Saved**; pressing it again removes the tape. Marathon blocks have no single video and can't be saved. The guide's own button needs no other feature; opening a program's card needs Program information.
+A personal playlist of programs. With this on, a **Save tape** button saves the program shown: in the guide it sits at the right end of the WATCH / VIEW CHANNEL row, for the program whose card is open or, when no card is open, for the one the site's Now playing block shows. In watch mode it sits under the description in the player info, or at the top of the program card when one is open (Split's watch view). Saved programs show **Saved**; pressing it again removes the tape. A marathon block can't be saved as one tape, but each show in its card's list has its own Save tape button (needs Program information on). The guide's own button needs no other feature; opening a program's card needs Program information.
 
 A saved tape keeps the program's details (description, director, stars, season and episode, IMDb link), so the TAPES channel shows them under the player and on the guide's info card. Tapes saved before 0.42.7 get theirs after one page load.
 

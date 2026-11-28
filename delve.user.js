@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.42.8
+// @version      0.42.9
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -1297,6 +1297,12 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
           const det = el('div', 'guide-info-upcoming-details');
           det.append(el('span', 'guide-info-upcoming-title', s.title));
           row.append(el('span', 'guide-info-upcoming-time', s.time), det);
+          if (settings.tapesOn && progState && progState.channelId) {   // a show is an ordinary program of the channel: find it by title
+            findProgram(progState.channelId, s.title, 0).then(found => {
+              const saveButton = row.isConnected && makeTapeButton(found.item);
+              if (saveButton) row.append(saveButton);
+            }).catch(() => {});
+          }
           list.append(row);
         });
         p.append(list);
@@ -3956,6 +3962,7 @@ html[data-delve-tapes-mode] :is(.app--guide, .app--watch:not(.app--channel)) .tv
 html[data-delve-tapes-empty] .grid-row[data-channel="delve-tapes"] { display: none !important; }
 html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .react-wrap, .reaction-bar-inline) { display: none !important; }
 .guide-actions .delve-tape-save { margin-left: auto; }
+.guide-info-upcoming-item .delve-tape-save { flex: 0 0 auto; white-space: nowrap; margin-left: auto; align-self: center; min-height: 24px; padding: 0 8px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
 .delve-tape-save-row .delve-tape-save { min-height: 24px; padding: 0 8px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
 .delve-prog-labelrow .delve-tape-save { margin-left: auto; min-height: 24px; padding: 0 8px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
 `;
