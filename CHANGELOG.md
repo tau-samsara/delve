@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.42.6 - 2026-11-28
+- Changing the tape stack now changes what the TAPES channel plays. Before, it kept playing the first stack it had loaded.
+
 ## 0.42.5 - 2026-11-28
 - The TAPES channel has a new cassette icon, drawn at the same size and in the same style as the other channels.
 

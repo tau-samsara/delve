@@ -117,6 +117,8 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     const realFetch = window.fetch.bind(window);
     const json = body => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
     let built = null;
+    let version = 1;   // changes with the items: the site caches manifests by address
+    for (const ch of JSON.stringify(items)) version = (version * 31 + ch.charCodeAt(0)) % 2000000011;
     async function addChannel(response, url) {
       const lineup = await response.clone().json();
       const template = lineup.channels.find(c => c && !c.comingSoon && c.versions && c.versions.length);
@@ -126,8 +128,8 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
         const epochMs = Date.now();
         built = {
           epochMs,
-          manifest: { engine: templateManifest.engine, channel: channelId, version: 1, items, bumps: [], audio: [], platform: templateManifest.platform, ads: null, build: templateManifest.build },
-          details: { channel: channelId, version: 1, items: items.map(() => ({})), build: templateManifest.build },
+          manifest: { engine: templateManifest.engine, channel: channelId, version, items, bumps: [], audio: [], platform: templateManifest.platform, ads: null, build: templateManifest.build },
+          details: { channel: channelId, version, items: items.map(() => ({})), build: templateManifest.build },
         };
       }
       const logomark = { type: 'pixel', rows: [   // 32x32 like the site's channels: c channel colour (ring, body), l light, d shade, p label, s label lines, k field
@@ -167,7 +169,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
       lineup.channels.push({
         id: channelId, name: 'TAPES', emoji: '📼', color: '#ffd740', description: 'Your saved tapes, one after another.', family: null, logomark, dial: -1,
         stats: { items: items.length, videoSeconds: items.reduce((sum, item) => sum + item.duration, 0) },
-        versions: [{ v: 1, manifest: 'manifests/' + channelId + '/v1.json', details: 'details/' + channelId + '/v1.json', epochMs: built.epochMs, effectiveAtMs: built.epochMs, startIndex }],
+        versions: [{ v: version, manifest: 'manifests/' + channelId + '/v' + version + '.json', details: 'details/' + channelId + '/v' + version + '.json', epochMs: built.epochMs, effectiveAtMs: built.epochMs, startIndex }],
       });
       return json(lineup);
     }
