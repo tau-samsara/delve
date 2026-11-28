@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.42.5 - 2026-11-28
+- The TAPES channel has a new cassette icon, drawn at the same size and in the same style as the other channels.
+
 ## 0.42.4 - 2026-11-28
 - In watch mode, switching between GUIDE and TAPES no longer changes the size of the guide panel.
 
