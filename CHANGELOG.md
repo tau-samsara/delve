@@ -3,66 +3,66 @@
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
 ## 0.42.6 - 2026-11-28
-- Changing the tape stack now changes what the TAPES channel plays. Before, it kept playing the first stack it had loaded.
+- Fixed: Changing the tape stack now changes what the TAPES channel plays. Before, it kept playing the first stack it had loaded.
 
 ## 0.42.5 - 2026-11-28
-- The TAPES channel has a new cassette icon, drawn at the same size and in the same style as the other channels.
+- Changed: The TAPES channel has a new cassette icon, drawn at the same size and in the same style as the other channels.
 
 ## 0.42.4 - 2026-11-28
-- In watch mode, switching between GUIDE and TAPES no longer changes the size of the guide panel.
+- Fixed: In watch mode, switching between GUIDE and TAPES no longer changes the size of the guide panel.
 
 ## 0.42.3 - 2026-11-28
-- Play in the tape stack keeps you in the view you were in, guide or watch, instead of always opening the guide.
+- Changed: Play in the tape stack keeps you in the view you were in, guide or watch, instead of always opening the guide.
 
 ## 0.42.2 - 2026-11-28
-- The TAPES channel has its own cassette icon in the guide and on the channel page.
+- Added: The TAPES channel has its own cassette icon in the guide and on the channel page.
 
 ## 0.42.1 - 2026-11-28
-- Commenting and reacting are switched off on the TAPES channel.
+- Changed: Commenting and reacting are switched off on the TAPES channel.
 
 ## 0.42.0 - 2026-11-28
-- The TAPES tab now has two views, Saved and Stack.
-- Saved lists every tape you saved, where you edit the flag and note, remove a tape, or add it to the stack.
-- Stack is the playlist of the TAPES channel. Drag the handle to reorder tapes, switch each one On or Off, press Play to start the channel at a tape, or take a tape out of the stack without un-saving it.
-- The TAPES channel plays only the tapes in the stack that are On, in stack order. Broken tapes are always Off.
-- Saved tapes are no longer in the stack until you add them.
-- On a phone the tape rows fit the screen.
+- Added: The TAPES tab now has two views, Saved and Stack.
+- Added: Saved lists every tape you saved, where you edit the flag and note, remove a tape, or add it to the stack.
+- Added: Stack is the playlist of the TAPES channel. Drag the handle to reorder tapes, switch each one On or Off, press Play to start the channel at a tape, or take a tape out of the stack without un-saving it.
+- Changed: The TAPES channel plays only the tapes in the stack that are On, in stack order. Broken tapes are always Off.
+- Changed: Saved tapes are no longer in the stack until you add them.
+- Fixed: On a phone the tape rows now fit the screen.
 
 ## 0.41.1 - 2026-11-28
-- The TAPES channel now has the channel number -1. The site shows it as -- and lists it last in the guide.
+- Changed: The TAPES channel now has the channel number -1. The site shows it as -- and lists it last in the guide.
 
 ## 0.41.0 - 2026-11-28
-- Tape stack is now a mode of the guide. The guide panel has two tabs, GUIDE and TAPES. TAPES hides the guide and shows your tapes as a table with Play, title, length, a Normal / Broken / Quiet flag, a note and a remove button.
-- Play tunes the TAPES channel in the guide's preview, starting at that tape, and keeps you on the TAPES tab.
-- The INFO | TAPES tabs in the guide's info card are gone. Save tape stays in the card's WATCH / VIEW CHANNEL row.
+- Changed: Tape stack is now a mode of the guide. The guide panel has two tabs, GUIDE and TAPES. TAPES hides the guide and shows your tapes as a table with Play, title, length, a Normal / Broken / Quiet flag, a note and a remove button.
+- Added: Play tunes the TAPES channel in the guide's preview, starting at that tape, and keeps you on the TAPES tab.
+- Removed: The INFO | TAPES tabs in the guide's info card. Save tape stays in the card's WATCH / VIEW CHANNEL row.
 
 ## 0.40.2 - 2026-11-28
-- Tape stack: the Save tape button now also shows for the program in the guide's Now playing block when no program card is open (needs Program information on).
-- Fixed: saving one episode of a series no longer marks every episode of it as saved, and each episode can be saved as its own tape.
+- Added: The Save tape button now also shows for the program in the guide's Now playing block when no program card is open (needs Program information on).
+- Fixed: Saving one episode of a series no longer marks every episode of it as saved, and each episode can be saved as its own tape.
 
 ## 0.40.1 - 2026-11-28
-- Fixed: in the Wide and Split layouts the guide's WATCH / VIEW CHANNEL bar now sits at the bottom of the info panel, with no empty band under it, and the panel's left, right and bottom borders keep their gradient behind it.
+- Fixed: In the Wide and Split layouts the guide's WATCH / VIEW CHANNEL bar now sits at the bottom of the info panel, with no empty band under it, and the panel's left, right and bottom borders keep their gradient behind it.
 
 ## 0.40.0 - 2026-11-28
-- New: Tape stack (Guide group in the menu, off by default). Save programs from the program card with the Save tape button in the guide's WATCH / VIEW CHANNEL row.
-- New: a TAPES tab beside INFO in the guide lists your tapes. Each tape has a note, a Normal, Broken or Quiet flag, Play from here and Remove.
-- New: your saved tapes play on a TAPES channel added to the guide after a reload. It loops your tapes, leaves out Broken ones, and Play from here starts it at that tape.
+- Added: Tape stack (Guide group in the menu, off by default). Save programs from the program card with the Save tape button in the guide's WATCH / VIEW CHANNEL row.
+- Added: A TAPES tab beside INFO in the guide lists your tapes. Each tape has a note, a Normal, Broken or Quiet flag, Play from here and Remove.
+- Added: Your saved tapes play on a TAPES channel added to the guide after a reload. It loops your tapes, leaves out Broken ones, and Play from here starts it at that tape.
 
 ## 0.39.19 - 2026-11-28
-- A channel that moves up in the sort now flashes briefly in yellow.
+- Added: A channel that moves up in the sort now flashes briefly in yellow.
 
 ## 0.39.18 - 2026-11-28
-- Fixed: the chosen sort is now applied after refreshing the page.
+- Fixed: The chosen sort is now applied after refreshing the page.
 - Fixed: Most watched now re-sorts the guide when channel watcher counts change.
 
 ## 0.39.17 - 2026-11-27
-- Fixed: clicking the X to hide a channel in the wider guide no longer tunes that channel.
+- Fixed: Clicking the X to hide a channel in the wider guide no longer tunes that channel.
 
 ## 0.39.16 - 2026-11-27
-- Fixed: in watch mode the Internet Archive and IMDb links are no longer shown twice when the site already shows them.
+- Fixed: In watch mode the Internet Archive and IMDb links are no longer shown twice when the site already shows them.
 
 ## 0.39.15 - 2026-11-27
-- Fixed: the header clock no longer stops when 24-hour time is on.
+- Fixed: The header clock no longer stops when 24-hour time is on.
 
 ## 0.39.14 - 2026-11-26
 - Changed: Mono Auto now picks Mix when the left and right sides differ by 1 dB or more (was 1.5 dB). Mildly uneven files are now caught.
