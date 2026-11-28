@@ -42,6 +42,11 @@
   }
   // Find the playlist item behind a guide cell. Returns { ch, item, detail }.
   async function findProgram(channelId, title, durSec) {
+    if (channelId === TAPES_CHANNEL_ID) {
+      const tape = tapes.find(t => t.item.title === title && Math.abs(t.item.duration - durSec) <= 1) || tapes.find(t => t.item.title === title);
+      const ch = { id: TAPES_CHANNEL_ID, name: 'TAPES', description: 'Your saved tapes, one after another.' };
+      return { ch, item: tape ? tape.item : null, detail: tape ? tape.detail || {} : null };
+    }
     const lineup = await getLineup();
     const ch = (lineup.channels || []).find(c => c.id === channelId);
     if (!ch) return { ch: null, item: null, detail: null };

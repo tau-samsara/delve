@@ -72,6 +72,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
         item: t.item,
         note: typeof t.note === 'string' ? t.note : '',
         flag: TAPE_FLAGS.some(([key]) => key === t.flag) ? t.flag : '',
+        detail: t.detail && typeof t.detail === 'object' && !Array.isArray(t.detail) ? t.detail : null,   // null: not looked up yet
       }));
     } catch (e) { return []; }
   }
@@ -79,6 +80,26 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   function saveTapes() {
     try { GM_setValue(TAPES_KEY, tapes); }
     catch (e) { console.warn('[delve] could not save tapes', e); }
+  }
+  // The site's details for a program (description, director, stars, IMDb id, season, episode) live beside its channel's
+  // manifest; a tape keeps its own copy so the TAPES channel can show them.
+  async function findTapeDetail(item) {
+    const key = tapeKey(item);
+    const lineup = await getLineup();
+    for (const ch of lineup.channels || []) {
+      for (const v of orderedVersions(ch)) {
+        const { m, d } = await getVersion(v);
+        const index = m.items.findIndex(it => tapeKey(it) === key);
+        if (index >= 0) return (d.items || [])[index] || {};
+      }
+    }
+    return {};
+  }
+  async function fillTapeDetails() {
+    for (const tape of tapes.filter(t => !t.detail)) {
+      try { tape.detail = await findTapeDetail(tape.item); saveTapes(); }
+      catch (e) { console.warn('[delve] could not look up the details of a saved tape', e); return; }
+    }
   }
   // The stack: the saved tapes the channel plays, in order. Each entry is a tape key and an on/off switch.
   function loadStack() {
@@ -107,18 +128,18 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   const isSaved = item => tapes.some(t => tapeKey(t.item) === tapeKey(item));
   function toggleTape(item) {
     if (isSaved(item)) removeTape(tapes.find(t => tapeKey(t.item) === tapeKey(item)));
-    else { tapes.push({ item: JSON.parse(JSON.stringify(item)), note: '', flag: '' }); saveTapes(); }
+    else { tapes.push({ item: JSON.parse(JSON.stringify(item)), note: '', flag: '', detail: null }); saveTapes(); fillTapeDetails(); }
     renderTapes();
   }
 
   // Runs in the page (see addTapesChannel); self-contained because it is serialized to text. The channel is added to every
   // lineup the site loads, and its manifest and details are answered from the saved items. Everything else is untouched.
-  function tapesPageHelper(channelId, items, startIndex) {
+  function tapesPageHelper(channelId, items, details, startIndex) {
     const realFetch = window.fetch.bind(window);
     const json = body => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
     let built = null;
-    let version = 1;   // changes with the items: the site caches manifests by address
-    for (const ch of JSON.stringify(items)) version = (version * 31 + ch.charCodeAt(0)) % 2000000011;
+    let version = 1;   // changes with the items and details: the site caches by address
+    for (const ch of JSON.stringify([items, details])) version = (version * 31 + ch.charCodeAt(0)) % 2000000011;
     async function addChannel(response, url) {
       const lineup = await response.clone().json();
       const template = lineup.channels.find(c => c && !c.comingSoon && c.versions && c.versions.length);
@@ -129,7 +150,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
         built = {
           epochMs,
           manifest: { engine: templateManifest.engine, channel: channelId, version, items, bumps: [], audio: [], platform: templateManifest.platform, ads: null, build: templateManifest.build },
-          details: { channel: channelId, version, items: items.map(() => ({})), build: templateManifest.build },
+          details: { channel: channelId, version, items: details, build: templateManifest.build },
         };
       }
       const logomark = { type: 'pixel', rows: [   // 32x32 like the site's channels: c channel colour (ring, body), l light, d shade, p label, s label lines, k field
@@ -184,19 +205,20 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     };
   }
   function addTapesChannel() {
-    const playable = stack.filter(e => e.on).map(stackedTape).filter(t => t.flag !== 'broken').map(t => t.item);
+    const playableTapes = stack.filter(e => e.on).map(stackedTape).filter(t => t.flag !== 'broken');
+    const playable = playableTapes.map(t => t.item);
     if (!playable.length) return;
     let startId = '';
     try { startId = sessionStorage.getItem(TAPES_START_KEY) || ''; sessionStorage.removeItem(TAPES_START_KEY); } catch (e) { /* start at the first tape */ }
     const startIndex = Math.max(0, playable.findIndex(item => tapeKey(item) === startId));
     try {
       const s = document.createElement('script');
-      s.textContent = '(' + tapesPageHelper.toString() + ')(' + JSON.stringify(TAPES_CHANNEL_ID) + ',' + JSON.stringify(playable) + ',' + startIndex + ');';
+      s.textContent = '(' + tapesPageHelper.toString() + ')(' + JSON.stringify(TAPES_CHANNEL_ID) + ',' + JSON.stringify(playable) + ',' + JSON.stringify(playableTapes.map(t => t.detail || {})) + ',' + startIndex + ');';
       (document.head || root).appendChild(s);
       s.remove();
     } catch (e) { console.warn('[delve] could not add the TAPES channel; playing the stack is unavailable'); }
   }
-  if (settings.tapesOn) addTapesChannel();
+  if (settings.tapesOn) { addTapesChannel(); fillTapeDetails(); }
 
   // The save button on a program's info card.
   function makeTapeButton(item, inActionRow) {

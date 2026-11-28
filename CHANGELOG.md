@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.42.7 - 2026-11-28
+- Saved tapes now keep their program details (description, director, stars, season and episode, IMDb link). The TAPES channel shows them under the player and on the guide's info card. Tapes you saved earlier get their details after one page load, and show them from the next reload.
+
 ## 0.42.6 - 2026-11-28
 - Fixed: Changing the tape stack now changes what the TAPES channel plays. Before, it kept playing the first stack it had loaded.
 

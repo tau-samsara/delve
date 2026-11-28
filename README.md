@@ -160,6 +160,8 @@ The total number of people watching, copied from the site's own figure: a badge 
 
 A personal playlist of programs. With this on, a **☆ Save tape** button appears at the right end of the guide's WATCH / VIEW CHANNEL row, for the program whose card is open or, when no card is open, for the one the site's Now playing block shows (this needs Program information on, which finds the program); saved programs show **★ Saved**, and pressing it again removes the tape. (In Split's watch view, where the guide sits below the player, the button is at the top of the card instead.) Marathon blocks have no single video and can't be saved.
 
+A saved tape keeps the program's details (description, director, stars, season and episode, IMDb link), so the TAPES channel shows them under the player and on the guide's info card. Tapes saved before 0.42.7 get theirs after one page load.
+
 The guide panel gets two tabs, **GUIDE** and **TAPES (n)**. TAPES hides the guide and shows your tapes in two views, **Saved** and **Stack**.
 
 **Saved** is every tape you have saved, one row each, for editing and removing:
