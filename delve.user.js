@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.7
+// @version      0.43.8
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -4729,9 +4729,9 @@ html.theme-8s@P {
   --8s-dusk: linear-gradient(180deg, #04201F 0%, #06302E 46%, #0A3F3B 100%);
   --8s-sunset: linear-gradient(180deg, #04201F 0%, #06302E 50%, #0B4A44 100%);
   --8s-rows: repeating-linear-gradient(0deg, #021614 0, #0A3A37 136px, #0A3A37 202px, #021614 338px);
-  --8s-blue-btn: linear-gradient(180deg, #2FA39B 0%, #17706A 60%, #0B4A44 100%);
-  --8s-orange: linear-gradient(180deg, #1F8F88 0%, #187670 50%, #0E4A46 100%);
-  --8s-orange-btn: linear-gradient(180deg, #2FA39B 0%, #17706A 45%, #0B4A44 100%);
+  --8s-blue-btn: linear-gradient(180deg, #0F5A54 0%, #0D524D 60%, #0B4A44 100%);
+  --8s-orange: linear-gradient(180deg, #0F5A54 0%, #0D524D 50%, #0B4A44 100%);
+  --8s-orange-btn: linear-gradient(180deg, #0F5A54 0%, #0D524D 45%, #0B4A44 100%);
   --8s-ring-btn: inset 0 0 0 1px #7FB5B0, inset 0 0 0 2px #141414;
   --8s-ring: ${insetRing(TEAL_RING, 1)};
   --8s-ring-hero: ${insetRing(TEAL_RING, 2)};
@@ -4864,7 +4864,7 @@ html.theme-8s@P .reaction-btn-inline svg { filter: drop-shadow(1px 0 0 var(--tex
       exact: {
         '38,82,178': [31, 143, 136], '38,76,167': [28, 135, 128], '37,70,155': [26, 126, 120], '37,64,143': [24, 118, 112],
         '36,58,131': [22, 109, 104], '36,52,120': [20, 101, 96], '35,48,110': [18, 92, 88], '35,44,100': [14, 74, 70],
-        '226,133,58': [95, 208, 200], '128,128,255': [79, 179, 171], '255,255,0': [255, 179, 71], '217,180,0': [217, 142, 34],
+        '226,133,58': [95, 208, 200], '128,128,255': [79, 179, 171], '255,255,0': [255, 179, 71], '217,180,0': [217, 142, 34], '90,80,112': [26, 76, 72],
       },
       variables: TEAL_VARIABLES, paper: '#F0F7F7', paperText: '#0B2E2C', photoFilter: 'hue-rotate(-35deg)',
     },
