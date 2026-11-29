@@ -44,7 +44,7 @@
   async function findProgram(channelId, title, durSec) {
     if (channelId === TAPES_CHANNEL_ID) {
       const tape = tapes.find(t => t.item.title === title && Math.abs(t.item.duration - durSec) <= 1) || tapes.find(t => t.item.title === title);
-      const ch = { id: TAPES_CHANNEL_ID, name: 'TAPES', description: 'Your saved tapes, one after another.' };
+      const ch = { id: TAPES_CHANNEL_ID, name: 'TAPES', description: 'Your checked-out tapes, one after another.' };
       return { ch, item: tape ? tape.item : null, detail: tape ? tape.detail || {} : null };
     }
     const lineup = await getLineup();
@@ -283,7 +283,7 @@
   ];
   function ensureNowLinks() {
     if (!settings.programInfo) document.querySelectorAll('.delve-now-links').forEach(n => n.remove());
-    if (!settings.programInfo && !settings.tapesOn) return;   // Save tape reads the same lookup
+    if (!settings.programInfo && !settings.tapesOn) return;   // Check out tape reads the same lookup
     NOW_BLOCKS.forEach(t => {
       const block = document.querySelector(t.block);
       if (!block) return;

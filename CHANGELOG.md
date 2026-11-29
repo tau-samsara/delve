@@ -2,6 +2,11 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.42.12 - 2026-11-28
+- Added: A tape is now on loan: at most 5 tapes can be checked out at once, and each is returned (removed, along with its place in the stack) 48 hours after it was checked out. Tapes checked out before this version start their 48 hours the first time it loads.
+- Changed: With 5 tapes checked out, the Check out tape button is disabled and its tooltip says why.
+- Changed: Save tape is now Check out tape, Saved is Checked out, and Delete is Return. The Saved view is the Checked out view and shows how many of the 5 are used.
+
 ## 0.42.11 - 2026-11-28
 - Added: Audio tweaks now also apply to the bumps and up-next cards between shows (boost, Night mode, Hiss reduction, Mono and Leveling).
 - Added: Bumps match tape in the AUDIO panel. With Leveling on, it brings bumps to the show's loudness instead of the site's lower bump level. Off by default.

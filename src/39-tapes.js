@@ -9,6 +9,8 @@
   const TAPES_MODE_KEY = 'delve-tapes-mode';     // sessionStorage: '1' while the TAPES tab is the one showing
   const TAPES_VIEW_KEY = 'delve-tapes-view';     // sessionStorage: 'stack' or 'saved', the view of the TAPES tab
   const STACK_KEY = 'tape-stack';
+  const MAX_TAPES = 5;
+  const TAPE_LOAN_MS = 48 * 60 * 60 * 1000;   // a checked-out tape is returned this long after checkout
 
   const TAPES_CSS = `
 .delve-modebar { position: sticky; top: 0; left: 0; z-index: 9; flex: 0 0 auto; box-sizing: border-box; height: 52px; padding: 8px; display: flex; gap: var(--space-2, 8px); background: inherit; }
@@ -66,10 +68,12 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
       const list = typeof raw === 'string' ? JSON.parse(raw) : raw;
       if (!Array.isArray(list)) return [];
       const seen = new Set();
+      const now = Date.now();
       return list.filter(validTape).filter(t => !seen.has(tapeKey(t.item)) && seen.add(tapeKey(t.item))).map(t => ({
         item: t.item,
         detail: t.detail && typeof t.detail === 'object' && !Array.isArray(t.detail) ? t.detail : null,   // null: not looked up yet
-      }));
+        checkedOutAt: Number.isFinite(t.checkedOutAt) && t.checkedOutAt <= now ? t.checkedOutAt : now,   // tapes saved before checkout limits start their loan on first load
+      })).filter(t => now - t.checkedOutAt < TAPE_LOAN_MS);
     } catch (e) { return []; }
   }
   let tapes = loadTapes();
@@ -123,11 +127,24 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     saveStack();
   }
   const isSaved = item => tapes.some(t => tapeKey(t.item) === tapeKey(item));
+  const shelfFull = () => tapes.length >= MAX_TAPES;
   function toggleTape(item) {
     if (isSaved(item)) removeTape(tapes.find(t => tapeKey(t.item) === tapeKey(item)));
-    else { tapes.push({ item: JSON.parse(JSON.stringify(item)), detail: null }); saveTapes(); fillTapeDetails(); }
+    else if (shelfFull()) return;
+    else { tapes.push({ item: JSON.parse(JSON.stringify(item)), detail: null, checkedOutAt: Date.now() }); saveTapes(); fillTapeDetails(); }
     renderTapes();
   }
+  function returnDueTapes() {
+    const now = Date.now();
+    const due = tapes.filter(t => now - t.checkedOutAt >= TAPE_LOAN_MS);
+    if (!due.length) return;
+    tapes = tapes.filter(t => !due.includes(t));
+    stack = stack.filter(e => tapes.some(t => tapeKey(t.item) === e.key));
+    saveTapes();
+    saveStack();
+    renderTapes();
+  }
+  setInterval(returnDueTapes, 60000);
 
   // Runs in the page (see installTapesHelper); self-contained because it is serialized to text. The channel is added to every
   // lineup the site loads, and its manifest and details are answered from the saved items. Everything else is untouched.
@@ -196,7 +213,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
         '.....llllllllllllllllllllll.....',
       ] };
       lineup.channels.push({
-        id: channelId, name: 'TAPES', emoji: '📼', color: '#ffd740', description: 'Your saved tapes, one after another.', family: null, logomark, dial: -1,
+        id: channelId, name: 'TAPES', emoji: '📼', color: '#ffd740', description: 'Your checked-out tapes, one after another.', family: null, logomark, dial: -1,
         comingSoon: empty || undefined,
         stats: { items: current.items.length, videoSeconds: current.items.reduce((sum, item) => sum + item.duration, 0) },
         versions: [{ v: current.version, manifest: 'manifests/' + channelId + '/v' + current.version + '.json', details: 'details/' + channelId + '/v' + current.version + '.json', epochMs: current.epochMs, effectiveAtMs: current.epochMs, startIndex: current.startIndex }],
@@ -253,16 +270,20 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   }
   if (settings.tapesOn) { addTapesChannel(); fillTapeDetails(); }
 
-  // The save button on a program's info card.
+  // The check-out button on a program's info card.
+  const tapeButtons = new Set();
   function makeTapeButton(item, inActionRow) {
     if (!settings.tapesOn || !item || typeof item.id !== 'string' || !item.id || !Number.isInteger(item.duration) || item.duration <= 0) return null;
     const btn = el('button', 'bbtn bbtn-outline delve-tape-save' + (inActionRow ? ' guide-channel-btn' : ''));   // the row's styling hangs on the site's class
     btn.type = 'button';
     const paint = () => {
       const saved = isSaved(item);
-      btn.textContent = saved ? 'Saved' : 'Save tape';
+      btn.textContent = saved ? 'Checked out' : 'Check out tape';
       btn.setAttribute('aria-pressed', String(saved));
+      btn.disabled = !saved && shelfFull();
+      btn.title = btn.disabled ? 'You can have ' + MAX_TAPES + ' tapes checked out. Return one, or wait for one to be returned after 48 hours.' : '';
     };
+    tapeButtons.add(btn);
     btn.addEventListener('click', () => { toggleTape(item); paint(); });
     btn.repaint = paint;
     paint();
@@ -352,10 +373,10 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     add.disabled = isStacked(tape);
     add.setAttribute('aria-label', 'Add ' + tape.item.title + ' to the stack');
     add.addEventListener('click', () => { stack.push({ key: tapeKey(tape.item), on: true }); saveStack(); renderTapes(); });
-    const remove = el('button', 'bbtn bbtn-outline delve-tape-remove', 'Delete');
+    const remove = el('button', 'bbtn bbtn-outline delve-tape-remove', 'Return');
     remove.type = 'button';
-    remove.title = 'Delete from saved tapes';
-    remove.setAttribute('aria-label', 'Delete ' + tape.item.title + ' from saved tapes');
+    remove.title = 'Return this tape';
+    remove.setAttribute('aria-label', 'Return ' + tape.item.title);
     remove.addEventListener('click', () => { removeTape(tape); renderTapes(); });
     row.addEventListener('click', e => { if (!e.target.closest('button')) openTapeCard(tape); });
     row.append(add, tapeTitleCell(tape), el('div', 'delve-tape-length', fmtDur(tape.item.duration)), remove);
@@ -409,11 +430,11 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   }
   function renderTapes() {
     paintTabs();
-    if (tapeSaveButton) tapeSaveButton.repaint();
+    tapeButtons.forEach(b => { if (b.isConnected) b.repaint(); else tapeButtons.delete(b); });
     if (!tapeTable) return;
     tapeTable.textContent = '';
     const views = el('div', 'delve-tape-views view-switch');
-    [['saved', 'Saved (' + tapes.length + ')'], ['stack', 'Stack (' + stack.length + ')']].forEach(([view, name]) => {
+    [['saved', 'Checked out (' + tapes.length + '/' + MAX_TAPES + ')'], ['stack', 'Stack (' + stack.length + ')']].forEach(([view, name]) => {
       const b = el('button', 'view-switch-key bbtn bbtn-outline', name);
       b.type = 'button';
       b.classList.toggle('view-switch-key--on', view === tapesView);
@@ -423,7 +444,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     tapeTable.append(views);
     const saved = tapesView === 'saved';
     if (!(saved ? tapes : stack).length) {
-      tapeTable.append(el('p', 'delve-tapes-empty', saved ? 'No tapes yet. Open a program in the guide and press Save tape.' : 'The stack is empty. Add saved tapes to it from the Saved view.'));
+      tapeTable.append(el('p', 'delve-tapes-empty', saved ? 'No tapes checked out. Open a program in the guide and press Check out tape.' : 'The stack is empty. Add checked-out tapes to it from the Checked out view.'));
       return;
     }
     const head = el('div', 'delve-tape-head ' + (saved ? 'delve-saved-row' : 'delve-stack-row'));
