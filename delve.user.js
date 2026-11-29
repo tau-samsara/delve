@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.42.9
+// @version      0.42.10
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -4076,39 +4076,39 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
       if (state.items.length && !current) await (building = building || build(lineup, url).finally(() => { building = null; }));
       if (!current) return response;
       const empty = !state.items.length;
-      const logomark = { type: 'pixel', rows: [   // 32x32 like the site's channels: c channel colour (ring, body), l light, d shade, p label, s label lines, k field
-        '.....cccccccccccccccccccccc.....',
-        '...cccccccccccccccccccccccccc...',
-        '..cccckkkkkkkkkkkkkkkkkkkkcccc..',
-        '.ccckkkkkkkkkkkkkkkkkkkkkkkkccc.',
-        '.cckkkkkkkkkkkkkkkkkkkkkkkkkkcc.',
-        'ccckkkkkkkkkkkkkkkkkkkkkkkkkkccc',
-        'cckkkkkkkkkkkkkkkkkkkkkkkkkkkkcc',
-        'cckkkllllllllllllllllllllllkkkcc',
-        'cckkkcccccccccccccccccccccckkkcc',
-        'cckklcppppppppppppppppppppcdkkcc',
-        'cckklcppppppppppppppppppppcdkkcc',
-        'cckklcppssssssssssssssssppcdkkcc',
-        'cckklcppppppppppppppppppppcdkkcc',
-        'cckklcppppppppppppppppppppcdkkcc',
-        'cckklcppppppppppppppppppppcdkkcc',
-        'cckklcsssssssssssssssssssscdkkcc',
-        'cckkcccccccccccccccccccccccdkkcc',
-        'cckkcccckkkkkkkkkkkkkkkkcccdkkcc',
-        'cckkcccckkppkkkkkkkkppkkcccdkkcc',
-        'cckkcccckpkkpsssssspkkpkcccdkkcc',
-        'cckkcccckkppkkkkkkkkppkkcccdkkcc',
-        'cckkcccckkkkkkkkkkkkkkkkcccdkkcc',
-        'cckkcccccccccccccccccccccccdkkcc',
-        'cckkcccdddkddkkkkkkddkdddccdkkcc',
-        'cckkkddddddddddddddddddddddkkkcc',
-        'cckkkkkkkkkkkkkkkkkkkkkkkkkkkkcc',
-        'ccckkkkkkkkkkkkkkkkkkkkkkkkkkccc',
-        '.cckkkkkkkkkkkkkkkkkkkkkkkkkkcc.',
-        '.ccckkkkkkkkkkkkkkkkkkkkkkkkccc.',
-        '..cccckkkkkkkkkkkkkkkkkkkkcccc..',
-        '...cccccccccccccccccccccccccc...',
-        '.....cccccccccccccccccccccc.....',
+      const logomark = { type: 'pixel', rows: [   // 32x32 like the site's channels: l light gold ring, o orange, r red, p white, k black
+        '.....llllllllllllllllllllll.....',
+        '...llllllllllllllllllllllllll...',
+        '..lllloooooooooooooooooooollll..',
+        '.llloooooooooooooooooooooooolll.',
+        '.llooooooooooooooooooooooooooll.',
+        'llloooooooooooooooooooooooooolll',
+        'llooooooooooooooooooooooooooooll',
+        'llooooooooooooooooooooooooooooll',
+        'llokkkkkkkkkkkkkkkkkkkkkkkkkkoll',
+        'llokkkkkkkkkkkkkkkkkkkkkkkkkkoll',
+        'llooooooooooooooooooooooooooooll',
+        'llokkkkkkkkkkkkkkkkkkkkkkkkkkoll',
+        'llokkkkkkkkkkkkkkkkkkkkkkkkkkoll',
+        'llokkkppppkrrrrrrrrrrkppppkkkoll',
+        'llokkpppkkkppppppppppkpppppkkoll',
+        'llokkppkkkkppkkkkkkppkkkpppkkoll',
+        'llokppkkkkkppppppppppkkkkpppkoll',
+        'llokppkkkpkppkkkkkkppkpkkpppkoll',
+        'llokppkkkkkppppppppppkkkkpppkoll',
+        'llokkppkkkkppkkkkkkppkkkpppkkoll',
+        'llokkpppkkkppppppppppkpppppkkoll',
+        'llokkkppppkppppppppppkppppkkkoll',
+        'llokkkkkkkkkkkkkkkkkkkkkkkkkkoll',
+        'llookkkkkkkkkkkkkkkkkkkkkkkkooll',
+        'llooooooooooooooooooooooooooooll',
+        'llooooooooooooooooooooooooooooll',
+        'llloooooooooooooooooooooooooolll',
+        '.llooooooooooooooooooooooooooll.',
+        '.llloooooooooooooooooooooooolll.',
+        '..lllloooooooooooooooooooollll..',
+        '...llllllllllllllllllllllllll...',
+        '.....llllllllllllllllllllll.....',
       ] };
       lineup.channels.push({
         id: channelId, name: 'TAPES', emoji: '📼', color: '#ffd740', description: 'Your saved tapes, one after another.', family: null, logomark, dial: -1,
