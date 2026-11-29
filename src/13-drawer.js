@@ -176,13 +176,13 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     });
     sideRow.append(sideLabel, seg);
 
-    // Color palette: drop-down.
+    // Palette: drop-down.
     const paletteRow = document.createElement('div');
     paletteRow.className = 'delve-row';
     const paletteLabel = document.createElement('label');
     paletteLabel.className = 'delve-label';
     paletteLabel.htmlFor = 'delve-palette';
-    paletteLabel.textContent = 'Color palette';
+    paletteLabel.textContent = 'Palette';
     const paletteSelect = document.createElement('select');
     paletteSelect.id = 'delve-palette';
     paletteSelect.className = 'delve-select bbtn bbtn-outline';
@@ -214,6 +214,25 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     skinSelect.addEventListener('change', () => setSettings({ skin: skinSelect.value }));
     skinRow.append(skinLabel, skinSelect);
 
+    // Mode: drop-down.
+    const modeRow = document.createElement('div');
+    modeRow.className = 'delve-row';
+    const modeLabel = document.createElement('label');
+    modeLabel.className = 'delve-label';
+    modeLabel.htmlFor = 'delve-mode';
+    modeLabel.textContent = 'Mode';
+    const modeSelect = document.createElement('select');
+    modeSelect.id = 'delve-mode';
+    modeSelect.className = 'delve-select bbtn bbtn-outline';
+    MODES.forEach(([key, name]) => {
+      const o = document.createElement('option');
+      o.value = key;
+      o.textContent = name;
+      modeSelect.append(o);
+    });
+    modeSelect.addEventListener('change', () => setSettings({ mode: modeSelect.value }));
+    modeRow.append(modeLabel, modeSelect);
+
     // Feature switches: one toggle each
     const featRows = FEATURES.map(([key, name, group]) => {
       const row = document.createElement('div');
@@ -243,7 +262,8 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       row.dataset.group = group;
       return row;
     });
-    viewRow.dataset.group = sideRow.dataset.group = paletteRow.dataset.group = skinRow.dataset.group = 'layout';
+    viewRow.dataset.group = sideRow.dataset.group = 'layout';
+    skinRow.dataset.group = paletteRow.dataset.group = modeRow.dataset.group = 'theme';
 
     const scroll = document.createElement('div');
     scroll.className = 'delve-scroll';
@@ -261,7 +281,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       const body = document.createElement('div');
       body.className = 'delve-group-body';
       body.dataset.group = key;
-      body.append(...[viewRow, sideRow, paletteRow, skinRow, ...featRows].filter(row => row.dataset.group === key));
+      body.append(...[viewRow, sideRow, skinRow, paletteRow, modeRow, ...featRows].filter(row => row.dataset.group === key));
       scroll.append(heading, body);
     });
 
@@ -316,6 +336,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     drawer.querySelector('#delve-view').value = settings.layout;
     drawer.querySelector('#delve-palette').value = settings.palette;
     drawer.querySelector('#delve-skin').value = settings.skin;
+    drawer.querySelector('#delve-mode').value = settings.mode;
     drawer.querySelectorAll('.delve-group-head').forEach(h => {
       const open = !settings.drawerClosed.includes(h.dataset.group);
       h.setAttribute('aria-expanded', String(open));

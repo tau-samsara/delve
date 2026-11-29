@@ -1,5 +1,5 @@
   // ---------------------------------------------------------------------------
-  // Color palettes: Teal, Pink, Dark and Coastal recolor the site's default look (theme-8s). The drawer's Color palette drop-down
+  // Color palettes: Teal, Pink, Dark and Coastal recolor the site's default look (theme-8s). The drawer's Palette drop-down
   // sets data-delve-palette on the page root and every palette rule needs it. Each palette's rules are built when the
   // script loads from PALETTE_TEMPLATE (40b) by shifting the site's blues and purples (and, for Pink and Dark, its orange
   // and red) to the palette's hue; `exact` fixes a source color to a chosen result.
@@ -166,9 +166,10 @@ html.theme-8s@P[data-delve-update] [data-delve-btn] { animation-name: delve-upda
 
   let paletteWas = 'site';
   function applyPalette() {
-    if (settings.palette === 'site') root.removeAttribute('data-delve-palette');
-    else root.setAttribute('data-delve-palette', settings.palette);
-    if (settings.palette !== paletteWas) wide.sig = '';   // the extended guide copies the guide's colors when built: rebuild it
-    paletteWas = settings.palette;
+    const look = paletteLook(settings.palette, settings.mode);
+    if (look === 'site') root.removeAttribute('data-delve-palette');
+    else root.setAttribute('data-delve-palette', look);
+    if (look !== paletteWas) wide.sig = '';   // the extended guide copies the guide's colors when built: rebuild it
+    paletteWas = look;
   }
 

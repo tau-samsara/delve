@@ -7,11 +7,13 @@
   const SIDES = ['left', 'right'];
   const PALETTES = [['site', 'Blue (Default)'], ['teal', 'Teal'], ['pink', 'Pink'], ['dark', 'Dark'], ['coastal', 'Coastal']];
   const SKINS = [['classic', 'Classic (Default)'], ['minimal', 'Minimalist']];
+  const MODES = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']];
   const DEFAULTS = {
     layout: 'default',   // guide arrangement
     splitSide: 'left',   // side the video takes in every layout
     palette: 'site',     // color palette, PALETTES
     skin: 'classic',     // look of the elements, SKINS
+    mode: 'auto',        // light or dark variant of the palette, MODES
     drawerClosed: [],    // drawer groups folded shut, DRAWER_GROUPS keys
     favorites: [],       // starred channel ids
     favOnly: false,      // show only favorite channels
@@ -68,7 +70,7 @@
     spelunkFavoritesOnly: false,   // in the AUTO popup: SPELUNK and the timer pick only starred channels
     tapesOn: false,       // tape stack: Check out tape on program cards, a TAPES tab, and a TAPES channel
   };
-  const DRAWER_GROUPS = [['layout', 'Layout'], ['guide', 'Guide'], ['player', 'Player']];
+  const DRAWER_GROUPS = [['layout', 'Layout'], ['theme', 'Theme'], ['guide', 'Guide'], ['player', 'Player']];
   const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['searchOn', 'Search', 'guide'], ['extended', 'Extended guide', 'guide'], ['clock24', '24-hour clock', 'guide'], ['tagTips', 'Tag tooltips', 'guide'], ['watchers', 'Watcher count', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['hideOn', 'Hide options', 'player'], ['watermarkOn', 'Watermark', 'player'], ['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player']];
   const AUTO_SPELUNK_INTERVALS = [[0, 'Off'], [15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min']];
   const WATERMARK_SLIDERS = [['watermarkSize', 'Size', { min: 4, max: 20, step: 1 }], ['watermarkOpacity', 'Opacity', { min: 1, max: 20, step: 1 }]];
@@ -108,6 +110,7 @@
         if (PALETTES.some(([key]) => key === parsed.palette)) out.palette = parsed.palette;
         else if (parsed.tealOn === true) out.palette = 'teal';   // 'tealOn' was the first form of the Teal palette
         if (SKINS.some(([key]) => key === parsed.skin)) out.skin = parsed.skin;
+        if (MODES.some(([key]) => key === parsed.mode)) out.mode = parsed.mode;
         if (Array.isArray(parsed.drawerClosed)) out.drawerClosed = DRAWER_GROUPS.map(g => g[0]).filter(key => parsed.drawerClosed.includes(key));
         if (Array.isArray(parsed.favorites)) out.favorites = parsed.favorites.filter(x => typeof x === 'string');
         if (typeof parsed.favOnly === 'boolean') out.favOnly = parsed.favOnly;

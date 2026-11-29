@@ -32,7 +32,7 @@ The script only runs on `spelunkr.tv`. Outside requests:
 
 Click **DELVE** in the top bar (at the far right, after the clock). It's on every page of the site; on the landing page it sits with the Directory, About and Updates links. A drawer slides in from the right. Click anywhere outside it, or the **✕**, to close it. The drawer also closes when you go to another page.
 
-The drawer has three groups: **Layout**, **Guide** and **Player**. Click a group's arrow to fold or unfold it; the drawer remembers which are folded. The title and the footer stay in place while the list scrolls. **Reset all settings** in the footer puts every setting back to its default, including your favorites and remembered volume; click it twice to confirm.
+The drawer has four groups: **Layout**, **Theme**, **Guide** and **Player**. Click a group's arrow to fold or unfold it; the drawer remembers which are folded. The title and the footer stay in place while the list scrolls. **Reset all settings** in the footer puts every setting back to its default, including your favorites and remembered volume; click it twice to confirm.
 
 Every feature has an On/Off switch and is **off by default**.
 
@@ -42,7 +42,8 @@ Every feature has an On/Off switch and is **off by default**.
 
 | Group | Feature |
 |---|---|
-| Layout | [View type](#view-type) · [Color palette](#color-palette) · [Skin](#skin) |
+| Layout | [View type](#view-type) |
+| Theme | [Skin](#skin) · [Palette](#palette) · [Mode](#mode) |
 | Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [Search](#search) · [Extended guide](#extended-guide) · [24-hour clock](#24-hour-clock) · [Tag tooltips](#tag-tooltips) · [Watcher count](#watcher-count) · [Tape stack](#tape-stack) |
 | Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Hide options](#hide-options) · [Watermark](#watermark) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) |
 
@@ -67,13 +68,19 @@ Changes how the guide page is arranged. Pick one in the drawer:
 
 Wide and Split also apply to watch mode and channel mode, with smooth transitions between modes. In watch mode, Wide puts the guide below the video; Split puts the video on one half and the guide on the other, with no page scrolling. On phone-width windows (768 px and under) the site's own single-column layout is used and Delve steps aside.
 
-### Color palette
-
-A drop-down under the video side recolors the site's default look. **Blue (Default)** is the site's own colors and is the default; **Teal**, **Pink** (hot pink), **Dark** (near-black and gray, with a muted gold for what was yellow) and **Coastal** (a light palette: cream and mint, with steel blue and orange accents) replace its indigo and blue. Teal turns the yellow amber; Coastal turns it burnt orange and flips the text to dark; Pink keeps it yellow. Layout, fonts and sizes stay as they are, Delve's own panels follow the palette, and it applies to every page of the site. Channel logos, the channel number badges on the Schedule page and the pictures in Updates keep their own colors. The home page's offer panel changes its paper, text and photo to suit. The palettes need the site's default look (the one it opens with) and do nothing if you have switched the site to another skin. It is saved like the other settings.
+## Theme
 
 ### Skin
 
-A drop-down under Color palette. **Classic (Default)** is the site's own look. **Minimalist** keeps every element and restyles it: a plain sans-serif at a lighter weight instead of the pixel fonts, flat fills instead of gradients, a single thin frame instead of the stepped rings, and no text shadows. Every border and frame is 1 px, and the video, info and guide cards (and, in channel view, the video and chat) have no gap between them: they touch, share one line where they meet, and line up on both sides, in every layout and on a phone. The only thing it hides is the small channel logo beside each channel in the guide. It takes its colors from the Color palette, so it works with Blue, Teal, Pink, Dark and Coastal. Like the palettes, it needs the site's default look and does nothing if you have switched the site to another skin.
+The first drop-down in the Theme group. **Classic (Default)** is the site's own look. **Minimalist** keeps every element and restyles it: a plain sans-serif at a lighter weight instead of the pixel fonts, flat fills instead of gradients, a single thin frame instead of the stepped rings, and no text shadows. Every border and frame is 1 px, and the video, info and guide cards (and, in channel view, the video and chat) have no gap between them: they touch, share one line where they meet, and line up on both sides, in every layout and on a phone. The only thing it hides is the small channel logo beside each channel in the guide. It takes its colors from the Palette, so it works with Blue, Teal, Pink, Dark and Coastal. Like the palettes, it needs the site's default look and does nothing if you have switched the site to another skin.
+
+### Palette
+
+A drop-down under Skin recolors the site's default look. **Blue (Default)** is the site's own colors and is the default; **Teal**, **Pink** (hot pink), **Dark** (near-black and gray, with a muted gold for what was yellow) and **Coastal** (a light palette: cream and mint, with steel blue and orange accents) replace its indigo and blue. Teal turns the yellow amber; Coastal turns it burnt orange and flips the text to dark; Pink keeps it yellow. Layout, fonts and sizes stay as they are, Delve's own panels follow the palette, and it applies to every page of the site. Channel logos, the channel number badges on the Schedule page and the pictures in Updates keep their own colors. The home page's offer panel changes its paper, text and photo to suit. The palettes need the site's default look (the one it opens with) and do nothing if you have switched the site to another skin. It is saved like the other settings.
+
+### Mode
+
+A drop-down under Palette: **Auto** (the default) follows your system's light or dark setting; **Light** and **Dark** force one. Each palette can have a light and a dark version; a palette with only one version keeps showing it whatever the mode. Today every palette has one version (Coastal is light, the rest are dark), so Mode has no visible effect yet.
 
 ## Guide
 

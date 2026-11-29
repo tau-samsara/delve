@@ -2,6 +2,11 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.5 - 2026-11-29
+- Added: A Theme section in the Delve menu, below Layout, holding Skin, Palette and a new Mode drop-down.
+- Changed: The Color palette drop-down is now called Palette and sits in Theme, below Skin.
+- Added: Mode (Auto, Light or Dark) picks the light or dark version of a palette. Auto follows your system setting. No palette has both versions yet, so Mode changes nothing for now.
+
 ## 0.43.4 - 2026-11-28
 - Fixed: In the Coastal palette the Delve menu's buttons and drop-downs are readable: dark text instead of white on light blue, and the selected On, Left and Right buttons are filled orange.
 

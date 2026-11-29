@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.4
+// @version      0.43.5
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -56,11 +56,13 @@
   const SIDES = ['left', 'right'];
   const PALETTES = [['site', 'Blue (Default)'], ['teal', 'Teal'], ['pink', 'Pink'], ['dark', 'Dark'], ['coastal', 'Coastal']];
   const SKINS = [['classic', 'Classic (Default)'], ['minimal', 'Minimalist']];
+  const MODES = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']];
   const DEFAULTS = {
     layout: 'default',   // guide arrangement
     splitSide: 'left',   // side the video takes in every layout
     palette: 'site',     // color palette, PALETTES
     skin: 'classic',     // look of the elements, SKINS
+    mode: 'auto',        // light or dark variant of the palette, MODES
     drawerClosed: [],    // drawer groups folded shut, DRAWER_GROUPS keys
     favorites: [],       // starred channel ids
     favOnly: false,      // show only favorite channels
@@ -117,7 +119,7 @@
     spelunkFavoritesOnly: false,   // in the AUTO popup: SPELUNK and the timer pick only starred channels
     tapesOn: false,       // tape stack: Check out tape on program cards, a TAPES tab, and a TAPES channel
   };
-  const DRAWER_GROUPS = [['layout', 'Layout'], ['guide', 'Guide'], ['player', 'Player']];
+  const DRAWER_GROUPS = [['layout', 'Layout'], ['theme', 'Theme'], ['guide', 'Guide'], ['player', 'Player']];
   const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['searchOn', 'Search', 'guide'], ['extended', 'Extended guide', 'guide'], ['clock24', '24-hour clock', 'guide'], ['tagTips', 'Tag tooltips', 'guide'], ['watchers', 'Watcher count', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['hideOn', 'Hide options', 'player'], ['watermarkOn', 'Watermark', 'player'], ['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player']];
   const AUTO_SPELUNK_INTERVALS = [[0, 'Off'], [15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min']];
   const WATERMARK_SLIDERS = [['watermarkSize', 'Size', { min: 4, max: 20, step: 1 }], ['watermarkOpacity', 'Opacity', { min: 1, max: 20, step: 1 }]];
@@ -157,6 +159,7 @@
         if (PALETTES.some(([key]) => key === parsed.palette)) out.palette = parsed.palette;
         else if (parsed.tealOn === true) out.palette = 'teal';   // 'tealOn' was the first form of the Teal palette
         if (SKINS.some(([key]) => key === parsed.skin)) out.skin = parsed.skin;
+        if (MODES.some(([key]) => key === parsed.mode)) out.mode = parsed.mode;
         if (Array.isArray(parsed.drawerClosed)) out.drawerClosed = DRAWER_GROUPS.map(g => g[0]).filter(key => parsed.drawerClosed.includes(key));
         if (Array.isArray(parsed.favorites)) out.favorites = parsed.favorites.filter(x => typeof x === 'string');
         if (typeof parsed.favOnly === 'boolean') out.favOnly = parsed.favOnly;
@@ -603,13 +606,13 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     });
     sideRow.append(sideLabel, seg);
 
-    // Color palette: drop-down.
+    // Palette: drop-down.
     const paletteRow = document.createElement('div');
     paletteRow.className = 'delve-row';
     const paletteLabel = document.createElement('label');
     paletteLabel.className = 'delve-label';
     paletteLabel.htmlFor = 'delve-palette';
-    paletteLabel.textContent = 'Color palette';
+    paletteLabel.textContent = 'Palette';
     const paletteSelect = document.createElement('select');
     paletteSelect.id = 'delve-palette';
     paletteSelect.className = 'delve-select bbtn bbtn-outline';
@@ -641,6 +644,25 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     skinSelect.addEventListener('change', () => setSettings({ skin: skinSelect.value }));
     skinRow.append(skinLabel, skinSelect);
 
+    // Mode: drop-down.
+    const modeRow = document.createElement('div');
+    modeRow.className = 'delve-row';
+    const modeLabel = document.createElement('label');
+    modeLabel.className = 'delve-label';
+    modeLabel.htmlFor = 'delve-mode';
+    modeLabel.textContent = 'Mode';
+    const modeSelect = document.createElement('select');
+    modeSelect.id = 'delve-mode';
+    modeSelect.className = 'delve-select bbtn bbtn-outline';
+    MODES.forEach(([key, name]) => {
+      const o = document.createElement('option');
+      o.value = key;
+      o.textContent = name;
+      modeSelect.append(o);
+    });
+    modeSelect.addEventListener('change', () => setSettings({ mode: modeSelect.value }));
+    modeRow.append(modeLabel, modeSelect);
+
     // Feature switches: one toggle each
     const featRows = FEATURES.map(([key, name, group]) => {
       const row = document.createElement('div');
@@ -670,7 +692,8 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       row.dataset.group = group;
       return row;
     });
-    viewRow.dataset.group = sideRow.dataset.group = paletteRow.dataset.group = skinRow.dataset.group = 'layout';
+    viewRow.dataset.group = sideRow.dataset.group = 'layout';
+    skinRow.dataset.group = paletteRow.dataset.group = modeRow.dataset.group = 'theme';
 
     const scroll = document.createElement('div');
     scroll.className = 'delve-scroll';
@@ -688,7 +711,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       const body = document.createElement('div');
       body.className = 'delve-group-body';
       body.dataset.group = key;
-      body.append(...[viewRow, sideRow, paletteRow, skinRow, ...featRows].filter(row => row.dataset.group === key));
+      body.append(...[viewRow, sideRow, skinRow, paletteRow, modeRow, ...featRows].filter(row => row.dataset.group === key));
       scroll.append(heading, body);
     });
 
@@ -743,6 +766,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     drawer.querySelector('#delve-view').value = settings.layout;
     drawer.querySelector('#delve-palette').value = settings.palette;
     drawer.querySelector('#delve-skin').value = settings.skin;
+    drawer.querySelector('#delve-mode').value = settings.mode;
     drawer.querySelectorAll('.delve-group-head').forEach(h => {
       const open = !settings.drawerClosed.includes(h.dataset.group);
       h.setAttribute('aria-expanded', String(open));
@@ -4687,7 +4711,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   }, true);
 
   // ---------------------------------------------------------------------------
-  // Color palettes: Teal, Pink, Dark and Coastal recolor the site's default look (theme-8s). The drawer's Color palette drop-down
+  // Color palettes: Teal, Pink, Dark and Coastal recolor the site's default look (theme-8s). The drawer's Palette drop-down
   // sets data-delve-palette on the page root and every palette rule needs it. Each palette's rules are built when the
   // script loads from PALETTE_TEMPLATE (40b) by shifting the site's blues and purples (and, for Pink and Dark, its orange
   // and red) to the palette's hue; `exact` fixes a source color to a chosen result.
@@ -4854,10 +4878,11 @@ html.theme-8s@P[data-delve-update] [data-delve-btn] { animation-name: delve-upda
 
   let paletteWas = 'site';
   function applyPalette() {
-    if (settings.palette === 'site') root.removeAttribute('data-delve-palette');
-    else root.setAttribute('data-delve-palette', settings.palette);
-    if (settings.palette !== paletteWas) wide.sig = '';   // the extended guide copies the guide's colors when built: rebuild it
-    paletteWas = settings.palette;
+    const look = paletteLook(settings.palette, settings.mode);
+    if (look === 'site') root.removeAttribute('data-delve-palette');
+    else root.setAttribute('data-delve-palette', look);
+    if (look !== paletteWas) wide.sig = '';   // the extended guide copies the guide's colors when built: rebuild it
+    paletteWas = look;
   }
 
   // ---------------------------------------------------------------------------
@@ -5017,7 +5042,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   // ---------------------------------------------------------------------------
   // Skins: the drawer's Skin drop-down sets data-delve-skin on the page root. Minimalist keeps every element of the site's
   // default look (theme-8s) and restyles it: a plain sans-serif at lighter weight, flat fills, one hairline frame instead of
-  // the stepped rings, no text shadows, and the guide's channel logos hidden. It takes its colors from the Color palette.
+  // the stepped rings, no text shadows, and the guide's channel logos hidden. It takes its colors from the Palette.
   // The site draws with font, ring and gradient variables, so most of it is a variable block; it must come after the
   // palettes' CSS (same weight, later wins), because they set some of the same variables and gradients.
   // ---------------------------------------------------------------------------
@@ -5103,6 +5128,29 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
     skinWas = settings.skin;
   }
 
+  // ---------------------------------------------------------------------------
+  // Mode: Auto, Light or Dark. Each palette lists the looks it has per mode in PALETTE_LOOKS (a look is a key of
+  // PALETTE_CONFIGS, or 'site' for the site's own colors). A palette without the wanted mode keeps its other look, so
+  // adding a variant is one entry here plus its config in 40a.
+  // ---------------------------------------------------------------------------
+  const PALETTE_LOOKS = {
+    site: { dark: 'site' },
+    teal: { dark: 'teal' },
+    pink: { dark: 'pink' },
+    dark: { dark: 'dark' },
+    coastal: { light: 'coastal' },
+  };
+  const darkScheme = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  const systemMode = () => (darkScheme && !darkScheme.matches ? 'light' : 'dark');   // no preference known: the site's own look is dark
+
+  // The look to show for a palette and mode.
+  function paletteLook(palette, mode) {
+    const looks = PALETTE_LOOKS[palette] || {};
+    const wanted = mode === 'auto' ? systemMode() : mode;
+    return looks[wanted] || looks[wanted === 'dark' ? 'light' : 'dark'] || palette;
+  }
+
+  if (darkScheme) darkScheme.addEventListener('change', () => { if (settings.mode === 'auto') applyPalette(); });
   // ---------------------------------------------------------------------------
   // Start
   // ---------------------------------------------------------------------------
