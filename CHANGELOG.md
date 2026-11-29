@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.42.17 - 2026-11-28
+- Added: The extended guide shows the break between two programs as a pale strip, instead of empty space.
+
 ## 0.42.16 - 2026-11-28
 - Fixed: The extended guide keeps its place when you switch to Tapes and back, instead of returning at the earliest time.
 

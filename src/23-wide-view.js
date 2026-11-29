@@ -129,6 +129,7 @@ html[data-delve-wide] .app--watch:not(.app--channel) .tv-grid { flex: 0 0 auto; 
 .delve-wide-row > .grid-programs, .delve-wide-row .grid-program { overflow: clip; }
 .delve-cell-text { position: sticky; left: calc(var(--dw-info) + 10px); align-self: flex-start; max-width: 100%; width: max-content; min-width: 0; display: flex; flex-direction: column; }
 .delve-cell-text > * { min-width: 0; }
+.delve-wide-break { position: absolute; top: 0; bottom: 0; pointer-events: none; background: rgba(255, 255, 255, .2); }
 .delve-wide-day { position: absolute; top: 0; bottom: 0; width: 1px; z-index: 1; pointer-events: none; background: rgba(255, 255, 255, .35); }
 `;
 
@@ -385,6 +386,14 @@ html[data-delve-wide] .app--watch:not(.app--channel) .tv-grid { flex: 0 0 auto; 
     wideCellData.set(c, { id, s, e, title: it[2], year: it[3], dur: it[4], aid: it[5] });
     return c;
   }
+  // The gap between two tapes (bumpers and ads play there), drawn as a pale strip; cells end 3 px early, so it starts there.
+  function makeBreak(s, e) {
+    const b = el('div', 'delve-wide-break');
+    const ls = Math.max(s, wide.t0), le = Math.min(e, wide.t1);
+    b.style.left = ((ls - wide.t0) / HOUR * wide.pxh - 3) + 'px';
+    b.style.width = Math.max(2, (le - ls) / HOUR * wide.pxh + 3) + 'px';
+    return b;
+  }
   function ensureCells(grid, force) {
     if (!wideRoot || !wideTracks.length || !grid) return;
     const vw = Math.max(1, grid.clientWidth);
@@ -395,7 +404,13 @@ html[data-delve-wide] .app--watch:not(.app--channel) .tv-grid { flex: 0 0 auto; 
     const ta = wide.t0 + a / wide.pxh * HOUR, tb = wide.t0 + b / wide.pxh * HOUR, now = Date.now();
     wideTracks.forEach(rt => {
       const keep = new Set(), add = document.createDocumentFragment();
-      rt.items.forEach(it => {
+      rt.items.forEach((it, i) => {
+        const prev = rt.items[i - 1];
+        if (prev && it[0] > prev[1] && it[0] > ta && prev[1] < tb) {
+          const key = 'break' + it[0];
+          keep.add(key);
+          if (!rt.cells.has(key)) { const b = makeBreak(prev[1], it[0]); rt.cells.set(key, b); add.append(b); }
+        }
         if (it[1] <= ta || it[0] >= tb) return;
         keep.add(it[0]);
         if (!rt.cells.has(it[0])) { const c = makeCell(rt, it, now); rt.cells.set(it[0], c); add.append(c); }
