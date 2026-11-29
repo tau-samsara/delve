@@ -9,6 +9,7 @@
     pink: { dark: 'pink' },
     dark: { dark: 'dark' },
     coastal: { light: 'coastal' },
+    'stormy-morning': { dark: 'stormy-morning', light: 'stormy-morning-light' },
   };
   const darkScheme = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   const systemMode = () => (darkScheme && !darkScheme.matches ? 'light' : 'dark');   // no preference known: the site's own look is dark

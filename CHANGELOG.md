@@ -2,6 +2,10 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.6 - 2026-11-29
+- Added: A Stormy Morning option in the Palette drop-down: blue-gray surfaces with amber highlights, in a dark version and a light version.
+- Changed: Mode now has a visible effect for Stormy Morning: Light shows the light version, Dark the dark one, and Auto follows your system setting.
+
 ## 0.43.5 - 2026-11-29
 - Added: A Theme section in the Delve menu, below Layout, holding Skin, Palette and a new Mode drop-down.
 - Changed: The Color palette drop-down is now called Palette and sits in Theme, below Skin.

@@ -63,6 +63,58 @@ html.theme-8s@P .popup-toggle-btn:not(.popup-toggle-btn--on) { color: var(--text
 html.theme-8s@P body .tvma-tag { color: var(--red); }
 `;
   const DARK_GOLD = [217, 154, 43], DARK_GOLD_DEEP = [176, 122, 24];
+  const STORMY_MORNING_RING = ['#345779', '#315171', '#2E4C68', '#2B4660', '#274058', '#243A4F', '#213447', '#1D2E3F'];
+  // Stormy Morning (dark), generated from hue 210 and accent hue 38.
+  const STORMY_MORNING_VARIABLES = `
+html.theme-8s@P {
+  --8s-deep: #070A0E; --bg-base: #0C131A; --bg-deep: #0C131A; --8s-strip: #0C131A; --8s-head: #0F171F; --8s-line: #040609; --8s-box: #18232D;
+  --bg-panel: #18232D; --border-color: #345779; --border-bold: #345779; --8s-blue-1: #94B8DB; --8s-blue-2: #5485B6; --text-dim: #9FB8D1;
+  --text-mid: #C9DCED; --8s-soft: #E2EDF8; --cyan: #A0C8EE; --cyan-bg: rgba(160, 200, 238, .1); --green: #A0C8EE; --8s-accent: #A0C8EE;
+  --8s-yellow: #FABA4C; --gold: #FABA4C; --8s-dusk: linear-gradient(180deg, #0C131A 0%, #111A22 46%, #15202B 100%);
+  --8s-sunset: linear-gradient(180deg, #0C131A 0%, #111A22 50%, #172430 100%);
+  --8s-rows: repeating-linear-gradient(0deg, #070A0E 0, #121C26 136px, #121C26 202px, #070A0E 338px);
+  --8s-blue-btn: linear-gradient(180deg, #253E56 0%, #1C2E40 60%, #121F2B 100%);
+  --8s-orange: linear-gradient(180deg, #345779 0%, #2B4660 50%, #1D2E3F 100%);
+  --8s-orange-btn: linear-gradient(180deg, #253E56 0%, #1C2E40 45%, #121F2B 100%); --8s-ring-btn: inset 0 0 0 1px #8FA6BC, inset 0 0 0 2px #141414;
+  --gold-bg: rgba(84, 133, 182, .16); --8s-fill: linear-gradient(180deg, #FABA4C, #EDA01C);
+  --8s-ring: ${insetRing(STORMY_MORNING_RING, 1)};
+  --8s-ring-hero: ${insetRing(STORMY_MORNING_RING, 2)};
+  --8s-ring-out: ${outerRing(STORMY_MORNING_RING)};
+  --8s-ring-thin: ${insetRing([0, 2, 4, 6].map(i => STORMY_MORNING_RING[i]), 1)};
+  --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => STORMY_MORNING_RING[i]))};
+}
+`;
+  const STORMY_MORNING_LIGHT_RING = ['#8EA9C2', '#84A1BC', '#7A99B6', '#7091B0', '#6689AA', '#5C81A4', '#57799A', '#51718F'];
+  // Stormy Morning (light), generated from hue 210 and accent hue 38.
+  const STORMY_MORNING_LIGHT_VARIABLES = `
+html.theme-8s@P {
+  --8s-deep: #C3D1DF; --bg-base: #DEE6ED; --bg-deep: #DEE6ED; --8s-strip: #C4CCD4; --8s-head: #C4CCD4; --8s-line: #B9C2CB; --8s-box: #F0F4F7;
+  --bg-panel: #F0F4F7; --border-color: #8EA9C2; --border-bold: #8EA9C2; --text: #1E2C38; --8s-blue-1: #2E4D6B; --8s-blue-2: #476785;
+  --text-dim: #496179; --text-mid: #2C3F52; --8s-soft: #1E2C38; --cyan: #264D73; --cyan-bg: rgba(38, 77, 115, .12); --green: #264D73; --red: #B12525;
+  --8s-accent: #264D73; --8s-yellow: #6C4709; --gold: #6C4709; --8s-dusk: linear-gradient(180deg, #DEE6ED 0%, #E8EDF3 46%, #DCE0E5 100%);
+  --8s-sunset: linear-gradient(180deg, #DEE6ED 0%, #E4EBF1 50%, #E7E2DA 100%);
+  --8s-rows: repeating-linear-gradient(0deg, #D1DBE6 0, #E8EDF3 136px, #E8EDF3 202px, #D1DBE6 338px);
+  --8s-blue-btn: linear-gradient(180deg, #E8EDF3 0%, #D4DEE8 60%, #BDCCDB 100%); --8s-ring-btn: inset 0 0 0 1px #F0F4F7, inset 0 0 0 2px #476785;
+  --8s-ws-l: none; --8s-ws-m: none; --8s-ws-s: none; --8s-orange: linear-gradient(180deg, #FAB742 0%, #F4A825 50%, #DE9312 100%);
+  --8s-orange-btn: linear-gradient(180deg, #FAB742 0%, #F4A825 45%, #DE9312 100%); --gold-bg: rgba(244, 166, 37, .14);
+  --8s-fill: linear-gradient(180deg, #F4A625, #DE9212);
+  --8s-ring: ${insetRing(STORMY_MORNING_LIGHT_RING, 1)};
+  --8s-ring-hero: ${insetRing(STORMY_MORNING_LIGHT_RING, 2)};
+  --8s-ring-out: ${outerRing(STORMY_MORNING_LIGHT_RING)};
+  --8s-ring-thin: ${insetRing([0, 2, 4, 6].map(i => STORMY_MORNING_LIGHT_RING[i]), 1)};
+  --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => STORMY_MORNING_LIGHT_RING[i]))};
+}
+`;
+  const STORMY_MORNING_LIGHT_RULES = `
+html.theme-8s@P :is(body, .delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview) { color: var(--text); }
+html.theme-8s@P :is(.delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
+html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
+html.theme-8s@P .delve-select option, html.theme-8s@P .delve-group-head .desc-toggle-arrow { color: var(--text); }
+html.theme-8s@P .reaction-floater { color: #FAB742; }
+html.theme-8s@P .reaction-btn-inline { color: #FAB742; }
+html.theme-8s@P .reaction-btn-inline svg { filter: drop-shadow(1px 0 0 var(--text)) drop-shadow(-1px 0 0 var(--text)) drop-shadow(0 1px 0 var(--text)) drop-shadow(0 -1px 0 var(--text)); }
+`;
   const PALETTE_CONFIGS = {
     teal: {
       hue: 175, satScale: 1, satMin: 0.45, lightScale: 1, purpleTo: 300, warm: false,
@@ -94,8 +146,28 @@ html.theme-8s@P body .tvma-tag { color: var(--red); }
       },
       variables: COASTAL_VARIABLES + COASTAL_RULES, paper: '#FFF8E1', paperText: '#26323F', photoFilter: 'none',
     },
+    'stormy-morning': {
+      hue: 210, satScale: 1, satMin: 0.45, lightScale: 1, purpleTo: 300, warm: false,
+      exact: {
+        '226,133,58': [92, 154, 214], '128,128,255': [84, 133, 182], '38,82,178': [52, 87, 121], '38,76,167': [49, 81, 113],
+        '37,70,155': [46, 76, 104], '37,64,143': [43, 70, 96], '36,58,131': [39, 64, 88], '36,52,120': [36, 58, 79],
+        '35,48,110': [33, 52, 71], '35,44,100': [29, 46, 63], '255,255,0': [250, 186, 76], '217,180,0': [248, 163, 16],
+        '26,16,64': [10, 26, 41], '42,32,64': [18, 36, 54], '58,48,80': [31, 51, 71], '90,80,112': [43, 67, 90],
+      },
+      variables: STORMY_MORNING_VARIABLES, paper: '#F2F5F8', paperText: '#0A1A29', photoFilter: 'hue-rotate(0deg)',
+    },
+    'stormy-morning-light': {
+      hue: 210, satScale: 0.5, satMin: 0.25, lightScale: 1, invertLightness: true, purpleTo: 300, warm: false,
+      exact: {
+        '226,133,58': [244, 168, 37], '128,128,255': [142, 169, 194], '38,82,178': [142, 169, 194], '38,76,167': [132, 161, 188],
+        '37,70,155': [122, 153, 182], '37,64,143': [112, 145, 176], '36,58,131': [102, 137, 170], '36,52,120': [92, 129, 164],
+        '35,48,110': [87, 121, 154], '35,44,100': [81, 113, 143], '255,255,0': [108, 71, 9], '217,180,0': [94, 62, 8],
+        '26,16,64': [30, 44, 56], '42,32,64': [30, 44, 56], '58,48,80': [30, 44, 56], '90,80,112': [30, 44, 56],
+      },
+      variables: STORMY_MORNING_LIGHT_VARIABLES + COASTAL_RULES + STORMY_MORNING_LIGHT_RULES, paper: '#EFF5FA', paperText: '#1E2C38', photoFilter: 'none',
+    },
   };
-  const PALETTE_NAMES = ['teal', 'pink', 'dark', 'coastal'];
+  const PALETTE_NAMES = ['teal', 'pink', 'dark', 'coastal', 'stormy-morning', 'stormy-morning-light'];
 
   function rgbToHsl(r, g, b) {
     r /= 255; g /= 255; b /= 255;
