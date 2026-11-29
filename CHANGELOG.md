@@ -2,6 +2,11 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.1 - 2026-11-28
+- Added: A Skin drop-down under Color palette in the Delve menu. Minimalist restyles the site's default look with a plain sans-serif, flat fills and thin frames, and hides the small channel logos in the guide. Classic (Default) is the site's own look.
+- Added: In Minimalist every border is 1 px, and the video, info and guide cards touch with their edges lined up, in every layout and on a phone.
+- Added: Minimalist takes its colors from the Color palette, so it works with Blue, Teal, Pink and Dark.
+
 ## 0.43.0 - 2026-11-28
 - Added: A Color palette drop-down under Layout in the Delve menu recolors the site's default look: Teal, Pink or Dark. Blue (Default), the site's own colors, stays the default.
 - Added: The palettes cover every page of the site and Delve's own panels. Channel logos, the Schedule page's channel number badges and the pictures in Updates keep their own colors.

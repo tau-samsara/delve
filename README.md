@@ -42,7 +42,7 @@ Every feature has an On/Off switch and is **off by default**.
 
 | Group | Feature |
 |---|---|
-| Layout | [View type](#view-type) · [Color palette](#color-palette) |
+| Layout | [View type](#view-type) · [Color palette](#color-palette) · [Skin](#skin) |
 | Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [Search](#search) · [Extended guide](#extended-guide) · [24-hour clock](#24-hour-clock) · [Tag tooltips](#tag-tooltips) · [Watcher count](#watcher-count) · [Tape stack](#tape-stack) |
 | Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Hide options](#hide-options) · [Watermark](#watermark) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) |
 
@@ -70,6 +70,10 @@ Wide and Split also apply to watch mode and channel mode, with smooth transition
 ### Color palette
 
 A drop-down under the video side recolors the site's default look. **Blue (Default)** is the site's own colors and is the default; **Teal**, **Pink** (hot pink) and **Dark** (near-black and gray, with a muted gold for what was yellow) replace its indigo and blue. Teal turns the yellow amber; Pink keeps it yellow. Layout, fonts and sizes stay as they are, Delve's own panels follow the palette, and it applies to every page of the site. Channel logos, the channel number badges on the Schedule page and the pictures in Updates keep their own colors. The home page's offer panel changes its paper, text and photo to suit. The palettes need the site's default look (the one it opens with) and do nothing if you have switched the site to another skin. It is saved like the other settings.
+
+### Skin
+
+A drop-down under Color palette. **Classic (Default)** is the site's own look. **Minimalist** keeps every element and restyles it: a plain sans-serif at a lighter weight instead of the pixel fonts, flat fills instead of gradients, a single thin frame instead of the stepped rings, and no text shadows. Every border and frame is 1 px, and the video, info and guide cards (and, in channel view, the video and chat) have no gap between them: they touch, share one line where they meet, and line up on both sides, in every layout and on a phone. The only thing it hides is the small channel logo beside each channel in the guide. It takes its colors from the Color palette, so it works with Blue, Teal, Pink and Dark. Like the palettes, it needs the site's default look and does nothing if you have switched the site to another skin.
 
 ## Guide
 

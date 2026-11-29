@@ -6,10 +6,12 @@
   const LAYOUTS = ['default', 'wide', 'split', 'adaptive'];
   const SIDES = ['left', 'right'];
   const PALETTES = [['site', 'Blue (Default)'], ['teal', 'Teal'], ['pink', 'Pink'], ['dark', 'Dark']];
+  const SKINS = [['classic', 'Classic (Default)'], ['minimal', 'Minimalist']];
   const DEFAULTS = {
     layout: 'default',   // guide arrangement
     splitSide: 'left',   // side the video takes in every layout
     palette: 'site',     // color palette, PALETTES
+    skin: 'classic',     // look of the elements, SKINS
     drawerClosed: [],    // drawer groups folded shut, DRAWER_GROUPS keys
     favorites: [],       // starred channel ids
     favOnly: false,      // show only favorite channels
@@ -105,6 +107,7 @@
         if (SIDES.indexOf(parsed.splitSide) !== -1) out.splitSide = parsed.splitSide;
         if (PALETTES.some(([key]) => key === parsed.palette)) out.palette = parsed.palette;
         else if (parsed.tealOn === true) out.palette = 'teal';   // 'tealOn' was the first form of the Teal palette
+        if (SKINS.some(([key]) => key === parsed.skin)) out.skin = parsed.skin;
         if (Array.isArray(parsed.drawerClosed)) out.drawerClosed = DRAWER_GROUPS.map(g => g[0]).filter(key => parsed.drawerClosed.includes(key));
         if (Array.isArray(parsed.favorites)) out.favorites = parsed.favorites.filter(x => typeof x === 'string');
         if (typeof parsed.favOnly === 'boolean') out.favOnly = parsed.favOnly;
@@ -161,5 +164,6 @@
     applyHide();
     applyWatermark();
     applyPalette();
+    applySkin();
     syncDrawer();
   }
