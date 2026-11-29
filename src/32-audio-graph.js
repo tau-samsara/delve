@@ -34,6 +34,16 @@
     };
     setInterval(() => { levelTick(); detectTick(); }, LEVEL_TICK_MS);
     applyAudio();
+    routeBumpAudioElements();
+  }
+
+  // The video's source and the routed bump sources all feed the same chain.
+  function connectAudioSource(source, route) {
+    const graph = audioGraph;
+    source.connect(graph.weightHighpass);
+    if (route === 'stereo') source.connect(graph.gain);
+    else if (route === 'mix') source.connect(graph.monoBus);
+    else source.connect(graph.splitter);
   }
 
   function routeAudio() {
@@ -41,11 +51,9 @@
     const route = settings.audioOn && settings.mono ? settings.monoSource : 'stereo';
     if (route === graph.route) return;
     graph.route = route;
-    graph.source.disconnect(); graph.splitter.disconnect();
-    graph.source.connect(graph.weightHighpass);
-    if (route === 'stereo') graph.source.connect(graph.gain);
-    else if (route === 'mix') graph.source.connect(graph.monoBus);
-    else { graph.source.connect(graph.splitter); graph.splitter.connect(graph.monoBus, route === 'left' ? 0 : 1); }
+    graph.splitter.disconnect();
+    [graph.source, ...routedBumps.values()].forEach(source => { source.disconnect(); connectAudioSource(source, route); });
+    if (route === 'left' || route === 'right') graph.splitter.connect(graph.monoBus, route === 'left' ? 0 : 1);
   }
 
   // Boost gain -> hiss shelf -> night compressor (if on) -> leveling (if on) -> output.

@@ -2,6 +2,11 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.42.11 - 2026-11-28
+- Added: Audio tweaks now also apply to the bumps and up-next cards between shows (boost, Night mode, Hiss reduction, Mono and Leveling).
+- Added: Bumps match tape in the AUDIO panel. With Leveling on, it brings bumps to the show's loudness instead of the site's lower bump level. Off by default.
+- Changed: On iPhone and iPad, where the site already handles bump sound itself, Audio tweaks do not reach bumps.
+
 ## 0.42.10 - 2026-11-28
 - Changed: The TAPES channel icon is now a VHS tape.
 

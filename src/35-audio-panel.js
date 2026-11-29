@@ -21,6 +21,10 @@
     levelToggle.textContent = settings.level ? 'On' : 'Off';
     levelToggle.setAttribute('aria-pressed', String(settings.level));
     levelToggle.classList.toggle('popup-toggle-btn--on', settings.level);
+    const bumpToggle = audioPanel.querySelector('[data-audio-bump]');
+    bumpToggle.textContent = settings.bumpMatch ? 'On' : 'Off';
+    bumpToggle.setAttribute('aria-pressed', String(settings.bumpMatch));
+    bumpToggle.classList.toggle('popup-toggle-btn--on', settings.bumpMatch);
     const levelSlider = audioPanel.querySelector('input[data-level-target]');
     levelSlider.value = settings.levelTarget;
     levelSlider.style.setProperty('--volume-pct', (settings.levelTarget - LEVEL_RANGE.min) / (LEVEL_RANGE.max - LEVEL_RANGE.min) * 100 + '%');
@@ -76,6 +80,13 @@
     targetSlider.min = LEVEL_RANGE.min; targetSlider.max = LEVEL_RANGE.max; targetSlider.step = LEVEL_RANGE.step;
     targetSlider.addEventListener('input', () => setSettings({ levelTarget: Number(targetSlider.value) }));
     targetLabel.append('Target loudness', targetValue);
+    const bumpHead = document.createElement('div');
+    bumpHead.className = 'cc-panel-head';
+    const bumpToggle = document.createElement('button');
+    bumpToggle.type = 'button'; bumpToggle.className = 'popup-toggle-btn'; bumpToggle.dataset.audioBump = '';
+    bumpToggle.title = 'Leveling brings bumps to the same loudness as the show, not the site\'s 10.5 dB lower';
+    bumpToggle.addEventListener('click', () => setSettings({ bumpMatch: !settings.bumpMatch }));
+    bumpHead.append('Bumps match tape', bumpToggle);
     const syncLabel = document.createElement('label');
     syncLabel.className = 'cc-panel-head';
     const syncValue = document.createElement('span');
@@ -99,7 +110,7 @@
     hissToggle.type = 'button'; hissToggle.className = 'popup-toggle-btn'; hissToggle.dataset.audioHiss = '';
     hissToggle.addEventListener('click', () => setSettings({ hiss: !settings.hiss }));
     hissHead.append('Hiss reduction', hissToggle);
-    audioPanel.append(label, slider, levelHead, targetLabel, targetSlider, nightHead, hissHead, monoHead, monoChoices, syncLabel, syncSlider);
+    audioPanel.append(label, slider, levelHead, targetLabel, targetSlider, bumpHead, nightHead, hissHead, monoHead, monoChoices, syncLabel, syncSlider);
     syncAudioPanel();
   }
   function setAudioPanelOpen(open) {

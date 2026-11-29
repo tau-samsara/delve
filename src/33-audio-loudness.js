@@ -5,31 +5,35 @@
   const LEVEL_TAU_CUT = 0.8, LEVEL_TAU_LIFT = 4, LEVEL_TAU_SETTLE = 1, LEVEL_SETTLE_MS = 6000, LEVEL_MIN_VOLUME = 0.02, LEVEL_FADE_SEC = 1;
   const LUFS_OFFSET = -0.43;
   const lufsToPower = lufs => Math.pow(10, (lufs - LUFS_OFFSET) / 10);
-  const leveler = { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0, fadePending: false };
+  const levelers = { tape: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0 }, bump: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0 } };
+  let levelFadePending = false;
   const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
   const meanSquare = samples => samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length;
   const clampBetween = (value, low, high) => Math.min(high, Math.max(low, value));
 
   // New stream or leveling switched on: start from no gain and fade the sound in once it plays.
   function resetLeveler() {
-    leveler.powers = []; leveler.gainDb = 0; leveler.lastTickMs = 0; leveler.settleUntil = performance.now() + LEVEL_SETTLE_MS;
+    Object.values(levelers).forEach(leveler => {
+      leveler.powers = []; leveler.gainDb = 0; leveler.lastTickMs = 0; leveler.settleUntil = performance.now() + LEVEL_SETTLE_MS;
+    });
     if (!audioGraph) return;
     const now = audioGraph.context.currentTime;
     audioGraph.levelGain.gain.cancelScheduledValues(now); audioGraph.levelGain.gain.setValueAtTime(1, now);
     audioGraph.fade.gain.cancelScheduledValues(now); audioGraph.fade.gain.setValueAtTime(audioGraph.leveling ? 0 : 1, now);
-    leveler.fadePending = audioGraph.leveling;
+    levelFadePending = audioGraph.leveling;
   }
 
   function fadeInWhenPlaying() {
     const { video, context, fade } = audioGraph;
-    if (!leveler.fadePending || video.paused || video.seeking || video.readyState < 3) return;
+    const videoReady = !video.paused && !video.seeking && video.readyState >= 3;
+    if (!levelFadePending || !(videoReady || playingBumpAudio())) return;
     fade.gain.cancelScheduledValues(context.currentTime);
     fade.gain.setValueAtTime(0, context.currentTime);
     fade.gain.linearRampToValueAtTime(1, context.currentTime + LEVEL_FADE_SEC);
-    leveler.fadePending = false;
+    levelFadePending = false;
   }
 
-  function stepLeveler(power, seconds, nowMs) {
+  function stepLeveler(leveler, power, seconds, nowMs) {
     leveler.powers.push(power >= lufsToPower(LEVEL_GATE_LUFS) ? power : 0);
     if (leveler.powers.length > LEVEL_SHORT_TICKS) leveler.powers.shift();
     const audible = leveler.powers.filter(value => value > 0);
@@ -84,16 +88,26 @@
     else setSettings({ mono: true, monoSource: verdict });
   }
 
+  // What the meters hear: a playing bump or sting, else the video. A bump's volume is the page's own (your volume x 0.3);
+  // with Bumps match tape on, that factor is taken out so the bump is leveled as if it played at your volume.
+  function levelSource() {
+    const bump = playingBumpAudio();
+    if (bump) return { element: bump, leveler: levelers.bump, volume: settings.bumpMatch ? bump.volume / BUMP_VOLUME_FACTOR : bump.volume };
+    return { element: audioGraph.video, leveler: levelers.tape, volume: audioGraph.video.volume };
+  }
+
   function levelTick() {
     if (!audioGraph || !audioGraph.leveling) return;
-    const { video, context, levelGain, meterLeft, meterRight, meterBufferLeft, meterBufferRight } = audioGraph;
+    const { context, levelGain, meterLeft, meterRight, meterBufferLeft, meterBufferRight } = audioGraph;
     fadeInWhenPlaying();
+    const { element, leveler, volume } = levelSource();
     const nowMs = performance.now();
     const seconds = clampBetween((nowMs - (leveler.lastTickMs || nowMs - LEVEL_TICK_MS)) / 1000, 0.01, 1);
     leveler.lastTickMs = nowMs;
-    if (context.state !== 'running' || video.paused || video.muted || video.ended || !(video.volume >= LEVEL_MIN_VOLUME)) return;
-    meterLeft.getFloatTimeDomainData(meterBufferLeft); meterRight.getFloatTimeDomainData(meterBufferRight);
-    stepLeveler((meanSquare(meterBufferLeft) + meanSquare(meterBufferRight)) / (video.volume * video.volume), seconds, nowMs);
+    if (context.state === 'running' && !element.paused && !element.muted && !element.ended && volume >= LEVEL_MIN_VOLUME) {
+      meterLeft.getFloatTimeDomainData(meterBufferLeft); meterRight.getFloatTimeDomainData(meterBufferRight);
+      stepLeveler(leveler, (meanSquare(meterBufferLeft) + meanSquare(meterBufferRight)) / (volume * volume), seconds, nowMs);
+    }
     levelGain.gain.setTargetAtTime(Math.pow(10, leveler.gainDb / 20), context.currentTime, 0.05);
   }
 

@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.42.10
+// @version      0.42.11
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -98,6 +98,7 @@
     hiss: false,          // hiss reduction: highs above 6 kHz turned down
     level: false,         // loudness leveling: quiet channels lifted, loud ones trimmed
     levelTarget: -23,     // LUFS, LEVEL_RANGE
+    bumpMatch: false,     // leveling brings bumps to the tape's loudness instead of the page's 10.5 dB gap
     hideOn: false,        // HIDE button opens a popup: off, comments, reactions or both
     hideMode: 'off',      // HIDE_MODES
     watermarkOn: false,   // WATERMARK button: the channel logo shown over a corner of the picture
@@ -170,6 +171,7 @@
         if (typeof parsed.hiss === 'boolean') out.hiss = parsed.hiss;
         if (typeof parsed.level === 'boolean') out.level = parsed.level;
         if (Number.isInteger(parsed.levelTarget) && parsed.levelTarget >= LEVEL_RANGE.min && parsed.levelTarget <= LEVEL_RANGE.max) out.levelTarget = parsed.levelTarget;
+        if (typeof parsed.bumpMatch === 'boolean') out.bumpMatch = parsed.bumpMatch;
         if (typeof parsed.mono === 'boolean') out.mono = parsed.mono;
         if (MONO_SOURCES.some(([key]) => key === parsed.monoSource)) out.monoSource = parsed.monoSource;
         if (HIDE_MODES.some(([key]) => key === parsed.hideMode)) out.hideMode = parsed.hideMode;
@@ -2882,6 +2884,16 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     };
     setInterval(() => { levelTick(); detectTick(); }, LEVEL_TICK_MS);
     applyAudio();
+    routeBumpAudioElements();
+  }
+
+  // The video's source and the routed bump sources all feed the same chain.
+  function connectAudioSource(source, route) {
+    const graph = audioGraph;
+    source.connect(graph.weightHighpass);
+    if (route === 'stereo') source.connect(graph.gain);
+    else if (route === 'mix') source.connect(graph.monoBus);
+    else source.connect(graph.splitter);
   }
 
   function routeAudio() {
@@ -2889,11 +2901,9 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     const route = settings.audioOn && settings.mono ? settings.monoSource : 'stereo';
     if (route === graph.route) return;
     graph.route = route;
-    graph.source.disconnect(); graph.splitter.disconnect();
-    graph.source.connect(graph.weightHighpass);
-    if (route === 'stereo') graph.source.connect(graph.gain);
-    else if (route === 'mix') graph.source.connect(graph.monoBus);
-    else { graph.source.connect(graph.splitter); graph.splitter.connect(graph.monoBus, route === 'left' ? 0 : 1); }
+    graph.splitter.disconnect();
+    [graph.source, ...routedBumps.values()].forEach(source => { source.disconnect(); connectAudioSource(source, route); });
+    if (route === 'left' || route === 'right') graph.splitter.connect(graph.monoBus, route === 'left' ? 0 : 1);
   }
 
   // Boost gain -> hiss shelf -> night compressor (if on) -> leveling (if on) -> output.
@@ -2927,31 +2937,35 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
   const LEVEL_TAU_CUT = 0.8, LEVEL_TAU_LIFT = 4, LEVEL_TAU_SETTLE = 1, LEVEL_SETTLE_MS = 6000, LEVEL_MIN_VOLUME = 0.02, LEVEL_FADE_SEC = 1;
   const LUFS_OFFSET = -0.43;
   const lufsToPower = lufs => Math.pow(10, (lufs - LUFS_OFFSET) / 10);
-  const leveler = { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0, fadePending: false };
+  const levelers = { tape: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0 }, bump: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0 } };
+  let levelFadePending = false;
   const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
   const meanSquare = samples => samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length;
   const clampBetween = (value, low, high) => Math.min(high, Math.max(low, value));
 
   // New stream or leveling switched on: start from no gain and fade the sound in once it plays.
   function resetLeveler() {
-    leveler.powers = []; leveler.gainDb = 0; leveler.lastTickMs = 0; leveler.settleUntil = performance.now() + LEVEL_SETTLE_MS;
+    Object.values(levelers).forEach(leveler => {
+      leveler.powers = []; leveler.gainDb = 0; leveler.lastTickMs = 0; leveler.settleUntil = performance.now() + LEVEL_SETTLE_MS;
+    });
     if (!audioGraph) return;
     const now = audioGraph.context.currentTime;
     audioGraph.levelGain.gain.cancelScheduledValues(now); audioGraph.levelGain.gain.setValueAtTime(1, now);
     audioGraph.fade.gain.cancelScheduledValues(now); audioGraph.fade.gain.setValueAtTime(audioGraph.leveling ? 0 : 1, now);
-    leveler.fadePending = audioGraph.leveling;
+    levelFadePending = audioGraph.leveling;
   }
 
   function fadeInWhenPlaying() {
     const { video, context, fade } = audioGraph;
-    if (!leveler.fadePending || video.paused || video.seeking || video.readyState < 3) return;
+    const videoReady = !video.paused && !video.seeking && video.readyState >= 3;
+    if (!levelFadePending || !(videoReady || playingBumpAudio())) return;
     fade.gain.cancelScheduledValues(context.currentTime);
     fade.gain.setValueAtTime(0, context.currentTime);
     fade.gain.linearRampToValueAtTime(1, context.currentTime + LEVEL_FADE_SEC);
-    leveler.fadePending = false;
+    levelFadePending = false;
   }
 
-  function stepLeveler(power, seconds, nowMs) {
+  function stepLeveler(leveler, power, seconds, nowMs) {
     leveler.powers.push(power >= lufsToPower(LEVEL_GATE_LUFS) ? power : 0);
     if (leveler.powers.length > LEVEL_SHORT_TICKS) leveler.powers.shift();
     const audible = leveler.powers.filter(value => value > 0);
@@ -3006,16 +3020,26 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     else setSettings({ mono: true, monoSource: verdict });
   }
 
+  // What the meters hear: a playing bump or sting, else the video. A bump's volume is the page's own (your volume x 0.3);
+  // with Bumps match tape on, that factor is taken out so the bump is leveled as if it played at your volume.
+  function levelSource() {
+    const bump = playingBumpAudio();
+    if (bump) return { element: bump, leveler: levelers.bump, volume: settings.bumpMatch ? bump.volume / BUMP_VOLUME_FACTOR : bump.volume };
+    return { element: audioGraph.video, leveler: levelers.tape, volume: audioGraph.video.volume };
+  }
+
   function levelTick() {
     if (!audioGraph || !audioGraph.leveling) return;
-    const { video, context, levelGain, meterLeft, meterRight, meterBufferLeft, meterBufferRight } = audioGraph;
+    const { context, levelGain, meterLeft, meterRight, meterBufferLeft, meterBufferRight } = audioGraph;
     fadeInWhenPlaying();
+    const { element, leveler, volume } = levelSource();
     const nowMs = performance.now();
     const seconds = clampBetween((nowMs - (leveler.lastTickMs || nowMs - LEVEL_TICK_MS)) / 1000, 0.01, 1);
     leveler.lastTickMs = nowMs;
-    if (context.state !== 'running' || video.paused || video.muted || video.ended || !(video.volume >= LEVEL_MIN_VOLUME)) return;
-    meterLeft.getFloatTimeDomainData(meterBufferLeft); meterRight.getFloatTimeDomainData(meterBufferRight);
-    stepLeveler((meanSquare(meterBufferLeft) + meanSquare(meterBufferRight)) / (video.volume * video.volume), seconds, nowMs);
+    if (context.state === 'running' && !element.paused && !element.muted && !element.ended && volume >= LEVEL_MIN_VOLUME) {
+      meterLeft.getFloatTimeDomainData(meterBufferLeft); meterRight.getFloatTimeDomainData(meterBufferRight);
+      stepLeveler(leveler, (meanSquare(meterBufferLeft) + meanSquare(meterBufferRight)) / (volume * volume), seconds, nowMs);
+    }
     levelGain.gain.setTargetAtTime(Math.pow(10, leveler.gainDb / 20), context.currentTime, 0.05);
   }
 
@@ -3305,6 +3329,72 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     video.src = url;
   }
 
+  // ---------------------------------------------------------------------------
+  // Audio tweaks on bumps. The page plays bumps and up-next stings in hidden <audio> elements, at your volume x 0.3.
+  // With Audio tweaks on, those elements feed the same Web Audio graph as the video, so every AUDIO setting reaches them.
+  // The files come from another host (audio.spelunkr.tv), and Web Audio plays silence from cross-origin audio unless it was
+  // loaded with CORS. So each element is reloaded once with crossOrigin set, and routed when its metadata is in; if that load
+  // fails, the flag is dropped and the bump plays as the site made it.
+  // An element's source can't be undone: once routed, a bump stays in the graph until reload (it passes unchanged with
+  // Audio tweaks off). Elements the page already routed (iOS) can't be routed twice and are left alone.
+  // ---------------------------------------------------------------------------
+  const BUMP_AUDIO_PATH = '/bumps/';
+  const BUMP_VOLUME_FACTOR = 0.3;
+  const routedBumps = new Map();   // <audio> -> its MediaElementSource
+  const bumpCorsRefused = new WeakSet();
+  let warnedBumpMixer = false;
+
+  const isBumpAudio = element => element instanceof HTMLAudioElement && !!element.src
+    && new URL(element.src, location.href).pathname.includes(BUMP_AUDIO_PATH);
+  const isSameOriginAudio = element => new URL(element.src, location.href).origin === location.origin;
+
+  // A new load starts from zero and paused, so the start position and play are put back.
+  function reloadBumpAudio(element, change) {
+    const startAt = element.currentTime, wasPlaying = !element.paused;
+    change();
+    element.load();
+    element.currentTime = startAt;
+    if (wasPlaying) element.play().catch(() => {});
+  }
+
+  function requestBumpCors(element) {
+    if (!(settings.audioOn || audioGraph) || !isBumpAudio(element) || element.dataset.level === 'mixer') return;
+    if (isSameOriginAudio(element) || element.crossOrigin === 'anonymous' || bumpCorsRefused.has(element)) return;
+    reloadBumpAudio(element, () => { element.crossOrigin = 'anonymous'; });
+  }
+
+  function dropBumpCors(element) {
+    if (!isBumpAudio(element) || element.crossOrigin !== 'anonymous' || routedBumps.has(element) || isSameOriginAudio(element)) return;
+    bumpCorsRefused.add(element);
+    reloadBumpAudio(element, () => element.removeAttribute('crossorigin'));
+  }
+
+  function routeBumpAudio(element) {
+    if (!audioGraph || routedBumps.has(element) || !isBumpAudio(element) || element.readyState < 1) return;
+    if (element.dataset.level === 'mixer') {
+      if (!warnedBumpMixer) console.warn('[delve] bump audio already routed by the page; Audio tweaks on bumps unavailable');
+      warnedBumpMixer = true;
+      return;
+    }
+    if (!isSameOriginAudio(element) && element.crossOrigin !== 'anonymous') return;
+    const source = audioGraph.context.createMediaElementSource(element);
+    routedBumps.set(element, source);
+    connectAudioSource(source, audioGraph.route);
+    if (audioGraph.context.state === 'suspended') audioGraph.context.resume();
+  }
+
+  function routeBumpAudioElements() {
+    document.querySelectorAll('audio').forEach(routeBumpAudio);
+  }
+
+  function playingBumpAudio() {
+    for (const element of routedBumps.keys()) if (!element.paused && !element.ended && !element.muted) return element;
+    return null;
+  }
+
+  document.addEventListener('loadstart', event => requestBumpCors(event.target), true);
+  document.addEventListener('error', event => dropBumpCors(event.target), true);
+  ['loadedmetadata', 'play'].forEach(type => document.addEventListener(type, event => routeBumpAudio(event.target), true));
   let audioPanel = null;
   function syncAudioPanel() {
     if (!audioPanel) return;
@@ -3328,6 +3418,10 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     levelToggle.textContent = settings.level ? 'On' : 'Off';
     levelToggle.setAttribute('aria-pressed', String(settings.level));
     levelToggle.classList.toggle('popup-toggle-btn--on', settings.level);
+    const bumpToggle = audioPanel.querySelector('[data-audio-bump]');
+    bumpToggle.textContent = settings.bumpMatch ? 'On' : 'Off';
+    bumpToggle.setAttribute('aria-pressed', String(settings.bumpMatch));
+    bumpToggle.classList.toggle('popup-toggle-btn--on', settings.bumpMatch);
     const levelSlider = audioPanel.querySelector('input[data-level-target]');
     levelSlider.value = settings.levelTarget;
     levelSlider.style.setProperty('--volume-pct', (settings.levelTarget - LEVEL_RANGE.min) / (LEVEL_RANGE.max - LEVEL_RANGE.min) * 100 + '%');
@@ -3383,6 +3477,13 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     targetSlider.min = LEVEL_RANGE.min; targetSlider.max = LEVEL_RANGE.max; targetSlider.step = LEVEL_RANGE.step;
     targetSlider.addEventListener('input', () => setSettings({ levelTarget: Number(targetSlider.value) }));
     targetLabel.append('Target loudness', targetValue);
+    const bumpHead = document.createElement('div');
+    bumpHead.className = 'cc-panel-head';
+    const bumpToggle = document.createElement('button');
+    bumpToggle.type = 'button'; bumpToggle.className = 'popup-toggle-btn'; bumpToggle.dataset.audioBump = '';
+    bumpToggle.title = 'Leveling brings bumps to the same loudness as the show, not the site\'s 10.5 dB lower';
+    bumpToggle.addEventListener('click', () => setSettings({ bumpMatch: !settings.bumpMatch }));
+    bumpHead.append('Bumps match tape', bumpToggle);
     const syncLabel = document.createElement('label');
     syncLabel.className = 'cc-panel-head';
     const syncValue = document.createElement('span');
@@ -3406,7 +3507,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     hissToggle.type = 'button'; hissToggle.className = 'popup-toggle-btn'; hissToggle.dataset.audioHiss = '';
     hissToggle.addEventListener('click', () => setSettings({ hiss: !settings.hiss }));
     hissHead.append('Hiss reduction', hissToggle);
-    audioPanel.append(label, slider, levelHead, targetLabel, targetSlider, nightHead, hissHead, monoHead, monoChoices, syncLabel, syncSlider);
+    audioPanel.append(label, slider, levelHead, targetLabel, targetSlider, bumpHead, nightHead, hissHead, monoHead, monoChoices, syncLabel, syncSlider);
     syncAudioPanel();
   }
   function setAudioPanelOpen(open) {

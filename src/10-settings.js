@@ -49,6 +49,7 @@
     hiss: false,          // hiss reduction: highs above 6 kHz turned down
     level: false,         // loudness leveling: quiet channels lifted, loud ones trimmed
     levelTarget: -23,     // LUFS, LEVEL_RANGE
+    bumpMatch: false,     // leveling brings bumps to the tape's loudness instead of the page's 10.5 dB gap
     hideOn: false,        // HIDE button opens a popup: off, comments, reactions or both
     hideMode: 'off',      // HIDE_MODES
     watermarkOn: false,   // WATERMARK button: the channel logo shown over a corner of the picture
@@ -121,6 +122,7 @@
         if (typeof parsed.hiss === 'boolean') out.hiss = parsed.hiss;
         if (typeof parsed.level === 'boolean') out.level = parsed.level;
         if (Number.isInteger(parsed.levelTarget) && parsed.levelTarget >= LEVEL_RANGE.min && parsed.levelTarget <= LEVEL_RANGE.max) out.levelTarget = parsed.levelTarget;
+        if (typeof parsed.bumpMatch === 'boolean') out.bumpMatch = parsed.bumpMatch;
         if (typeof parsed.mono === 'boolean') out.mono = parsed.mono;
         if (MONO_SOURCES.some(([key]) => key === parsed.monoSource)) out.monoSource = parsed.monoSource;
         if (HIDE_MODES.some(([key]) => key === parsed.hideMode)) out.hideMode = parsed.hideMode;
