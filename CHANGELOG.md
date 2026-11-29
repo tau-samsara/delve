@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.2 - 2026-11-28
+- Fixed: In the Extended guide the scrollbars no longer run alongside the toolbar and hour row or under the channel column. The track starts below the hour row and right of the channel column, and only the thumb shows.
+
 ## 0.43.1 - 2026-11-28
 - Added: A Skin drop-down under Color palette in the Delve menu. Minimalist restyles the site's default look with a plain sans-serif, flat fills and thin frames, and hides the small channel logos in the guide. Classic (Default) is the site's own look.
 - Added: In Minimalist every border is 1 px, and the video, info and guide cards touch with their edges lined up, in every layout and on a phone.

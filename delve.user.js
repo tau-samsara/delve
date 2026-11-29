@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.1
+// @version      0.43.2
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2075,6 +2075,15 @@ html.theme-8s .delve-search { background: var(--8s-box); border: 0; box-shadow: 
   const WIDE_CSS = `
 html[data-delve-wide] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid { position: relative; overflow-x: auto; }
 html[data-delve-wide] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid > .tv-grid-body { position: absolute; left: 0; right: 0; top: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+/* The scrollbars start below the toolbar and hour row (vertical) and right of the channel column (horizontal): a track
+   margin at each start takes that room. "scrollbar-width: auto" because the thin setting ignores these pseudo-elements. */
+html[data-delve-wide] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid { scrollbar-width: auto; --dw-top: 0px; }
+html[data-delve-wide][data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid, html[data-delve-wide][data-delve-modes] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid { --dw-top: 52px; }
+html[data-delve-wide][data-delve-bar][data-delve-modes] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid { --dw-top: 104px; }
+html[data-delve-wide] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid::-webkit-scrollbar-track { margin: calc(var(--dw-top) + var(--dw-head-h, 0px)) 0 0 var(--dw-info, 0px); }
+html[data-delve-wide] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid::-webkit-scrollbar-corner { background: transparent; }
+html[data-delve-wide] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid::-webkit-scrollbar { width: 10px; height: 10px; }
+html[data-delve-wide] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid::-webkit-scrollbar-track { background: transparent; border: 0; }
 /* In watch mode the page scrolls and the guide is as tall as its content. Wide gives every guide "flex: 1 1 0", which
    shrinks it to nothing with the site's rows out of flow, so size it by content. */
 html[data-delve-wide] .app--watch:not(.app--channel) .tv-grid { flex: 0 0 auto; }
@@ -2336,6 +2345,8 @@ html[data-delve-wide] .app--watch:not(.app--channel) .tv-grid { flex: 0 0 auto; 
     if (wideRoot) wideRoot.remove();
     grid.append(body);
     wideRoot = body;
+    grid.style.setProperty('--dw-info', infoW + 'px');
+    grid.style.setProperty('--dw-head-h', head.offsetHeight + 'px');
     const visW = Math.max(1, grid.clientWidth - infoW);
     wide.t0 = t0; wide.pxh = pxh; wide.infoW = infoW; wide.visW = visW; wide.t1 = t1;
     root.setAttribute('data-delve-wide', '1');
