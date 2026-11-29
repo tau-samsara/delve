@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.42.15 - 2026-11-28
+- Changed: Audio tweaks now also apply to sound a channel plays apart from its video, such as the music and projector hum on Vacation Slides. Leveling still measures only the video and bumps.
+
 ## 0.42.14 - 2026-11-28
 - Added: Each checked-out tape in the TAPES list shows a Due in countdown (hours and minutes, then minutes and seconds in the last hour). The tape is returned when it reaches zero.
 
