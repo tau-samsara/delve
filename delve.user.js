@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.3
+// @version      0.43.4
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -4745,6 +4745,9 @@ html.theme-8s@P {
 html.theme-8s@P, html.theme-8s@P body, html.theme-8s@P .about-copy { color: var(--text); }
 html.theme-8s@P body :is(.app-box-title, .bbtn-outline, .header-nav-item, .header-signin, .header-user, .prevue-header-clock, .player-channel-num, .view-switch-key, .dvr-rw-btn, .dvr-ff-btn, .vcr-elapsed, .player-upcoming-title, .guide-ctrl-ch, .guide-ctrl-ch-word, .player-live, .player-viewers-num, .guide-info-now-title, .guide-info-upcoming-title, .guide-channel-btn, .grid-program-title, .grid-program.current .grid-program-title, .key-word, .player-spelunk-btn, .guide-watch-btn, .sb-left, .sb-right, .sched-dial-name, .sched-key, .sched-key--lit, .sched-pick-select, .directory-card-desc, .directory-card-now-title, .bbtn-gold) { color: var(--text); }
 html.theme-8s@P body .grid-row.highlighted .grid-channel-info :is(.grid-channel-num, .grid-channel-name-text, .grid-channel-viewers) { color: var(--text); }
+html.theme-8s@P :is(.bbtn-outline, .bbtn-gold) { color: var(--text); }
+html.theme-8s@P .popup-toggle-btn--on { color: var(--text); background: var(--8s-orange-btn); }
+html.theme-8s@P .popup-toggle-btn:not(.popup-toggle-btn--on) { color: var(--text-mid); }
 html.theme-8s@P body .tvma-tag { color: var(--red); }
 `;
   const DARK_GOLD = [217, 154, 43], DARK_GOLD_DEEP = [176, 122, 24];

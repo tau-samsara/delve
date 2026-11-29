@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.4 - 2026-11-28
+- Fixed: In the Coastal palette the Delve menu's buttons and drop-downs are readable: dark text instead of white on light blue, and the selected On, Left and Right buttons are filled orange.
+
 ## 0.43.3 - 2026-11-28
 - Added: A Coastal option in the Color palette drop-down: a light palette with cream and mint surfaces, steel blue frames and orange buttons, and dark text. It also works with the Minimalist skin.
 
