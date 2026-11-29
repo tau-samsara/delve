@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.2
+// @version      0.43.3
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -54,7 +54,7 @@
   const STORAGE_KEY = 'settings';
   const LAYOUTS = ['default', 'wide', 'split', 'adaptive'];
   const SIDES = ['left', 'right'];
-  const PALETTES = [['site', 'Blue (Default)'], ['teal', 'Teal'], ['pink', 'Pink'], ['dark', 'Dark']];
+  const PALETTES = [['site', 'Blue (Default)'], ['teal', 'Teal'], ['pink', 'Pink'], ['dark', 'Dark'], ['coastal', 'Coastal']];
   const SKINS = [['classic', 'Classic (Default)'], ['minimal', 'Minimalist']];
   const DEFAULTS = {
     layout: 'default',   // guide arrangement
@@ -4687,14 +4687,14 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   }, true);
 
   // ---------------------------------------------------------------------------
-  // Color palettes: Teal, Pink and Dark recolor the site's default look (theme-8s). The drawer's Color palette drop-down
+  // Color palettes: Teal, Pink, Dark and Coastal recolor the site's default look (theme-8s). The drawer's Color palette drop-down
   // sets data-delve-palette on the page root and every palette rule needs it. Each palette's rules are built when the
   // script loads from PALETTE_TEMPLATE (40b) by shifting the site's blues and purples (and, for Pink and Dark, its orange
   // and red) to the palette's hue; `exact` fixes a source color to a chosen result.
   // ---------------------------------------------------------------------------
   const TEAL_RING = ['#1F8F88', '#1C8780', '#1A7E78', '#187670', '#166D68', '#146560', '#125C58', '#0E4A46'];
-  const tealInsetRing = (colors, step) => colors.map((color, i) => `inset 0 0 0 ${(i + 1) * step}px ${color}`).join(', ');
-  const tealOuterRing = colors => colors.slice().reverse().map((color, i) => `0 0 0 ${i + 1}px ${color}`).join(', ');
+  const insetRing = (colors, step) => colors.map((color, i) => `inset 0 0 0 ${(i + 1) * step}px ${color}`).join(', ');
+  const outerRing = colors => colors.slice().reverse().map((color, i) => `0 0 0 ${i + 1}px ${color}`).join(', ');
   // Teal's variables are chosen by hand; the other palettes take theirs from the template.
   const TEAL_VARIABLES = `
 html.theme-8s@P {
@@ -4709,12 +4709,43 @@ html.theme-8s@P {
   --8s-orange: linear-gradient(180deg, #1F8F88 0%, #187670 50%, #0E4A46 100%);
   --8s-orange-btn: linear-gradient(180deg, #2FA39B 0%, #17706A 45%, #0B4A44 100%);
   --8s-ring-btn: inset 0 0 0 1px #7FB5B0, inset 0 0 0 2px #141414;
-  --8s-ring: ${tealInsetRing(TEAL_RING, 1)};
-  --8s-ring-hero: ${tealInsetRing(TEAL_RING, 2)};
-  --8s-ring-out: ${tealOuterRing(TEAL_RING)};
-  --8s-ring-thin: ${tealInsetRing([0, 2, 4, 6].map(i => TEAL_RING[i]), 1)};
-  --8s-ring-thin-out: ${tealOuterRing([0, 2, 4, 6].map(i => TEAL_RING[i]))};
+  --8s-ring: ${insetRing(TEAL_RING, 1)};
+  --8s-ring-hero: ${insetRing(TEAL_RING, 2)};
+  --8s-ring-out: ${outerRing(TEAL_RING)};
+  --8s-ring-thin: ${insetRing([0, 2, 4, 6].map(i => TEAL_RING[i]), 1)};
+  --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => TEAL_RING[i]))};
 }
+`;
+  const COASTAL_RING = ['#8EA8C3', '#869FBB', '#7E97B2', '#768EA9', '#6E86A0', '#667D97', '#5E748E', '#4F6479'];
+  // Coastal is a light palette, chosen by hand: cream #FFEEB3 primary (surfaces), mint #B4D7CD secondary (headers, panels), steel #8EA8C3 and orange #F47321 accents.
+  const COASTAL_VARIABLES = `
+html.theme-8s@P {
+  --8s-deep: #F2DE94; --bg-base: #FFEEB3; --bg-deep: #FFEEB3; --8s-strip: #B4D7CD; --8s-head: #B4D7CD; --8s-line: #C9B873;
+  --8s-box: #FFF6D6; --bg-panel: #FFF6D6; --border-color: #8EA8C3; --border-bold: #8EA8C3;
+  --text: #26323F; --8s-blue-1: #3E5F82; --8s-blue-2: #5B7391; --text-dim: #5B7391; --text-mid: #3B4B5C; --8s-soft: #26323F; --gold-bg: rgba(244, 115, 33, .14);
+  --cyan: #2F7A68; --cyan-bg: rgba(47, 122, 104, .12); --green: #2F7A68; --red: #C42B2B; --8s-accent: #2F7A68;
+  --8s-yellow: #B8420A; --gold: #B8420A; --8s-fill: linear-gradient(180deg, #F47321, #D95F12);
+  --8s-dusk: linear-gradient(180deg, #FFEEB3 0%, #FFF3CC 46%, #DCE9E3 100%);
+  --8s-sunset: linear-gradient(180deg, #FFEEB3 0%, #FFF0BD 50%, #FBD7B0 100%);
+  --8s-rows: repeating-linear-gradient(0deg, #F5E3A0 0, #FFF3CC 136px, #FFF3CC 202px, #F5E3A0 338px);
+  --8s-blue-btn: linear-gradient(180deg, #C4D4E3 0%, #8EA8C3 60%, #7690AD 100%);
+  --8s-orange: linear-gradient(180deg, #FF8A3D 0%, #F47321 50%, #D95F12 100%);
+  --8s-orange-btn: linear-gradient(180deg, #FF8A3D 0%, #F47321 45%, #D95F12 100%);
+  --8s-ring-btn: inset 0 0 0 1px #FFF6D6, inset 0 0 0 2px #5B7391;
+  --8s-ws-l: none; --8s-ws-m: none; --8s-ws-s: none;
+  --8s-ring: ${insetRing(COASTAL_RING, 1)};
+  --8s-ring-hero: ${insetRing(COASTAL_RING, 2)};
+  --8s-ring-out: ${outerRing(COASTAL_RING)};
+  --8s-ring-thin: ${insetRing([0, 2, 4, 6].map(i => COASTAL_RING[i]), 1)};
+  --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => COASTAL_RING[i]))};
+}
+`;
+  // Coastal is light: text the site fixes to white needs the dark text color (body raises the specificity above the site's rules).
+  const COASTAL_RULES = `
+html.theme-8s@P, html.theme-8s@P body, html.theme-8s@P .about-copy { color: var(--text); }
+html.theme-8s@P body :is(.app-box-title, .bbtn-outline, .header-nav-item, .header-signin, .header-user, .prevue-header-clock, .player-channel-num, .view-switch-key, .dvr-rw-btn, .dvr-ff-btn, .vcr-elapsed, .player-upcoming-title, .guide-ctrl-ch, .guide-ctrl-ch-word, .player-live, .player-viewers-num, .guide-info-now-title, .guide-info-upcoming-title, .guide-channel-btn, .grid-program-title, .grid-program.current .grid-program-title, .key-word, .player-spelunk-btn, .guide-watch-btn, .sb-left, .sb-right, .sched-dial-name, .sched-key, .sched-key--lit, .sched-pick-select, .directory-card-desc, .directory-card-now-title, .bbtn-gold) { color: var(--text); }
+html.theme-8s@P body .grid-row.highlighted .grid-channel-info :is(.grid-channel-num, .grid-channel-name-text, .grid-channel-viewers) { color: var(--text); }
+html.theme-8s@P body .tvma-tag { color: var(--red); }
 `;
   const DARK_GOLD = [217, 154, 43], DARK_GOLD_DEEP = [176, 122, 24];
   const PALETTE_CONFIGS = {
@@ -4739,8 +4770,17 @@ html.theme-8s@P {
       },
       variables: '', paper: '#EEEEEF', paperText: '#1E1F21', photoFilter: 'grayscale(1)',
     },
+    coastal: {
+      hue: 46, satScale: 0.5, satMin: 0.25, lightScale: 1, invertLightness: true, purpleTo: 300, warm: false,
+      exact: {
+        '38,82,178': [142, 168, 195], '38,76,167': [134, 159, 187], '37,70,155': [126, 151, 178], '37,64,143': [118, 142, 169],
+        '36,58,131': [110, 134, 160], '36,52,120': [102, 125, 151], '35,48,110': [94, 116, 142], '35,44,100': [79, 100, 121],
+        '226,133,58': [244, 115, 33], '128,128,255': [142, 168, 195], '255,255,0': [184, 66, 10], '217,180,0': [191, 87, 24],
+      },
+      variables: COASTAL_VARIABLES + COASTAL_RULES, paper: '#FFF8E1', paperText: '#26323F', photoFilter: 'none',
+    },
   };
-  const PALETTE_NAMES = ['teal', 'pink', 'dark'];
+  const PALETTE_NAMES = ['teal', 'pink', 'dark', 'coastal'];
 
   function rgbToHsl(r, g, b) {
     r /= 255; g /= 255; b /= 255;
@@ -4766,7 +4806,8 @@ html.theme-8s@P {
     if (hue >= 205 && hue < config.purpleTo) newHue = config.hue + Math.max(-25, Math.min(70, hue - 230)) * 0.15;
     else if (config.warm && (hue >= 340 || hue <= 45)) newHue = config.hue + ((hue >= 340 ? hue - 360 : hue) - 20) * 0.15;
     else return null;
-    return hslToRgb(newHue, Math.min(1, Math.max(saturation * config.satScale, config.satMin)), Math.min(1, lightness * (config.keepLight ? 1 : paletteLightness(lightness)) * config.lightScale));
+    const newLightness = config.invertLightness ? 1.02 - lightness * 0.85 : lightness * (config.keepLight ? 1 : paletteLightness(lightness)) * config.lightScale;
+    return hslToRgb(newHue, Math.min(1, Math.max(saturation * config.satScale, config.satMin)), Math.min(1, Math.max(0, newLightness)));
   }
 
   const PALETTE_TOKEN = /@(\d+)(?:\/([\d.]+%?))?/g;
