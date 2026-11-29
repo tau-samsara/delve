@@ -6,6 +6,8 @@ Quality-of-life tools for [Spelunkr](https://spelunkr.tv/). Delve is a userscrip
 
 > **Written mainly by Claude.** This project is mostly written by Claude, an AI model made by Anthropic. The author decides what it does and how it behaves.
 
+> **Not affiliated.** Delve is an unofficial, fan-made userscript. It is not made, endorsed or supported by Spelunkr or its team.
+
 > **Status:** Delve is a rewrite of a personal userscript, made public because certain features are requested so often in the official Spelunkr Discord. Features from the original script are being brought over one at a time.
 
 ## Install
