@@ -131,7 +131,7 @@ When the order changes while you watch (for example a channel's viewer count ris
 
 ### Search
 
-The **Search** button in the guide toolbar opens a popup with a text box. Type part of a channel name or number, or a show title. Results list the matching channels and the programs that are loaded: what the guide shows, or the whole timeline when the Extended guide is on. Channels hidden by the Favorites button are not searched.
+The **Search** button in the guide toolbar opens a popup with a text box. Type part of a channel name or number, or a show title. Results list the matching channels and the programs that are loaded: what the guide shows, or the whole timeline when the Extended guide is on. Channels the guide is not showing are not searched: those left out by the ★ Favorites button and, with Hide channels on, hidden ones.
 
 The results are on the left. Click one and its information appears on the right. At the top is the channel (icon, name, number and description) with a **Tune to channel** button, which closes the popup and tunes that channel. Under it, for a program: title, year, season and episode, time, length, description, and IMDb and Internet Archive links. A channel result shows only the channel part. On a phone the information sits below the results. Close the popup with ✕ or by clicking outside it.
 
@@ -313,7 +313,7 @@ Everything is saved by Tampermonkey, in your browser, and kept between visits: v
 Ideas under consideration:
 
 - A CRT look (scanlines, grain, glow, bezels)
-- More themes
+- More color palettes and skins
 - Hotkeys
 - A test pattern screen when a stream fails
 - A cleaner or more customizable guide
