@@ -2,6 +2,12 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.11 - 2026-11-29
+- Changed: The Dark palette is now called Graphite.
+- Added: A light version of Graphite: warm bone paper with graphite text and a deep brass highlight. Mode Light shows it, Dark shows the existing near-black and gold look, and Auto follows your system setting.
+- Added: A Matinee option in the Palette drop-down: a near-black wine look with amber highlights, and a blush-cream light version with deep oxblood text and highlights.
+- Added: A Lichen option in the Palette drop-down: a green-black look with a cream highlight, and a pale sage light version with deep forest text.
+
 ## 0.43.10 - 2026-11-29
 - Changed: The light Coastal palette is reworked: the same cream, mint, steel blue and orange, with darker text and highlights so everything reads clearly.
 - Added: A dark version of the Coastal palette: deep sea-blue surfaces with orange highlights. Mode Dark shows it, Light shows the light Coastal, and Auto follows your system setting.

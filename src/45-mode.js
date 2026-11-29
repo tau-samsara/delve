@@ -7,9 +7,11 @@
     site: { dark: 'site' },
     teal: { dark: 'teal', light: 'teal-light' },
     pink: { dark: 'pink', light: 'pink-light' },
-    dark: { dark: 'dark' },
+    dark: { dark: 'dark', light: 'dark-light' },
     coastal: { dark: 'coastal-dark', light: 'coastal' },
     'stormy-morning': { dark: 'stormy-morning', light: 'stormy-morning-light' },
+    matinee: { dark: 'matinee', light: 'matinee-light' },
+    lichen: { dark: 'lichen', light: 'lichen-light' },
   };
   const darkScheme = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   const systemMode = () => (darkScheme && !darkScheme.matches ? 'light' : 'dark');   // no preference known: the site's own look is dark

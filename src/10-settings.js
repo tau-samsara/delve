@@ -5,7 +5,7 @@
   const STORAGE_KEY = 'settings';
   const LAYOUTS = ['default', 'wide', 'split', 'adaptive'];
   const SIDES = ['left', 'right'];
-  const PALETTES = [['site', 'Blue (Default)'], ['teal', 'Teal'], ['pink', 'Pink'], ['dark', 'Dark'], ['coastal', 'Coastal'], ['stormy-morning', 'Stormy Morning']];
+  const PALETTES = [['site', 'Blue (Default)'], ['teal', 'Teal'], ['pink', 'Pink'], ['dark', 'Graphite'], ['coastal', 'Coastal'], ['stormy-morning', 'Stormy Morning'], ['matinee', 'Matinee'], ['lichen', 'Lichen']];
   const SKINS = [['classic', 'Classic (Default)'], ['minimal', 'Minimalist']];
   const MODES = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']];
   const DEFAULTS = {
