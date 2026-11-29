@@ -22,9 +22,9 @@ html[data-delve-tapes-mode] :is(.app--guide, .app--watch:not(.app--channel)) .tv
 .delve-tapes-view { position: sticky; left: 0; flex: 1 1 auto; box-sizing: border-box; padding: 0 8px 8px; }
 .delve-tapes-empty { margin: 0; padding: 8px; }
 .delve-tape-head, .delve-tape-row { display: grid; align-items: center; gap: var(--space-2, 8px); padding: 6px 8px; }
-.delve-stack-row { grid-template-columns: 28px 72px minmax(0, 1fr) 84px 72px 80px; }
+.delve-stack-row { grid-template-columns: 28px 72px minmax(0, 1fr) 84px 84px 72px 80px; }
 @media (max-width: 640px) {
-  .delve-stack-row { grid-template-columns: 20px 56px minmax(0, 1fr) 56px 72px; }
+  .delve-stack-row { grid-template-columns: 20px 56px minmax(0, 1fr) 64px 56px 72px; }
   .delve-stack-row > .delve-tape-length { display: none; }
   .delve-tape-head { display: none; }
 }
@@ -137,7 +137,15 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     saveStack();
     renderTapes();
   }
-  setInterval(returnDueTapes, 60000);
+  function dueText(tape) {
+    const left = Math.max(0, tape.checkedOutAt + TAPE_LOAN_MS - Date.now());
+    const minutes = Math.floor(left / 60000);
+    return minutes >= 60 ? Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'm' : minutes + 'm ' + Math.floor(left / 1000 % 60) + 's';
+  }
+  setInterval(() => {
+    returnDueTapes();
+    if (tapeTable) tapeTable.querySelectorAll('.delve-tape-due').forEach(cell => { cell.textContent = dueText(cell.tape); });
+  }, 1000);
 
   // Runs in the page (see installTapesHelper); self-contained because it is serialized to text. The channel is added to every
   // lineup the site loads, and its manifest and details are answered from the saved items. Everything else is untouched.
@@ -395,7 +403,9 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     out.setAttribute('aria-label', 'Return ' + tape.item.title);
     out.addEventListener('click', () => { removeTape(tape); renderTapes(); });
     row.addEventListener('click', e => { if (!e.target.closest('button, .delve-tape-grip')) openTapeCard(tape); });
-    row.append(grip, play, tapeTitleCell(tape), el('div', 'delve-tape-length', fmtDur(tape.item.duration)), onOff, out);
+    const due = el('div', 'delve-tape-due', dueText(tape));
+    due.tape = tape;
+    row.append(grip, play, tapeTitleCell(tape), el('div', 'delve-tape-length', fmtDur(tape.item.duration)), due, onOff, out);
     return row;
   }
   function renderTapes() {
@@ -408,7 +418,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
       return;
     }
     const head = el('div', 'delve-tape-head delve-stack-row');
-    ['', '', 'Tape', 'Length', 'On', ''].forEach(name => head.append(el('div', null, name)));
+    ['', '', 'Tape', 'Length', 'Due in', 'On', ''].forEach(name => head.append(el('div', null, name)));
     tapeTable.append(head);
     stack.forEach(entry => tapeTable.append(stackRow(entry)));
   }

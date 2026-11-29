@@ -167,6 +167,7 @@ The guide panel gets two tabs, **GUIDE** and **TAPES (n/5)**. TAPES hides the gu
 - **☰**: drag a row to reorder
 - **Play**: reloads the guide with the TAPES channel tuned in the preview, starting at that tape; you stay in the view you were in (guide or watch) and on the TAPES tab
 - the tape's title, year and length
+- **Due in**: a countdown to the tape's automatic return (hours and minutes; minutes and seconds in the last hour)
 - **On / Off**: whether the channel plays the tape. A newly checked-out tape is On and goes to the end
 - **Return** gives the tape back
 
