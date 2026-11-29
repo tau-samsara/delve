@@ -115,6 +115,37 @@ html.theme-8s@P .reaction-floater { color: #FAB742; }
 html.theme-8s@P .reaction-btn-inline { color: #FAB742; }
 html.theme-8s@P .reaction-btn-inline svg { filter: drop-shadow(1px 0 0 var(--text)) drop-shadow(-1px 0 0 var(--text)) drop-shadow(0 1px 0 var(--text)) drop-shadow(0 -1px 0 var(--text)); }
 `;
+  const TEAL_LIGHT_RING = ['#8EC2BE', '#84BCB8', '#7AB6B1', '#70B0AB', '#66AAA5', '#5CA49E', '#579A94', '#518F8A'];
+  // Teal (light), generated from hue 175 and accent hue 35.
+  const TEAL_LIGHT_VARIABLES = `
+html.theme-8s@P {
+  --8s-deep: #B4EFEA; --bg-base: #D5F6F3; --bg-deep: #D5F6F3; --8s-strip: #BCDCDA; --8s-head: #BCDCDA; --8s-line: #AED5D2; --8s-box: #ECFBFA;
+  --bg-panel: #ECFBFA; --border-color: #8EC2BE; --border-bold: #8EC2BE; --text: #1A302E; --8s-blue-1: #265955; --8s-blue-2: #478580;
+  --text-dim: #3F6965; --text-mid: #305A56; --8s-soft: #1E3836; --cyan: #1D5551; --cyan-bg: rgba(29, 85, 81, .12); --green: #1D5551; --red: #B12525;
+  --8s-accent: #1D5551; --8s-yellow: #784C0A; --gold: #784C0A; --8s-dusk: linear-gradient(180deg, #D5F6F3 0%, #E2F9F7 46%, #D7EAE9 100%);
+  --8s-sunset: linear-gradient(180deg, #D5F6F3 0%, #DDF8F6 50%, #EEE3D3 100%);
+  --8s-rows: repeating-linear-gradient(0deg, #C4F2EE 0, #E2F9F7 136px, #E2F9F7 202px, #C4F2EE 338px);
+  --8s-blue-btn: linear-gradient(180deg, #E8F3F2 0%, #D4E8E6 60%, #BDDBD9 100%); --8s-ring-btn: inset 0 0 0 1px #ECFBFA, inset 0 0 0 2px #478580;
+  --8s-ws-l: none; --8s-ws-m: none; --8s-ws-s: none; --8s-orange: linear-gradient(180deg, #FAAE42 0%, #F49E25 50%, #DE8A12 100%);
+  --8s-orange-btn: linear-gradient(180deg, #FAAE42 0%, #F49E25 45%, #DE8A12 100%); --gold-bg: rgba(244, 161, 37, .14);
+  --8s-fill: linear-gradient(180deg, #F4A125, #DE8C12);
+  --8s-ring: ${insetRing(TEAL_LIGHT_RING, 1)};
+  --8s-ring-hero: ${insetRing(TEAL_LIGHT_RING, 2)};
+  --8s-ring-out: ${outerRing(TEAL_LIGHT_RING)};
+  --8s-ring-thin: ${insetRing([0, 2, 4, 6].map(i => TEAL_LIGHT_RING[i]), 1)};
+  --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => TEAL_LIGHT_RING[i]))};
+}
+`;
+  const TEAL_LIGHT_RULES = `
+html.theme-8s@P :is(body, .delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview) { color: var(--text); }
+html.theme-8s@P :is(.delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
+html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
+html.theme-8s@P .delve-select option, html.theme-8s@P .delve-group-head .desc-toggle-arrow { color: var(--text); }
+html.theme-8s@P .reaction-floater { color: #FAAE42; }
+html.theme-8s@P .reaction-btn-inline { color: #FAAE42; }
+html.theme-8s@P .reaction-btn-inline svg { filter: drop-shadow(1px 0 0 var(--text)) drop-shadow(-1px 0 0 var(--text)) drop-shadow(0 1px 0 var(--text)) drop-shadow(0 -1px 0 var(--text)); }
+`;
   const PALETTE_CONFIGS = {
     teal: {
       hue: 175, satScale: 1, satMin: 0.45, lightScale: 1, purpleTo: 300, warm: false,
@@ -166,8 +197,18 @@ html.theme-8s@P .reaction-btn-inline svg { filter: drop-shadow(1px 0 0 var(--tex
       },
       variables: STORMY_MORNING_LIGHT_VARIABLES + COASTAL_RULES + STORMY_MORNING_LIGHT_RULES, paper: '#EFF5FA', paperText: '#1E2C38', photoFilter: 'none',
     },
+    'teal-light': {
+      hue: 175, satScale: 0.5, satMin: 0.25, lightScale: 1, invertLightness: true, purpleTo: 300, warm: false,
+      exact: {
+        '226,133,58': [244, 158, 37], '128,128,255': [142, 194, 190], '38,82,178': [142, 194, 190], '38,76,167': [132, 188, 184],
+        '37,70,155': [122, 182, 177], '37,64,143': [112, 176, 171], '36,58,131': [102, 170, 165], '36,52,120': [92, 164, 158],
+        '35,48,110': [87, 154, 148], '35,44,100': [81, 143, 138], '255,255,0': [120, 76, 10], '217,180,0': [94, 60, 8],
+        '26,16,64': [26, 48, 46], '42,32,64': [26, 48, 46], '58,48,80': [26, 48, 46], '90,80,112': [26, 48, 46],
+      },
+      variables: TEAL_LIGHT_VARIABLES + COASTAL_RULES + TEAL_LIGHT_RULES, paper: '#EFFAF9', paperText: '#1A302E', photoFilter: 'none',
+    },
   };
-  const PALETTE_NAMES = ['teal', 'pink', 'dark', 'coastal', 'stormy-morning', 'stormy-morning-light'];
+  const PALETTE_NAMES = ['teal', 'pink', 'dark', 'coastal', 'stormy-morning', 'stormy-morning-light', 'teal-light'];
 
   function rgbToHsl(r, g, b) {
     r /= 255; g /= 255; b /= 255;

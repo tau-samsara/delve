@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.7 - 2026-11-29
+- Added: A light version of the Teal palette: pale teal surfaces with dark text and a dark amber highlight. Mode Light shows it, Dark shows the existing Teal, and Auto follows your system setting.
+
 ## 0.43.6 - 2026-11-29
 - Added: A Stormy Morning option in the Palette drop-down: blue-gray surfaces with amber highlights, in a dark version and a light version.
 - Changed: Mode now has a visible effect for Stormy Morning: Light shows the light version, Dark the dark one, and Auto follows your system setting.

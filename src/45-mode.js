@@ -5,7 +5,7 @@
   // ---------------------------------------------------------------------------
   const PALETTE_LOOKS = {
     site: { dark: 'site' },
-    teal: { dark: 'teal' },
+    teal: { dark: 'teal', light: 'teal-light' },
     pink: { dark: 'pink' },
     dark: { dark: 'dark' },
     coastal: { light: 'coastal' },
