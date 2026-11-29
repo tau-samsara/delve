@@ -2,6 +2,10 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.10 - 2026-11-29
+- Changed: The light Coastal palette is reworked: the same cream, mint, steel blue and orange, with darker text and highlights so everything reads clearly.
+- Added: A dark version of the Coastal palette: deep sea-blue surfaces with orange highlights. Mode Dark shows it, Light shows the light Coastal, and Auto follows your system setting.
+
 ## 0.43.9 - 2026-11-29
 - Added: A light version of the Pink palette: bright hot-pink surfaces and buttons with dark plum text and a deep violet highlight. Mode Light shows it, Dark shows the existing Pink, and Auto follows your system setting.
 

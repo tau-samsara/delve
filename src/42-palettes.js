@@ -28,30 +28,6 @@ html.theme-8s@P {
   --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => TEAL_RING[i]))};
 }
 `;
-  const COASTAL_RING = ['#8EA8C3', '#869FBB', '#7E97B2', '#768EA9', '#6E86A0', '#667D97', '#5E748E', '#4F6479'];
-  // Coastal is a light palette, chosen by hand: cream #FFEEB3 primary (surfaces), mint #B4D7CD secondary (headers, panels), steel #8EA8C3 and orange #F47321 accents.
-  const COASTAL_VARIABLES = `
-html.theme-8s@P {
-  --8s-deep: #F2DE94; --bg-base: #FFEEB3; --bg-deep: #FFEEB3; --8s-strip: #B4D7CD; --8s-head: #B4D7CD; --8s-line: #C9B873;
-  --8s-box: #FFF6D6; --bg-panel: #FFF6D6; --border-color: #8EA8C3; --border-bold: #8EA8C3;
-  --text: #26323F; --8s-blue-1: #3E5F82; --8s-blue-2: #5B7391; --text-dim: #5B7391; --text-mid: #3B4B5C; --8s-soft: #26323F; --gold-bg: rgba(244, 115, 33, .14);
-  --cyan: #2F7A68; --cyan-bg: rgba(47, 122, 104, .12); --green: #2F7A68; --red: #C42B2B; --8s-accent: #2F7A68;
-  --8s-yellow: #B8420A; --gold: #B8420A; --8s-fill: linear-gradient(180deg, #F47321, #D95F12);
-  --8s-dusk: linear-gradient(180deg, #FFEEB3 0%, #FFF3CC 46%, #DCE9E3 100%);
-  --8s-sunset: linear-gradient(180deg, #FFEEB3 0%, #FFF0BD 50%, #FBD7B0 100%);
-  --8s-rows: repeating-linear-gradient(0deg, #F5E3A0 0, #FFF3CC 136px, #FFF3CC 202px, #F5E3A0 338px);
-  --8s-blue-btn: linear-gradient(180deg, #C4D4E3 0%, #8EA8C3 60%, #7690AD 100%);
-  --8s-orange: linear-gradient(180deg, #FF8A3D 0%, #F47321 50%, #D95F12 100%);
-  --8s-orange-btn: linear-gradient(180deg, #FF8A3D 0%, #F47321 45%, #D95F12 100%);
-  --8s-ring-btn: inset 0 0 0 1px #FFF6D6, inset 0 0 0 2px #5B7391;
-  --8s-ws-l: none; --8s-ws-m: none; --8s-ws-s: none;
-  --8s-ring: ${insetRing(COASTAL_RING, 1)};
-  --8s-ring-hero: ${insetRing(COASTAL_RING, 2)};
-  --8s-ring-out: ${outerRing(COASTAL_RING)};
-  --8s-ring-thin: ${insetRing([0, 2, 4, 6].map(i => COASTAL_RING[i]), 1)};
-  --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => COASTAL_RING[i]))};
-}
-`;
   // Coastal is light: text the site fixes to white needs the dark text color (body raises the specificity above the site's rules).
   const COASTAL_RULES = `
 html.theme-8s@P, html.theme-8s@P body, html.theme-8s@P .about-copy { color: var(--text); }
@@ -178,6 +154,62 @@ html.theme-8s@P .reaction-floater { color: #9A42FA; }
 html.theme-8s@P .reaction-btn-inline { color: #9A42FA; }
 html.theme-8s@P .reaction-btn-inline svg { filter: drop-shadow(1px 0 0 var(--text)) drop-shadow(-1px 0 0 var(--text)) drop-shadow(0 1px 0 var(--text)) drop-shadow(0 -1px 0 var(--text)); }
 `;
+  const COASTAL_LIGHT_RING = ['#8EA8C3', '#869FBB', '#7E97B2', '#768EA9', '#6E86A0', '#667D97', '#5E748E', '#4F6479'];
+  // Coastal (light): cream #FFEEB3 surfaces, mint #B4D7CD headers, steel #8EA8C3 frames and orange #F47321 accents; text and highlight darkened to pass contrast.
+  const COASTAL_LIGHT_VARIABLES = `
+html.theme-8s@P {
+  --8s-deep: #F2DE94; --bg-base: #FFEEB3; --bg-deep: #FFEEB3; --8s-strip: #B4D7CD; --8s-head: #B4D7CD; --8s-line: #C9B873;
+  --8s-box: #FFF6D6; --bg-panel: #FFF6D6; --border-color: #8EA8C3; --border-bold: #8EA8C3;
+  --text: #1F2A36; --8s-blue-1: #2F4F70; --8s-blue-2: #5B7391; --text-dim: #44566B; --text-mid: #34445A; --8s-soft: #1F2A36; --gold-bg: rgba(244, 115, 33, .14);
+  --cyan: #164A3D; --cyan-bg: rgba(22, 74, 61, .12); --green: #164A3D; --red: #B12525; --8s-accent: #164A3D;
+  --8s-yellow: #8F3208; --gold: #8F3208; --8s-fill: linear-gradient(180deg, #F47321, #D95F12);
+  --8s-dusk: linear-gradient(180deg, #FFEEB3 0%, #FFF3CC 46%, #DCE9E3 100%);
+  --8s-sunset: linear-gradient(180deg, #FFEEB3 0%, #FFF0BD 50%, #FBD7B0 100%);
+  --8s-rows: repeating-linear-gradient(0deg, #F5E3A0 0, #FFF3CC 136px, #FFF3CC 202px, #F5E3A0 338px);
+  --8s-blue-btn: linear-gradient(180deg, #DCE6F0 0%, #C7D5E3 60%, #B9CADB 100%);
+  --8s-orange: linear-gradient(180deg, #FF9A52 0%, #F47321 50%, #EA6A1A 100%);
+  --8s-orange-btn: linear-gradient(180deg, #FF9A52 0%, #F47321 45%, #EA6A1A 100%);
+  --8s-ring-btn: inset 0 0 0 1px #FFF6D6, inset 0 0 0 2px #44566B;
+  --8s-ws-l: none; --8s-ws-m: none; --8s-ws-s: none;
+  --8s-ring: ${insetRing(COASTAL_LIGHT_RING, 1)};
+  --8s-ring-hero: ${insetRing(COASTAL_LIGHT_RING, 2)};
+  --8s-ring-out: ${outerRing(COASTAL_LIGHT_RING)};
+  --8s-ring-thin: ${insetRing([0, 2, 4, 6].map(i => COASTAL_LIGHT_RING[i]), 1)};
+  --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => COASTAL_LIGHT_RING[i]))};
+}
+`;
+  const COASTAL_LIGHT_RULES = `
+html.theme-8s@P :is(body, .delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
+html.theme-8s@P :is(.delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
+html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
+html.theme-8s@P body .grid-row.active .grid-program.current .grid-program-title { color: var(--text); }
+html.theme-8s@P .delve-select option, html.theme-8s@P .delve-group-head .desc-toggle-arrow { color: var(--text); }
+html.theme-8s@P .reaction-floater { color: #FF9A52; }
+html.theme-8s@P .reaction-btn-inline { color: #FF9A52; }
+html.theme-8s@P .reaction-btn-inline svg { filter: drop-shadow(1px 0 0 var(--text)) drop-shadow(-1px 0 0 var(--text)) drop-shadow(0 1px 0 var(--text)) drop-shadow(0 -1px 0 var(--text)); }
+`;
+  const COASTAL_DARK_RING = ['#2B6583', '#295E79', '#265770', '#245067', '#214A5E', '#1E4355', '#1B3C4C', '#193543'];
+  // Coastal (dark), generated from hue 200 and accent hue 23.
+  const COASTAL_DARK_VARIABLES = `
+html.theme-8s@P {
+  --8s-deep: #050C0F; --bg-base: #09161D; --bg-deep: #09161D; --8s-strip: #09161D; --8s-head: #0B1B23; --8s-line: #03070A; --8s-box: #142731;
+  --bg-panel: #142731; --border-color: #2B6583; --border-bold: #2B6583; --8s-blue-1: #94C3DB; --8s-blue-2: #5495B6; --text-dim: #9FC0D1;
+  --text-mid: #C9E1ED; --8s-soft: #E2F1F8; --cyan: #A0D4EE; --cyan-bg: rgba(160, 212, 238, .1); --green: #A0D4EE; --8s-accent: #A0D4EE;
+  --8s-yellow: #FF8A3D; --gold: #FF8A3D; --8s-dusk: linear-gradient(180deg, #09161D 0%, #0D1E26 46%, #102530 100%);
+  --8s-sunset: linear-gradient(180deg, #09161D 0%, #0D1E26 50%, #122A36 100%);
+  --8s-rows: repeating-linear-gradient(0deg, #050C0F 0, #0E212A 136px, #0E212A 202px, #050C0F 338px);
+  --8s-blue-btn: linear-gradient(180deg, #183A4A 0%, #14303E 60%, #0D212B 100%);
+  --8s-orange: linear-gradient(180deg, #183A4A 0%, #14303E 50%, #0D212B 100%);
+  --8s-orange-btn: linear-gradient(180deg, #183A4A 0%, #14303E 45%, #0D212B 100%); --8s-ring-btn: inset 0 0 0 1px #8FADBC, inset 0 0 0 2px #141414;
+  --gold-bg: rgba(244, 115, 33, .18); --8s-fill: linear-gradient(180deg, #FF9A52, #F47321);
+  --8s-ring: ${insetRing(COASTAL_DARK_RING, 1)};
+  --8s-ring-hero: ${insetRing(COASTAL_DARK_RING, 2)};
+  --8s-ring-out: ${outerRing(COASTAL_DARK_RING)};
+  --8s-ring-thin: ${insetRing([0, 2, 4, 6].map(i => COASTAL_DARK_RING[i]), 1)};
+  --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => COASTAL_DARK_RING[i]))};
+}
+`;
   const PALETTE_CONFIGS = {
     teal: {
       hue: 175, satScale: 1, satMin: 0.45, lightScale: 1, purpleTo: 300, warm: false,
@@ -199,15 +231,6 @@ html.theme-8s@P .reaction-btn-inline svg { filter: drop-shadow(1px 0 0 var(--tex
         '255,48,48': [255, 48, 48], '255,40,80': [255, 40, 80], '255,140,140': [255, 140, 140],
       },
       variables: '', paper: '#EEEEEF', paperText: '#1E1F21', photoFilter: 'grayscale(1)',
-    },
-    coastal: {
-      hue: 46, satScale: 0.5, satMin: 0.25, lightScale: 1, invertLightness: true, purpleTo: 300, warm: false,
-      exact: {
-        '38,82,178': [142, 168, 195], '38,76,167': [134, 159, 187], '37,70,155': [126, 151, 178], '37,64,143': [118, 142, 169],
-        '36,58,131': [110, 134, 160], '36,52,120': [102, 125, 151], '35,48,110': [94, 116, 142], '35,44,100': [79, 100, 121],
-        '226,133,58': [244, 115, 33], '128,128,255': [142, 168, 195], '255,255,0': [184, 66, 10], '217,180,0': [191, 87, 24],
-      },
-      variables: COASTAL_VARIABLES + COASTAL_RULES, paper: '#FFF8E1', paperText: '#26323F', photoFilter: 'none',
     },
     'stormy-morning': {
       hue: 210, satScale: 1, satMin: 0.45, lightScale: 1, purpleTo: 300, warm: false,
@@ -249,8 +272,28 @@ html.theme-8s@P .reaction-btn-inline svg { filter: drop-shadow(1px 0 0 var(--tex
       },
       variables: PINK_LIGHT_VARIABLES + COASTAL_RULES + PINK_LIGHT_RULES, paper: '#FAEFF5', paperText: '#27161F', photoFilter: 'none',
     },
+    'coastal': {
+      hue: 47, satScale: 0.5, satMin: 0.25, lightScale: 1, invertLightness: true, purpleTo: 300, warm: false,
+      exact: {
+        '226,133,58': [244, 115, 33], '128,128,255': [142, 168, 195], '38,82,178': [142, 168, 195], '38,76,167': [134, 159, 187],
+        '37,70,155': [126, 151, 178], '37,64,143': [118, 142, 169], '36,58,131': [110, 134, 160], '36,52,120': [102, 125, 151],
+        '35,48,110': [94, 116, 142], '35,44,100': [79, 100, 121], '255,255,0': [143, 50, 8], '217,180,0': [112, 38, 6],
+        '26,16,64': [31, 42, 54], '42,32,64': [31, 42, 54], '58,48,80': [31, 42, 54], '90,80,112': [31, 42, 54],
+      },
+      variables: COASTAL_LIGHT_VARIABLES + COASTAL_RULES + COASTAL_LIGHT_RULES, paper: '#FFF8E1', paperText: '#1F2A36', photoFilter: 'none',
+    },
+    'coastal-dark': {
+      hue: 200, satScale: 1, satMin: 0.45, lightScale: 1, purpleTo: 300, warm: false,
+      exact: {
+        '226,133,58': [176, 70, 14], '128,128,255': [84, 149, 182], '38,82,178': [43, 101, 131], '38,76,167': [41, 94, 121],
+        '37,70,155': [38, 87, 112], '37,64,143': [36, 80, 103], '36,58,131': [33, 74, 94], '36,52,120': [30, 67, 85],
+        '35,48,110': [27, 60, 76], '35,44,100': [25, 53, 67], '255,255,0': [255, 138, 61], '217,180,0': [244, 115, 33],
+        '26,16,64': [10, 31, 41], '42,32,64': [18, 42, 54], '58,48,80': [31, 58, 71], '90,80,112': [43, 74, 90],
+      },
+      variables: COASTAL_DARK_VARIABLES, paper: '#F2F6F8', paperText: '#0A1F29', photoFilter: 'hue-rotate(-10deg)',
+    },
   };
-  const PALETTE_NAMES = ['teal', 'pink', 'dark', 'coastal', 'stormy-morning', 'stormy-morning-light', 'teal-light', 'pink-light'];
+  const PALETTE_NAMES = ['teal', 'pink', 'dark', 'stormy-morning', 'stormy-morning-light', 'teal-light', 'pink-light', 'coastal', 'coastal-dark'];
 
   function rgbToHsl(r, g, b) {
     r /= 255; g /= 255; b /= 255;
