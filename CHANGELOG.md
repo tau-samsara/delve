@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.9 - 2026-11-29
+- Added: A light version of the Pink palette: bright hot-pink surfaces and buttons with dark plum text and a deep violet highlight. Mode Light shows it, Dark shows the existing Pink, and Auto follows your system setting.
+
 ## 0.43.8 - 2026-11-29
 - Fixed: In the dark Teal palette, text on the buttons, the selected toggle and the header (logo, active tab) is easier to read; those surfaces are now a darker teal.
 - Fixed: In the dark Teal palette, the small print in the home page offer panel is darker and easier to read.

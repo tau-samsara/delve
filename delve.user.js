@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.8
+// @version      0.43.9
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -4858,6 +4858,38 @@ html.theme-8s@P .reaction-floater { color: #FAAE42; }
 html.theme-8s@P .reaction-btn-inline { color: #FAAE42; }
 html.theme-8s@P .reaction-btn-inline svg { filter: drop-shadow(1px 0 0 var(--text)) drop-shadow(-1px 0 0 var(--text)) drop-shadow(0 1px 0 var(--text)) drop-shadow(0 -1px 0 var(--text)); }
 `;
+  const PINK_LIGHT_RING = ['#F65AAF', '#F54CA7', '#F33EA0', '#F03098', '#EE2290', '#EB1589', '#DD1480', '#CD1478'];
+  // Pink (light), generated from hue 328 and accent hue 269.
+  const PINK_LIGHT_VARIABLES = `
+html.theme-8s@P {
+  --8s-deep: #FF5CB4; --bg-base: #FF85C7; --bg-deep: #FF85C7; --8s-strip: #D47DAC; --8s-head: #D47DAC; --8s-line: #E0A3C4; --8s-box: #FFA1D4;
+  --bg-panel: #FFA1D4; --border-color: #F65AAF; --border-bold: #F65AAF; --text: #27161F; --8s-blue-1: #2F1423; --8s-blue-2: #854768;
+  --text-dim: #4D2E3F; --text-mid: #341C29; --8s-soft: #381E2C; --cyan: #4B1A34; --cyan-bg: rgba(75, 26, 52, .12); --green: #4B1A34; --red: #9B2121;
+  --8s-accent: #4B1A34; --8s-yellow: #39096C; --gold: #39096C; --8s-dusk: linear-gradient(180deg, #FF85C7 0%, #FF94CE 46%, #DE9CBF 100%);
+  --8s-sunset: linear-gradient(180deg, #FF85C7 0%, #FF8FCB 50%, #BB8EEB 100%);
+  --8s-rows: repeating-linear-gradient(0deg, #FF70BD 0, #FF94CE 136px, #FF94CE 202px, #FF70BD 338px);
+  --8s-blue-btn: linear-gradient(180deg, #FF94CE 0%, #FF75C0 60%, #FF52AF 100%); --8s-ring-btn: inset 0 0 0 1px #FFA1D4, inset 0 0 0 2px #854768;
+  --8s-ws-l: none; --8s-ws-m: none; --8s-ws-s: none; --8s-orange: linear-gradient(180deg, #D2AAFD 0%, #BF8BF9 50%, #AA68F3 100%);
+  --8s-orange-btn: linear-gradient(180deg, #D2AAFD 0%, #BF8BF9 45%, #AA68F3 100%); --gold-bg: rgba(137, 37, 244, .14);
+  --8s-fill: linear-gradient(180deg, #8925F4, #7512DE);
+  --8s-ring: ${insetRing(PINK_LIGHT_RING, 1)};
+  --8s-ring-hero: ${insetRing(PINK_LIGHT_RING, 2)};
+  --8s-ring-out: ${outerRing(PINK_LIGHT_RING)};
+  --8s-ring-thin: ${insetRing([0, 2, 4, 6].map(i => PINK_LIGHT_RING[i]), 1)};
+  --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => PINK_LIGHT_RING[i]))};
+}
+`;
+  const PINK_LIGHT_RULES = `
+html.theme-8s@P :is(body, .delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
+html.theme-8s@P :is(.delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
+html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
+html.theme-8s@P body .grid-row.active .grid-program.current .grid-program-title { color: var(--text); }
+html.theme-8s@P .delve-select option, html.theme-8s@P .delve-group-head .desc-toggle-arrow { color: var(--text); }
+html.theme-8s@P .reaction-floater { color: #9A42FA; }
+html.theme-8s@P .reaction-btn-inline { color: #9A42FA; }
+html.theme-8s@P .reaction-btn-inline svg { filter: drop-shadow(1px 0 0 var(--text)) drop-shadow(-1px 0 0 var(--text)) drop-shadow(0 1px 0 var(--text)) drop-shadow(0 -1px 0 var(--text)); }
+`;
   const PALETTE_CONFIGS = {
     teal: {
       hue: 175, satScale: 1, satMin: 0.45, lightScale: 1, purpleTo: 300, warm: false,
@@ -4919,8 +4951,18 @@ html.theme-8s@P .reaction-btn-inline svg { filter: drop-shadow(1px 0 0 var(--tex
       },
       variables: TEAL_LIGHT_VARIABLES + COASTAL_RULES + TEAL_LIGHT_RULES, paper: '#EFFAF9', paperText: '#1A302E', photoFilter: 'none',
     },
+    'pink-light': {
+      hue: 328, satScale: 0.5, satMin: 0.25, lightScale: 1, invertLightness: true, purpleTo: 300, warm: false,
+      exact: {
+        '226,133,58': [136, 37, 244], '128,128,255': [246, 90, 175], '38,82,178': [246, 90, 175], '38,76,167': [245, 76, 167],
+        '37,70,155': [243, 62, 160], '37,64,143': [240, 48, 152], '36,58,131': [238, 34, 144], '36,52,120': [235, 21, 137],
+        '35,48,110': [221, 20, 128], '35,44,100': [205, 20, 120], '255,255,0': [57, 9, 108], '217,180,0': [50, 8, 94],
+        '26,16,64': [39, 22, 31], '42,32,64': [39, 22, 31], '58,48,80': [39, 22, 31], '90,80,112': [39, 22, 31],
+      },
+      variables: PINK_LIGHT_VARIABLES + COASTAL_RULES + PINK_LIGHT_RULES, paper: '#FAEFF5', paperText: '#27161F', photoFilter: 'none',
+    },
   };
-  const PALETTE_NAMES = ['teal', 'pink', 'dark', 'coastal', 'stormy-morning', 'stormy-morning-light', 'teal-light'];
+  const PALETTE_NAMES = ['teal', 'pink', 'dark', 'coastal', 'stormy-morning', 'stormy-morning-light', 'teal-light', 'pink-light'];
 
   function rgbToHsl(r, g, b) {
     r /= 255; g /= 255; b /= 255;
@@ -5249,7 +5291,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   const PALETTE_LOOKS = {
     site: { dark: 'site' },
     teal: { dark: 'teal', light: 'teal-light' },
-    pink: { dark: 'pink' },
+    pink: { dark: 'pink', light: 'pink-light' },
     dark: { dark: 'dark' },
     coastal: { light: 'coastal' },
     'stormy-morning': { dark: 'stormy-morning', light: 'stormy-morning-light' },
