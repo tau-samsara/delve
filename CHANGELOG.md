@@ -2,6 +2,10 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.0 - 2026-11-28
+- Added: A Color palette drop-down under Layout in the Delve menu recolors the site's default look: Teal, Pink or Dark. Blue (Default), the site's own colors, stays the default.
+- Added: The palettes cover every page of the site and Delve's own panels. Channel logos, the Schedule page's channel number badges and the pictures in Updates keep their own colors.
+
 ## 0.42.17 - 2026-11-28
 - Added: The extended guide shows the break between two programs as a pale strip, instead of empty space.
 

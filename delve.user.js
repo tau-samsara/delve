@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.42.17
+// @version      0.43.0
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -54,9 +54,11 @@
   const STORAGE_KEY = 'settings';
   const LAYOUTS = ['default', 'wide', 'split', 'adaptive'];
   const SIDES = ['left', 'right'];
+  const PALETTES = [['site', 'Blue (Default)'], ['teal', 'Teal'], ['pink', 'Pink'], ['dark', 'Dark']];
   const DEFAULTS = {
     layout: 'default',   // guide arrangement
     splitSide: 'left',   // side the video takes in every layout
+    palette: 'site',     // color palette, PALETTES
     drawerClosed: [],    // drawer groups folded shut, DRAWER_GROUPS keys
     favorites: [],       // starred channel ids
     favOnly: false,      // show only favorite channels
@@ -150,6 +152,8 @@
       if (parsed && typeof parsed === 'object') {
         if (LAYOUTS.indexOf(parsed.layout) !== -1) out.layout = parsed.layout;
         if (SIDES.indexOf(parsed.splitSide) !== -1) out.splitSide = parsed.splitSide;
+        if (PALETTES.some(([key]) => key === parsed.palette)) out.palette = parsed.palette;
+        else if (parsed.tealOn === true) out.palette = 'teal';   // 'tealOn' was the first form of the Teal palette
         if (Array.isArray(parsed.drawerClosed)) out.drawerClosed = DRAWER_GROUPS.map(g => g[0]).filter(key => parsed.drawerClosed.includes(key));
         if (Array.isArray(parsed.favorites)) out.favorites = parsed.favorites.filter(x => typeof x === 'string');
         if (typeof parsed.favOnly === 'boolean') out.favOnly = parsed.favOnly;
@@ -205,6 +209,7 @@
     applyAudio();
     applyHide();
     applyWatermark();
+    applyPalette();
     syncDrawer();
   }
 
@@ -520,7 +525,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     if (!s) {
       s = document.createElement('style');
       s.id = STYLE_ID;
-      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + SEARCH_CSS + CHANGELOG_CSS + NOW_CSS + WIDE_CSS + THEATER_CSS + WATCHERS_CSS + PICTURE_CSS + AUDIO_CSS + HIDE_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS;
+      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + SEARCH_CSS + CHANGELOG_CSS + NOW_CSS + WIDE_CSS + THEATER_CSS + WATCHERS_CSS + PICTURE_CSS + AUDIO_CSS + HIDE_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + allPaletteCss();
       (document.head || root).appendChild(s);
     }
   }
@@ -594,6 +599,25 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     });
     sideRow.append(sideLabel, seg);
 
+    // Color palette: drop-down.
+    const paletteRow = document.createElement('div');
+    paletteRow.className = 'delve-row';
+    const paletteLabel = document.createElement('label');
+    paletteLabel.className = 'delve-label';
+    paletteLabel.htmlFor = 'delve-palette';
+    paletteLabel.textContent = 'Color palette';
+    const paletteSelect = document.createElement('select');
+    paletteSelect.id = 'delve-palette';
+    paletteSelect.className = 'delve-select bbtn bbtn-outline';
+    PALETTES.forEach(([key, name]) => {
+      const o = document.createElement('option');
+      o.value = key;
+      o.textContent = name;
+      paletteSelect.append(o);
+    });
+    paletteSelect.addEventListener('change', () => setSettings({ palette: paletteSelect.value }));
+    paletteRow.append(paletteLabel, paletteSelect);
+
     // Feature switches: one toggle each
     const featRows = FEATURES.map(([key, name, group]) => {
       const row = document.createElement('div');
@@ -623,7 +647,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       row.dataset.group = group;
       return row;
     });
-    viewRow.dataset.group = sideRow.dataset.group = 'layout';
+    viewRow.dataset.group = sideRow.dataset.group = paletteRow.dataset.group = 'layout';
 
     const scroll = document.createElement('div');
     scroll.className = 'delve-scroll';
@@ -641,7 +665,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       const body = document.createElement('div');
       body.className = 'delve-group-body';
       body.dataset.group = key;
-      body.append(...[viewRow, sideRow, ...featRows].filter(row => row.dataset.group === key));
+      body.append(...[viewRow, sideRow, paletteRow, ...featRows].filter(row => row.dataset.group === key));
       scroll.append(heading, body);
     });
 
@@ -694,6 +718,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
   function syncDrawer() {
     if (!drawer) return;
     drawer.querySelector('#delve-view').value = settings.layout;
+    drawer.querySelector('#delve-palette').value = settings.palette;
     drawer.querySelectorAll('.delve-group-head').forEach(h => {
       const open = !settings.drawerClosed.includes(h.dataset.group);
       h.setAttribute('aria-expanded', String(open));
@@ -2057,7 +2082,7 @@ html[data-delve-wide] .app--watch:not(.app--channel) .tv-grid { flex: 0 0 auto; 
    in the row separator so nothing shows through between cells. */
 .delve-wide-body > .grid-time-header > .grid-time-label-cell { background: var(--dw-head-bg, #200057); }
 .delve-wide-under { position: sticky; left: 0; z-index: 3; flex: 0 0 var(--dw-info); width: var(--dw-info); margin-right: calc(var(--dw-info) * -1); margin-bottom: -1px; align-self: stretch; box-sizing: border-box; border-bottom: 1px solid var(--dw-line, #000a30);
-  background-color: #001040; background-image: var(--dw-grid-bg, none); background-attachment: fixed; background-size: var(--dw-gw) var(--dw-gh); background-position: var(--dw-gleft) var(--dw-gtop); }
+  background-color: var(--8s-deep, #001040); background-image: var(--dw-grid-bg, none); background-attachment: fixed; background-size: var(--dw-gw) var(--dw-gh); background-position: var(--dw-gleft) var(--dw-gtop); }
 .delve-wide-row > .grid-programs { flex: 0 0 var(--dw-track); width: var(--dw-track); position: relative; align-self: stretch; }
 .delve-wide-row .grid-program.delve-past { opacity: .5; }
 /* The playing program stands out: yellow fill and title. */
@@ -4627,6 +4652,290 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   }, true);
 
   // ---------------------------------------------------------------------------
+  // Color palettes: Teal, Pink and Dark recolor the site's default look (theme-8s). The drawer's Color palette drop-down
+  // sets data-delve-palette on the page root and every palette rule needs it. Each palette's rules are built when the
+  // script loads from PALETTE_TEMPLATE (40b) by shifting the site's blues and purples (and, for Pink and Dark, its orange
+  // and red) to the palette's hue; `exact` fixes a source color to a chosen result.
+  // ---------------------------------------------------------------------------
+  const TEAL_RING = ['#1F8F88', '#1C8780', '#1A7E78', '#187670', '#166D68', '#146560', '#125C58', '#0E4A46'];
+  const tealInsetRing = (colors, step) => colors.map((color, i) => `inset 0 0 0 ${(i + 1) * step}px ${color}`).join(', ');
+  const tealOuterRing = colors => colors.slice().reverse().map((color, i) => `0 0 0 ${i + 1}px ${color}`).join(', ');
+  // Teal's variables are chosen by hand; the other palettes take theirs from the template.
+  const TEAL_VARIABLES = `
+html.theme-8s@P {
+  --8s-deep: #021614; --bg-base: #04201F; --bg-deep: #04201F; --8s-strip: #04201F; --8s-head: #062826; --8s-line: #021210;
+  --8s-box: #0B3533; --bg-panel: #0B3533; --border-color: #1F8F88; --border-bold: #1F8F88;
+  --8s-blue-1: #8FD8D2; --8s-blue-2: #4FB3AB; --text-dim: #8FC9C4; --text-mid: #C6ECE8; --8s-soft: #E2F7F5; --gold-bg: rgba(79, 179, 171, .16);
+  --8s-yellow: #FFB347; --gold: #FFB347; --8s-fill: linear-gradient(180deg, #FFB347, #D98E22);
+  --8s-dusk: linear-gradient(180deg, #04201F 0%, #06302E 46%, #0A3F3B 100%);
+  --8s-sunset: linear-gradient(180deg, #04201F 0%, #06302E 50%, #0B4A44 100%);
+  --8s-rows: repeating-linear-gradient(0deg, #021614 0, #0A3A37 136px, #0A3A37 202px, #021614 338px);
+  --8s-blue-btn: linear-gradient(180deg, #2FA39B 0%, #17706A 60%, #0B4A44 100%);
+  --8s-orange: linear-gradient(180deg, #1F8F88 0%, #187670 50%, #0E4A46 100%);
+  --8s-orange-btn: linear-gradient(180deg, #2FA39B 0%, #17706A 45%, #0B4A44 100%);
+  --8s-ring-btn: inset 0 0 0 1px #7FB5B0, inset 0 0 0 2px #141414;
+  --8s-ring: ${tealInsetRing(TEAL_RING, 1)};
+  --8s-ring-hero: ${tealInsetRing(TEAL_RING, 2)};
+  --8s-ring-out: ${tealOuterRing(TEAL_RING)};
+  --8s-ring-thin: ${tealInsetRing([0, 2, 4, 6].map(i => TEAL_RING[i]), 1)};
+  --8s-ring-thin-out: ${tealOuterRing([0, 2, 4, 6].map(i => TEAL_RING[i]))};
+}
+`;
+  const DARK_GOLD = [217, 154, 43], DARK_GOLD_DEEP = [176, 122, 24];
+  const PALETTE_CONFIGS = {
+    teal: {
+      hue: 175, satScale: 1, satMin: 0.45, lightScale: 1, purpleTo: 300, warm: false,
+      exact: {
+        '38,82,178': [31, 143, 136], '38,76,167': [28, 135, 128], '37,70,155': [26, 126, 120], '37,64,143': [24, 118, 112],
+        '36,58,131': [22, 109, 104], '36,52,120': [20, 101, 96], '35,48,110': [18, 92, 88], '35,44,100': [14, 74, 70],
+        '226,133,58': [95, 208, 200], '128,128,255': [79, 179, 171], '255,255,0': [255, 179, 71], '217,180,0': [217, 142, 34],
+      },
+      variables: TEAL_VARIABLES, paper: '#F0F7F7', paperText: '#0B2E2C', photoFilter: 'hue-rotate(-35deg)',
+    },
+    pink: {
+      hue: 328, satScale: 1, satMin: 0.9, lightScale: 1.15, keepLight: true, purpleTo: 340, warm: true, exact: {},
+      variables: '', paper: '#FBF0F6', paperText: '#2A0F1C', photoFilter: 'hue-rotate(110deg)',
+    },
+    dark: {
+      hue: 220, satScale: 0.1, satMin: 0.02, lightScale: 0.85, purpleTo: 340, warm: true,
+      exact: {   // the yellow and gold become one muted gold; the site's reds (live dot, TV-MA tag) stay red
+        '255,255,0': DARK_GOLD, '255,230,0': DARK_GOLD, '232,184,58': DARK_GOLD, '212,168,67': DARK_GOLD, '217,180,0': DARK_GOLD_DEEP, '201,148,24': DARK_GOLD_DEEP,
+        '255,48,48': [255, 48, 48], '255,40,80': [255, 40, 80], '255,140,140': [255, 140, 140],
+      },
+      variables: '', paper: '#EEEEEF', paperText: '#1E1F21', photoFilter: 'grayscale(1)',
+    },
+  };
+  const PALETTE_NAMES = ['teal', 'pink', 'dark'];
+
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), delta = max - min, lightness = (max + min) / 2;
+    if (delta === 0) return [0, 0, lightness];
+    const saturation = delta / (1 - Math.abs(2 * lightness - 1));
+    const hue = (max === r ? ((g - b) / delta) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4) * 60;
+    return [hue < 0 ? hue + 360 : hue, saturation, lightness];
+  }
+  function hslToRgb(hue, saturation, lightness) {
+    const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation, x = chroma * (1 - Math.abs(((hue / 60) % 2) - 1)), m = lightness - chroma / 2;
+    const [r, g, b] = hue < 60 ? [chroma, x, 0] : hue < 120 ? [x, chroma, 0] : hue < 180 ? [0, chroma, x] : hue < 240 ? [0, x, chroma] : hue < 300 ? [x, 0, chroma] : [chroma, 0, x];
+    return [r, g, b].map(v => Math.round((v + m) * 255));
+  }
+  const paletteLightness = l => (l < 0.3 ? 0.55 : l < 0.5 ? 0.8 : l < 0.7 ? 0.8 + ((l - 0.5) / 0.2) * 0.2 : 1);
+  // The palette's color for a source color, or null when the palette leaves it alone.
+  function recolorSource([r, g, b], config) {
+    const exact = config.exact[r + ',' + g + ',' + b];
+    if (exact) return exact;
+    const [hue, saturation, lightness] = rgbToHsl(r, g, b);
+    if (saturation * (1 - Math.abs(2 * lightness - 1)) < 0.08) return null;
+    let newHue;
+    if (hue >= 205 && hue < config.purpleTo) newHue = config.hue + Math.max(-25, Math.min(70, hue - 230)) * 0.15;
+    else if (config.warm && (hue >= 340 || hue <= 45)) newHue = config.hue + ((hue >= 340 ? hue - 360 : hue) - 20) * 0.15;
+    else return null;
+    return hslToRgb(newHue, Math.min(1, Math.max(saturation * config.satScale, config.satMin)), Math.min(1, lightness * (config.keepLight ? 1 : paletteLightness(lightness)) * config.lightScale));
+  }
+
+  const PALETTE_TOKEN = /@(\d+)(?:\/([\d.]+%?))?/g;
+  const paletteHex = rgb => '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('');
+  function buildPaletteCss(name) {
+    const config = PALETTE_CONFIGS[name];
+    const mapped = PALETTE_SOURCE_COLORS.map(source => recolorSource(source, config));
+    const gate = `[data-delve-palette="${name}"]`;
+    const mappedColor = key => mapped[PALETTE_SOURCE_COLORS.findIndex(source => source.join(',') === key)];
+    const lines = PALETTE_TEMPLATE.trim().split('\n').filter(line => !line.includes('@P') || Array.from(line.matchAll(/@(\d+)/g)).some(match => mapped[match[1]]));
+    const rules = lines.join('\n').replace(PALETTE_TOKEN, (_, index, alpha) => {
+      const rgb = mapped[index] || PALETTE_SOURCE_COLORS[index];
+      return alpha === undefined ? paletteHex(rgb) : `rgba(${rgb.join(',')},${alpha})`;
+    });
+    // Hand rules: the offer panel's paper, text and photo, the marathon cell, and Delve's own yellow touches.
+    const current = mappedColor('128,128,255'), accent = mappedColor('255,255,0');
+    let extra = `
+html.theme-8s@P .hp-newspaper-ad::before { background: ${config.paper} !important; }
+html.theme-8s@P .hp-ad-header, html.theme-8s@P .hp-ad-nb, html.theme-8s@P .hp-ad-line { color: ${config.paperText} !important; }
+html.theme-8s@P .hp-ad-image { filter: ${config.photoFilter}; }
+`;
+    if (current) extra += `html.theme-8s@P .grid-program.marathon.marathon--block.current { background-color: rgba(${current.join(', ')}, .16) !important; }\n`;
+    if (accent) {
+      const accentRgb = accent.join(', ');
+      extra += `html.theme-8s@P .delve-wide-row .grid-program.current { background: rgba(${accentRgb}, .16) !important; }
+@keyframes delve-now-glow-${name} {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(0, 0, 0, .45), 0 0 5px 0 rgba(${accentRgb}, .35); }
+  50% { box-shadow: 0 0 0 1px rgba(0, 0, 0, .45), 0 0 9px 1px rgba(${accentRgb}, .6); }
+}
+html.theme-8s@P .delve-now { animation-name: delve-now-glow-${name}; }
+@keyframes delve-update-glow-${name} {
+  0%, 100% { box-shadow: 0 0 3px 0 var(--gold), 0 0 6px 1px rgba(${accentRgb}, .35); }
+  50% { box-shadow: 0 0 8px 2px var(--gold), 0 0 16px 4px rgba(${accentRgb}, .55); }
+}
+html.theme-8s@P[data-delve-update] [data-delve-btn] { animation-name: delve-update-glow-${name}; }
+`;
+    }
+    return (rules + '\n' + config.variables + extra).replaceAll('@P', gate);
+  }
+  const allPaletteCss = () => PALETTE_NAMES.map(buildPaletteCss).join('\n');
+
+  let paletteWas = 'site';
+  function applyPalette() {
+    if (settings.palette === 'site') root.removeAttribute('data-delve-palette');
+    else root.setAttribute('data-delve-palette', settings.palette);
+    if (settings.palette !== paletteWas) wide.sig = '';   // the extended guide copies the guide's colors when built: rebuild it
+    paletteWas = settings.palette;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Color palettes: the site's own rules that write a blue, purple or orange straight into their CSS (the site's color
+  // variables cannot reach these), as one template. @N is the Nth color of PALETTE_SOURCE_COLORS, @N/A the same with
+  // opacity A, @P the palette's switch on the page root. Generated from the site's stylesheets (index, App, Directory,
+  // Schedule, SubmitBump, Updates, about): regenerate when a site update brings a blue back.
+  // ---------------------------------------------------------------------------
+  const PALETTE_SOURCE_COLORS = ('33,40,90 0,10,48 38,82,178 255,255,0 10,22,96 16,32,128 226,133,58 10,22,40 26,16,64 42,32,64 58,48,80 42,32,80 90,80,112 6,11,30 136,153,204 11,47,196 255,40,80 205,217,255 223,230,255 4,10,46 212,168,67 11,15,38 10,4,40 28,10,87 214,220,255 168,168,255 128,128,255 255,48,48 32,0,87 0,16,64 230,232,255 47,18,80 75,33,65 104,47,49 132,61,34 161,76,19 190,90,3 58,24,73 122,54,40 188,89,4 163,77,17 139,66,29 114,54,41 78,36,60 151,71,23 90,85,200 42,38,200 2,2,200 217,180,0 38,76,167 37,70,155 37,64,143 36,58,131 36,52,120 35,48,110 35,44,100 133,123,190 35,50,112 163,163,188 92,92,118 70,70,95 52,52,77 122,122,147 232,184,58 201,148,24 0,8,48 255,140,140 10,14,42 124,128,184 124,134,174 26,46,160 10,10,58 0,10,64')
+    .split(' ').map(color => color.split(',').map(Number));
+  const PALETTE_TEMPLATE = `
+html.theme-8s@P.tv .sign-off-card{background:@0/0.97}
+html.theme-8s@P .scard-notice{background:@1/0.55;box-shadow:inset 0 0 0 1px @2}
+html.theme-8s:where(@P) .grid-axis-tick:before{border-left:1px solid @3/.35}
+html.theme-8s@P .tv-grid--tiles .grid-row .grid-programs{background:@4}
+html.theme-8s@P .tv-grid--tiles .grid-row:nth-child(2n) .grid-programs{background:@5}
+html.theme-8s@P .tv-grid--tiles.tv-grid--tiles .grid-program{background-color:@2/0.32;box-shadow:inset 0 0 0 1px @2}
+html.theme-8s@P .tv-grid--tiles.tv-grid--tiles .grid-program.current{background-color:@2/0.50}
+html.theme-8s@P .cv-chat{background:@0}
+html.theme-8s@P .stage-sound-prompt{box-shadow:inset 0 2px @6,0 0 0 2px #141414}
+html.theme-8s:where(@P) .hp-tv-still-play{color:@7;border:2px solid @7}
+html.theme-8s:where(@P) .hp-ad-header{color:@8}
+html.theme-8s:where(@P) .hp-ad-body{color:@9}
+html.theme-8s:where(@P) .hp-ad-benefits{color:@10}
+html.theme-8s:where(@P) .hp-ad-benefits li:before{color:@8}
+html.theme-8s:where(@P) .hp-ad-btn{background:@8;border:2px solid @8}
+html.theme-8s:where(@P) .hp-ad-btn:hover{background:@11}
+html.theme-8s:where(@P) .hp-ad-fine{color:@12}
+html.theme-8s:where(@P) .hp-ad-checkbox{color:@10}
+html.theme-8s:where(@P) .boot-slate{background:@13}
+html.theme-8s:where(@P) .boot-slate-note{color:@14}
+html.theme-8s:where(@P) .route-blank{background:@13}
+html.theme-8s:where(@P) .tuning-slate{background:@15}
+html.theme-8s:where(@P) .tuning-slate-title{text-shadow:-2px 0 @16/.75,2px 0 rgba(0,210,255,.75)}
+html.theme-8s:where(@P) .tuning-slate-sub{color:@17}
+html.theme-8s:where(@P) .tuning-slate-notice{color:@18}
+html.theme-8s:where(@P) .tuning-slate-still~.tuning-slate-inner:before{background:radial-gradient(ellipse closest-side,@19/0.80,@19/0.66 55%,@19/0.00)}
+html.theme-8s:where(@P) .channel-overlay{background:@13/0.85}
+html.theme-8s:where(@P) .grid-row.active .grid-channel-rewind{border-color:@13/0.30;background:@13/0.10}
+html.theme-8s:where(@P) .grid-row.active .grid-program{border-left-color:@13/0.15}
+html.theme-8s:where(@P) .grid-row.active .grid-channel-viewers{border-color:@13/0.45}
+html.theme-8s:where(@P) .grid-row.active .grid-program-year{border-color:@13/0.30}
+html.theme-8s:where(@P) .bump-attribution{color:@20/0.50}
+html.theme-8s:where(@P) .up-next-card--scene{background:@21}
+html.theme-8s:where(@P) .still-watching{background:@22/0.86}
+html.theme-8s:where(@P) .onboarding-backdrop{background:@13/0.78}
+html.theme-8s:where(@P) .release-backdrop{background:@13/0.78}
+html.theme-8s:where(@P) .auth-modal-backdrop{background:@13/0.85}
+html.theme-8s:where(@P) .clip-mode-overlay{background:@13/0.88}
+html.theme-8s@P{--bg-deep:@23;--bg-base:@23;--bg-panel:@0;--border-color:@2;--border-bold:@2;--text-mid:@24;--text-dim:@25;--gold:@3;--gold-bg:@26/.16;--red:@27;--8s-strip:@23;--8s-box:@0;--8s-head:@28;--8s-line:@1;--8s-deep:@29;--8s-yellow:@3;--8s-soft:@30;--8s-blue-1:@25;--8s-blue-2:@26;--8s-sunset:linear-gradient(180deg, @31 0%, @32 18%, @33 40%, @34 62%, @35 82%, @36 100%);--8s-dusk:linear-gradient(180deg, @31 0%, @37 46%, @32 68%, @33 88%, @38 100%);--8s-orange:linear-gradient(180deg, @39 0%, @40 25%, @41 50%, @42 75%, @43 100%);--8s-orange-btn:linear-gradient(180deg, @39 0%, @44 45%, @43 100%);--8s-blue-btn:linear-gradient(180deg, @45 0%, @46 60%, @47 100%);--8s-rows:repeating-linear-gradient(0deg, @29 0px, @5 136px, @5 202px, @29 338px);--8s-fill:linear-gradient(180deg, @3, @48);--8s-ring:inset 0 0 0 1px @2, inset 0 0 0 2px @49, inset 0 0 0 3px @50, inset 0 0 0 4px @51, inset 0 0 0 5px @52, inset 0 0 0 6px @53, inset 0 0 0 7px @54, inset 0 0 0 8px @55;--8s-ring-hero:inset 0 0 0 2px @2, inset 0 0 0 4px @49, inset 0 0 0 6px @50, inset 0 0 0 8px @51, inset 0 0 0 10px @52, inset 0 0 0 12px @53, inset 0 0 0 14px @54, inset 0 0 0 16px @55;--8s-ring-out:0 0 0 1px @55, 0 0 0 2px @54, 0 0 0 3px @53, 0 0 0 4px @52, 0 0 0 5px @51, 0 0 0 6px @50, 0 0 0 7px @49, 0 0 0 8px @2;--8s-ring-thin:inset 0 0 0 1px @2, inset 0 0 0 2px @50, inset 0 0 0 3px @52, inset 0 0 0 4px @54;--8s-ring-thin-out:0 0 0 1px @54, 0 0 0 2px @52, 0 0 0 3px @50, 0 0 0 4px @2;--8s-ring-btn:inset 0 0 0 1px @56, inset 0 0 0 2px #141414}
+html.theme-8s@P .bbtn-gold,html.theme-8s@P .bbtn-gold:hover{box-shadow:inset 0 2px @6}
+html.theme-8s@P .si-divider{border-top:1px solid @2}
+html.theme-8s@P .header-nav-item,html.theme-8s@P .header-nav-item.bbtn{box-shadow:inset 0 0 0 1px @2}
+html.theme-8s@P .header-nav-item.active,html.theme-8s@P .header-nav-item.active:hover{box-shadow:inset 0 2px @6}
+html.theme-8s@P .statusbar,html.theme-8s@P .app-footer{background:@57}
+html.theme-8s@P .skin-switch-opt,html.theme-8s@P .skin-switch-opt:hover{box-shadow:inset 0 0 0 1px @2}
+html.theme-8s@P .skin-switch-opt--on,html.theme-8s@P .skin-switch-opt--on:hover{box-shadow:inset 0 2px @6}
+html.theme-8s@P .menu-skin{border-top:1px solid @2}
+html.theme-8s@P .popup-toggle-btn:not(.popup-toggle-btn--on){color:@58;background:linear-gradient(180deg,@59,@60 60%,@61);box-shadow:inset 0 0 0 1px @62,inset 0 0 0 2px #141414}
+html.theme-8s@P .stage-volume-bar--social-hidden .comment-btn,html.theme-8s@P .stage-volume-bar--social-hidden .react-toggle,html.theme-8s@P .stage-volume-bar--social-hidden .reaction-btn-inline{color:@58;background:linear-gradient(180deg,@59,@60 60%,@61);box-shadow:inset 0 0 0 1px @62,inset 0 0 0 2px #141414}
+html.theme-8s@P .guide-info-now{border-top:1px solid @2}
+html.theme-8s@P .vcr-bar{box-shadow:inset 0 0 0 1px @2}
+html.theme-8s@P .vcr-bar-live-marker{background:@27}
+html.theme-8s@P .vcr-hover-time{box-shadow:inset 0 0 0 1px @2}
+html.theme-8s@P .player-live-dot{background:@27}
+html.theme-8s@P .player-volume-slider{background:linear-gradient(to right,@3 0%,@48 var(--volume-pct, 50%),@29 var(--volume-pct, 50%),@29 100%);box-shadow:0 0 0 1px @2}
+html.theme-8s@P .reaction-bar-inline--cooling .reaction-btn-inline:after{background:@39}
+html.theme-8s@P .dvr-pause-btn.bbtn,html.theme-8s@P .dvr-pause-btn.bbtn:hover{box-shadow:inset 0 2px @6}
+html.theme-8s@P .view-switch .view-switch-key--on.bbtn,html.theme-8s@P .view-switch .view-switch-key--on.bbtn:hover{background:linear-gradient(180deg,#f6d980,@63 60%,@64)}
+html.theme-8s@P .stage--watch .stage-player-info{border-top:1px solid @2}
+html.theme-8s@P .player-upcoming{border-top:1px solid @2}
+html.theme-8s@P .player-upcoming-item+.player-upcoming-item{border-left:1px solid @2}
+html.theme-8s@P .audio-overlay-now-playing{box-shadow:inset 0 0 0 1px @2}
+html.theme-8s@P .audio-overlay-np-link{border:1px solid @2}
+html.theme-8s@P .tuning-slate{background:linear-gradient(180deg,@5,@29)}
+html.theme-8s@P .tuning-slate-still~.tuning-slate-inner:before{background:radial-gradient(ellipse closest-side,@65/0.80,@65/0.62 55%,@65/0.00)}
+html.theme-8s@P .tuning-slate-retune{box-shadow:inset 0 2px @6}
+html.theme-8s@P .channel-overlay{background:@0/0.94}
+html.theme-8s@P .tv-grid::-webkit-scrollbar-thumb{box-shadow:inset 0 0 0 1px @56}
+html.theme-8s@P .grid-row.active .grid-program.current{background:@26/0.16}
+html.theme-8s@P .grid-program.current{background:@26/0.16}
+html.theme-8s@P .tvma-tag{color:@66}
+html.theme-8s@P .bump-renderer{background:@67;box-shadow:inset 0 0 0 2px @2,inset 0 0 0 4px @50,inset 0 0 0 6px @52,inset 0 0 0 8px @55}
+html.theme-8s@P .bump-text{color:@3}
+html.theme-8s@P .bump-channel-tag{box-shadow:inset 0 0 0 2px @26}
+html.theme-8s@P .up-next-card{background:@67;box-shadow:inset 0 0 0 2px @2,inset 0 0 0 4px @50,inset 0 0 0 6px @52,inset 0 0 0 8px @55}
+html.theme-8s@P .up-next-card--scene{background:@21}
+html.theme-8s@P .up-next-header,html.theme-8s@P .up-next-when{color:var(--ch-color, @3)}
+html.theme-8s@P .up-next-title{color:@3}
+html.theme-8s@P .comment-popover-item{border-bottom:1px solid @2}
+html.theme-8s@P .popup-bubble-blip{background:@27}
+html.theme-8s@P .comment-input-field{box-shadow:inset 0 0 0 1px @2}
+html.theme-8s@P .comment-input-field::placeholder{color:@68}
+html.theme-8s@P .comment-input-submit{box-shadow:inset 0 2px @6}
+html.theme-8s@P .onboarding-backdrop,html.theme-8s@P .auth-modal-backdrop{background:@22/0.78}
+html.theme-8s@P .onboarding-dot{background:@2}
+html.theme-8s@P .release-backdrop{background:@22/0.78}
+html.theme-8s@P .release-banner-frame{box-shadow:inset 0 0 0 1px @2}
+html.theme-8s@P .auth-modal-header{border-bottom:1px solid @2}
+html.theme-8s@P .hp-about-link,html.theme-8s@P .hp-directory-link{box-shadow:inset 0 0 0 1px @2}
+html.theme-8s@P .hp-live-dot{background:@27}
+html.theme-8s@P .hp-tunein-btn.bbtn{box-shadow:inset 0 2px @6,0 0 0 2px #141414}
+html.theme-8s@P .hp-ad-btn.bbtn,html.theme-8s@P .hp-ad-btn.bbtn:hover{box-shadow:inset 0 2px @6}
+html.theme-8s@P .about-list li{border-left:3px solid @2}
+html.theme-8s@P .about-copy .about-last{border-top:1px solid @2}
+html.theme-8s@P .updates-entry{border-top:1px solid @2}
+html.theme-8s@P .updates-picture{box-shadow:inset 0 0 0 1px @2}
+html.theme-8s@P .updates-pages{border-top:1px solid @2}
+html.theme-8s@P .gs-scroll::-webkit-scrollbar-thumb{box-shadow:inset 0 0 0 1px @56}
+html.theme-8s@P .gs-row--now .gs-cell{background:@26/0.16}
+html.theme-8s@P .gs-progress{box-shadow:inset 0 0 0 1px @2}
+html.theme-8s@P .page-menu--open .page-menu-key.header-nav-item{box-shadow:inset 0 2px @6}
+html.theme-8s@P .page-menu-item,html.theme-8s@P a.page-menu-item{box-shadow:inset 0 0 0 1px @2}
+html.theme-8s@P .page-menu-item.page-menu-item--here,html.theme-8s@P .page-menu-item.page-menu-item--here:hover{box-shadow:inset 0 2px @6}
+html.theme-8s@P.tv .leave-card{background:@0/0.97;box-shadow:var(--8s-ring-thin),0 0 0 calc(var(--u) * 540) @13/0.60}
+html.theme-8s@P.tv .still-watching-card{background:@0/0.97}
+html.theme-8s@P.tv .stage--watch .stage-video-col:before{background:@0/0.94}
+html.theme-8s@P.tv .tv-live-dot{background:@69}
+html.theme-8s@P.tv .dvr-return-live--lit .tv-live-dot{background:@27}
+html.theme-8s@P.tv .stage--watch .audio-overlay-now-playing{background:@0/0.94}
+html.theme-8s@P.tv.crt .grid-time-header{background:@70}
+html.theme-8s@P .cast-remote-backdrop{background:@22/0.78}
+html.theme-8s@P .cast-remote-foot{border-top:1px solid @2}
+html.theme-8s@P .cast-remote-now{box-shadow:inset 0 0 0 1px @2}
+html.theme-8s@P .cast-remote-channels{background:@71;box-shadow:inset 0 0 0 1px @2}
+html.theme-8s@P .cast-remote-ch{box-shadow:inset 0 0 0 1px @2}
+html.theme-8s@P .cast-remote-ch--on,html.theme-8s@P .cast-remote-ch--on:hover{box-shadow:inset 0 2px @6}
+html.theme-8s@P .cast-remote-sheet{border-top:1px solid @2;background:@71}
+html.theme-8s@P .app-box{border-left:3px solid @2}
+html.theme-8s:where(@P) .sgrid-tick:before{border-left:1px solid @3/.35}
+html.theme-8s@P .sgrid-row:nth-child(2n) .sgrid-cells{background:@5}
+html.theme-8s@P .sgrid-row:nth-child(odd):not(.sgrid-row--head) .sgrid-cells{background:@4}
+html.theme-8s@P .sgrid-cell{background:@2/0.32;box-shadow:inset 0 0 0 1px @2}
+html.theme-8s@P .sgrid-cell--sel{background:@3/0.12}
+html.theme-8s@P .sgrid-past{background:@1/0.62}
+html.theme-8s@P .ssearch-input{box-shadow:inset 0 0 0 2px @2}
+html.theme-8s@P .ssearch-res:nth-child(odd){background:@5}
+html.theme-8s@P .ssearch-res:nth-child(2n){background:@4}
+html.theme-8s@P .sched-clock{box-shadow:inset 0 0 0 1px @2}
+html.theme-8s@P .sched-soon{background:@72}
+html.theme-8s@P .sched-box-body{background:@26/0.16}
+html.theme-8s@P .sched-bar{box-shadow:inset 0 0 0 1px @2}
+html.theme-8s@P .sched-row:nth-child(odd) td{background:@5}
+html.theme-8s@P .sched-pick-select{box-shadow:inset 0 0 0 1px @2}
+@media(max-width:480px){
+html.theme-8s@P .stage-video-col{box-shadow:inset 0 -1px @2}
+html.theme-8s@P .stage-info-col{box-shadow:inset 0 -1px @2}
+html.theme-8s@P .react-toggle--open{box-shadow:inset 0 2px @6}
+html.theme-8s@P .about-page .header-nav-item.header-nav-schedule{box-shadow:inset 0 2px @6}
+html.theme-8s@P .about-page .header-nav-item.active,html.theme-8s@P .about-page .header-nav-item.active:hover{box-shadow:inset 0 0 0 1px @2}
+html.theme-8s@P .keys-more-btn--open{box-shadow:inset 0 2px @6}
+}
+@media(min-width:481px)and (hover:hover)and (pointer:fine),(min-width:481px)and (max-height:500px)and (orientation:landscape){
+html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-toggle--open{box-shadow:inset 0 2px @6}
+}
+`;
+  // ---------------------------------------------------------------------------
   // Start
   // ---------------------------------------------------------------------------
   // The drawer closes on page change. The site navigates without reloading, so watch the address: each change redraws and
@@ -4817,6 +5126,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   applyLayout();
   applyPicture();
   applyHide();
+  applyPalette();
   if (document.head) applyStyle();
   else new MutationObserver((_, obs) => { if (document.head) { obs.disconnect(); applyStyle(); } }).observe(root, { childList: true });
   // The site updates viewer counts in place (text node and title), which childList alone misses.

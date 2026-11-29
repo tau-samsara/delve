@@ -118,7 +118,7 @@ html[data-delve-wide] .app--watch:not(.app--channel) .tv-grid { flex: 0 0 auto; 
    in the row separator so nothing shows through between cells. */
 .delve-wide-body > .grid-time-header > .grid-time-label-cell { background: var(--dw-head-bg, #200057); }
 .delve-wide-under { position: sticky; left: 0; z-index: 3; flex: 0 0 var(--dw-info); width: var(--dw-info); margin-right: calc(var(--dw-info) * -1); margin-bottom: -1px; align-self: stretch; box-sizing: border-box; border-bottom: 1px solid var(--dw-line, #000a30);
-  background-color: #001040; background-image: var(--dw-grid-bg, none); background-attachment: fixed; background-size: var(--dw-gw) var(--dw-gh); background-position: var(--dw-gleft) var(--dw-gtop); }
+  background-color: var(--8s-deep, #001040); background-image: var(--dw-grid-bg, none); background-attachment: fixed; background-size: var(--dw-gw) var(--dw-gh); background-position: var(--dw-gleft) var(--dw-gtop); }
 .delve-wide-row > .grid-programs { flex: 0 0 var(--dw-track); width: var(--dw-track); position: relative; align-self: stretch; }
 .delve-wide-row .grid-program.delve-past { opacity: .5; }
 /* The playing program stands out: yellow fill and title. */

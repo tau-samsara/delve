@@ -102,7 +102,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     if (!s) {
       s = document.createElement('style');
       s.id = STYLE_ID;
-      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + SEARCH_CSS + CHANGELOG_CSS + NOW_CSS + WIDE_CSS + THEATER_CSS + WATCHERS_CSS + PICTURE_CSS + AUDIO_CSS + HIDE_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS;
+      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + SEARCH_CSS + CHANGELOG_CSS + NOW_CSS + WIDE_CSS + THEATER_CSS + WATCHERS_CSS + PICTURE_CSS + AUDIO_CSS + HIDE_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + allPaletteCss();
       (document.head || root).appendChild(s);
     }
   }
@@ -176,6 +176,25 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     });
     sideRow.append(sideLabel, seg);
 
+    // Color palette: drop-down.
+    const paletteRow = document.createElement('div');
+    paletteRow.className = 'delve-row';
+    const paletteLabel = document.createElement('label');
+    paletteLabel.className = 'delve-label';
+    paletteLabel.htmlFor = 'delve-palette';
+    paletteLabel.textContent = 'Color palette';
+    const paletteSelect = document.createElement('select');
+    paletteSelect.id = 'delve-palette';
+    paletteSelect.className = 'delve-select bbtn bbtn-outline';
+    PALETTES.forEach(([key, name]) => {
+      const o = document.createElement('option');
+      o.value = key;
+      o.textContent = name;
+      paletteSelect.append(o);
+    });
+    paletteSelect.addEventListener('change', () => setSettings({ palette: paletteSelect.value }));
+    paletteRow.append(paletteLabel, paletteSelect);
+
     // Feature switches: one toggle each
     const featRows = FEATURES.map(([key, name, group]) => {
       const row = document.createElement('div');
@@ -205,7 +224,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       row.dataset.group = group;
       return row;
     });
-    viewRow.dataset.group = sideRow.dataset.group = 'layout';
+    viewRow.dataset.group = sideRow.dataset.group = paletteRow.dataset.group = 'layout';
 
     const scroll = document.createElement('div');
     scroll.className = 'delve-scroll';
@@ -223,7 +242,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       const body = document.createElement('div');
       body.className = 'delve-group-body';
       body.dataset.group = key;
-      body.append(...[viewRow, sideRow, ...featRows].filter(row => row.dataset.group === key));
+      body.append(...[viewRow, sideRow, paletteRow, ...featRows].filter(row => row.dataset.group === key));
       scroll.append(heading, body);
     });
 
@@ -276,6 +295,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
   function syncDrawer() {
     if (!drawer) return;
     drawer.querySelector('#delve-view').value = settings.layout;
+    drawer.querySelector('#delve-palette').value = settings.palette;
     drawer.querySelectorAll('.delve-group-head').forEach(h => {
       const open = !settings.drawerClosed.includes(h.dataset.group);
       h.setAttribute('aria-expanded', String(open));

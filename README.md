@@ -42,7 +42,7 @@ Every feature has an On/Off switch and is **off by default**.
 
 | Group | Feature |
 |---|---|
-| Layout | [View type](#view-type) |
+| Layout | [View type](#view-type) · [Color palette](#color-palette) |
 | Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [Search](#search) · [Extended guide](#extended-guide) · [24-hour clock](#24-hour-clock) · [Tag tooltips](#tag-tooltips) · [Watcher count](#watcher-count) · [Tape stack](#tape-stack) |
 | Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Hide options](#hide-options) · [Watermark](#watermark) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) |
 
@@ -66,6 +66,10 @@ Changes how the guide page is arranged. Pick one in the drawer:
 ![Split view with the video on the left](images/split.png)
 
 Wide and Split also apply to watch mode and channel mode, with smooth transitions between modes. In watch mode, Wide puts the guide below the video; Split puts the video on one half and the guide on the other, with no page scrolling. On phone-width windows (768 px and under) the site's own single-column layout is used and Delve steps aside.
+
+### Color palette
+
+A drop-down under the video side recolors the site's default look. **Blue (Default)** is the site's own colors and is the default; **Teal**, **Pink** (hot pink) and **Dark** (near-black and gray, with a muted gold for what was yellow) replace its indigo and blue. Teal turns the yellow amber; Pink keeps it yellow. Layout, fonts and sizes stay as they are, Delve's own panels follow the palette, and it applies to every page of the site. Channel logos, the channel number badges on the Schedule page and the pictures in Updates keep their own colors. The home page's offer panel changes its paper, text and photo to suit. The palettes need the site's default look (the one it opens with) and do nothing if you have switched the site to another skin. It is saved like the other settings.
 
 ## Guide
 

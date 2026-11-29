@@ -5,9 +5,11 @@
   const STORAGE_KEY = 'settings';
   const LAYOUTS = ['default', 'wide', 'split', 'adaptive'];
   const SIDES = ['left', 'right'];
+  const PALETTES = [['site', 'Blue (Default)'], ['teal', 'Teal'], ['pink', 'Pink'], ['dark', 'Dark']];
   const DEFAULTS = {
     layout: 'default',   // guide arrangement
     splitSide: 'left',   // side the video takes in every layout
+    palette: 'site',     // color palette, PALETTES
     drawerClosed: [],    // drawer groups folded shut, DRAWER_GROUPS keys
     favorites: [],       // starred channel ids
     favOnly: false,      // show only favorite channels
@@ -101,6 +103,8 @@
       if (parsed && typeof parsed === 'object') {
         if (LAYOUTS.indexOf(parsed.layout) !== -1) out.layout = parsed.layout;
         if (SIDES.indexOf(parsed.splitSide) !== -1) out.splitSide = parsed.splitSide;
+        if (PALETTES.some(([key]) => key === parsed.palette)) out.palette = parsed.palette;
+        else if (parsed.tealOn === true) out.palette = 'teal';   // 'tealOn' was the first form of the Teal palette
         if (Array.isArray(parsed.drawerClosed)) out.drawerClosed = DRAWER_GROUPS.map(g => g[0]).filter(key => parsed.drawerClosed.includes(key));
         if (Array.isArray(parsed.favorites)) out.favorites = parsed.favorites.filter(x => typeof x === 'string');
         if (typeof parsed.favOnly === 'boolean') out.favOnly = parsed.favOnly;
@@ -156,5 +160,6 @@
     applyAudio();
     applyHide();
     applyWatermark();
+    applyPalette();
     syncDrawer();
   }

@@ -189,6 +189,7 @@
   applyLayout();
   applyPicture();
   applyHide();
+  applyPalette();
   if (document.head) applyStyle();
   else new MutationObserver((_, obs) => { if (document.head) { obs.disconnect(); applyStyle(); } }).observe(root, { childList: true });
   // The site updates viewer counts in place (text node and title), which childList alone misses.
