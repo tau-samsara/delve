@@ -231,10 +231,12 @@ html[data-delve-wide] .app--watch:not(.app--channel) .tv-grid { flex: 0 0 auto; 
     if (e.deltaX !== 0 && Math.abs(e.deltaX) >= Math.abs(e.deltaY) || e.shiftKey) unlockNow();
   }, { capture: true, passive: true });
 
-  let wideScrollGrid = null;
+  let wideScrollGrid = null, wideHidden = false, wideLeftWhenVisible = 0;
   function onWideScroll() {
     const g = wideScrollGrid;
     if (!wideRoot || !g) return;
+    if (wideHidden || !wideRoot.offsetWidth) return;   // the reset to 0 while hidden is not the user scrolling
+    wideLeftWhenVisible = g.scrollLeft;
     if (nowLocked && performance.now() > lockAnimUntil && Math.abs(g.scrollLeft - wideNowLeft()) > 2) nowLocked = false;
     ensureCells(g, false);
     updateNowBtn();
@@ -424,8 +426,15 @@ html[data-delve-wide] .app--watch:not(.app--channel) .tv-grid { flex: 0 0 auto; 
   }
   // While locked, keep the view on the Now line as time passes (called every frame).
   function followNow() {
-    if (!nowLocked || !wideRoot || !wideRoot.isConnected) return;
-    const g = wideRoot.parentNode, want = wideNowLeft();
+    if (!wideRoot || !wideRoot.isConnected) return;
+    const g = wideRoot.parentNode;
+    if (!wideRoot.offsetWidth) { wideHidden = true; return; }   // hidden (Tapes view): the browser resets its scroll to 0
+    if (wideHidden) {
+      wideHidden = false;
+      if (!nowLocked) { g.scrollLeft = wideLeftWhenVisible; ensureCells(g, true); }
+    }
+    if (!nowLocked) return;
+    const want = wideNowLeft();
     if (performance.now() < lockAnimUntil) {
       if (Math.abs(g.scrollLeft - want) < 2) lockAnimUntil = 0;   // arrived
       return;

@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.42.16 - 2026-11-28
+- Fixed: The extended guide keeps its place when you switch to Tapes and back, instead of returning at the earliest time.
+
 ## 0.42.15 - 2026-11-28
 - Changed: Audio tweaks now also apply to sound a channel plays apart from its video, such as the music and projector hum on Vacation Slides. Leveling still measures only the video and bumps.
 
