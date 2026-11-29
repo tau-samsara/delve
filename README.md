@@ -162,20 +162,13 @@ A personal playlist of programs. With this on, a **Check out tape** button check
 
 A checked-out tape keeps the program's details (description, director, stars, season and episode, IMDb link), so the TAPES channel shows them under the player and on the guide's info card. Tapes checked out before 0.42.7 get theirs after one page load.
 
-The guide panel gets two tabs, **GUIDE** and **TAPES (n)**. TAPES hides the guide and shows your tapes in two views, **Checked out** and **Stack**.
+The guide panel gets two tabs, **GUIDE** and **TAPES (n/5)**. TAPES hides the guide and shows every tape you have checked out, one row each, in play order (the order of the TAPES channel). Click a row to show the tape's program information in the info card (needs Program information on):
 
-**Checked out** is every tape you have checked out, one row each. Click a row to show the tape's program information in the info card (needs Program information on):
-
-- **Add**: puts the tape at the end of the stack (it shows **In stack** once added)
-- the tape's title, year and length
-- **Return** gives the tape back (it leaves the stack too)
-
-**Stack** is the playlist of the TAPES channel, in play order. Tapes are not in it until you add them from Checked out.
-
-- **☰**: drag a row to reorder the stack
+- **☰**: drag a row to reorder
 - **Play**: reloads the guide with the TAPES channel tuned in the preview, starting at that tape; you stay in the view you were in (guide or watch) and on the TAPES tab
-- **On / Off**: whether the channel plays the tape
-- **Remove** takes the tape out of the stack and keeps it checked out
+- the tape's title, year and length
+- **On / Off**: whether the channel plays the tape. A newly checked-out tape is On and goes to the end
+- **Return** gives the tape back
 
 The tapes in the stack also play as a channel. When the stack has tapes that are On, a **TAPES** channel is added at the bottom of the guide (the site shows its number as `--`, and a cassette as its icon) and plays them in stack order, one after another, looping, starting when the page loads, or at the tape you chose with **Play**. You tune it, watch it and rewind it like any other channel, except that commenting and reacting are switched off on it. Changes to the stack show up in the channel without a reload: it is added, updated or removed in the guide within a few seconds (the site re-reads its channel list when asked to; a channel with no tapes On is hidden).
 

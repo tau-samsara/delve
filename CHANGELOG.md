@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.42.13 - 2026-11-28
+- Changed: The TAPES tab is now one list of your checked-out tapes. The Checked out and Stack views are merged: every tape is in the list, with drag to reorder, Play, On / Off and Return. A new tape is added On at the end. Tapes that were checked out but not in the stack are now in the list, Off, after the others. The Add, In stack and Remove buttons are gone, and the tab shows how many of the 5 are used.
+
 ## 0.42.12 - 2026-11-28
 - Added: A tape is now on loan: at most 5 tapes can be checked out at once, and each is returned (removed, along with its place in the stack) 48 hours after it was checked out. Tapes checked out before this version start their 48 hours the first time it loads.
 - Changed: With 5 tapes checked out, the Check out tape button is disabled and its tooltip says why.

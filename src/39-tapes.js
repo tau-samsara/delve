@@ -7,7 +7,6 @@
   const TAPES_CHANNEL_ID = 'delve-tapes';
   const TAPES_START_KEY = 'delve-tapes-start';   // sessionStorage: the tape the next page load starts the channel on
   const TAPES_MODE_KEY = 'delve-tapes-mode';     // sessionStorage: '1' while the TAPES tab is the one showing
-  const TAPES_VIEW_KEY = 'delve-tapes-view';     // sessionStorage: 'stack' or 'saved', the view of the TAPES tab
   const STACK_KEY = 'tape-stack';
   const MAX_TAPES = 5;
   const TAPE_LOAN_MS = 48 * 60 * 60 * 1000;   // a checked-out tape is returned this long after checkout
@@ -22,17 +21,11 @@ html[data-delve-modes][data-delve-bar] :is(.app--guide, .app--watch:not(.app--ch
 html[data-delve-tapes-mode] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid > :not(.delve-modebar):not(.delve-tapes-view) { display: none !important; }
 .delve-tapes-view { position: sticky; left: 0; flex: 1 1 auto; box-sizing: border-box; padding: 0 8px 8px; }
 .delve-tapes-empty { margin: 0; padding: 8px; }
-.delve-tape-views { display: flex; gap: var(--space-2, 8px); padding: 0 0 8px; }
-.delve-tape-views .view-switch-key { flex: 0 0 160px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
 .delve-tape-head, .delve-tape-row { display: grid; align-items: center; gap: var(--space-2, 8px); padding: 6px 8px; }
-.delve-saved-row { grid-template-columns: 72px minmax(0, 1fr) 84px 80px; }
-.delve-stack-row { grid-template-columns: 28px 72px minmax(0, 1fr) 84px 72px 88px; }
+.delve-stack-row { grid-template-columns: 28px 72px minmax(0, 1fr) 84px 72px 80px; }
 @media (max-width: 640px) {
   .delve-stack-row { grid-template-columns: 20px 56px minmax(0, 1fr) 56px 72px; }
   .delve-stack-row > .delve-tape-length { display: none; }
-  .delve-saved-row { grid-template-columns: 76px minmax(0, 1fr) 72px; }
-  .delve-saved-row > .delve-tape-length { display: none; }
-  .delve-tape-views .view-switch-key { flex: 1 1 0; }
   .delve-tape-head { display: none; }
 }
 .delve-tape-grip { cursor: grab; text-align: center; opacity: .7; }
@@ -101,16 +94,17 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
       catch (e) { console.warn('[delve] could not look up the details of a saved tape', e); return; }
     }
   }
-  // The stack: the saved tapes the channel plays, in order. Each entry is a tape key and an on/off switch.
+  // The stack: every checked-out tape, in play order. Each entry is a tape key and an on/off switch.
   function loadStack() {
     try {
       const raw = GM_getValue(STACK_KEY, null);
       const list = typeof raw === 'string' ? JSON.parse(raw) : raw;
-      if (!Array.isArray(list)) return [];
       const seen = new Set();
-      return list.filter(e => e && typeof e.key === 'string' && tapes.some(t => tapeKey(t.item) === e.key) && !seen.has(e.key) && seen.add(e.key))
+      const kept = (Array.isArray(list) ? list : []).filter(e => e && typeof e.key === 'string' && tapes.some(t => tapeKey(t.item) === e.key) && !seen.has(e.key) && seen.add(e.key))
         .map(e => ({ key: e.key, on: e.on !== false }));
-    } catch (e) { return []; }
+      // Tapes checked out but never added to the stack (before the views were merged) join it at the end, Off.
+      return kept.concat(tapes.filter(t => !seen.has(tapeKey(t.item))).map(t => ({ key: tapeKey(t.item), on: false })));
+    } catch (e) { return tapes.map(t => ({ key: tapeKey(t.item), on: false })); }
   }
   let stack = loadStack();
   function saveStack() {
@@ -119,7 +113,6 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     catch (e) { console.warn('[delve] could not save the tape stack', e); }
   }
   const stackedTape = entry => tapes.find(t => tapeKey(t.item) === entry.key);
-  const isStacked = tape => stack.some(e => e.key === tapeKey(tape.item));
   function removeTape(tape) {
     tapes = tapes.filter(t => t !== tape);
     stack = stack.filter(e => e.key !== tapeKey(tape.item));
@@ -131,7 +124,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   function toggleTape(item) {
     if (isSaved(item)) removeTape(tapes.find(t => tapeKey(t.item) === tapeKey(item)));
     else if (shelfFull()) return;
-    else { tapes.push({ item: JSON.parse(JSON.stringify(item)), detail: null, checkedOutAt: Date.now() }); saveTapes(); fillTapeDetails(); }
+    else { tapes.push({ item: JSON.parse(JSON.stringify(item)), detail: null, checkedOutAt: Date.now() }); stack.push({ key: tapeKey(item), on: true }); saveTapes(); saveStack(); fillTapeDetails(); }
     renderTapes();
   }
   function returnDueTapes() {
@@ -341,7 +334,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
       b.classList.toggle('view-switch-key--on', on);
       b.setAttribute('aria-selected', String(on));
     });
-    modeTabs.querySelector('[data-view="tapes"]').textContent = 'Tapes (' + tapes.length + ')';
+    modeTabs.querySelector('[data-view="tapes"]').textContent = 'Tapes (' + tapes.length + '/' + MAX_TAPES + ')';
   }
   // Reload with the TAPES channel tuned: the guide opens on the channel in localStorage "spelunkr-last-channel". In watch the
   // page is reloaded on the channel's own address; the site opens a channel address in watch when history.state has a returnTo.
@@ -353,35 +346,12 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     if (document.querySelector('.app--watch:not(.app--channel)')) history.replaceState({ ...history.state, returnTo: TAPES_CHANNEL_ID, watch: true }, '', '/' + TAPES_CHANNEL_ID);
     location.reload();
   }
-  const readTapesView = () => { try { return sessionStorage.getItem(TAPES_VIEW_KEY) === 'stack' ? 'stack' : 'saved'; } catch (e) { return 'saved'; } };
-  let tapesView = readTapesView();
-  function setTapesView(view) {
-    tapesView = view;
-    try { sessionStorage.setItem(TAPES_VIEW_KEY, view); } catch (e) { /* the view is not kept */ }
-    renderTapes();
-  }
   const tapeTitleCell = tape => {
     const title = el('div', 'delve-tape-title');
     title.append(el('span', 'delve-tape-name', tape.item.title));
     if (tape.item.year) title.append(el('span', 'btag btag-ghost', tape.item.year));
     return title;
   };
-  function savedRow(tape) {
-    const row = el('div', 'delve-tape-row delve-saved-row');
-    const add = el('button', 'bbtn bbtn-outline delve-tape-action', isStacked(tape) ? 'In stack' : 'Add');
-    add.type = 'button';
-    add.disabled = isStacked(tape);
-    add.setAttribute('aria-label', 'Add ' + tape.item.title + ' to the stack');
-    add.addEventListener('click', () => { stack.push({ key: tapeKey(tape.item), on: true }); saveStack(); renderTapes(); });
-    const remove = el('button', 'bbtn bbtn-outline delve-tape-remove', 'Return');
-    remove.type = 'button';
-    remove.title = 'Return this tape';
-    remove.setAttribute('aria-label', 'Return ' + tape.item.title);
-    remove.addEventListener('click', () => { removeTape(tape); renderTapes(); });
-    row.addEventListener('click', e => { if (!e.target.closest('button')) openTapeCard(tape); });
-    row.append(add, tapeTitleCell(tape), el('div', 'delve-tape-length', fmtDur(tape.item.duration)), remove);
-    return row;
-  }
   let draggedEntry = null;
   function stackRow(entry) {
     const tape = stackedTape(entry);
@@ -419,11 +389,11 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     onOff.setAttribute('aria-pressed', String(entry.on));
     onOff.setAttribute('aria-label', 'Play ' + tape.item.title + ' on the channel');
     onOff.addEventListener('click', () => { entry.on = !entry.on; saveStack(); renderTapes(); });
-    const out = el('button', 'bbtn bbtn-outline delve-tape-remove', 'Remove');
+    const out = el('button', 'bbtn bbtn-outline delve-tape-remove', 'Return');
     out.type = 'button';
-    out.title = 'Remove from the stack';
-    out.setAttribute('aria-label', 'Remove ' + tape.item.title + ' from the stack');
-    out.addEventListener('click', () => { stack = stack.filter(x => x !== entry); saveStack(); renderTapes(); });
+    out.title = 'Return this tape';
+    out.setAttribute('aria-label', 'Return ' + tape.item.title);
+    out.addEventListener('click', () => { removeTape(tape); renderTapes(); });
     row.addEventListener('click', e => { if (!e.target.closest('button, .delve-tape-grip')) openTapeCard(tape); });
     row.append(grip, play, tapeTitleCell(tape), el('div', 'delve-tape-length', fmtDur(tape.item.duration)), onOff, out);
     return row;
@@ -433,25 +403,14 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     tapeButtons.forEach(b => { if (b.isConnected) b.repaint(); else tapeButtons.delete(b); });
     if (!tapeTable) return;
     tapeTable.textContent = '';
-    const views = el('div', 'delve-tape-views view-switch');
-    [['saved', 'Checked out (' + tapes.length + '/' + MAX_TAPES + ')'], ['stack', 'Stack (' + stack.length + ')']].forEach(([view, name]) => {
-      const b = el('button', 'view-switch-key bbtn bbtn-outline', name);
-      b.type = 'button';
-      b.classList.toggle('view-switch-key--on', view === tapesView);
-      b.addEventListener('click', () => setTapesView(view));
-      views.append(b);
-    });
-    tapeTable.append(views);
-    const saved = tapesView === 'saved';
-    if (!(saved ? tapes : stack).length) {
-      tapeTable.append(el('p', 'delve-tapes-empty', saved ? 'No tapes checked out. Open a program in the guide and press Check out tape.' : 'The stack is empty. Add checked-out tapes to it from the Checked out view.'));
+    if (!stack.length) {
+      tapeTable.append(el('p', 'delve-tapes-empty', 'No tapes checked out. Open a program in the guide and press Check out tape.'));
       return;
     }
-    const head = el('div', 'delve-tape-head ' + (saved ? 'delve-saved-row' : 'delve-stack-row'));
-    (saved ? ['', 'Tape', 'Length', ''] : ['', '', 'Tape', 'Length', 'On', '']).forEach(name => head.append(el('div', null, name)));
+    const head = el('div', 'delve-tape-head delve-stack-row');
+    ['', '', 'Tape', 'Length', 'On', ''].forEach(name => head.append(el('div', null, name)));
     tapeTable.append(head);
-    if (saved) tapes.forEach(tape => tapeTable.append(savedRow(tape)));
-    else stack.forEach(entry => tapeTable.append(stackRow(entry)));
+    stack.forEach(entry => tapeTable.append(stackRow(entry)));
   }
   // In watch mode the panel is as tall as the whole guide (in the guide view its height is fixed); the tape table is shorter, so the panel is held at the guide's height.
   let heldGuide = null;
