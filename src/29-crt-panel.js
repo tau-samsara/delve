@@ -11,7 +11,7 @@
       slider.value = settings[key];
       slider.style.setProperty('--volume-pct', (settings[key] - range.min) / (range.max - range.min) * 100 + '%');
       const sign = range.min < 0 && settings[key] > 0 ? '+' : '';
-      crtPanel.querySelector('[data-crt-value="' + key + '"]').textContent = sign + settings[key] + '%';
+      crtPanel.querySelector('[data-crt-value="' + key + '"]').textContent = sign + settings[key] + (range.unit || '%');
     });
     crtPanel.querySelectorAll('[data-crt-choice]').forEach(button => {
       const on = settings[button.dataset.crtChoice] === button.dataset.crtKey;
@@ -34,7 +34,7 @@
       sections[tab] = document.createElement('div');
       sections[tab].dataset.crtSection = tab;
     });
-    crtPanel.append(tabs, sections.look, sections.glass, sections.picture);
+    crtPanel.append(tabs, sections.look, sections.glass, sections.cabinet, sections.picture);
     const addChoiceRow = (section, setting, name, choices) => {
       const head = document.createElement('div');
       head.className = 'cc-panel-head';
@@ -50,6 +50,7 @@
       });
       section.append(head, row);
     };
+    addChoiceRow(sections.cabinet, 'crtCabinet', 'Cabinet', CRT_CABINET_CHOICES);
     CRT_PANEL_SLIDERS.forEach(([key, name, range]) => {
       const label = document.createElement('label');
       label.className = 'cc-panel-head';
@@ -60,7 +61,7 @@
       slider.min = range.min; slider.max = range.max; slider.step = range.step;
       slider.addEventListener('input', () => setSettings({ [key]: Number(slider.value) }));
       label.append(name, value);
-      (CRT_SLIDERS.some(([lookKey]) => lookKey === key) ? sections.look : CRT_GLASS_SLIDERS.some(([glassKey]) => glassKey === key) ? sections.glass : sections.picture).append(label, slider);
+      (CRT_SLIDERS.some(([lookKey]) => lookKey === key) ? sections.look : CRT_GLASS_SLIDERS.some(([glassKey]) => glassKey === key) ? sections.glass : CRT_CABINET_SLIDERS.some(([cabinetKey]) => cabinetKey === key) ? sections.cabinet : sections.picture).append(label, slider);
       if (key === 'crtTint') addChoiceRow(sections.glass, 'crtTintColor', 'Tint colour', CRT_TINTS);
       if (key === 'crtMask') addChoiceRow(sections.look, 'crtMaskType', 'Mask type', CRT_MASK_TYPES);
     });
@@ -109,7 +110,7 @@
       ctl.className = 'subtitle-ctl delve-crt-ctl';
       const button = document.createElement('button');
       button.id = 'delve-crt'; button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = 'TUBE';
-      button.title = 'CRT look: scanlines, mask, curvature, corners, vignette, the tuner, the glass, and the picture settings';
+      button.title = 'CRT look: scanlines, mask, curvature, corners, vignette, the tuner, the glass, the cabinet, and the picture settings';
       button.setAttribute('aria-expanded', 'false');
       if (!crtPanel) buildCrtPanel();
       button.addEventListener('click', () => setCrtPanelOpen(crtPanel.hidden));

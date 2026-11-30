@@ -25,7 +25,7 @@
     const context = element => element.getContext('2d');
     const [small, pic, wide, wider] = [1, 2, 3, 4].map(() => document.createElement('canvas'));
     crt = {
-      glass: crtMakeGlass(tube, vignette, frame),
+      glass: crtMakeGlass(tube, vignette, frame), cabinet: crtMakeCabinet(), zoom: { scaleX: 1, scaleY: 1, shiftX: 0, shiftY: 0 },
       video, wrap, box, tube, group, canvas, lines, maskMap, vignette, frame, small, pic,
       ctx: context(canvas), linesCtx: context(lines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider,
       mesh: null, meshKey: '', mapsKey: '', frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
@@ -34,6 +34,7 @@
       textKey: '', textImage: null, captionKey: '', captionImage: null, memo: null, lingering: false, hadPicture: false, pictureAt: 0, deviceWidth: 0, deviceHeight: 0,
     };
     video.after(box);
+    box.after(crt.cabinet.element);
     crt.unbindTransport = crtBindTransport();
     root.setAttribute('data-delve-tube', '');
     crt.observer = new ResizeObserver(requestCrtLayout);
@@ -48,7 +49,7 @@
   }
   function unmountCrt() {
     if (!crt) return;
-    const { video, wrap, box, observer, events, frameHandle, loopHandle, renderTimer, staticObserver } = crt;
+    const { video, wrap, box, cabinet, observer, events, frameHandle, loopHandle, renderTimer, staticObserver } = crt;
     crt.unbindTransport();
     crtClearCover(crt.sizedCover || []);
     const watermark = box.querySelector('.delve-wm-picture');
@@ -63,6 +64,7 @@
     events.forEach(type => video.removeEventListener(type, requestCrtLayout));
     if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(frameHandle); else cancelAnimationFrame(frameHandle);
     box.remove();
+    cabinet.element.remove();
     root.removeAttribute('data-delve-tube');
   }
   function requestCrtLayout() {
@@ -98,6 +100,7 @@
     style.scale = scaleX === 1 && scaleY === 1 ? '' : scaleX + ' ' + scaleY;
     const [shiftX, shiftY] = [settings[keys.alignX] / 100 * video.clientWidth, settings[keys.alignY] / 100 * video.clientHeight];
     style.translate = shiftX === 0 && shiftY === 0 ? '' : shiftX + 'px ' + shiftY + 'px';
+    crt.zoom = { scaleX, scaleY, shiftX, shiftY };
     placeWatermark();
   }
 
@@ -127,13 +130,15 @@
     // While the picture is unknown (a channel change), the static is drawn at the last picture's size.
     const standIn = crt.snow || crt.cover || crt.text;
     const videoWidth = video.videoWidth || (standIn ? crt.lastWidth || 640 : 0), videoHeight = video.videoHeight || (standIn ? crt.lastHeight || 480 : 0);
-    if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.ready = false; return; }
+    if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.cabinet.element.hidden = true; crt.ready = false; return; }
     box.hidden = false;
     const dpr = window.devicePixelRatio || 1;
     const videoAspect = videoWidth / videoHeight;
     const aspect = CRT_ASPECTS.find(([key]) => key === settings.crtAspect)[2] || videoAspect;   // the tube's shape
-    let w = ew, h = ew / aspect;
-    if (h > eh) { h = eh; w = eh * aspect; }
+    // With the cabinet on, the picture and its bezel (a share of the monitor's width on each side) fit the video together.
+    const bezelShare = settings.crtCabinet === 'on' ? settings.crtBezel / 100 : 0;
+    const monitorWidth = Math.min(ew, eh / ((1 - 2 * bezelShare) / aspect + 2 * bezelShare));
+    const w = monitorWidth * (1 - 2 * bezelShare), h = w / aspect;
     // The box covers the picture's rectangle on the device pixel grid, rounded outward, so no edge of the picture is left bare.
     const pictureLeft = videoRect.left + (ew - w) / 2, pictureTop = videoRect.top + (eh - h) / 2;
     const leftDevice = Math.floor(pictureLeft * dpr + 0.01), topDevice = Math.floor(pictureTop * dpr + 0.01);
@@ -151,7 +156,8 @@
     crt.source = fill ? { x: wide ? (1 - ratio) / 2 : 0, y: wide ? 0 : (1 - ratio) / 2, w: wide ? ratio : 1, h: wide ? 1 : ratio } : { x: 0, y: 0, w: 1, h: 1 };
     crt.target = fill ? { x: 0, y: 0, w: 1, h: 1 } : { x: wide ? 0 : (1 - ratio) / 2, y: wide ? (1 - ratio) / 2 : 0, w: wide ? 1 : ratio, h: wide ? ratio : 1 };
     const parent = box.offsetParent || document.body, parentRect = parent.getBoundingClientRect();
-    Object.assign(box.style, { left: leftDevice / dpr - parentRect.left - parent.clientLeft + 'px', top: topDevice / dpr - parentRect.top - parent.clientTop + 'px', width: cssW + 'px', height: cssH + 'px' });
+    const boxLeft = leftDevice / dpr - parentRect.left - parent.clientLeft, boxTop = topDevice / dpr - parentRect.top - parent.clientTop;
+    Object.assign(box.style, { left: boxLeft + 'px', top: boxTop + 'px', width: cssW + 'px', height: cssH + 'px' });
 
     crtFitCover();
     applyCrtPicture();
@@ -211,6 +217,7 @@
       crt.vignette.style.background = 'radial-gradient(ellipse farthest-corner at 50% 50%, #fff 0%, #fff 30%, ' + grey(look.vignette * 0.18) + ' 55%, ' + grey(look.vignette * 0.5) + ' 80%, ' + grey(look.vignette * 0.8) + ' 100%)';
     }
     crtApplyGlass(PW, PH);
+    crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, look.curvature, warp);
     crt.ready = true;
     crt.wrap.style.setProperty('--delve-tube-gain', crt.gain);
     [crt.deviceWidth, crt.deviceHeight] = [W, H];
@@ -275,6 +282,7 @@
       crtDrawMesh(ctx, pic, mesh);
     }
     crtRenderGlass();
+    crtRenderGlow(crt.lastRenderAt);
   }
 
   // Static between channels: while the site shows its tuning static, Tube draws snow as the picture, so the scanlines, mask

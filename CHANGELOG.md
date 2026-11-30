@@ -2,6 +2,10 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.30 - 2026-11-30
+- Added: Tube has a Cabinet tab. Switch Cabinet on for a monitor frame around the picture, with Bezel, Flat face, Corner radius and Top and bottom thickness controls for its sloped edge.
+- Added: Frame glow spills the picture's light onto the frame, with Glow specularity for a mirrored reflection and Glow update rate. The glow is hidden while a bump or the up-next card shows.
+
 ## 0.43.29 - 2026-11-30
 - Changed: Tube's scratches are now only darker than the picture; the light copy is gone.
 
