@@ -68,19 +68,30 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
-  // One RGB stripe per 3 pixels; the dark parts are 1 - strength. average is the mean light that gets through.
-  function crtMaskTile(strength) {
+  // The mask patterns from v3: which colour lights each cell of the tile (-1 is a dark slot). The other colours are 1 - strength.
+  const CRT_MASK_CELLS = {
+    grille: { w: 3, h: 1, channel: x => x },
+    shadow: { w: 6, h: 2, channel: (x, y) => Math.floor(((x + y * 3) % 6) / 2) },
+    slot: { w: 6, h: 4, channel: (x, y) => (x < 3 ? y === 3 : y === 1) ? -1 : x % 3 },
+  };
+  // average is the mean light that gets through.
+  function crtMaskTile(type, strength) {
+    const cells = CRT_MASK_CELLS[type];
     const canvas = document.createElement('canvas');
-    canvas.width = 3; canvas.height = 1;
+    canvas.width = cells.w; canvas.height = cells.h;
     const ctx = canvas.getContext('2d');
-    const image = ctx.createImageData(3, 1);
+    const image = ctx.createImageData(cells.w, cells.h);
     const dark = Math.round((1 - strength) * 255);
-    for (let x = 0; x < 3; x++) {
-      for (let channel = 0; channel < 3; channel++) image.data[x * 4 + channel] = channel === x ? 255 : dark;
-      image.data[x * 4 + 3] = 255;
+    let sum = 0;
+    for (let y = 0; y < cells.h; y++) {
+      for (let x = 0; x < cells.w; x++) {
+        const lit = cells.channel(x, y), at = (y * cells.w + x) * 4;
+        for (let channel = 0; channel < 3; channel++) { image.data[at + channel] = channel === lit ? 255 : dark; sum += image.data[at + channel]; }
+        image.data[at + 3] = 255;
+      }
     }
     ctx.putImageData(image, 0, 0);
-    return { tile: canvas, average: (1 + 2 * (1 - strength)) / 3 };
+    return { tile: canvas, average: sum / (cells.w * cells.h * 3 * 255) };
   }
 
   // Mean brightness the scanlines leave, so the picture can be lifted back (the gain).

@@ -35,19 +35,7 @@
       sections[tab].dataset.crtSection = tab;
     });
     crtPanel.append(tabs, sections.look, sections.picture);
-    CRT_PANEL_SLIDERS.forEach(([key, name, range]) => {
-      const label = document.createElement('label');
-      label.className = 'cc-panel-head';
-      const value = document.createElement('span');
-      value.dataset.crtValue = key;
-      const slider = document.createElement('input');
-      slider.type = 'range'; slider.className = 'player-volume-slider delve-slider'; slider.dataset.crt = key;
-      slider.min = range.min; slider.max = range.max; slider.step = range.step;
-      slider.addEventListener('input', () => setSettings({ [key]: Number(slider.value) }));
-      label.append(name, value);
-      (CRT_SLIDERS.some(([lookKey]) => lookKey === key) ? sections.look : sections.picture).append(label, slider);
-    });
-    [['crtAspect', 'Aspect ratio', CRT_ASPECTS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => {
+    const addChoiceRow = (section, setting, name, choices) => {
       const head = document.createElement('div');
       head.className = 'cc-panel-head';
       head.append(name);
@@ -60,8 +48,22 @@
         button.addEventListener('click', () => setSettings({ [setting]: key }));
         row.append(button);
       });
-      sections.picture.append(head, row);
+      section.append(head, row);
+    };
+    CRT_PANEL_SLIDERS.forEach(([key, name, range]) => {
+      const label = document.createElement('label');
+      label.className = 'cc-panel-head';
+      const value = document.createElement('span');
+      value.dataset.crtValue = key;
+      const slider = document.createElement('input');
+      slider.type = 'range'; slider.className = 'player-volume-slider delve-slider'; slider.dataset.crt = key;
+      slider.min = range.min; slider.max = range.max; slider.step = range.step;
+      slider.addEventListener('input', () => setSettings({ [key]: Number(slider.value) }));
+      label.append(name, value);
+      (CRT_SLIDERS.some(([lookKey]) => lookKey === key) ? sections.look : sections.picture).append(label, slider);
+      if (key === 'crtMask') addChoiceRow(sections.look, 'crtMaskType', 'Mask type', CRT_MASK_TYPES);
     });
+    [['crtAspect', 'Aspect ratio', CRT_ASPECTS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => addChoiceRow(sections.picture, setting, name, choices));
     setCrtTab(crtTab);
     syncCrtPanel();
   }

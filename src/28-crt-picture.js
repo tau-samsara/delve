@@ -168,9 +168,9 @@
     Object.assign(crt, { ey, phase, lineLocked: picRows === ey });
 
     const maskOn = look.maskStrength > 0;
-    const mask = maskOn ? crtMaskTile(look.maskStrength) : null;
+    const mask = maskOn ? crtMaskTile(settings.crtMaskType, look.maskStrength) : null;
     const wantLines = look.amt > 0 || !!warp;
-    const mapsKey = [W, H, ey, phase, look.amt, look.sN, look.maskStrength, look.curvature].join();
+    const mapsKey = [W, H, ey, phase, look.amt, look.sN, look.maskStrength, settings.crtMaskType, look.curvature].join();
     if (mapsKey !== crt.mapsKey) {
       crt.mapsKey = mapsKey;
       const targets = [];

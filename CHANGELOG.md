@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.23 - 2026-11-29
+- Added: Tube has a Mask type choice under Mask: Grille (the default), Shadow or Slot.
+
 ## 0.43.22 - 2026-11-29
 - Changed: Tube now draws the picture with 480 scan lines and 640 pixels per line, like a real TV, instead of following the video's size. Small players get fewer lines.
 

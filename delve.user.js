@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.22
+// @version      0.43.23
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -130,6 +130,7 @@
     crtAlignX: 0,
     crtAlignY: 0,
     crtAspect: 'off',     // CRT_ASPECTS: the tube's shape; off follows the video
+    crtMaskType: 'grille', // CRT_MASK_TYPES
     crtFit: 'fill',       // PICTURE_CROP_FITS: the picture fills the tube or fits inside it
     volumePopup: false,   // volume slider popup on the guide's mute button
     autoSpelunkOn: false, // AUTO button beside SPELUNK: tunes a random channel on a timer
@@ -164,6 +165,7 @@
   ];
   const PICTURE_CROP_FITS = [['fill', 'Fill'], ['fit', 'Fit']];
   const PICTURE_CROPS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['16:9', '16:9', 16 / 9], ['21:9', '21:9', 21 / 9]];
+  const CRT_MASK_TYPES = [['grille', 'Grille'], ['shadow', 'Shadow'], ['slot', 'Slot']];
   const CRT_ASPECTS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['5:4', '5:4', 5 / 4], ['16:9', '16:9', 16 / 9]];
   // Tube's picture settings: the saved name of each part of the look.
   const CRT_PICTURE_KEYS = { brightness: 'crtBrightness', contrast: 'crtContrast', saturation: 'crtSaturation', dim: 'crtDim', zoom: 'crtZoom', width: 'crtWidth', height: 'crtHeight', alignX: 'crtAlignX', alignY: 'crtAlignY' };
@@ -227,6 +229,7 @@
         if (CRT_ASPECTS.some(([key]) => key === parsed.crtAspect)) out.crtAspect = parsed.crtAspect;
         else if (parsed.crtAspect === '21:9') out.crtAspect = '16:9';   // 21:9 was replaced by 5:4
         if (PICTURE_CROP_FITS.some(([key]) => key === parsed.crtFit)) out.crtFit = parsed.crtFit;
+        if (CRT_MASK_TYPES.some(([key]) => key === parsed.crtMaskType)) out.crtMaskType = parsed.crtMaskType;
         if (WATERMARK_CORNERS.some(([key]) => key === parsed.watermarkCorner)) out.watermarkCorner = parsed.watermarkCorner;
         if (WATERMARK_LOGOS.some(([key]) => key === parsed.watermarkLogo)) out.watermarkLogo = parsed.watermarkLogo;
         if (Object.prototype.hasOwnProperty.call(SORTS, parsed.sort)) out.sort = parsed.sort;
@@ -2940,19 +2943,30 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
-  // One RGB stripe per 3 pixels; the dark parts are 1 - strength. average is the mean light that gets through.
-  function crtMaskTile(strength) {
+  // The mask patterns from v3: which colour lights each cell of the tile (-1 is a dark slot). The other colours are 1 - strength.
+  const CRT_MASK_CELLS = {
+    grille: { w: 3, h: 1, channel: x => x },
+    shadow: { w: 6, h: 2, channel: (x, y) => Math.floor(((x + y * 3) % 6) / 2) },
+    slot: { w: 6, h: 4, channel: (x, y) => (x < 3 ? y === 3 : y === 1) ? -1 : x % 3 },
+  };
+  // average is the mean light that gets through.
+  function crtMaskTile(type, strength) {
+    const cells = CRT_MASK_CELLS[type];
     const canvas = document.createElement('canvas');
-    canvas.width = 3; canvas.height = 1;
+    canvas.width = cells.w; canvas.height = cells.h;
     const ctx = canvas.getContext('2d');
-    const image = ctx.createImageData(3, 1);
+    const image = ctx.createImageData(cells.w, cells.h);
     const dark = Math.round((1 - strength) * 255);
-    for (let x = 0; x < 3; x++) {
-      for (let channel = 0; channel < 3; channel++) image.data[x * 4 + channel] = channel === x ? 255 : dark;
-      image.data[x * 4 + 3] = 255;
+    let sum = 0;
+    for (let y = 0; y < cells.h; y++) {
+      for (let x = 0; x < cells.w; x++) {
+        const lit = cells.channel(x, y), at = (y * cells.w + x) * 4;
+        for (let channel = 0; channel < 3; channel++) { image.data[at + channel] = channel === lit ? 255 : dark; sum += image.data[at + channel]; }
+        image.data[at + 3] = 255;
+      }
     }
     ctx.putImageData(image, 0, 0);
-    return { tile: canvas, average: (1 + 2 * (1 - strength)) / 3 };
+    return { tile: canvas, average: sum / (cells.w * cells.h * 3 * 255) };
   }
 
   // Mean brightness the scanlines leave, so the picture can be lifted back (the gain).
@@ -3293,9 +3307,9 @@ void main() {
     Object.assign(crt, { ey, phase, lineLocked: picRows === ey });
 
     const maskOn = look.maskStrength > 0;
-    const mask = maskOn ? crtMaskTile(look.maskStrength) : null;
+    const mask = maskOn ? crtMaskTile(settings.crtMaskType, look.maskStrength) : null;
     const wantLines = look.amt > 0 || !!warp;
-    const mapsKey = [W, H, ey, phase, look.amt, look.sN, look.maskStrength, look.curvature].join();
+    const mapsKey = [W, H, ey, phase, look.amt, look.sN, look.maskStrength, settings.crtMaskType, look.curvature].join();
     if (mapsKey !== crt.mapsKey) {
       crt.mapsKey = mapsKey;
       const targets = [];
@@ -3501,19 +3515,7 @@ void main() {
       sections[tab].dataset.crtSection = tab;
     });
     crtPanel.append(tabs, sections.look, sections.picture);
-    CRT_PANEL_SLIDERS.forEach(([key, name, range]) => {
-      const label = document.createElement('label');
-      label.className = 'cc-panel-head';
-      const value = document.createElement('span');
-      value.dataset.crtValue = key;
-      const slider = document.createElement('input');
-      slider.type = 'range'; slider.className = 'player-volume-slider delve-slider'; slider.dataset.crt = key;
-      slider.min = range.min; slider.max = range.max; slider.step = range.step;
-      slider.addEventListener('input', () => setSettings({ [key]: Number(slider.value) }));
-      label.append(name, value);
-      (CRT_SLIDERS.some(([lookKey]) => lookKey === key) ? sections.look : sections.picture).append(label, slider);
-    });
-    [['crtAspect', 'Aspect ratio', CRT_ASPECTS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => {
+    const addChoiceRow = (section, setting, name, choices) => {
       const head = document.createElement('div');
       head.className = 'cc-panel-head';
       head.append(name);
@@ -3526,8 +3528,22 @@ void main() {
         button.addEventListener('click', () => setSettings({ [setting]: key }));
         row.append(button);
       });
-      sections.picture.append(head, row);
+      section.append(head, row);
+    };
+    CRT_PANEL_SLIDERS.forEach(([key, name, range]) => {
+      const label = document.createElement('label');
+      label.className = 'cc-panel-head';
+      const value = document.createElement('span');
+      value.dataset.crtValue = key;
+      const slider = document.createElement('input');
+      slider.type = 'range'; slider.className = 'player-volume-slider delve-slider'; slider.dataset.crt = key;
+      slider.min = range.min; slider.max = range.max; slider.step = range.step;
+      slider.addEventListener('input', () => setSettings({ [key]: Number(slider.value) }));
+      label.append(name, value);
+      (CRT_SLIDERS.some(([lookKey]) => lookKey === key) ? sections.look : sections.picture).append(label, slider);
+      if (key === 'crtMask') addChoiceRow(sections.look, 'crtMaskType', 'Mask type', CRT_MASK_TYPES);
     });
+    [['crtAspect', 'Aspect ratio', CRT_ASPECTS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => addChoiceRow(sections.picture, setting, name, choices));
     setCrtTab(crtTab);
     syncCrtPanel();
   }

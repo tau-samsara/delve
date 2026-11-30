@@ -286,7 +286,8 @@ A **TUBE** button in the player's key row opens a popup (Tube and [Picture tweak
 
 - **Scanlines**: how dark the gaps between the picture's lines are
 - **Beam width**: how much of each line is lit (narrow lines show the gaps most)
-- **Mask**: the red, green and blue stripes of the tube's screen
+- **Mask**: how strongly the tube's screen pattern shows
+- **Mask type**: the pattern, Grille (stripes, the default), Shadow (a staggered grid of dots) or Slot (stripes broken by slots)
 - **Curvature**: bows the picture, and the scanlines with it
 - **Corners**: rounds the picture's corners
 - **Vignette**: darkens toward the corners
