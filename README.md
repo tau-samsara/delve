@@ -88,17 +88,11 @@ A drop-down under Palette: **Auto** (the default) follows your system's light or
 
 ### Program information
 
-Click a program in the guide to see its details in the info column under the video, without changing what's playing:
+Adds IMDb and Internet Archive links to the site's program cards, and makes the playing program open its card.
 
-- title, year, and season/episode tags
-- start time, duration and channel
-- the full description
-- links to **IMDb** and the **Internet Archive**, each with a small copy-link button
-- for marathons, the list of shows in the block
-
-Click the same program a second time to tune the preview to it. **<< Now Playing** takes you back. In watch mode with the Split layout, the same card appears in a panel above the guide, closed with an X button in its top right corner instead of the << Now Playing link; in other layouts a click in watch mode tunes the channel. The IMDb and Archive links also appear under the currently playing program in the guide, watch and channel views.
-
-![Program info shown after clicking a program](images/program-info.png)
+- Click a program in the guide and the site opens its program card under the channel's row. With this on, the card also shows links to **IMDb** and the **Internet Archive**, each with a small copy-link button, under the description.
+- Clicking the program that is playing now opens its card instead of tuning the channel, as for a program that has not started. Click it again to close the card.
+- The same links appear under the currently playing program in the guide, watch and channel views.
 
 ### Favorites
 
@@ -139,7 +133,7 @@ When the order changes while you watch (for example a channel's viewer count ris
 
 ### 24-hour clock
 
-The header clock, guide time labels, Up Next times, marathon tooltips and Delve's program card show 19:00 instead of 7:00 PM. Switching it off restores the original text.
+The header clock, guide time labels, Up Next times, and marathon tooltips show 19:00 instead of 7:00 PM. Switching it off restores the original text.
 
 ### Tag tooltips
 
@@ -151,11 +145,11 @@ The total number of people watching, copied from the site's own figure: a badge 
 
 ### Tape stack
 
-A personal playlist of programs. With this on, a **Check out tape** button checks out the program shown: in the guide it sits at the right end of the WATCH / VIEW CHANNEL row, for the program whose card is open or, when no card is open, for the one the site's Now playing block shows. In watch mode it sits under the description in the player info, or at the top of the program card when one is open (Split's watch view). Checked-out programs show **Checked out**; pressing it again returns the tape. At most 5 tapes can be checked out at once (with 5 out, the button is disabled and its tooltip says why), and each is returned automatically 48 hours after checkout, which also takes it out of the stack. Tapes checked out before 0.42.12 start their 48 hours the first time that version loads. A marathon block can't be saved as one tape, but each show in its card's list has its own Check out tape button (needs Program information on). The guide's own button needs no other feature; opening a program's card needs Program information.
+A personal playlist of programs. With this on, a **Check out tape** button checks out the program shown: in the guide it sits at the right end of the WATCH / VIEW CHANNEL row, for the program the site's Now playing block shows. In watch mode it sits under the description in the player info. It is also on the site's program card, among its buttons, while that card's program is playing. Checked-out programs show **Checked out**; pressing it again returns the tape. At most 5 tapes can be checked out at once (with 5 out, the button is disabled and its tooltip says why), and each is returned automatically 48 hours after checkout, which also takes it out of the stack. Tapes checked out before 0.42.12 start their 48 hours the first time that version loads. A marathon block can't be saved as one tape, but each show in its card's list has its own Check out tape button (needs Program information on). The guide's own button needs no other feature; opening a program's card needs Program information.
 
-A checked-out tape keeps the program's details (description, director, stars, season and episode, IMDb link), so the TAPES channel shows them under the player and on the guide's info card. Tapes checked out before 0.42.7 get theirs after one page load.
+A checked-out tape keeps the program's details (description, director, stars, season and episode, IMDb link), so the TAPES channel shows them under the player. Tapes checked out before 0.42.7 get theirs after one page load.
 
-The guide panel gets two tabs, **GUIDE** and **TAPES (n/5)**. TAPES hides the guide and shows every tape you have checked out, one row each, in play order (the order of the TAPES channel). Click a row to show the tape's program information in the info card (needs Program information on):
+The guide panel gets two tabs, **GUIDE** and **TAPES (n/5)**. TAPES hides the guide and shows every tape you have checked out, one row each, in play order (the order of the TAPES channel).:
 
 - **☰**: drag a row to reorder
 - **Play**: reloads the guide with the TAPES channel tuned in the preview, starting at that tape; you stay in the view you were in (guide or watch) and on the TAPES tab

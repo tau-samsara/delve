@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.47
+// @version      0.43.48
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -514,16 +514,7 @@ html[data-delve-layout="split"] .app--watch:not(.app--channel) > .statusbar { gr
 html[data-delve-layout="split"] .app--watch:not(.app--channel) > .screen-row { grid-row: 2; grid-column: 1; display: flex; min-width: 0; min-height: 0; padding: 0 0 0 8px; }
 html[data-delve-layout="split"] .app--watch:not(.app--channel) > .screen-row > .stage--watch { flex: 1 1 0; height: auto; min-width: 0; margin: 0; }
 html[data-delve-layout="split"] .app--watch:not(.app--channel) > .tv-grid { grid-row: 2; grid-column: 2; margin: 8px 16px 8px 8px; min-height: 0; overflow-y: auto; }
-/* The site's info column is collapsed and inert in watch mode; Program information draws its own card above the guide. The
-   guide's frame is drawn 8px outside its box, so the card's side margins line it up with the guide's visible edge. */
-.delve-prog-close { position: absolute; top: 8px; right: 8px; z-index: 1; min-width: 0; padding: 2px 8px; font-weight: 700; cursor: pointer; }
-html[data-delve-layout="split"] .app--watch:not(.app--channel) > .delve-prog { position: relative; grid-row: 2; grid-column: 2; margin: 0 8px 0 0; max-height: calc(var(--delve-h) * .4); padding: 8px 18px 9px; background: var(--8s-box); box-shadow: var(--8s-ring); }
-html[data-delve-layout="split"][data-delve-prog] .app--watch:not(.app--channel) { grid-template-rows: auto auto minmax(0, 1fr) auto; }
-html[data-delve-layout="split"][data-delve-prog] .app--watch:not(.app--channel) > .screen-row { grid-row: 2 / 4; }
-html[data-delve-layout="split"][data-delve-prog] .app--watch:not(.app--channel) > .tv-grid { grid-row: 3; }
-html[data-delve-layout="split"][data-delve-prog] .app--watch:not(.app--channel) > .statusbar { grid-row: 4; }
 html[data-delve-side="right"][data-delve-layout="split"] .app--watch:not(.app--channel) > .screen-row { grid-column: 2; padding: 0 8px 0 0; }
-html[data-delve-side="right"][data-delve-layout="split"] .app--watch:not(.app--channel) > .delve-prog { grid-column: 1; margin: 0 0 0 8px; }
 html[data-delve-side="right"][data-delve-layout="split"] .app--watch:not(.app--channel) > .tv-grid { grid-column: 1; margin: 8px 8px 8px 16px; }
 `;
 
@@ -593,28 +584,9 @@ html .prevue-header-bar > .header-nav-item.header-nav-delve { order: 99; margin-
 `;
 
   const PANEL_CSS = `
-html[data-delve-prog] .stage-info-col > .guide-info-description,
-html[data-delve-prog] .stage-info-col > .guide-info-now,
-html[data-delve-prog] .stage-info-col > .guide-upcoming-divider,
-html[data-delve-prog] .stage-info-col > .guide-info-upcoming,
-html[data-delve-hdr] .stage-info-col > .guide-info-channel-header { display: none !important; }
-.grid-program[data-delve-sel] { outline: 2px solid var(--gold, #ffd740); outline-offset: -2px; }
-/* The panel reuses the site's "now playing" / "up next" classes for matching fonts and colors. */
-/* While a clicked program's data loads, the current content stays under a dark layer. */
-html[data-delve-loading] .app--guide .stage-info-col { position: relative; }
-html[data-delve-loading] .app--guide .stage-info-col::after { content: ''; position: absolute; inset: 0; z-index: 5; background: rgba(0, 0, 0, .55); pointer-events: none; }
-.delve-prog { flex: 0 0 auto; min-height: 0; overflow-y: auto; box-sizing: border-box; }
-.delve-prog-now { margin-bottom: 2px; padding-top: 8px; border-top: 1px solid var(--border-color, rgb(38, 82, 178)); }   /* Classic #2652B2; the palette's frame color in Flat */
-.delve-prog-labelrow { display: flex; align-items: center; gap: 12px; }
-.delve-prog .guide-info-now-title { white-space: normal; overflow: visible; }
-.delve-prog .guide-info-now-title-row { flex-wrap: wrap; }
-.delve-prog .guide-info-now-desc { display: block; -webkit-line-clamp: unset; overflow: visible; }
-.delve-prog .guide-info-upcoming-item { display: flex; }
-.delve-prog .guide-info-upcoming-title { white-space: normal; }
 html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
-.delve-prog-backrow { margin-bottom: 8px; }
+.delve-card-links { margin-top: 6px; }
 .delve-prog-links a { color: var(--8s-yellow, var(--gold, #ffd740)); text-decoration: underline; }
-.delve-prog-links > a { margin-right: 18px; }
 .delve-link { display: inline-flex; align-items: center; gap: 4px; margin-right: 18px; white-space: nowrap; }
 .delve-link a { display: inline-flex; align-items: center; gap: 5px; }
 .delve-copy { display: inline-flex; align-items: center; padding: 2px; margin: 0; border: 0; background: none; color: var(--8s-yellow, var(--gold, #ffd740)); opacity: .75; cursor: pointer; }
@@ -777,7 +749,6 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       b.setAttribute('aria-labelledby', label.id);
       b.addEventListener('click', () => {
         setSettings({ [key]: !settings[key] });
-        if (!settings.programInfo && progState) closePanel();
         ensureGuide();
         ensureTheater();
         ensurePicture();
@@ -840,7 +811,6 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       }
       resetBtn.textContent = RESET_LABEL;
       setSettings(JSON.parse(JSON.stringify(DEFAULTS)));
-      if (progState) closePanel();
       ensureGuide();
       ensureTheater();
       ensurePicture();
@@ -1121,8 +1091,8 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
   }, true);
 
   // ---------------------------------------------------------------------------
-  // Program info on click. Guide view only. The first click on a card shows its info under the video and leaves the
-  // preview alone; a second click on the same card lets the site tune.
+  // Program information: IMDb / Internet Archive links on the site's program card and in its "now playing" blocks, and a click on
+  // the playing program opens the site's card instead of tuning the channel.
   // ---------------------------------------------------------------------------
   const DATA_BASE = 'https://data.spelunkr.tv/';
   function getJSON(url) {
@@ -1185,62 +1155,6 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
     return { ch, item: null, detail: null };
   }
 
-  function parseClock(str, ref) {
-    const m = /(\d{1,2}):(\d{2})\s*([AP]M)?/i.exec(str || '');
-    if (!m) return null;
-    let h = +m[1];
-    if (m[3]) { h = h % 12; if (/p/i.test(m[3])) h += 12; }
-    let best = null;
-    for (const dd of [-1, 0, 1]) {
-      const d = new Date(ref);
-      d.setDate(d.getDate() + dd);
-      d.setHours(h, +m[2], 0, 0);
-      if (!best || Math.abs(d - ref) < Math.abs(best - ref)) best = d;
-    }
-    return best;
-  }
-  // pct -> Date from the guide's own axis labels (hourly, or the newer half-hour ticks), or null.
-  function makeTimeMapper() {
-    const labels = Array.from(document.querySelectorAll(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid-body :is(.grid-time-label, .grid-axis-tick)'))
-      .map(e => ({ txt: e.textContent, pct: parseFloat(e.style.left) }))
-      .filter(l => !isNaN(l.pct));
-    if (labels.length < 2 || labels[1].pct === labels[0].pct) return null;
-    const now = new Date();
-    const t0 = parseClock(labels[0].txt, now);
-    let t1 = parseClock(labels[1].txt, now);
-    if (!t0 || !t1) return null;
-    if (t1 <= t0) t1 = new Date(t1.getTime() + 86400000);
-    const msPerPct = (t1 - t0) / (labels[1].pct - labels[0].pct);
-    const map = pct => new Date(t0.getTime() + (pct - labels[0].pct) * msPerPct);
-    map.msPerPct = msPerPct;                                          // ms per 1% of the window
-    map.pctOf = d => labels[0].pct + (d.getTime() - t0.getTime()) / msPerPct;   // Date -> pct
-    return map;
-  }
-  function readCell(cell) {
-    const titleEl = cell.querySelector('.grid-program-title');
-    const first = titleEl && Array.from(titleEl.childNodes).find(n => n.nodeType === Node.TEXT_NODE);   // a cell cut at the left edge starts with an empty marker element
-    const title = (first ? first.textContent : (cell.textContent || '')).trim();
-    const yearEl = cell.querySelector('.grid-program-year');
-    const durEl = cell.querySelector('.grid-program-duration');
-    const parts = ((durEl && durEl.textContent) || '').trim().split(':').map(Number);
-    const durSec = !parts.length || parts.some(isNaN) ? 0 : parts.reduce((a, p) => a * 60 + p, 0);
-    return {
-      title, year: yearEl ? yearEl.textContent.trim() : '', durSec,
-      left: parseFloat(cell.style.left), width: parseFloat(cell.style.width),
-      marathon: cell.classList.contains('marathon'), tip: cell.getAttribute('title') || '',
-    };
-  }
-  // Marathon cells carry their show list in the tooltip: "NAME · 5 shows · 1h 20m\n2:03 PM  Title\n..."
-  function parseMarathon(tip) {
-    const lines = String(tip || '').split('\n').map(l => l.trim()).filter(Boolean);
-    const shows = [];
-    for (const l of lines.slice(1)) {
-      const m = /^(\d{1,2}:\d{2}(?:\s*[AP]M)?)\s+(.+)$/i.exec(l);
-      if (m) shows.push({ time: m[1], title: m[2] });
-    }
-    return { head: lines[0] || '', shows };
-  }
-
   function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -1254,7 +1168,6 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
     warnedMissing.add(message);
     console.warn('[delve] ' + message);
   }
-  const fmtTime = d => d.toLocaleTimeString([], settings.clock24 ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { hour: 'numeric', minute: '2-digit' });
   const fmtDur = sec => {
     const m = Math.round(sec / 60);
     return m >= 60 ? Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm' : m + ' min';
@@ -1263,64 +1176,6 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
     const hl = document.querySelector(':is(.app--guide, .app--watch:not(.app--channel)) .grid-row.highlighted');
     return hl ? hl.dataset.channel : null;
   };
-  function statusText(start, end) {
-    if (!start || !end) return '';
-    const now = Date.now();
-    if (now >= start && now < end) return 'On now';
-    if (now < start) return 'Starts in ' + fmtDur((start - now) / 1000);
-    return 'Aired earlier';
-  }
-
-  let panel = null;
-  let progState = null;   // { channelId, baseline } while a program is shown
-  let openToken = 0, lastHeight = 0, pollTimer = null;
-  let lastInfo = null;    // { cell, info } of the card now shown, so a second click needs no new lookup
-
-  // Split in watch mode: the guide sits beside the player, so program information works there too.
-  const inSplitWatch = () => root.getAttribute('data-delve-layout') === 'split' && !!document.querySelector('.app--watch:not(.app--channel)');
-  const hasProgramInfo = () => !!document.querySelector('.app--guide') || inSplitWatch();
-
-  // Where the card lives: the guide's info column, or above the guide in Split's watch mode.
-  function panelHost() {
-    return document.querySelector('.app--guide .stage-info-col') || (inSplitWatch() ? document.querySelector('.app--watch') : null);
-  }
-
-  function ensurePanel() {
-    const col = panelHost();
-    if (!col) {
-      if (document.querySelector('.app--guide')) warnMissing('.stage-info-col', 'Program information');
-      return null;
-    }
-    if (!panel) panel = el('div', 'delve-prog');
-    if (panel.parentNode !== col) {
-      const anchor = col.querySelector(':scope > .guide-actions-divider') || col.querySelector(':scope > .guide-actions');
-      col.insertBefore(panel, anchor || null);
-    }
-    return panel;
-  }
-
-  // The site's channel header shows the tuned channel; copy it for the clicked program's channel.
-  function buildChannelHead(channelId, ch) {
-    const siteHead = document.querySelector('.stage-info-col > .guide-info-channel-header');
-    const row = channelId && document.querySelector('.tv-grid .grid-row[data-channel="' + CSS.escape(channelId) + '"]');
-    const name = row && row.querySelector('.grid-channel-name-text');
-    const num = row && row.querySelector('.grid-channel-num');
-    if (!siteHead || !name || !num) {
-      if (row) warnMissing(!siteHead ? '.guide-info-channel-header' : !name ? '.grid-channel-name-text' : '.grid-channel-num', 'Program information');
-      return null;
-    }
-    const head = siteHead.cloneNode(true);
-    const setText = (sel, txt) => { const n = head.querySelector(sel); if (n) n.textContent = txt; };
-    setText('.guide-info-channel-name', name.textContent);
-    setText('.guide-info-channel-num', 'CH ' + num.textContent.trim());
-    const status = head.querySelector('.guide-info-status'); if (status) status.remove();
-    const hIcon = head.querySelector(':scope > svg'), rIcon = row.querySelector('.grid-channel-info > svg');
-    if (hIcon && rIcon) { const icon = rIcon.cloneNode(true); icon.setAttribute('class', hIcon.getAttribute('class') || ''); hIcon.replaceWith(icon); }
-    const text = (ch && ch.description) || '';
-    const desc = text ? el('div', 'guide-info-description', text) : null;
-    return { head, desc };
-  }
-
   // Small pixel icons in the site's crisp style: external-link arrow, copy, and copy check.
   const ICONS = {
     external: '<path d="M0 2h5v1H1v8h8V7h1v5H0zM7 0h5v5h-1V1H7zM5 6h1v1H5zM6 5h1v1H6zM7 4h1v1H7zM8 3h1v1H8zM9 2h1v1H9z"/>',
@@ -1425,217 +1280,76 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
     });
   }
 
-  function render(info) {
-    const p = ensurePanel();
-    if (!p) return;
-    p.textContent = '';
-    p.style.height = lastHeight && p.parentNode.matches('.stage-info-col') ? lastHeight + 'px' : '';
-    root.setAttribute('data-delve-prog', '1');
-    root.removeAttribute('data-delve-loading');
-    const { c, start, end, found } = info;
-    const ch = found && found.ch, item = found && found.item, detail = (found && found.detail) || {};
-
-    const now = el('div', 'delve-prog-now');
-    const top = el('div', 'delve-prog-labelrow');
-    // A program actually playing in the preview is labelled like the site's block.
-    const siteTitle = (document.querySelector('.app--guide .stage-info-col > .guide-info-now .guide-info-now-title') || {}).textContent;
-    const playing = statusText(start, end) === 'On now' && progState && progState.channelId === highlightedChannel() &&
-      !!siteTitle && [c.title, item && item.title].some(t => t && t.trim() === siteTitle.trim());
-    top.append(el('div', 'guide-info-now-label', playing ? 'Now playing' : (statusText(start, end) || 'Program')));
-
-    const titleRow = el('div', 'guide-info-now-title-row');
-    titleRow.append(el('div', 'guide-info-now-title', (item && item.title) || c.title));
-    const year = (item && item.year) || c.year;
-    if (year) titleRow.append(el('span', 'btag btag-ghost', year));
-    if (detail.season != null && detail.episode != null) titleRow.append(el('span', 'btag btag-ghost', 'S' + detail.season + ' E' + detail.episode));
-
-    const bits = [];
-    if (start && end) bits.push(fmtTime(start) + ' – ' + fmtTime(end));
-    const secs = (item && item.duration) || c.durSec || (start && end ? (end - start) / 1000 : 0);
-    if (secs) bits.push(fmtDur(secs));
-    if (ch && ch.name) bits.push(ch.name);
-    const meta = el('div', 'guide-info-now-desc', bits.join('  ·  '));
-    const chHead = buildChannelHead(progState && progState.channelId, ch);
-    if (chHead) { p.append(chHead.head); if (chHead.desc) p.append(chHead.desc); }
-    root.toggleAttribute('data-delve-hdr', !!chHead);
-    now.append(top, titleRow, meta);
-    p.append(now);
-
-    if (c.marathon) {
-      const mar = parseMarathon(c.tip);
-      if (mar.shows.length) {
-        now.append(el('div', 'guide-info-now-desc', (mar.head || 'Marathon block') + ':'));
-        const list = el('div', 'guide-info-upcoming');
-        mar.shows.forEach(s => {
-          const row = el('div', 'guide-info-upcoming-item');
-          const det = el('div', 'guide-info-upcoming-details');
-          det.append(el('span', 'guide-info-upcoming-title', s.title));
-          row.append(el('span', 'guide-info-upcoming-time', s.time), det);
-          if (settings.tapesOn && progState && progState.channelId) {   // a show is an ordinary program of the channel: find it by title
-            findProgram(progState.channelId, s.title, 0).then(found => {
-              const saveButton = row.isConnected && makeTapeButton(found.item);
-              if (saveButton) row.append(saveButton);
-            }).catch(() => {});
-          }
-          list.append(row);
-        });
-        p.append(list);
-      } else {
-        now.append(el('div', 'guide-info-now-desc', ((ch && ch.description) ? ch.description + ' ' : '') + 'A back-to-back block of programs.'));
-      }
-    } else {
-      let descText;
-      if (info.loading) descText = 'Loading details…';
-      else if (info.error) descText = 'Could not load details for this program.';
-      else if (detail.description) descText = detail.description;
-      else descText = (ch && ch.description) || 'No description available.';
-      now.append(el('div', 'guide-info-now-desc', descText));
-    }
-
-    const links = makeLinks(detail, item);
-    if (links) now.append(links);
-    tapeCardItem = item;
-    const tapeButton = p.parentNode.matches('.app') ? makeTapeButton(item) : null;   // the guide's own action row gets it in ensureTapes
-    if (tapeButton) top.append(tapeButton);
-    if (p.parentNode.matches('.app')) {   // above the guide in Split's watch mode: a close button instead of the link
-      const close = el('button', 'bbtn bbtn-outline delve-prog-close', 'X');
-      close.type = 'button';
-      close.title = 'Close';
-      close.addEventListener('click', closePanel);
-      p.append(close);
-      return;
-    }
-    // "Back to now playing" link on its own line above the status label.
-    const backRow = el('div', 'guide-info-now-desc delve-prog-links delve-prog-backrow');
-    const back = el('a', null, '<< Now Playing');
-    back.href = '#';
-    back.addEventListener('click', e => { e.preventDefault(); closePanel(); });
-    backRow.append(back);
-    now.prepend(backRow);
+  // The site opens its program card for programs that have not started and tunes the channel for the playing one. To open the
+  // card for the playing program, its cell is shown to the site as a future one for the length of one re-sent click.
+  let resendingClick = false;
+  function openSiteCardForPlaying(cell, e) {
+    const start = cell.getAttribute('data-start');
+    cell.setAttribute('data-start', String(Date.now() + 365 * 86400000));
+    cell.classList.remove('current');
+    // A site version without cards here does not cancel the click, so it tunes as before.
+    resendingClick = true;
+    try { cell.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, clientX: e.clientX, clientY: e.clientY })); }
+    finally { resendingClick = false; }
+    if (start === null) cell.removeAttribute('data-start'); else cell.setAttribute('data-start', start);
+    cell.classList.add('current');
   }
 
-  function markCell(cell) {
-    document.querySelectorAll('[data-delve-sel]').forEach(n => n.removeAttribute('data-delve-sel'));
-    if (cell) cell.setAttribute('data-delve-sel', '1');
-  }
-
-  function closePanel() {
-    openToken++;
-    progState = null;
-    lastInfo = null;
-    tapeCardItem = null;
-    root.removeAttribute('data-delve-loading');
-    root.removeAttribute('data-delve-prog');
-    root.removeAttribute('data-delve-hdr');
-    if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
-    const heldCol = document.querySelector('.app--guide .stage-info-col');
-    if (heldCol) heldCol.style.flexBasis = '';   // F26: release the Split hold (see reserveStageHeight)
-    markCell(null);
-    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-  }
-
-  // Close when the tuned channel changes some other way, or when the guide view is left.
-  // Moving to the clicked program's own channel (the second click) is fine.
-  function pollSelection() {
-    if (!progState) return;
-    if (!document.querySelector(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid')) return closePanel();
-    if (panel && panel.isConnected && panel.parentNode !== panelHost()) return closePanel();   // the view changed under the card
-    const cur = highlightedChannel();
-    if (cur === progState.baseline) return;
-    if (cur === progState.channelId) { progState.baseline = cur; return; }
-    closePanel();
-  }
-
-  // Keep the stage the same height: measure what is about to be hidden.
-  function reserveStageHeight() {
-    const col = document.querySelector('.app--guide .stage-info-col');
-    if (!col || progState) return;
-    let h = 0;
-    ['.guide-info-channel-header', '.guide-info-description', '.guide-info-now', '.guide-upcoming-divider', '.guide-info-upcoming']
-      .forEach(sel => { const n = col.querySelector(':scope > ' + sel); if (n) h += n.offsetHeight; });
-    if (h > 60) lastHeight = h;
-    // (F26) Split sizes the info column from its content, so a shorter program card would resize the column and make the video jump:
-    // hold the column at its current height while a card is open (it can still shrink in a short window).
-    if (root.getAttribute('data-delve-layout') === 'split') col.style.flexBasis = col.offsetHeight + 'px';
-  }
-
-  async function openFor(cell, tuned) {
-    const row = cell.closest('.grid-row');
-    const channelId = row && row.dataset.channel;
-    if (!channelId) return;
-    reserveStageHeight();
-    let c, start = null, end = null;
-    c = readCell(cell);
-    const map = makeTimeMapper();
-    if (map && !isNaN(c.left) && !isNaN(c.width)) {
-      end = map(c.left + c.width);
-      start = (c.left > 0.05 || c.marathon || !c.durSec) ? map(c.left) : new Date(end.getTime() - c.durSec * 1000);
-    }
-    // Second click on the card already shown: nothing to load, just drop the hint.
-    if (tuned && lastInfo && lastInfo.cell === cell && !root.hasAttribute('data-delve-loading')) {
-      progState = { channelId, baseline: highlightedChannel() };
-      lastInfo.info = Object.assign({}, lastInfo.info, { tuned: true });
-      // After the site has handled this same click (it redraws the info column when it tunes).
-      setTimeout(() => { if (progState) render(lastInfo.info); }, 0);
-      return;
-    }
-    const token = ++openToken;
-    progState = { channelId, baseline: highlightedChannel() };
-    markCell(cell);
-    // Whatever is on show (the site's block or the previous card) stays, under a dark layer, until the data arrives.
-    root.setAttribute('data-delve-loading', '1');
-    if (!pollTimer) pollTimer = setInterval(pollSelection, 400);
-    const show = info => {
-      if (token !== openToken) return;
-      lastInfo = { cell, info };
-      render(info);
-    };
-    try {
-      if (c.marathon) {
-        const l = await getLineup();
-        const ch = (l.channels || []).find(x => x.id === channelId) || null;
-        show({ c, start, end, found: { ch, item: null, detail: null }, tuned });
-      } else {
-        const found = await findProgram(channelId, c.title, c.durSec);
-        show({ c, start, end, found, tuned });
-      }
-    } catch (e) {
-      show({ c, start, end, error: !c.marathon, found: c.marathon ? { ch: null, item: null, detail: null } : null, tuned });
-    }
-  }
-
-  // A saved tape's own card (from a row in the TAPES tab); needs the card's home, so the guide or Split's watch mode.
-  function openTapeCard(tape) {
-    if (!settings.programInfo || !hasProgramInfo()) return;
-    reserveStageHeight();
-    openToken++;
-    progState = { channelId: null, baseline: highlightedChannel() };
-    markCell(null);
-    if (!pollTimer) pollTimer = setInterval(pollSelection, 400);
-    const item = tape.item;
-    const info = { c: { title: item.title, year: item.year || '', durSec: item.duration, marathon: false, tip: '' }, start: null, end: null, found: { ch: null, item, detail: tape.detail || {} }, tuned: false };
-    lastInfo = { cell: null, info };
-    render(info);
-  }
-
-  // Capture phase: the first click never reaches the site, so the preview does not change.
+  // Capture phase, before the site: a hidden channel's dimmed row can't be tuned, and the playing program opens the card.
   document.addEventListener('click', e => {
+    if (resendingClick) return;
     const t = e.target;
     if (!t || !t.closest || t.closest('.delve-star, .delve-hidebtn')) return;
-    if (t.closest('.grid-row[data-delve-dim]')) { e.stopPropagation(); e.preventDefault(); return; }   // a hidden channel can't be tuned
-    const cell = hasProgramInfo() ? t.closest('.grid-program') : null;
-    if (cell && settings.programInfo) {
-      if (!cell.hasAttribute('data-delve-sel')) {
-        e.stopPropagation(); e.preventDefault();
-        openFor(cell, false);
-        return;
-      }
-      openFor(cell, true);   // second click on the same card: the site tunes
-      return;
-    }
-    if (progState && hasProgramInfo() && t.closest('.tv-grid .grid-row')) closePanel();
+    if (t.closest('.grid-row[data-delve-dim]')) { e.stopPropagation(); e.preventDefault(); return; }
+    const playingCell = settings.programInfo && t.closest(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid-body .grid-program.current');
+    if (playingCell) { e.stopPropagation(); e.preventDefault(); openSiteCardForPlaying(playingCell, e); }
   }, true);
 
+  // Program information adds IMDb / Archive links to the site's program card, under its description; Tape stack adds a Check out
+  // tape button to its buttons while the program is playing. The card is found by its channel, title and start time.
+  const cardCache = new Map();   // channel|title|start -> { detail, item }
+  let cardPending = '';
+  function ensureCardLinks() {
+    const card = (settings.programInfo || settings.tapesOn) && document.querySelector(':is(.app--guide, .app--watch:not(.app--channel)) .guide-card .scard');
+    const oldLinks = document.querySelector('.delve-card-links'), oldTape = document.querySelector('.delve-card-tape');
+    if (oldLinks && (!card || !settings.programInfo)) oldLinks.remove();
+    if (oldTape && (!card || !settings.tapesOn)) oldTape.remove();
+    if (!card) return;
+    const titleEl = card.querySelector('.scard-title'), left = card.querySelector('.scard-left'), acts = card.querySelector('.scard-acts');
+    const title = titleEl && titleEl.textContent.trim();
+    if (!title || !left) { warnMissing('.scard-title', 'Program information links on the program card'); return; }
+    const key = [card.dataset.channel, title, card.dataset.start].join('|');
+    const hit = cardCache.get(key);
+    if (!hit) {
+      if (cardPending === key) return;
+      cardPending = key;
+      const lengthText = Array.from(card.querySelectorAll('.scard-meta > span'), x => x.textContent).find(x => /(HR|MIN)/.test(x)) || '';
+      const hours = /(\d+)\s*HR/.exec(lengthText), minutes = /(\d+)\s*MIN/.exec(lengthText);
+      const durSec = (hours ? +hours[1] : 0) * 3600 + (minutes ? +minutes[1] : 0) * 60;
+      findProgram(card.dataset.channel, title, durSec).then(found => { cardCache.set(key, { detail: found.detail, item: found.item }); })
+        .catch(() => { cardCache.set(key, { detail: null, item: null }); })
+        .then(() => { cardPending = ''; ensureCardLinks(); });
+      return;
+    }
+    if (settings.programInfo && !(oldLinks && oldLinks.dataset.key === key && left.contains(oldLinks))) {
+      if (oldLinks) oldLinks.remove();
+      const links = makeLinks(hit.detail, hit.item, 'delve-card-links');
+      if (links) {
+        links.dataset.key = key;
+        const desc = left.querySelector('.scard-desc');
+        if (desc) desc.after(links); else left.append(links);
+      }
+    }
+    if (settings.tapesOn) {
+      const start = Number(card.dataset.start), item = hit.item;
+      const playing = !!item && Date.now() >= start && Date.now() < start + item.duration * 1000;
+      if (oldTape && (!playing || oldTape.dataset.key !== key || !acts || !acts.contains(oldTape))) oldTape.remove();
+      if (playing && acts && !acts.querySelector('.delve-card-tape')) {
+        const button = makeTapeButton(item);
+        if (button) { button.classList.add('delve-card-tape'); button.dataset.key = key; acts.insertBefore(button, acts.querySelector('.scard-close')); }
+      }
+    }
+  }
   // ---------------------------------------------------------------------------
   // Guide toolbar: Favorites and Sort at the top of the guide, plus a star on every channel. Guide view only.
   // Channels are hidden / re-ordered with an attribute and CSS `order`, so the site's elements are never moved or rebuilt.
@@ -5774,7 +5488,6 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
 .guide-actions .delve-tape-save { margin-left: auto; }
 .guide-info-upcoming-item .delve-tape-save { flex: 0 0 auto; white-space: nowrap; margin-left: auto; align-self: center; min-height: 24px; padding: 0 8px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
 .delve-tape-save-row .delve-tape-save { min-height: 24px; padding: 0 8px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
-.delve-prog-labelrow .delve-tape-save { margin-left: auto; min-height: 24px; padding: 0 8px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
 `;
 
   // Many programs share one Archive item and differ by file (episodes of a series): the file is part of what a tape is.
@@ -6001,7 +5714,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   }
   if (settings.tapesOn) { addTapesChannel(); fillTapeDetails(); }
 
-  // The check-out button on a program's info card.
+  // The check-out button for a program.
   const tapeButtons = new Set();
   function makeTapeButton(item, inActionRow) {
     if (!settings.tapesOn || !item || typeof item.id !== 'string' || !item.id || !Number.isInteger(item.duration) || item.duration <= 0) return null;
@@ -6020,9 +5733,9 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     paint();
     return btn;
   }
-  // In the guide the button lives in the site's action row (WATCH, VIEW CHANNEL): for the card now shown, otherwise for the
-  // program the site's "Now playing" block shows (found by the same lookup that adds its IMDb / Archive links).
-  let tapeCardItem = null, tapeSaveButton = null;
+  // In the guide the button lives in the site's action row (WATCH, VIEW CHANNEL), for the program the site's "Now playing"
+  // block shows (found by the same lookup that adds its IMDb / Archive links).
+  let tapeSaveButton = null;
   function removeSaveButton() {
     if (tapeSaveButton && tapeSaveButton.parentNode && tapeSaveButton.parentNode.matches('.delve-tape-save-row')) tapeSaveButton.parentNode.remove();
     if (tapeSaveButton) tapeSaveButton.remove();
@@ -6035,12 +5748,12 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     const found = titleElement && channelId && nowCache.get(channelId + '|' + titleElement.textContent.trim());
     return (found && found.item) || null;
   }
-  // Where the button goes: the guide's action row, or, in watch mode with no card open, the player info under the player.
+  // Where the button goes: the guide's action row, or, in watch mode, the player info under the player.
   function ensureSaveButton() {
     const actions = document.querySelector('.app--guide .stage-info-col > .guide-actions');
-    const playerInfo = actions || tapeCardItem ? null : document.querySelector(NOW_BLOCKS[1].block);
+    const playerInfo = actions ? null : document.querySelector(NOW_BLOCKS[1].block);
     const host = actions || playerInfo;
-    const item = host && (actions ? tapeCardItem || nowPlayingItem(0) : nowPlayingItem(1));
+    const item = host && (actions ? nowPlayingItem(0) : nowPlayingItem(1));
     if (!host || !item) { removeSaveButton(); return; }
     const buttonKey = tapeKey(item) + (actions ? '|row' : '|info');
     if (!tapeSaveButton || tapeSaveButton.dataset.itemId !== buttonKey) {
@@ -6132,7 +5845,6 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     out.title = 'Return this tape';
     out.setAttribute('aria-label', 'Return ' + tape.item.title);
     out.addEventListener('click', () => { removeTape(tape); renderTapes(); });
-    row.addEventListener('click', e => { if (!e.target.closest('button, .delve-tape-grip')) openTapeCard(tape); });
     const due = el('div', 'delve-tape-due', dueText(tape));
     due.tape = tape;
     row.append(grip, play, tapeTitleCell(tape), el('div', 'delve-tape-length', fmtDur(tape.item.duration)), due, onOff, out);
@@ -7297,8 +7009,8 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
     pending = true;
     requestAnimationFrame(() => {
       pending = false; checkRoute(); trackApp(); trackStage(); checkMode(); ensureButtons();
-      if (progState && lastInfo && panel && !panel.isConnected) render(lastInfo.info);   // the site redrew the column
       ensureNowLinks();
+      ensureCardLinks();
       ensureMute();
       ensureTheater();
       ensurePicture();

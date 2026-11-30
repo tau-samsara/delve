@@ -167,8 +167,8 @@
     pending = true;
     requestAnimationFrame(() => {
       pending = false; checkRoute(); trackApp(); trackStage(); checkMode(); ensureButtons();
-      if (progState && lastInfo && panel && !panel.isConnected) render(lastInfo.info);   // the site redrew the column
       ensureNowLinks();
+      ensureCardLinks();
       ensureMute();
       ensureTheater();
       ensurePicture();

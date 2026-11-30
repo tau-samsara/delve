@@ -64,28 +64,9 @@ html .prevue-header-bar > .header-nav-item.header-nav-delve { order: 99; margin-
 `;
 
   const PANEL_CSS = `
-html[data-delve-prog] .stage-info-col > .guide-info-description,
-html[data-delve-prog] .stage-info-col > .guide-info-now,
-html[data-delve-prog] .stage-info-col > .guide-upcoming-divider,
-html[data-delve-prog] .stage-info-col > .guide-info-upcoming,
-html[data-delve-hdr] .stage-info-col > .guide-info-channel-header { display: none !important; }
-.grid-program[data-delve-sel] { outline: 2px solid var(--gold, #ffd740); outline-offset: -2px; }
-/* The panel reuses the site's "now playing" / "up next" classes for matching fonts and colors. */
-/* While a clicked program's data loads, the current content stays under a dark layer. */
-html[data-delve-loading] .app--guide .stage-info-col { position: relative; }
-html[data-delve-loading] .app--guide .stage-info-col::after { content: ''; position: absolute; inset: 0; z-index: 5; background: rgba(0, 0, 0, .55); pointer-events: none; }
-.delve-prog { flex: 0 0 auto; min-height: 0; overflow-y: auto; box-sizing: border-box; }
-.delve-prog-now { margin-bottom: 2px; padding-top: 8px; border-top: 1px solid var(--border-color, rgb(38, 82, 178)); }   /* Classic #2652B2; the palette's frame color in Flat */
-.delve-prog-labelrow { display: flex; align-items: center; gap: 12px; }
-.delve-prog .guide-info-now-title { white-space: normal; overflow: visible; }
-.delve-prog .guide-info-now-title-row { flex-wrap: wrap; }
-.delve-prog .guide-info-now-desc { display: block; -webkit-line-clamp: unset; overflow: visible; }
-.delve-prog .guide-info-upcoming-item { display: flex; }
-.delve-prog .guide-info-upcoming-title { white-space: normal; }
 html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
-.delve-prog-backrow { margin-bottom: 8px; }
+.delve-card-links { margin-top: 6px; }
 .delve-prog-links a { color: var(--8s-yellow, var(--gold, #ffd740)); text-decoration: underline; }
-.delve-prog-links > a { margin-right: 18px; }
 .delve-link { display: inline-flex; align-items: center; gap: 4px; margin-right: 18px; white-space: nowrap; }
 .delve-link a { display: inline-flex; align-items: center; gap: 5px; }
 .delve-copy { display: inline-flex; align-items: center; padding: 2px; margin: 0; border: 0; background: none; color: var(--8s-yellow, var(--gold, #ffd740)); opacity: .75; cursor: pointer; }
@@ -248,7 +229,6 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       b.setAttribute('aria-labelledby', label.id);
       b.addEventListener('click', () => {
         setSettings({ [key]: !settings[key] });
-        if (!settings.programInfo && progState) closePanel();
         ensureGuide();
         ensureTheater();
         ensurePicture();
@@ -311,7 +291,6 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       }
       resetBtn.textContent = RESET_LABEL;
       setSettings(JSON.parse(JSON.stringify(DEFAULTS)));
-      if (progState) closePanel();
       ensureGuide();
       ensureTheater();
       ensurePicture();

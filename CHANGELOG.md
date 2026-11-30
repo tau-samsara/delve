@@ -2,6 +2,12 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.48 - 2026-11-30
+- Changed: Program information now adds its IMDb and Internet Archive links (with copy buttons) to the site's own program card, under the description. Delve's own program card is gone.
+- Changed: With Program information on, clicking the program that is playing opens its card instead of tuning the channel. Click it again to close the card.
+- Added: With Tape stack on, the program card has a Check out tape button while its program is playing.
+- Removed: Clicking a row in the TAPES tab no longer shows the tape's program information.
+
 ## 0.43.47 - 2026-11-30
 - Fixed: With a sort on, the site's program card stays under its own channel instead of jumping to the top of the guide, and it is hidden together with its channel when that channel is filtered out.
 

@@ -161,16 +161,7 @@ html[data-delve-layout="split"] .app--watch:not(.app--channel) > .statusbar { gr
 html[data-delve-layout="split"] .app--watch:not(.app--channel) > .screen-row { grid-row: 2; grid-column: 1; display: flex; min-width: 0; min-height: 0; padding: 0 0 0 8px; }
 html[data-delve-layout="split"] .app--watch:not(.app--channel) > .screen-row > .stage--watch { flex: 1 1 0; height: auto; min-width: 0; margin: 0; }
 html[data-delve-layout="split"] .app--watch:not(.app--channel) > .tv-grid { grid-row: 2; grid-column: 2; margin: 8px 16px 8px 8px; min-height: 0; overflow-y: auto; }
-/* The site's info column is collapsed and inert in watch mode; Program information draws its own card above the guide. The
-   guide's frame is drawn 8px outside its box, so the card's side margins line it up with the guide's visible edge. */
-.delve-prog-close { position: absolute; top: 8px; right: 8px; z-index: 1; min-width: 0; padding: 2px 8px; font-weight: 700; cursor: pointer; }
-html[data-delve-layout="split"] .app--watch:not(.app--channel) > .delve-prog { position: relative; grid-row: 2; grid-column: 2; margin: 0 8px 0 0; max-height: calc(var(--delve-h) * .4); padding: 8px 18px 9px; background: var(--8s-box); box-shadow: var(--8s-ring); }
-html[data-delve-layout="split"][data-delve-prog] .app--watch:not(.app--channel) { grid-template-rows: auto auto minmax(0, 1fr) auto; }
-html[data-delve-layout="split"][data-delve-prog] .app--watch:not(.app--channel) > .screen-row { grid-row: 2 / 4; }
-html[data-delve-layout="split"][data-delve-prog] .app--watch:not(.app--channel) > .tv-grid { grid-row: 3; }
-html[data-delve-layout="split"][data-delve-prog] .app--watch:not(.app--channel) > .statusbar { grid-row: 4; }
 html[data-delve-side="right"][data-delve-layout="split"] .app--watch:not(.app--channel) > .screen-row { grid-column: 2; padding: 0 8px 0 0; }
-html[data-delve-side="right"][data-delve-layout="split"] .app--watch:not(.app--channel) > .delve-prog { grid-column: 1; margin: 0 0 0 8px; }
 html[data-delve-side="right"][data-delve-layout="split"] .app--watch:not(.app--channel) > .tv-grid { grid-column: 1; margin: 8px 8px 8px 16px; }
 `;
 

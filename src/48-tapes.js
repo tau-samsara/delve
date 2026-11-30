@@ -44,7 +44,6 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
 .guide-actions .delve-tape-save { margin-left: auto; }
 .guide-info-upcoming-item .delve-tape-save { flex: 0 0 auto; white-space: nowrap; margin-left: auto; align-self: center; min-height: 24px; padding: 0 8px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
 .delve-tape-save-row .delve-tape-save { min-height: 24px; padding: 0 8px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
-.delve-prog-labelrow .delve-tape-save { margin-left: auto; min-height: 24px; padding: 0 8px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
 `;
 
   // Many programs share one Archive item and differ by file (episodes of a series): the file is part of what a tape is.
@@ -271,7 +270,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   }
   if (settings.tapesOn) { addTapesChannel(); fillTapeDetails(); }
 
-  // The check-out button on a program's info card.
+  // The check-out button for a program.
   const tapeButtons = new Set();
   function makeTapeButton(item, inActionRow) {
     if (!settings.tapesOn || !item || typeof item.id !== 'string' || !item.id || !Number.isInteger(item.duration) || item.duration <= 0) return null;
@@ -290,9 +289,9 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     paint();
     return btn;
   }
-  // In the guide the button lives in the site's action row (WATCH, VIEW CHANNEL): for the card now shown, otherwise for the
-  // program the site's "Now playing" block shows (found by the same lookup that adds its IMDb / Archive links).
-  let tapeCardItem = null, tapeSaveButton = null;
+  // In the guide the button lives in the site's action row (WATCH, VIEW CHANNEL), for the program the site's "Now playing"
+  // block shows (found by the same lookup that adds its IMDb / Archive links).
+  let tapeSaveButton = null;
   function removeSaveButton() {
     if (tapeSaveButton && tapeSaveButton.parentNode && tapeSaveButton.parentNode.matches('.delve-tape-save-row')) tapeSaveButton.parentNode.remove();
     if (tapeSaveButton) tapeSaveButton.remove();
@@ -305,12 +304,12 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     const found = titleElement && channelId && nowCache.get(channelId + '|' + titleElement.textContent.trim());
     return (found && found.item) || null;
   }
-  // Where the button goes: the guide's action row, or, in watch mode with no card open, the player info under the player.
+  // Where the button goes: the guide's action row, or, in watch mode, the player info under the player.
   function ensureSaveButton() {
     const actions = document.querySelector('.app--guide .stage-info-col > .guide-actions');
-    const playerInfo = actions || tapeCardItem ? null : document.querySelector(NOW_BLOCKS[1].block);
+    const playerInfo = actions ? null : document.querySelector(NOW_BLOCKS[1].block);
     const host = actions || playerInfo;
-    const item = host && (actions ? tapeCardItem || nowPlayingItem(0) : nowPlayingItem(1));
+    const item = host && (actions ? nowPlayingItem(0) : nowPlayingItem(1));
     if (!host || !item) { removeSaveButton(); return; }
     const buttonKey = tapeKey(item) + (actions ? '|row' : '|info');
     if (!tapeSaveButton || tapeSaveButton.dataset.itemId !== buttonKey) {
@@ -402,7 +401,6 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     out.title = 'Return this tape';
     out.setAttribute('aria-label', 'Return ' + tape.item.title);
     out.addEventListener('click', () => { removeTape(tape); renderTapes(); });
-    row.addEventListener('click', e => { if (!e.target.closest('button, .delve-tape-grip')) openTapeCard(tape); });
     const due = el('div', 'delve-tape-due', dueText(tape));
     due.tape = tape;
     row.append(grip, play, tapeTitleCell(tape), el('div', 'delve-tape-length', fmtDur(tape.item.duration)), due, onOff, out);
