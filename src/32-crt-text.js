@@ -49,7 +49,7 @@
 
   // What the site shows over the video, as text: the centre lines, the channel number (corner) and the info lines.
   function crtReadOverlays(wrap) {
-    const overlays = { snow: false, centre: [], corner: '', cornerSub: '', info: [], dots: false, present: false };
+    const overlays = { snow: false, rolling: false, centre: [], corner: '', cornerSub: '', info: [], dots: false, present: false };
     const text = element => (element ? crtOsdText(element.textContent) : '');
     const slate = wrap.querySelector(':scope > .tuning-slate:not(.standby-slate)');
     if (slate) {
@@ -79,6 +79,7 @@
     const channelSwitch = wrap.querySelector(':scope > .channel-switch-overlay');
     if (channelSwitch) {
       if (/channel-switch--(static|roll)/.test(channelSwitch.className)) overlays.snow = true;
+      overlays.rolling = channelSwitch.classList.contains('channel-switch--roll');
       const match = /^CH\s*(\S+)\s*(.*)$/.exec(text(channelSwitch.querySelector('.channel-switch-num')));
       if (match) { overlays.corner = 'CH ' + match[1]; overlays.cornerSub = match[2]; }
     }
@@ -241,15 +242,16 @@
     crt.hadPicture = ready;
     const overlays = crtEffectiveOverlays(now);
     if (overlays.snow) crt.wasSnowing = true;
-    else if (crt.wasSnowing && ready) { crt.wasSnowing = false; if (crtVcr()) crt.lockStart = now; }
+    else if (crt.wasSnowing && ready) { crt.wasSnowing = false; crt.lockStart = now; }
     const wasLocking = crt.locking;
-    crt.locking = crtVcr() && crt.lockStart > 0 && now - crt.lockStart < CRT_VCR_LOCK_MS;
+    crt.locking = crt.lockStart > 0 && now - crt.lockStart < crtLockMs();
     if (!crt.locking) crt.lockStart = 0;
     if (!video.seeking) crt.position = video.currentTime;
     const transport = crtVcr() ? crtTransportMode(now, ready, overlays) : '';
     const hasText = overlays.centre.length > 0 || !!overlays.corner || overlays.info.length > 0 || !!transport;
     const captions = ready && !overlays.snow && !crt.cover ? crtCaptionLines() : [];
     crt.snow = overlays.snow;
+    crt.snowRolling = overlays.rolling;
     crt.text = hasText;
     wrap.toggleAttribute('data-delve-tube-snow', overlays.snow);
     wrap.toggleAttribute('data-delve-tube-text', overlays.present && !crt.cover);

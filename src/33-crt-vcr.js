@@ -5,6 +5,8 @@
   // ---------------------------------------------------------------------------
   const CRT_VCR_BLUE = '#1018c8';
   const CRT_VCR_LOCK_MS = 1000;
+  const CRT_TV_LOCK_MS = 450, CRT_ROLL_BLANKING = 0.08;
+  const crtLockMs = () => crtVcr() ? CRT_VCR_LOCK_MS : CRT_TV_LOCK_MS;
   const CRT_TRANSPORT = { play: '> PLAY', pause: '| PAUSE', ff: '>> FF', rw: '<< RW' };
   const CRT_VCR_FONT_SRC = {
     '0': '.#####. ##...## ##...## ##...## ##...## ##...## ##...## ##...## .#####.', '1': '...##.. ..###.. .####.. ...##.. ...##.. ...##.. ...##.. ...##.. .######',
@@ -63,6 +65,14 @@
     if (crt.transport && now - crt.transport.at < CRT_LINGER_MS) return crt.transport.mode;
     if (ready && !overlays.snow && (overlays.corner || overlays.info.length)) return 'play';
     return '';
+  }
+
+  // TV lock-in: the picture rolls up past a black blanking bar and slows to a stop; progress 0 to 1 over CRT_TV_LOCK_MS.
+  function crtDrawRoll(context, source, width, top, height, progress) {
+    const cycle = height * (1 + CRT_ROLL_BLANKING);
+    const roll = (0.8 * (1 - progress) * (1 - progress) * height) % cycle;
+    context.drawImage(source, 0, top + roll - cycle, width, height);
+    context.drawImage(source, 0, top + roll, width, height);
   }
 
   // A channel arriving: bands of the picture slide sideways, with a noise band moving down; it settles over progress 0 to 1.

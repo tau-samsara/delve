@@ -21,7 +21,7 @@
     smallCtx.imageSmoothingQuality = small.height < video.videoHeight || small.width < video.videoWidth ? 'high' : 'low';
     const { source, target } = crt, videoWidth = video.videoWidth, videoHeight = video.videoHeight;
     if (crt.snow && crtVcr()) { smallCtx.fillStyle = CRT_VCR_BLUE; smallCtx.fillRect(0, 0, small.width, small.height); }
-    else if (crt.snow) crtDrawSnow(smallCtx, small);
+    else if (crt.snow) crtDrawSnow(smallCtx, small, crt.lastRenderAt);
     else smallCtx.drawImage(video, source.x * videoWidth, source.y * videoHeight, source.w * videoWidth, source.h * videoHeight, target.x * small.width, target.y * small.height, target.w * small.width, target.h * small.height);
     if (!crt.snow) crtApplySignal();
     const W = canvas.width, H = canvas.height;
@@ -45,7 +45,9 @@
       widerCtx.drawImage(wide, 0, 0, wider.width, wider.height);
       line = wider;
     }
-    if (crt.locking) crtDrawTracking(flat, line, W, offset, drawnHeight, (crt.lastRenderAt - crt.lockStart) / CRT_VCR_LOCK_MS, crt.lastRenderAt);
+    const lockProgress = (crt.lastRenderAt - crt.lockStart) / crtLockMs();
+    if (crt.locking && crtVcr()) crtDrawTracking(flat, line, W, offset, drawnHeight, lockProgress, crt.lastRenderAt);
+    else if (crt.locking) crtDrawRoll(flat, line, W, offset, drawnHeight, lockProgress);
     else flat.drawImage(line, 0, offset, W, drawnHeight);
     if (crt.textImage) flat.drawImage(crt.textImage, 0, offset, W, drawnHeight);
     if (crt.captionImage) flat.drawImage(crt.captionImage, 0, offset, W, drawnHeight);
@@ -178,7 +180,27 @@
     }
     return tiles;
   }
-  function crtDrawSnow(context, target) {
+  // A dark sync band drifts down through the snow (fast while the site's own channel change rolls).
+  const CRT_SYNC_BAND_SPEED = 0.12, CRT_SYNC_BAND_ROLL_SPEED = 2.5, CRT_SYNC_BAND_HEIGHT = 0.14;
+  function crtDrawSyncBand(context, target, now) {
+    const seconds = Math.min(100, Math.max(0, now - (crt.syncAt || now))) / 1000;
+    crt.syncAt = now;
+    crt.syncPhase = (crt.syncPhase + (crt.snowRolling ? CRT_SYNC_BAND_ROLL_SPEED : CRT_SYNC_BAND_SPEED) * seconds) % 1;
+    const height = target.height, bandHeight = height * CRT_SYNC_BAND_HEIGHT, center = crt.syncPhase * height;
+    for (const shift of [-height, 0, height]) {
+      const top = center + shift - bandHeight / 2;
+      if (top > height || top + bandHeight < 0) continue;
+      const gradient = context.createLinearGradient(0, top, 0, top + bandHeight);
+      gradient.addColorStop(0, 'rgba(0,0,0,0)');
+      gradient.addColorStop(0.25, 'rgba(0,0,0,0.2)');
+      gradient.addColorStop(0.5, 'rgba(0,0,0,0.4)');
+      gradient.addColorStop(0.75, 'rgba(0,0,0,0.2)');
+      gradient.addColorStop(1, 'rgba(0,0,0,0)');
+      context.fillStyle = gradient;
+      context.fillRect(0, top, target.width, bandHeight);
+    }
+  }
+  function crtDrawSnow(context, target, now) {
     const tile = crtSnowTiles[Math.floor(Math.random() * CRT_SNOW_TILES)];
     const offset = Math.floor(Math.random() * CRT_SNOW_ROWS);
     const rowHeight = target.height / CRT_SNOW_ROWS;
@@ -188,6 +210,7 @@
     context.drawImage(tile, 0, offset, CRT_SNOW_GRAINS, CRT_SNOW_ROWS - offset, 0, 0, target.width, (CRT_SNOW_ROWS - offset) * rowHeight);
     context.globalCompositeOperation = 'source-over';
     if (offset > 0) context.drawImage(tile, 0, 0, CRT_SNOW_GRAINS, offset, 0, (CRT_SNOW_ROWS - offset) * rowHeight, target.width, offset * rowHeight);
+    crtDrawSyncBand(context, target, now);
   }
   // Bumps (and the ad hold, which uses the same element) and the up-next card are page elements over the video, so they cannot be
   // drawn into the tube. While one shows, the tube covers the whole player: the picture is hidden and the scanlines, mask,

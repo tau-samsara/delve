@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.42
+// @version      0.43.43
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -3544,7 +3544,7 @@ void main() {
       ctx: context(canvas), linesCtx: context(lines), bloomPictureCtx: context(bloomPicture), bloomLinesCtx: context(bloomLines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider, fringeRed, fringeBlue, fringeRedCtx: context(fringeRed), fringeBlueCtx: context(fringeBlue), fringe: 0, burn, burnCtx: context(burn), burnInverse, burnInverseCtx: context(burnInverse), burnAt: 0, burnTime: -1, trail, trailCtx: context(trail), trailAt: 0, trailTime: -1, trailUntil: 0,
       mesh: null, meshKey: '', mapsKey: '', layerKeys: {}, frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
       snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0, pixelRatio: 0,
-      wasSnowing: false, lockStart: 0, locking: false, transport: null, sourceAt: 0, playAt: 0, position: 0,
+      wasSnowing: false, snowRolling: false, syncPhase: 0, syncAt: 0, lockStart: 0, locking: false, transport: null, sourceAt: 0, playAt: 0, position: 0,
       textKey: '', textImage: null, captionKey: '', captionImage: null, memo: null, lingering: false, hadPicture: false, pictureAt: 0, deviceWidth: 0, deviceHeight: 0,
     };
     [burn, burnInverse].forEach(layer => { layer.width = CRT_BURN_WIDTH; layer.height = CRT_BURN_HEIGHT; });
@@ -3848,7 +3848,7 @@ void main() {
     smallCtx.imageSmoothingQuality = small.height < video.videoHeight || small.width < video.videoWidth ? 'high' : 'low';
     const { source, target } = crt, videoWidth = video.videoWidth, videoHeight = video.videoHeight;
     if (crt.snow && crtVcr()) { smallCtx.fillStyle = CRT_VCR_BLUE; smallCtx.fillRect(0, 0, small.width, small.height); }
-    else if (crt.snow) crtDrawSnow(smallCtx, small);
+    else if (crt.snow) crtDrawSnow(smallCtx, small, crt.lastRenderAt);
     else smallCtx.drawImage(video, source.x * videoWidth, source.y * videoHeight, source.w * videoWidth, source.h * videoHeight, target.x * small.width, target.y * small.height, target.w * small.width, target.h * small.height);
     if (!crt.snow) crtApplySignal();
     const W = canvas.width, H = canvas.height;
@@ -3872,7 +3872,9 @@ void main() {
       widerCtx.drawImage(wide, 0, 0, wider.width, wider.height);
       line = wider;
     }
-    if (crt.locking) crtDrawTracking(flat, line, W, offset, drawnHeight, (crt.lastRenderAt - crt.lockStart) / CRT_VCR_LOCK_MS, crt.lastRenderAt);
+    const lockProgress = (crt.lastRenderAt - crt.lockStart) / crtLockMs();
+    if (crt.locking && crtVcr()) crtDrawTracking(flat, line, W, offset, drawnHeight, lockProgress, crt.lastRenderAt);
+    else if (crt.locking) crtDrawRoll(flat, line, W, offset, drawnHeight, lockProgress);
     else flat.drawImage(line, 0, offset, W, drawnHeight);
     if (crt.textImage) flat.drawImage(crt.textImage, 0, offset, W, drawnHeight);
     if (crt.captionImage) flat.drawImage(crt.captionImage, 0, offset, W, drawnHeight);
@@ -4005,7 +4007,27 @@ void main() {
     }
     return tiles;
   }
-  function crtDrawSnow(context, target) {
+  // A dark sync band drifts down through the snow (fast while the site's own channel change rolls).
+  const CRT_SYNC_BAND_SPEED = 0.12, CRT_SYNC_BAND_ROLL_SPEED = 2.5, CRT_SYNC_BAND_HEIGHT = 0.14;
+  function crtDrawSyncBand(context, target, now) {
+    const seconds = Math.min(100, Math.max(0, now - (crt.syncAt || now))) / 1000;
+    crt.syncAt = now;
+    crt.syncPhase = (crt.syncPhase + (crt.snowRolling ? CRT_SYNC_BAND_ROLL_SPEED : CRT_SYNC_BAND_SPEED) * seconds) % 1;
+    const height = target.height, bandHeight = height * CRT_SYNC_BAND_HEIGHT, center = crt.syncPhase * height;
+    for (const shift of [-height, 0, height]) {
+      const top = center + shift - bandHeight / 2;
+      if (top > height || top + bandHeight < 0) continue;
+      const gradient = context.createLinearGradient(0, top, 0, top + bandHeight);
+      gradient.addColorStop(0, 'rgba(0,0,0,0)');
+      gradient.addColorStop(0.25, 'rgba(0,0,0,0.2)');
+      gradient.addColorStop(0.5, 'rgba(0,0,0,0.4)');
+      gradient.addColorStop(0.75, 'rgba(0,0,0,0.2)');
+      gradient.addColorStop(1, 'rgba(0,0,0,0)');
+      context.fillStyle = gradient;
+      context.fillRect(0, top, target.width, bandHeight);
+    }
+  }
+  function crtDrawSnow(context, target, now) {
     const tile = crtSnowTiles[Math.floor(Math.random() * CRT_SNOW_TILES)];
     const offset = Math.floor(Math.random() * CRT_SNOW_ROWS);
     const rowHeight = target.height / CRT_SNOW_ROWS;
@@ -4015,6 +4037,7 @@ void main() {
     context.drawImage(tile, 0, offset, CRT_SNOW_GRAINS, CRT_SNOW_ROWS - offset, 0, 0, target.width, (CRT_SNOW_ROWS - offset) * rowHeight);
     context.globalCompositeOperation = 'source-over';
     if (offset > 0) context.drawImage(tile, 0, 0, CRT_SNOW_GRAINS, offset, 0, (CRT_SNOW_ROWS - offset) * rowHeight, target.width, offset * rowHeight);
+    crtDrawSyncBand(context, target, now);
   }
   // Bumps (and the ad hold, which uses the same element) and the up-next card are page elements over the video, so they cannot be
   // drawn into the tube. While one shows, the tube covers the whole player: the picture is hidden and the scanlines, mask,
@@ -4277,7 +4300,7 @@ void main() {
 
   // What the site shows over the video, as text: the centre lines, the channel number (corner) and the info lines.
   function crtReadOverlays(wrap) {
-    const overlays = { snow: false, centre: [], corner: '', cornerSub: '', info: [], dots: false, present: false };
+    const overlays = { snow: false, rolling: false, centre: [], corner: '', cornerSub: '', info: [], dots: false, present: false };
     const text = element => (element ? crtOsdText(element.textContent) : '');
     const slate = wrap.querySelector(':scope > .tuning-slate:not(.standby-slate)');
     if (slate) {
@@ -4307,6 +4330,7 @@ void main() {
     const channelSwitch = wrap.querySelector(':scope > .channel-switch-overlay');
     if (channelSwitch) {
       if (/channel-switch--(static|roll)/.test(channelSwitch.className)) overlays.snow = true;
+      overlays.rolling = channelSwitch.classList.contains('channel-switch--roll');
       const match = /^CH\s*(\S+)\s*(.*)$/.exec(text(channelSwitch.querySelector('.channel-switch-num')));
       if (match) { overlays.corner = 'CH ' + match[1]; overlays.cornerSub = match[2]; }
     }
@@ -4469,15 +4493,16 @@ void main() {
     crt.hadPicture = ready;
     const overlays = crtEffectiveOverlays(now);
     if (overlays.snow) crt.wasSnowing = true;
-    else if (crt.wasSnowing && ready) { crt.wasSnowing = false; if (crtVcr()) crt.lockStart = now; }
+    else if (crt.wasSnowing && ready) { crt.wasSnowing = false; crt.lockStart = now; }
     const wasLocking = crt.locking;
-    crt.locking = crtVcr() && crt.lockStart > 0 && now - crt.lockStart < CRT_VCR_LOCK_MS;
+    crt.locking = crt.lockStart > 0 && now - crt.lockStart < crtLockMs();
     if (!crt.locking) crt.lockStart = 0;
     if (!video.seeking) crt.position = video.currentTime;
     const transport = crtVcr() ? crtTransportMode(now, ready, overlays) : '';
     const hasText = overlays.centre.length > 0 || !!overlays.corner || overlays.info.length > 0 || !!transport;
     const captions = ready && !overlays.snow && !crt.cover ? crtCaptionLines() : [];
     crt.snow = overlays.snow;
+    crt.snowRolling = overlays.rolling;
     crt.text = hasText;
     wrap.toggleAttribute('data-delve-tube-snow', overlays.snow);
     wrap.toggleAttribute('data-delve-tube-text', overlays.present && !crt.cover);
@@ -4507,6 +4532,8 @@ void main() {
   // ---------------------------------------------------------------------------
   const CRT_VCR_BLUE = '#1018c8';
   const CRT_VCR_LOCK_MS = 1000;
+  const CRT_TV_LOCK_MS = 450, CRT_ROLL_BLANKING = 0.08;
+  const crtLockMs = () => crtVcr() ? CRT_VCR_LOCK_MS : CRT_TV_LOCK_MS;
   const CRT_TRANSPORT = { play: '> PLAY', pause: '| PAUSE', ff: '>> FF', rw: '<< RW' };
   const CRT_VCR_FONT_SRC = {
     '0': '.#####. ##...## ##...## ##...## ##...## ##...## ##...## ##...## .#####.', '1': '...##.. ..###.. .####.. ...##.. ...##.. ...##.. ...##.. ...##.. .######',
@@ -4565,6 +4592,14 @@ void main() {
     if (crt.transport && now - crt.transport.at < CRT_LINGER_MS) return crt.transport.mode;
     if (ready && !overlays.snow && (overlays.corner || overlays.info.length)) return 'play';
     return '';
+  }
+
+  // TV lock-in: the picture rolls up past a black blanking bar and slows to a stop; progress 0 to 1 over CRT_TV_LOCK_MS.
+  function crtDrawRoll(context, source, width, top, height, progress) {
+    const cycle = height * (1 + CRT_ROLL_BLANKING);
+    const roll = (0.8 * (1 - progress) * (1 - progress) * height) % cycle;
+    context.drawImage(source, 0, top + roll - cycle, width, height);
+    context.drawImage(source, 0, top + roll, width, height);
   }
 
   // A channel arriving: bands of the picture slide sideways, with a noise band moving down; it settles over progress 0 to 1.

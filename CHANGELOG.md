@@ -2,6 +2,10 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.43 - 2026-11-30
+- Added: With Tube's TV tuner, a channel change now ends with the picture rolling up past a black bar and settling, as on a real TV.
+- Added: With Tube's TV tuner, a dark band drifts down through the snow between channels.
+
 ## 0.43.42 - 2026-11-30
 - Changed: The Tube panel's Mask group is split in two. A new Phosphor group, shut at first, holds the Phosphor choice, Afterglow and Burn-in; the Mask group keeps Mask, Type and Follow curve.
 
