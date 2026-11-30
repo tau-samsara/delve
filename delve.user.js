@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.23
+// @version      0.43.24
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -3769,7 +3769,8 @@ void main() {
     const rectangle = (run, growX, growY) => {
       const rectTop = Math.round((run[1] - growY) * lineHeight);
       const rectBottom = Math.round((run[1] + run[3] + growY) * lineHeight);
-      return [run[0] - growX * run[2], rectTop, run[2] * (1 + 2 * growX), Math.max(1, rectBottom - rectTop)];
+      const rectLeft = Math.round(run[0] - growX * run[2]), rectRight = Math.round(run[0] + run[2] + growX * run[2]);   // whole pixels, so neighbouring dots meet without a seam
+      return [rectLeft, rectTop, Math.max(1, rectRight - rectLeft), Math.max(1, rectBottom - rectTop)];
     };
     context.fillStyle = '#000';
     for (const run of runs) context.fillRect(...rectangle(run, 0.75, Math.max(1, dotLines * 0.75)));

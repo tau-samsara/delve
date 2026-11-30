@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.24 - 2026-11-29
+- Fixed: The letters Tube draws for the channel number, channel info and tuning text no longer show thin gaps between their dots.
+
 ## 0.43.23 - 2026-11-29
 - Added: Tube has a Mask type choice under Mask: Grille (the default), Shadow or Slot.
 
