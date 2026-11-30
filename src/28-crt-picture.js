@@ -29,9 +29,11 @@
       ctx: context(canvas), linesCtx: context(lines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider,
       mesh: null, meshKey: '', mapsKey: '', frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
       snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0,
+      wasSnowing: false, lockStart: 0, locking: false, transport: null, sourceAt: 0, playAt: 0, position: 0,
       textKey: '', textImage: null, captionKey: '', captionImage: null, memo: null, lingering: false, hadPicture: false, pictureAt: 0, deviceWidth: 0, deviceHeight: 0,
     };
     video.after(box);
+    crt.unbindTransport = crtBindTransport();
     root.setAttribute('data-delve-tube', '');
     crt.observer = new ResizeObserver(requestCrtLayout);
     crt.observer.observe(video);
@@ -46,6 +48,7 @@
   function unmountCrt() {
     if (!crt) return;
     const { video, wrap, box, observer, events, frameHandle, loopHandle, renderTimer, staticObserver } = crt;
+    crt.unbindTransport();
     const watermark = box.querySelector('.delve-wm-picture');
     if (watermark) wrap.append(watermark);
     crt = null;
@@ -225,6 +228,7 @@
   function renderCrt() {
     if (!crt || !crt.ready || crt.cover || (crt.video.readyState < 2 && !crt.snow && !crt.text)) return;
     crt.lastRenderAt = performance.now();
+    if (!crt.video.seeking) crt.position = crt.video.currentTime;
     const { video, small, smallCtx, canvas, ctx, pic, picCtx, mesh, ey, phase, lineLocked } = crt;
     smallCtx.globalCompositeOperation = 'source-over';
     smallCtx.fillStyle = '#000';
@@ -232,7 +236,8 @@
     smallCtx.imageSmoothingEnabled = true;
     smallCtx.imageSmoothingQuality = small.height < video.videoHeight || small.width < video.videoWidth ? 'high' : 'low';
     const { source, target } = crt, videoWidth = video.videoWidth, videoHeight = video.videoHeight;
-    if (crt.snow) crtDrawSnow(smallCtx, small);
+    if (crt.snow && crtVcr()) { smallCtx.fillStyle = CRT_VCR_BLUE; smallCtx.fillRect(0, 0, small.width, small.height); }
+    else if (crt.snow) crtDrawSnow(smallCtx, small);
     else smallCtx.drawImage(video, source.x * videoWidth, source.y * videoHeight, source.w * videoWidth, source.h * videoHeight, target.x * small.width, target.y * small.height, target.w * small.width, target.h * small.height);
     const W = canvas.width, H = canvas.height;
     const flat = mesh ? picCtx : ctx;
@@ -255,7 +260,8 @@
       widerCtx.drawImage(wide, 0, 0, wider.width, wider.height);
       line = wider;
     }
-    flat.drawImage(line, 0, offset, W, drawnHeight);
+    if (crt.locking) crtDrawTracking(flat, line, W, offset, drawnHeight, (crt.lastRenderAt - crt.lockStart) / CRT_VCR_LOCK_MS, crt.lastRenderAt);
+    else flat.drawImage(line, 0, offset, W, drawnHeight);
     if (crt.textImage) flat.drawImage(crt.textImage, 0, offset, W, drawnHeight);
     if (crt.captionImage) flat.drawImage(crt.captionImage, 0, offset, W, drawnHeight);
     if (mesh) {
@@ -323,7 +329,7 @@
   const crtOverlayState = () => [crt.snow, crt.cover, crt.text].join();
   // While the site's text or static is up the tube redraws on its own clock: the static at the video's frame rate, the text at most every 100 ms.
   function startCrtOverlayLoop() {
-    if (crt.looping || !(crt.snow || crt.text || crt.lingering)) return;
+    if (crt.looping || !(crt.snow || crt.text || crt.lingering || crt.locking)) return;
     if (crt.snow) crtSnowTiles = crtSnowTiles || crtBuildSnow();
     crt.looping = true;
     crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
@@ -331,13 +337,13 @@
   function tickCrtOverlays(now) {
     if (!crt) return;
     if (now >= crt.tickDue) {
-      const interval = crt.snow ? crt.frameMs : Math.max(CRT_TEXT_TICK_MS, crt.frameMs);
+      const interval = crt.snow || crt.locking ? crt.frameMs : Math.max(CRT_TEXT_TICK_MS, crt.frameMs);
       crt.tickDue = now - crt.tickDue > interval ? now + interval : crt.tickDue + interval;
       const before = crtOverlayState();
       const changed = refreshCrtText(now);
       if (crtOverlayState() !== before) requestCrtLayout();
-      else if (changed || crt.snow) scheduleCrtRender();
+      else if (changed || crt.locking || (crt.snow && !crtVcr())) scheduleCrtRender();
     }
-    if (crt.snow || crt.text || crt.lingering) crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
+    if (crt.snow || crt.text || crt.lingering || crt.locking) crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
     else crt.looping = false;
   }

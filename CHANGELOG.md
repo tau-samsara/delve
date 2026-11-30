@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.26 - 2026-11-29
+- Added: Tube has a Tuner choice, TV or VCR. The VCR shows a blue screen between channels, tears the picture with tracking noise for a second when a channel arrives, and draws its own status line (PLAY, PAUSE, FF, RW) and channel number at the top left.
+
 ## 0.43.25 - 2026-11-29
 - Changed: With Tube on, the Watermark is drawn under the tube's scanlines, mask, vignette and frame, so the tube covers it like the rest of the picture.
 

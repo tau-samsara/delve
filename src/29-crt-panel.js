@@ -63,6 +63,7 @@
       (CRT_SLIDERS.some(([lookKey]) => lookKey === key) ? sections.look : sections.picture).append(label, slider);
       if (key === 'crtMask') addChoiceRow(sections.look, 'crtMaskType', 'Mask type', CRT_MASK_TYPES);
     });
+    addChoiceRow(sections.look, 'crtTuner', 'Tuner', CRT_TUNERS);
     [['crtAspect', 'Aspect ratio', CRT_ASPECTS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => addChoiceRow(sections.picture, setting, name, choices));
     setCrtTab(crtTab);
     syncCrtPanel();
@@ -107,7 +108,7 @@
       ctl.className = 'subtitle-ctl delve-crt-ctl';
       const button = document.createElement('button');
       button.id = 'delve-crt'; button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = 'TUBE';
-      button.title = 'CRT look: scanlines, mask, curvature, corners, vignette, and the picture settings';
+      button.title = 'CRT look: scanlines, mask, curvature, corners, vignette, the tuner, and the picture settings';
       button.setAttribute('aria-expanded', 'false');
       if (!crtPanel) buildCrtPanel();
       button.addEventListener('click', () => setCrtPanelOpen(crtPanel.hidden));

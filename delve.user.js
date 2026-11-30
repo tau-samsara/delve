@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.25
+// @version      0.43.26
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -131,6 +131,7 @@
     crtAlignY: 0,
     crtAspect: 'off',     // CRT_ASPECTS: the tube's shape; off follows the video
     crtMaskType: 'grille', // CRT_MASK_TYPES
+    crtTuner: 'tv',       // CRT_TUNERS: snow between channels, or a VCR's blue screen, tracking noise and text
     crtFit: 'fill',       // PICTURE_CROP_FITS: the picture fills the tube or fits inside it
     volumePopup: false,   // volume slider popup on the guide's mute button
     autoSpelunkOn: false, // AUTO button beside SPELUNK: tunes a random channel on a timer
@@ -166,6 +167,7 @@
   const PICTURE_CROP_FITS = [['fill', 'Fill'], ['fit', 'Fit']];
   const PICTURE_CROPS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['16:9', '16:9', 16 / 9], ['21:9', '21:9', 21 / 9]];
   const CRT_MASK_TYPES = [['grille', 'Grille'], ['shadow', 'Shadow'], ['slot', 'Slot']];
+  const CRT_TUNERS = [['tv', 'TV'], ['vcr', 'VCR']];
   const CRT_ASPECTS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['5:4', '5:4', 5 / 4], ['16:9', '16:9', 16 / 9]];
   // Tube's picture settings: the saved name of each part of the look.
   const CRT_PICTURE_KEYS = { brightness: 'crtBrightness', contrast: 'crtContrast', saturation: 'crtSaturation', dim: 'crtDim', zoom: 'crtZoom', width: 'crtWidth', height: 'crtHeight', alignX: 'crtAlignX', alignY: 'crtAlignY' };
@@ -230,6 +232,7 @@
         else if (parsed.crtAspect === '21:9') out.crtAspect = '16:9';   // 21:9 was replaced by 5:4
         if (PICTURE_CROP_FITS.some(([key]) => key === parsed.crtFit)) out.crtFit = parsed.crtFit;
         if (CRT_MASK_TYPES.some(([key]) => key === parsed.crtMaskType)) out.crtMaskType = parsed.crtMaskType;
+        if (CRT_TUNERS.some(([key]) => key === parsed.crtTuner)) out.crtTuner = parsed.crtTuner;
         if (WATERMARK_CORNERS.some(([key]) => key === parsed.watermarkCorner)) out.watermarkCorner = parsed.watermarkCorner;
         if (WATERMARK_LOGOS.some(([key]) => key === parsed.watermarkLogo)) out.watermarkLogo = parsed.watermarkLogo;
         if (Object.prototype.hasOwnProperty.call(SORTS, parsed.sort)) out.sort = parsed.sort;
@@ -3168,9 +3171,11 @@ void main() {
       ctx: context(canvas), linesCtx: context(lines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider,
       mesh: null, meshKey: '', mapsKey: '', frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
       snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0,
+      wasSnowing: false, lockStart: 0, locking: false, transport: null, sourceAt: 0, playAt: 0, position: 0,
       textKey: '', textImage: null, captionKey: '', captionImage: null, memo: null, lingering: false, hadPicture: false, pictureAt: 0, deviceWidth: 0, deviceHeight: 0,
     };
     video.after(box);
+    crt.unbindTransport = crtBindTransport();
     root.setAttribute('data-delve-tube', '');
     crt.observer = new ResizeObserver(requestCrtLayout);
     crt.observer.observe(video);
@@ -3185,6 +3190,7 @@ void main() {
   function unmountCrt() {
     if (!crt) return;
     const { video, wrap, box, observer, events, frameHandle, loopHandle, renderTimer, staticObserver } = crt;
+    crt.unbindTransport();
     const watermark = box.querySelector('.delve-wm-picture');
     if (watermark) wrap.append(watermark);
     crt = null;
@@ -3364,6 +3370,7 @@ void main() {
   function renderCrt() {
     if (!crt || !crt.ready || crt.cover || (crt.video.readyState < 2 && !crt.snow && !crt.text)) return;
     crt.lastRenderAt = performance.now();
+    if (!crt.video.seeking) crt.position = crt.video.currentTime;
     const { video, small, smallCtx, canvas, ctx, pic, picCtx, mesh, ey, phase, lineLocked } = crt;
     smallCtx.globalCompositeOperation = 'source-over';
     smallCtx.fillStyle = '#000';
@@ -3371,7 +3378,8 @@ void main() {
     smallCtx.imageSmoothingEnabled = true;
     smallCtx.imageSmoothingQuality = small.height < video.videoHeight || small.width < video.videoWidth ? 'high' : 'low';
     const { source, target } = crt, videoWidth = video.videoWidth, videoHeight = video.videoHeight;
-    if (crt.snow) crtDrawSnow(smallCtx, small);
+    if (crt.snow && crtVcr()) { smallCtx.fillStyle = CRT_VCR_BLUE; smallCtx.fillRect(0, 0, small.width, small.height); }
+    else if (crt.snow) crtDrawSnow(smallCtx, small);
     else smallCtx.drawImage(video, source.x * videoWidth, source.y * videoHeight, source.w * videoWidth, source.h * videoHeight, target.x * small.width, target.y * small.height, target.w * small.width, target.h * small.height);
     const W = canvas.width, H = canvas.height;
     const flat = mesh ? picCtx : ctx;
@@ -3394,7 +3402,8 @@ void main() {
       widerCtx.drawImage(wide, 0, 0, wider.width, wider.height);
       line = wider;
     }
-    flat.drawImage(line, 0, offset, W, drawnHeight);
+    if (crt.locking) crtDrawTracking(flat, line, W, offset, drawnHeight, (crt.lastRenderAt - crt.lockStart) / CRT_VCR_LOCK_MS, crt.lastRenderAt);
+    else flat.drawImage(line, 0, offset, W, drawnHeight);
     if (crt.textImage) flat.drawImage(crt.textImage, 0, offset, W, drawnHeight);
     if (crt.captionImage) flat.drawImage(crt.captionImage, 0, offset, W, drawnHeight);
     if (mesh) {
@@ -3462,7 +3471,7 @@ void main() {
   const crtOverlayState = () => [crt.snow, crt.cover, crt.text].join();
   // While the site's text or static is up the tube redraws on its own clock: the static at the video's frame rate, the text at most every 100 ms.
   function startCrtOverlayLoop() {
-    if (crt.looping || !(crt.snow || crt.text || crt.lingering)) return;
+    if (crt.looping || !(crt.snow || crt.text || crt.lingering || crt.locking)) return;
     if (crt.snow) crtSnowTiles = crtSnowTiles || crtBuildSnow();
     crt.looping = true;
     crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
@@ -3470,14 +3479,14 @@ void main() {
   function tickCrtOverlays(now) {
     if (!crt) return;
     if (now >= crt.tickDue) {
-      const interval = crt.snow ? crt.frameMs : Math.max(CRT_TEXT_TICK_MS, crt.frameMs);
+      const interval = crt.snow || crt.locking ? crt.frameMs : Math.max(CRT_TEXT_TICK_MS, crt.frameMs);
       crt.tickDue = now - crt.tickDue > interval ? now + interval : crt.tickDue + interval;
       const before = crtOverlayState();
       const changed = refreshCrtText(now);
       if (crtOverlayState() !== before) requestCrtLayout();
-      else if (changed || crt.snow) scheduleCrtRender();
+      else if (changed || crt.locking || (crt.snow && !crtVcr())) scheduleCrtRender();
     }
-    if (crt.snow || crt.text || crt.lingering) crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
+    if (crt.snow || crt.text || crt.lingering || crt.locking) crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
     else crt.looping = false;
   }
   function applyCrt() {
@@ -3545,6 +3554,7 @@ void main() {
       (CRT_SLIDERS.some(([lookKey]) => lookKey === key) ? sections.look : sections.picture).append(label, slider);
       if (key === 'crtMask') addChoiceRow(sections.look, 'crtMaskType', 'Mask type', CRT_MASK_TYPES);
     });
+    addChoiceRow(sections.look, 'crtTuner', 'Tuner', CRT_TUNERS);
     [['crtAspect', 'Aspect ratio', CRT_ASPECTS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => addChoiceRow(sections.picture, setting, name, choices));
     setCrtTab(crtTab);
     syncCrtPanel();
@@ -3589,7 +3599,7 @@ void main() {
       ctl.className = 'subtitle-ctl delve-crt-ctl';
       const button = document.createElement('button');
       button.id = 'delve-crt'; button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = 'TUBE';
-      button.title = 'CRT look: scanlines, mask, curvature, corners, vignette, and the picture settings';
+      button.title = 'CRT look: scanlines, mask, curvature, corners, vignette, the tuner, and the picture settings';
       button.setAttribute('aria-expanded', 'false');
       if (!crtPanel) buildCrtPanel();
       button.addEventListener('click', () => setCrtPanelOpen(crtPanel.hidden));
@@ -3634,7 +3644,8 @@ void main() {
     '*': '..... ..#.. #.#.# .###. #.#.# ..#.. .....', '_': '..... ..... ..... ..... ..... ..... #####',
     '@': '.###. #...# ....# .##.# #.#.# #.#.# .###.', '$': '..#.. .#### #.#.. .###. ..#.# ####. ..#..',
   };
-  const CRT_FONT = Object.fromEntries(Object.entries(CRT_FONT_SRC).map(([character, rows]) => [character, rows.split(' ').map(row => [...row].map(dot => dot === '#'))]));
+  const crtParseFont = source => Object.fromEntries(Object.entries(source).map(([character, rows]) => [character, rows.split(' ').map(row => [...row].map(dot => dot === '#'))]));
+  const CRT_FONT = crtParseFont(CRT_FONT_SRC);
   const CRT_LINGER_MS = 2000;   // the channel number and info stay this long after the picture arrives
   const CRT_CAPTION_FONT = '"Star4000", "Space Mono", "Courier New", monospace';
   const CRT_OSD_GREEN = '#4dff58', CRT_OSD_WHITE = '#f2f2f2';
@@ -3713,20 +3724,21 @@ void main() {
   }
 
   // The text as an image the size of the small canvas: black dot outlines, a soft glow, then the dots.
-  function crtBuildOsd(overlays, { width, height, lines, deviceWidth, deviceHeight, dots }) {
+  function crtBuildOsd(overlays, { width, height, lines, deviceWidth, deviceHeight, dots, vcr, transport }) {
     const [canvas, context] = crtCanvas(width, height);
     const lineHeight = height / lines;
     const dotLines = Math.max(1, lines / 160);
-    const face = { font: CRT_FONT, columns: 5, rows: 7, advance: 6, pitch: 9 };
-    const dotWidthFor = scale => scale * dotLines * (deviceHeight / lines) * 1.15 * (width / deviceWidth);
+    // The VCR has its own taller font, drawn smaller and all in white.
+    const face = vcr ? { font: CRT_VCR_FONT, columns: 7, rows: 9, advance: 8, pitch: 11, size: 0.55, white: '#ffffff' } : { font: CRT_FONT, columns: 5, rows: 7, advance: 6, pitch: 9, size: 1, white: null };
+    const dotWidthFor = scale => scale * face.size * dotLines * (deviceHeight / lines) * 1.15 * (width / deviceWidth);
     const runs = [];
     const write = (text, line, scale, colour, align, anchorX) => {
-      const dotWidth = dotWidthFor(scale), dotHeight = dotLines * scale;
+      const dotWidth = dotWidthFor(scale), dotHeight = face.size * dotLines * scale;
       const textWidth = text.length * face.advance * dotWidth - dotWidth;
       let x = align === 'centre' ? (width - textWidth) / 2 : align === 'right' ? anchorX - textWidth : anchorX;
       for (const character of text) {
         const glyph = face.font[character];
-        if (glyph) for (let row = 0; row < face.rows; row++) for (let column = 0; column < face.columns; column++) if (glyph[row][column]) runs.push([x + column * dotWidth, line + row * dotHeight, dotWidth, dotHeight, colour]);
+        if (glyph) for (let row = 0; row < face.rows; row++) for (let column = 0; column < face.columns; column++) if (glyph[row][column]) runs.push([x + column * dotWidth, line + row * dotHeight, dotWidth, dotHeight, face.white || colour]);
         x += face.advance * dotWidth;
       }
     };
@@ -3741,7 +3753,7 @@ void main() {
       if (current) out.push(current);
       return out;
     };
-    const rowLines = scale => face.pitch * dotLines * scale;
+    const rowLines = scale => face.pitch * face.size * dotLines * scale;
 
     if (overlays.centre.length) {
       const blocks = [];
@@ -3758,7 +3770,14 @@ void main() {
       for (const [text, scale] of blocks) { write(text, line, scale, CRT_OSD_WHITE, 'centre'); line += rowLines(scale); }
     }
     const top = Math.round(lines * 0.09), right = width * 0.9;
-    if (overlays.corner) {
+    if (vcr) {
+      let line = top;
+      if (transport) { write(CRT_TRANSPORT[transport], line, 1, CRT_OSD_WHITE, 'left', width * 0.1); line += rowLines(1); }
+      if (overlays.corner) {
+        write(overlays.corner.slice(0, fit(2)), line, 2, CRT_OSD_WHITE, 'left', width * 0.1);
+        if (overlays.cornerSub) write(overlays.cornerSub.slice(0, fit(1)), line + rowLines(2), 1, CRT_OSD_WHITE, 'left', width * 0.1);
+      }
+    } else if (overlays.corner) {
       write(overlays.corner.slice(0, fit(2)), top, 2, CRT_OSD_GREEN, 'right', right);
       if (overlays.cornerSub) write(overlays.cornerSub.slice(0, fit(1)), top + rowLines(2), 1, CRT_OSD_GREEN, 'right', right);
     }
@@ -3775,7 +3794,7 @@ void main() {
       return [rectLeft, rectTop, Math.max(1, rectRight - rectLeft), Math.max(1, rectBottom - rectTop)];
     };
     context.fillStyle = '#000';
-    for (const run of runs) context.fillRect(...rectangle(run, 0.75, Math.max(1, dotLines * 0.75)));
+    if (!vcr) for (const run of runs) context.fillRect(...rectangle(run, 0.75, Math.max(1, dotLines * 0.75)));
     const [glow, glowContext] = crtCanvas(Math.max(1, Math.round(width / 4)), Math.max(1, Math.round(height / 4)));
     glowContext.scale(glow.width / width, glow.height / height);
     for (const run of runs) { glowContext.fillStyle = run[4]; glowContext.fillRect(...rectangle(run, 0, 0)); }
@@ -3832,7 +3851,14 @@ void main() {
     if (ready && !crt.hadPicture) crt.pictureAt = now;
     crt.hadPicture = ready;
     const overlays = crtEffectiveOverlays(now);
-    const hasText = overlays.centre.length > 0 || !!overlays.corner || overlays.info.length > 0;
+    if (overlays.snow) crt.wasSnowing = true;
+    else if (crt.wasSnowing && ready) { crt.wasSnowing = false; if (crtVcr()) crt.lockStart = now; }
+    const wasLocking = crt.locking;
+    crt.locking = crtVcr() && crt.lockStart > 0 && now - crt.lockStart < CRT_VCR_LOCK_MS;
+    if (!crt.locking) crt.lockStart = 0;
+    if (!video.seeking) crt.position = video.currentTime;
+    const transport = crtVcr() ? crtTransportMode(now, ready, overlays) : '';
+    const hasText = overlays.centre.length > 0 || !!overlays.corner || overlays.info.length > 0 || !!transport;
     const captions = ready && !overlays.snow && !crt.cover ? crtCaptionLines() : [];
     crt.snow = overlays.snow;
     crt.text = hasText;
@@ -3842,12 +3868,12 @@ void main() {
     if (!crt.ready) return false;
     const { small, canvas } = crt;
     const dots = hasText && overlays.dots ? Math.floor(now / 350) % 5 : 0;
-    const textKey = hasText ? [overlays.centre.join('/'), overlays.corner, overlays.cornerSub, overlays.info.join('/'), dots, small.width + 'x' + small.height, crt.ey, crt.deviceWidth + 'x' + crt.deviceHeight].join('|') : '';
+    const textKey = hasText ? [overlays.centre.join('/'), overlays.corner, overlays.cornerSub, overlays.info.join('/'), dots, small.width + 'x' + small.height, crt.ey, crt.deviceWidth + 'x' + crt.deviceHeight, crtVcr(), transport].join('|') : '';
     const captionKey = captions.length ? [captions.join('\n'), canvas.width + 'x' + canvas.height, document.fonts.check('16px "Star4000"')].join('|') : '';
-    let changed = false;
+    let changed = wasLocking !== crt.locking;
     if (textKey !== crt.textKey) {
       crt.textKey = textKey;
-      crt.textImage = hasText ? crtBuildOsd(overlays, { width: small.width, height: small.height, lines: crt.ey, deviceWidth: crt.deviceWidth, deviceHeight: crt.deviceHeight, dots }) : null;
+      crt.textImage = hasText ? crtBuildOsd(overlays, { width: small.width, height: small.height, lines: crt.ey, deviceWidth: crt.deviceWidth, deviceHeight: crt.deviceHeight, dots, vcr: crtVcr(), transport }) : null;
       changed = true;
     }
     if (captionKey !== crt.captionKey) {
@@ -3856,6 +3882,95 @@ void main() {
       changed = true;
     }
     return changed;
+  }
+  // ---------------------------------------------------------------------------
+  // Tube's VCR tuner (from v3): with the tuner set to VCR, the time between channels is a blue screen instead of snow, a channel
+  // that arrives tears with tracking noise for a second, and the text is the VCR's own: a status line (PLAY, PAUSE, FF, RW)
+  // and the channel number at the top left, in a taller font, all white.
+  // ---------------------------------------------------------------------------
+  const CRT_VCR_BLUE = '#1018c8';
+  const CRT_VCR_LOCK_MS = 1000;
+  const CRT_TRANSPORT = { play: '> PLAY', pause: '| PAUSE', ff: '>> FF', rw: '<< RW' };
+  const CRT_VCR_FONT_SRC = {
+    '0': '.#####. ##...## ##...## ##...## ##...## ##...## ##...## ##...## .#####.', '1': '...##.. ..###.. .####.. ...##.. ...##.. ...##.. ...##.. ...##.. .######',
+    '2': '.#####. ##...## .....## ....##. ...##.. ..##... .##.... ##..... #######', '3': '.#####. ##...## .....## ..####. .....## .....## .....## ##...## .#####.',
+    '4': '....##. ...###. ..####. .##.##. ##..##. ####### ....##. ....##. ....##.', '5': '####### ##..... ##..... ######. .....## .....## .....## ##...## .#####.',
+    '6': '.#####. ##...## ##..... ######. ##...## ##...## ##...## ##...## .#####.', '7': '####### .....## ....##. ....##. ...##.. ...##.. ..##... ..##... ..##...',
+    '8': '.#####. ##...## ##...## .#####. ##...## ##...## ##...## ##...## .#####.', '9': '.#####. ##...## ##...## ##...## .###### .....## .....## ##...## .#####.',
+    'A': '..###.. .##.##. ##...## ##...## ####### ##...## ##...## ##...## ##...##', 'B': '######. ##...## ##...## ######. ##...## ##...## ##...## ##...## ######.',
+    'C': '.#####. ##...## ##..... ##..... ##..... ##..... ##..... ##...## .#####.', 'D': '#####.. ##..##. ##...## ##...## ##...## ##...## ##...## ##..##. #####..',
+    'E': '####### ##..... ##..... #####.. ##..... ##..... ##..... ##..... #######', 'F': '####### ##..... ##..... #####.. ##..... ##..... ##..... ##..... ##.....',
+    'G': '.#####. ##...## ##..... ##..... ##.#### ##...## ##...## ##...## .#####.', 'H': '##...## ##...## ##...## ##...## ####### ##...## ##...## ##...## ##...##',
+    'I': '.#####. ..###.. ..###.. ..###.. ..###.. ..###.. ..###.. ..###.. .#####.', 'J': '..##### ....### .....## .....## .....## .....## ##...## ##...## .#####.',
+    'K': '##...## ##..##. ##.##.. ####... ###.... ####... ##.##.. ##..##. ##...##', 'L': '##..... ##..... ##..... ##..... ##..... ##..... ##..... ##..... #######',
+    'M': '##...## ###.### ####### ##.#.## ##.#.## ##...## ##...## ##...## ##...##', 'N': '##...## ###..## ####.## ####### ##.#### ##..### ##...## ##...## ##...##',
+    'O': '.#####. ##...## ##...## ##...## ##...## ##...## ##...## ##...## .#####.', 'P': '######. ##...## ##...## ##...## ######. ##..... ##..... ##..... ##.....',
+    'Q': '.#####. ##...## ##...## ##...## ##...## ##.#.## ##..### ##...## .######', 'R': '######. ##...## ##...## ##...## ######. ##.##.. ##..##. ##...## ##...##',
+    'S': '.#####. ##...## ##..... ##..... .#####. .....## .....## ##...## .#####.', 'T': '####### ..###.. ..###.. ..###.. ..###.. ..###.. ..###.. ..###.. ..###..',
+    'U': '##...## ##...## ##...## ##...## ##...## ##...## ##...## ##...## .#####.', 'V': '##...## ##...## ##...## ##...## ##...## .##.##. .##.##. ..###.. ...#...',
+    'W': '##...## ##...## ##...## ##...## ##.#.## ##.#.## ####### ###.### ##...##', 'X': '##...## ##...## .##.##. ..###.. ...#... ..###.. .##.##. ##...## ##...##',
+    'Y': '##...## ##...## .##.##. ..###.. ..###.. ..###.. ..###.. ..###.. ..###..', 'Z': '####### .....## ....##. ...##.. ..###.. .##.... ##..... ##..... #######',
+    '.': '....... ....... ....... ....... ....... ....... ..###.. ..###.. ..###..', ',': '....... ....... ....... ....... ....... ....... ..###.. ..###.. .##....',
+    ':': '....... ....... ..###.. ..###.. ....... ....... ..###.. ..###.. .......', ';': '....... ....... ..###.. ..###.. ....... ....... ..###.. ..###.. .##....',
+    '-': '....... ....... ....... ....... .#####. .#####. ....... ....... .......', '·': '....... ....... ....... ....... ..###.. ..###.. ....... ....... .......',
+    '/': '.....## .....## ....##. ....##. ...##.. ..##... ..##... .##.... .##....', '!': '..###.. ..###.. ..###.. ..###.. ..###.. ..###.. ....... ..###.. ..###..',
+    '?': '.#####. ##...## .....## ....##. ...##.. ...##.. ....... ...##.. ...##..', "'": '..###.. ..###.. ..###.. ....... ....... ....... ....... ....... .......',
+    '"': '.##.##. .##.##. .##.##. ....... ....... ....... ....... ....... .......', '(': '...##.. ..##... .##.... .##.... .##.... .##.... .##.... ..##... ...##..',
+    ')': '..##... ...##.. ....##. ....##. ....##. ....##. ....##. ...##.. ..##...', '&': '.###... ##.##.. ##.##.. .###... .###.## ##.#### ##..### ##...## .###.##',
+    '+': '....... ..###.. ..###.. ..###.. ####### ..###.. ..###.. ..###.. .......', '#': '....... .##.##. .##.##. ####### .##.##. ####### .##.##. .##.##. .......',
+    '%': '##...## ##..##. ....##. ...##.. ..##... .##.... .##..## ##...## .......', '=': '....... ....... .#####. .#####. ....... .#####. .#####. ....... .......',
+    '*': '....... ....... .#.#.#. ..###.. ####### ..###.. .#.#.#. ....... .......', '_': '....... ....... ....... ....... ....... ....... ....... ....... #######',
+    '>': '....... ##..... ###.... #####.. ####### #####.. ###.... ##..... .......',
+    '<': '....... .....## ....### ..##### ####### ..##### ....### .....## .......', '|': '....... .##.##. .##.##. .##.##. .##.##. .##.##. .##.##. .##.##. .......',
+  };
+  const CRT_VCR_FONT = crtParseFont(CRT_VCR_FONT_SRC);
+  const crtVcr = () => settings.crtTuner === 'vcr';
+
+  // FF and RW are read from seeks that are not a channel change or the start of play; PLAY shows for a moment after play starts.
+  function crtBindTransport() {
+    const { video } = crt;
+    const onSeeking = () => {
+      const time = video.currentTime, now = performance.now(), moved = time - crt.position;
+      crt.position = time;
+      if (now - crt.sourceAt < 1500 || now - crt.playAt < 1000 || Math.abs(moved) < 0.05) return;
+      crt.transport = { mode: moved > 0 ? 'ff' : 'rw', at: now };
+      updateCrtOverlays();
+    };
+    const onPlay = () => { crt.playAt = performance.now(); crt.transport = { mode: 'play', at: crt.playAt }; updateCrtOverlays(); };
+    const onSource = () => { crt.sourceAt = performance.now(); crt.transport = null; crt.position = 0; };
+    const listeners = [['seeking', onSeeking], ['play', onPlay], ['pause', updateCrtOverlays], ['loadstart', onSource]];
+    listeners.forEach(([type, listener]) => video.addEventListener(type, listener));
+    return () => listeners.forEach(([type, listener]) => video.removeEventListener(type, listener));
+  }
+  function crtTransportMode(now, ready, overlays) {
+    const { video } = crt;
+    if (ready && video.paused && !video.ended) return 'pause';
+    if (crt.transport && now - crt.transport.at < CRT_LINGER_MS) return crt.transport.mode;
+    if (ready && !overlays.snow && (overlays.corner || overlays.info.length)) return 'play';
+    return '';
+  }
+
+  // A channel arriving: bands of the picture slide sideways, with a noise band moving down; it settles over progress 0 to 1.
+  function crtDrawTracking(context, source, width, top, height, progress, now) {
+    crtSnowTiles = crtSnowTiles || crtBuildSnow();
+    const amplitude = (1 - progress) * (1 - progress);
+    const bands = 40, sourceBand = source.height / bands, drawnBand = height / bands;
+    const bandY = ((0.05 + progress * 1.3) % 1) * height, bandHeight = height * 0.07;
+    for (let band = 0; band < bands; band++) {
+      const y = (band + 0.5) * drawnBand;
+      const distance = (y - bandY) / (height * 0.09);
+      const shift = (Math.sin(y * 0.045 + now * 0.02) * 0.012 + Math.exp(-distance * distance) * 0.09 + (Math.random() - 0.5) * 0.01) * amplitude * width;
+      context.drawImage(source, 0, band * sourceBand, source.width, sourceBand, shift, top + band * drawnBand, width, drawnBand + 1);
+      if (shift > 0) context.drawImage(source, 0, band * sourceBand, source.width, sourceBand, shift - width, top + band * drawnBand, width, drawnBand + 1);
+      else if (shift < 0) context.drawImage(source, 0, band * sourceBand, source.width, sourceBand, shift + width, top + band * drawnBand, width, drawnBand + 1);
+    }
+    const tile = crtSnowTiles[Math.floor(Math.random() * CRT_SNOW_TILES)];
+    context.imageSmoothingEnabled = true;
+    context.globalAlpha = Math.min(1, 0.25 + amplitude);
+    context.drawImage(tile, 0, 0, CRT_SNOW_GRAINS, 28, 0, top + bandY - bandHeight / 2, width, bandHeight);
+    context.globalAlpha = Math.min(1, 0.15 + amplitude * 0.7);
+    context.drawImage(tile, 0, 40, CRT_SNOW_GRAINS, 8, 0, top + ((bandY + height * 0.45) % height), width, bandHeight * 0.4);
+    context.globalAlpha = 1;
   }
   // ---------------------------------------------------------------------------
   // Theater mode. Watch and channel mode: the video fills the window with nothing else on the page. Not saved; stays on when

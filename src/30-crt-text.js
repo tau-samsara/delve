@@ -33,7 +33,8 @@
     '*': '..... ..#.. #.#.# .###. #.#.# ..#.. .....', '_': '..... ..... ..... ..... ..... ..... #####',
     '@': '.###. #...# ....# .##.# #.#.# #.#.# .###.', '$': '..#.. .#### #.#.. .###. ..#.# ####. ..#..',
   };
-  const CRT_FONT = Object.fromEntries(Object.entries(CRT_FONT_SRC).map(([character, rows]) => [character, rows.split(' ').map(row => [...row].map(dot => dot === '#'))]));
+  const crtParseFont = source => Object.fromEntries(Object.entries(source).map(([character, rows]) => [character, rows.split(' ').map(row => [...row].map(dot => dot === '#'))]));
+  const CRT_FONT = crtParseFont(CRT_FONT_SRC);
   const CRT_LINGER_MS = 2000;   // the channel number and info stay this long after the picture arrives
   const CRT_CAPTION_FONT = '"Star4000", "Space Mono", "Courier New", monospace';
   const CRT_OSD_GREEN = '#4dff58', CRT_OSD_WHITE = '#f2f2f2';
@@ -112,20 +113,21 @@
   }
 
   // The text as an image the size of the small canvas: black dot outlines, a soft glow, then the dots.
-  function crtBuildOsd(overlays, { width, height, lines, deviceWidth, deviceHeight, dots }) {
+  function crtBuildOsd(overlays, { width, height, lines, deviceWidth, deviceHeight, dots, vcr, transport }) {
     const [canvas, context] = crtCanvas(width, height);
     const lineHeight = height / lines;
     const dotLines = Math.max(1, lines / 160);
-    const face = { font: CRT_FONT, columns: 5, rows: 7, advance: 6, pitch: 9 };
-    const dotWidthFor = scale => scale * dotLines * (deviceHeight / lines) * 1.15 * (width / deviceWidth);
+    // The VCR has its own taller font, drawn smaller and all in white.
+    const face = vcr ? { font: CRT_VCR_FONT, columns: 7, rows: 9, advance: 8, pitch: 11, size: 0.55, white: '#ffffff' } : { font: CRT_FONT, columns: 5, rows: 7, advance: 6, pitch: 9, size: 1, white: null };
+    const dotWidthFor = scale => scale * face.size * dotLines * (deviceHeight / lines) * 1.15 * (width / deviceWidth);
     const runs = [];
     const write = (text, line, scale, colour, align, anchorX) => {
-      const dotWidth = dotWidthFor(scale), dotHeight = dotLines * scale;
+      const dotWidth = dotWidthFor(scale), dotHeight = face.size * dotLines * scale;
       const textWidth = text.length * face.advance * dotWidth - dotWidth;
       let x = align === 'centre' ? (width - textWidth) / 2 : align === 'right' ? anchorX - textWidth : anchorX;
       for (const character of text) {
         const glyph = face.font[character];
-        if (glyph) for (let row = 0; row < face.rows; row++) for (let column = 0; column < face.columns; column++) if (glyph[row][column]) runs.push([x + column * dotWidth, line + row * dotHeight, dotWidth, dotHeight, colour]);
+        if (glyph) for (let row = 0; row < face.rows; row++) for (let column = 0; column < face.columns; column++) if (glyph[row][column]) runs.push([x + column * dotWidth, line + row * dotHeight, dotWidth, dotHeight, face.white || colour]);
         x += face.advance * dotWidth;
       }
     };
@@ -140,7 +142,7 @@
       if (current) out.push(current);
       return out;
     };
-    const rowLines = scale => face.pitch * dotLines * scale;
+    const rowLines = scale => face.pitch * face.size * dotLines * scale;
 
     if (overlays.centre.length) {
       const blocks = [];
@@ -157,7 +159,14 @@
       for (const [text, scale] of blocks) { write(text, line, scale, CRT_OSD_WHITE, 'centre'); line += rowLines(scale); }
     }
     const top = Math.round(lines * 0.09), right = width * 0.9;
-    if (overlays.corner) {
+    if (vcr) {
+      let line = top;
+      if (transport) { write(CRT_TRANSPORT[transport], line, 1, CRT_OSD_WHITE, 'left', width * 0.1); line += rowLines(1); }
+      if (overlays.corner) {
+        write(overlays.corner.slice(0, fit(2)), line, 2, CRT_OSD_WHITE, 'left', width * 0.1);
+        if (overlays.cornerSub) write(overlays.cornerSub.slice(0, fit(1)), line + rowLines(2), 1, CRT_OSD_WHITE, 'left', width * 0.1);
+      }
+    } else if (overlays.corner) {
       write(overlays.corner.slice(0, fit(2)), top, 2, CRT_OSD_GREEN, 'right', right);
       if (overlays.cornerSub) write(overlays.cornerSub.slice(0, fit(1)), top + rowLines(2), 1, CRT_OSD_GREEN, 'right', right);
     }
@@ -174,7 +183,7 @@
       return [rectLeft, rectTop, Math.max(1, rectRight - rectLeft), Math.max(1, rectBottom - rectTop)];
     };
     context.fillStyle = '#000';
-    for (const run of runs) context.fillRect(...rectangle(run, 0.75, Math.max(1, dotLines * 0.75)));
+    if (!vcr) for (const run of runs) context.fillRect(...rectangle(run, 0.75, Math.max(1, dotLines * 0.75)));
     const [glow, glowContext] = crtCanvas(Math.max(1, Math.round(width / 4)), Math.max(1, Math.round(height / 4)));
     glowContext.scale(glow.width / width, glow.height / height);
     for (const run of runs) { glowContext.fillStyle = run[4]; glowContext.fillRect(...rectangle(run, 0, 0)); }
@@ -231,7 +240,14 @@
     if (ready && !crt.hadPicture) crt.pictureAt = now;
     crt.hadPicture = ready;
     const overlays = crtEffectiveOverlays(now);
-    const hasText = overlays.centre.length > 0 || !!overlays.corner || overlays.info.length > 0;
+    if (overlays.snow) crt.wasSnowing = true;
+    else if (crt.wasSnowing && ready) { crt.wasSnowing = false; if (crtVcr()) crt.lockStart = now; }
+    const wasLocking = crt.locking;
+    crt.locking = crtVcr() && crt.lockStart > 0 && now - crt.lockStart < CRT_VCR_LOCK_MS;
+    if (!crt.locking) crt.lockStart = 0;
+    if (!video.seeking) crt.position = video.currentTime;
+    const transport = crtVcr() ? crtTransportMode(now, ready, overlays) : '';
+    const hasText = overlays.centre.length > 0 || !!overlays.corner || overlays.info.length > 0 || !!transport;
     const captions = ready && !overlays.snow && !crt.cover ? crtCaptionLines() : [];
     crt.snow = overlays.snow;
     crt.text = hasText;
@@ -241,12 +257,12 @@
     if (!crt.ready) return false;
     const { small, canvas } = crt;
     const dots = hasText && overlays.dots ? Math.floor(now / 350) % 5 : 0;
-    const textKey = hasText ? [overlays.centre.join('/'), overlays.corner, overlays.cornerSub, overlays.info.join('/'), dots, small.width + 'x' + small.height, crt.ey, crt.deviceWidth + 'x' + crt.deviceHeight].join('|') : '';
+    const textKey = hasText ? [overlays.centre.join('/'), overlays.corner, overlays.cornerSub, overlays.info.join('/'), dots, small.width + 'x' + small.height, crt.ey, crt.deviceWidth + 'x' + crt.deviceHeight, crtVcr(), transport].join('|') : '';
     const captionKey = captions.length ? [captions.join('\n'), canvas.width + 'x' + canvas.height, document.fonts.check('16px "Star4000"')].join('|') : '';
-    let changed = false;
+    let changed = wasLocking !== crt.locking;
     if (textKey !== crt.textKey) {
       crt.textKey = textKey;
-      crt.textImage = hasText ? crtBuildOsd(overlays, { width: small.width, height: small.height, lines: crt.ey, deviceWidth: crt.deviceWidth, deviceHeight: crt.deviceHeight, dots }) : null;
+      crt.textImage = hasText ? crtBuildOsd(overlays, { width: small.width, height: small.height, lines: crt.ey, deviceWidth: crt.deviceWidth, deviceHeight: crt.deviceHeight, dots, vcr: crtVcr(), transport }) : null;
       changed = true;
     }
     if (captionKey !== crt.captionKey) {
