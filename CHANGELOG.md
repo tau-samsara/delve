@@ -2,6 +2,10 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.36 - 2026-11-30
+- Added: Tube's Picture group has three new sliders: Gamma (lightens or darkens the mid-tones), Tint (rotates the colours toward green or magenta) and White point (warmer at low values, bluer at high values). All start neutral.
+- Added: Tube's Screen group has a Deflection angle choice (70°, 90° or 110°) that sets how much the curvature bends the picture. It starts at 90°, as before.
+
 ## 0.43.35 - 2026-11-30
 - Changed: The TUBE popup is now a list of groups (Scanlines, Mask, Screen, Tuner, Glass, Cabinet, Picture) that fold open and shut like the Delve menu, instead of four tabs. Tube remembers which are shut.
 - Changed: The TUBE popup's rows are more compact: each slider is on one line, and the On/Off and other choices sit beside their labels.

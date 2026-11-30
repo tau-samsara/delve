@@ -41,7 +41,6 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
 :root .delve-crt-panel .delve-slider.player-volume-slider { display: block; flex: none; width: 100%; max-width: none; margin: 0; box-sizing: border-box; }
 `;
   const CRT_VIEW_DISTANCE = 2.5;
-  const CRT_DEFLECTION_DEGREES = 90;
   const CRT_PICTURE_SCALE = 1.5;   // canvas rows per scan line
   const CRT_MIN_LINES = 16;
   const CRT_LINES = 480;             // visible scan lines, as on an NTSC set

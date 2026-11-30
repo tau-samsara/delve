@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.35
+// @version      0.43.36
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -137,7 +137,10 @@
     crtGlowRate: 15,      // fps
     crtBrightness: 100,   // Tube's own picture settings, same meaning and ranges as Picture's (CRT_PICTURE_SLIDERS)
     crtContrast: 100,
+    crtGamma: 0,          // hundredths of v3's gamma, -50 to 50
     crtSaturation: 100,
+    crtHue: 0,            // degrees, -45 to 45
+    crtWhitePoint: 6500,  // kelvin, 4000 to 12000; 6500 is neutral
     crtDim: 0,
     crtZoom: 100,
     crtWidth: 100,
@@ -145,6 +148,7 @@
     crtAlignX: 0,
     crtAlignY: 0,
     crtAspect: 'off',     // CRT_ASPECTS: the tube's shape; off follows the video
+    crtDeflection: '90',  // CRT_DEFLECTIONS: how wide the beam sweeps; a wider angle bends the picture more
     crtMaskType: 'grille', // CRT_MASK_TYPES
     crtClosed: ['tuner', 'glass', 'cabinet', 'picture'],   // CRT_GROUPS: the groups of the TUBE panel that are folded shut
     crtLineBend: 'on',    // CRT_BEND_CHOICES: scanlines follow the screen's curve (off: they stay straight)
@@ -191,11 +195,16 @@
   const CRT_CABINET_SLIDERS = [['crtBezel', 'Bezel', { min: 2, max: 15, step: 0.5 }], ['crtFace', 'Flat face', { min: 10, max: 90, step: 5 }], ['crtSlopeRadius', 'Corner radius', { min: 0, max: 100, step: 5 }], ['crtSlopeThickness', 'Top and bottom thickness', { min: 20, max: 100, step: 5 }], ['crtFrameGlow', 'Frame glow', { min: 0, max: 100, step: 5 }], ['crtGlowSpecular', 'Glow specularity', { min: 0, max: 100, step: 5 }], ['crtGlowRate', 'Glow update rate', { min: 5, max: 60, step: 5, unit: ' fps' }]];
   const CRT_GROUPS = [['scanlines', 'Scanlines'], ['mask', 'Mask'], ['screen', 'Screen'], ['tuner', 'Tuner'], ['glass', 'Glass'], ['cabinet', 'Cabinet'], ['picture', 'Picture']];
   const CRT_BEND_CHOICES = [['on', 'On'], ['off', 'Off']];
+  const CRT_DEFLECTIONS = [['70', '70°'], ['90', '90°'], ['110', '110°']];
   const CRT_TUNERS = [['tv', 'TV'], ['vcr', 'VCR']];
   const CRT_ASPECTS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['5:4', '5:4', 5 / 4], ['16:9', '16:9', 16 / 9]];
   // Tube's picture settings: the saved name of each part of the look.
-  const CRT_PICTURE_KEYS = { brightness: 'crtBrightness', contrast: 'crtContrast', saturation: 'crtSaturation', dim: 'crtDim', zoom: 'crtZoom', width: 'crtWidth', height: 'crtHeight', alignX: 'crtAlignX', alignY: 'crtAlignY' };
+  const CRT_PICTURE_KEYS = { brightness: 'crtBrightness', contrast: 'crtContrast', gamma: 'crtGamma', saturation: 'crtSaturation', hue: 'crtHue', whitePoint: 'crtWhitePoint', dim: 'crtDim', zoom: 'crtZoom', width: 'crtWidth', height: 'crtHeight', alignX: 'crtAlignX', alignY: 'crtAlignY' };
   const CRT_PICTURE_SLIDERS = ['crtBrightness', 'crtContrast', 'crtSaturation', 'crtDim', 'crtZoom', 'crtWidth', 'crtHeight', 'crtAlignX', 'crtAlignY'].map((key, index) => [key, ...PICTURE_SLIDERS[index].slice(1)]);
+  CRT_PICTURE_SLIDERS.splice(2, 0, ['crtGamma', 'Gamma', { min: -50, max: 50, step: 5 }]);   // Tube only; v3's -0.5 to 0.5 in hundredths
+  const CRT_NEUTRAL_WHITE_POINT = 6500;
+  CRT_PICTURE_SLIDERS.splice(4, 0, ['crtHue', 'Tint', { min: -45, max: 45, step: 1, unit: '°' }]);   // Tube only: rotates the colours toward green or magenta (crtTint is the glass's)
+  CRT_PICTURE_SLIDERS.splice(5, 0, ['crtWhitePoint', 'White point', { min: 4000, max: 12000, step: 100, unit: ' K' }]);   // Tube only, after Saturation
   const ZOOMS = [0.5, 1, 3, 6, 12];
   const zoomText = z => z < 1 ? Math.round(z * 60) + 'm' : z + 'h';
   const SORTS = { dial: 'Channel #', name: 'Name', viewers: 'Most watched', favorites: 'Favorites first' };
@@ -267,6 +276,7 @@
         if (Array.isArray(parsed.crtClosed)) out.crtClosed = CRT_GROUPS.map(g => g[0]).filter(key => parsed.crtClosed.includes(key));
         if (CRT_BEND_CHOICES.some(([key]) => key === parsed.crtLineBend)) out.crtLineBend = parsed.crtLineBend;
         if (CRT_BEND_CHOICES.some(([key]) => key === parsed.crtMaskBend)) out.crtMaskBend = parsed.crtMaskBend;
+        if (CRT_DEFLECTIONS.some(([key]) => key === parsed.crtDeflection)) out.crtDeflection = parsed.crtDeflection;
         if (CRT_TUNERS.some(([key]) => key === parsed.crtTuner)) out.crtTuner = parsed.crtTuner;
         if (WATERMARK_CORNERS.some(([key]) => key === parsed.watermarkCorner)) out.watermarkCorner = parsed.watermarkCorner;
         if (WATERMARK_LOGOS.some(([key]) => key === parsed.watermarkLogo)) out.watermarkLogo = parsed.watermarkLogo;
@@ -2910,7 +2920,6 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
 :root .delve-crt-panel .delve-slider.player-volume-slider { display: block; flex: none; width: 100%; max-width: none; margin: 0; box-sizing: border-box; }
 `;
   const CRT_VIEW_DISTANCE = 2.5;
-  const CRT_DEFLECTION_DEGREES = 90;
   const CRT_PICTURE_SCALE = 1.5;   // canvas rows per scan line
   const CRT_MIN_LINES = 16;
   const CRT_LINES = 480;             // visible scan lines, as on an NTSC set
@@ -3212,7 +3221,7 @@ void main() {
         crtSoft.flights.set(id, { ctx, p, mode, progress: 0 });
         const { maskInfo } = p;
         try {
-          worker.postMessage({ id, mode, p: { W: p.W, H: p.H, ey: p.ey, phase: p.phase, amt: p.amt, sN: p.sN, corner: p.corner, curvature: p.curvature, aspect: p.aspect, lineBend: p.lineBend, maskBend: p.maskBend, maskInfo: maskInfo && { data: maskInfo.data, width: maskInfo.width, height: maskInfo.height } } });
+          worker.postMessage({ id, mode, p: { W: p.W, H: p.H, ey: p.ey, phase: p.phase, amt: p.amt, sN: p.sN, corner: p.corner, curvature: p.curvature, deflection: p.deflection, aspect: p.aspect, lineBend: p.lineBend, maskBend: p.maskBend, maskInfo: maskInfo && { data: maskInfo.data, width: maskInfo.width, height: maskInfo.height } } });
         } catch (error) { crtSoft.flights.delete(id); crtSoftLocal(p, ctx, mode); }
       } else crtSoftLocal(p, ctx, mode);
     }
@@ -3223,7 +3232,7 @@ void main() {
   // The worker's source is made from this script's own functions, so it cannot drift from the page's maths.
   function crtSoftWorkerSource() {
     return [
-      'const CRT_VIEW_DISTANCE = ' + CRT_VIEW_DISTANCE, 'const CRT_DEFLECTION_DEGREES = ' + CRT_DEFLECTION_DEGREES, 'const CRT_MODE_FRAME = ' + CRT_MODE_FRAME, 'const CRT_MODE_MASK = ' + CRT_MODE_MASK,
+      'const CRT_VIEW_DISTANCE = ' + CRT_VIEW_DISTANCE, 'const CRT_MODE_FRAME = ' + CRT_MODE_FRAME, 'const CRT_MODE_MASK = ' + CRT_MODE_MASK,
       'const CRT_SOFT_TABLE = ' + CRT_SOFT_TABLE, 'const CRT_SOFT_GRID = ' + CRT_SOFT_GRID,
       'const crtClamp = ' + crtClamp.toString(), crtSphereWarp.toString(), crtSoftJob.toString(), crtSoftWorkerMain.toString(), 'crtSoftWorkerMain();',
     ].join(';\n');
@@ -3369,7 +3378,7 @@ void main() {
   // One layer: draw(rowEnd) fills the pixels into out up to that row. Self-contained: it also runs in the worker.
   function crtSoftJob(p, mode, out, grid) {
     const { W, H, corner } = p;
-    const warp = p.curvature > 0 ? crtSphereWarp(p.curvature, p.aspect, CRT_DEFLECTION_DEGREES) : null;
+    const warp = p.curvature > 0 ? crtSphereWarp(p.curvature, p.aspect, p.deflection) : null;
     const lineSpan = p.ey / H, sharp = 2 * p.sN * p.sN, aspect = W / H;
     const profile = new Float32Array(CRT_SOFT_TABLE + 1);
     for (let index = 0; index <= CRT_SOFT_TABLE; index++) {
@@ -3555,6 +3564,7 @@ void main() {
     wrap.style.removeProperty('clip-path');
     glass.border.remove();
     root.removeAttribute('data-delve-tube');
+    document.getElementById('delve-crt-levels')?.remove();
   }
   function requestCrtLayout() {
     if (crtLayoutQueued) return;
@@ -3579,11 +3589,46 @@ void main() {
 
   // Tube's picture settings, put on the picture canvas the way Picture puts its own on the video (same math).
   // The overlay layers (scanlines, mask, vignette, frame) stay where they are; only the picture moves under them.
+  // Red, green and blue gains that move white from 6500 K to the chosen temperature (v3's black-body fit), the largest gain 1.
+  function crtWhitePointGains(kelvin) {
+    const blackBody = k => {
+      const t = k / 100;
+      const red = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592);
+      const green = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492);
+      const blue = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
+      return [red, green, blue].map(value => crtClamp(value, 0, 255));
+    };
+    const reference = blackBody(6500);
+    const gains = blackBody(kelvin).map((value, index) => value / reference[index]);
+    const largest = Math.max(...gains);
+    return gains.map(value => value / largest);
+  }
+
+  // CSS has no gamma or white point filter functions, so they are one SVG filter the picture's filter chain points at
+  // (v3's: per-channel gains for the white point, then a curve with exponent 2^(2 x gamma)).
+  function crtLevelsFilterRef(gamma, kelvin) {
+    let svg = document.getElementById('delve-crt-levels');
+    if (!svg) {
+      const holder = document.createElement('div');
+      holder.innerHTML = '<svg id="delve-crt-levels" width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="delve-crt-filter" color-interpolation-filters="sRGB">'
+        + '<feComponentTransfer id="delve-crt-white"><feFuncR type="linear"/><feFuncG type="linear"/><feFuncB type="linear"/></feComponentTransfer>'
+        + '<feComponentTransfer id="delve-crt-curve"><feFuncR type="gamma"/><feFuncG type="gamma"/><feFuncB type="gamma"/></feComponentTransfer></filter></svg>';
+      svg = holder.firstChild;
+      document.body.append(svg);
+    }
+    const gains = crtWhitePointGains(kelvin);
+    svg.querySelectorAll('#delve-crt-white > *').forEach((gain, index) => gain.setAttribute('slope', gains[index].toFixed(4)));
+    const exponent = Math.pow(2, 2 * gamma / 100).toFixed(4);
+    svg.querySelectorAll('#delve-crt-curve > *').forEach(curve => curve.setAttribute('exponent', exponent));
+    return 'url(#delve-crt-filter)';
+  }
+
   function applyCrtPicture() {
     const { video, canvas } = crt;
     const keys = CRT_PICTURE_KEYS, style = canvas.style;
-    const [brightness, contrast, saturation, dim] = [settings[keys.brightness], settings[keys.contrast], settings[keys.saturation], settings[keys.dim]];
-    style.filter = brightness === 100 && contrast === 100 && saturation === 100 && dim === 0 ? '' : `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%) brightness(${100 - dim}%)`;
+    const [brightness, contrast, saturation, dim, gamma, whitePoint, hue] = [settings[keys.brightness], settings[keys.contrast], settings[keys.saturation], settings[keys.dim], settings[keys.gamma], settings[keys.whitePoint], settings[keys.hue]];
+    const levelsRef = gamma === 0 && whitePoint === CRT_NEUTRAL_WHITE_POINT ? '' : ' ' + crtLevelsFilterRef(gamma, whitePoint);
+    style.filter = brightness === 100 && contrast === 100 && saturation === 100 && dim === 0 && hue === 0 && !levelsRef ? '' : `brightness(${brightness}%) contrast(${contrast}%)${levelsRef} saturate(${saturation}%) hue-rotate(${hue}deg) brightness(${100 - dim}%)`;
     const scaleX = settings[keys.zoom] * settings[keys.width] / 10000;
     const scaleY = settings[keys.zoom] * settings[keys.height] / 10000;
     style.scale = scaleX === 1 && scaleY === 1 ? '' : scaleX + ' ' + scaleY;
@@ -3654,7 +3699,8 @@ void main() {
     crtFitCover();
     applyCrtPicture();
     const look = crtLook();
-    const warp = crtSphereWarp(look.curvature, cssW / cssH, CRT_DEFLECTION_DEGREES);
+    const deflection = Number(settings.crtDeflection);
+    const warp = crtSphereWarp(look.curvature, cssW / cssH, deflection);
     const picRows = ey;
     const PH = crtClamp(Math.round(picRows * CRT_PICTURE_SCALE), 1, H), PW = Math.max(1, Math.round(PH * W / H));
     const { canvas, pic, small } = crt;
@@ -3668,7 +3714,7 @@ void main() {
       if (crt.wide.width !== lineWidth * factor || crt.wide.height !== picRows) { crt.wide.width = lineWidth * factor; crt.wide.height = picRows; }
       if (crt.wider.width !== PW || crt.wider.height !== picRows) { crt.wider.width = PW; crt.wider.height = picRows; }
     }
-    const meshKey = [PW, PH, look.curvature, cssW, cssH].join();
+    const meshKey = [PW, PH, look.curvature, deflection, cssW, cssH].join();
     if (meshKey !== crt.meshKey) { crt.meshKey = meshKey; crt.mesh = warp ? crtBuildMesh(PW, PH, warp) : null; }
     const phase = pitch % 2 === 0 ? 0.5 / pitch : 0;
     Object.assign(crt, { ey, phase, lineLocked: picRows === ey });
@@ -3676,15 +3722,15 @@ void main() {
     const maskOn = look.maskStrength > 0;
     const mask = maskOn ? crtMaskTile(settings.crtMaskType, look.maskStrength) : null;
     const wantLines = look.amt > 0 || !!warp;
-    const mapsKey = [W, H, ey, phase, look.amt, look.sN, look.maskStrength, settings.crtMaskType, look.curvature, settings.crtLineBend, settings.crtMaskBend].join();
+    const mapsKey = [W, H, ey, phase, look.amt, look.sN, look.maskStrength, settings.crtMaskType, look.curvature, deflection, settings.crtLineBend, settings.crtMaskBend].join();
     if (mapsKey !== crt.mapsKey) {
       crt.mapsKey = mapsKey;
       const targets = [];
       // Each layer is drawn again only when what it is made from changed.
       const want = (on, element, ctx, mode, key) => { if (!on || crt.layerKeys[mode] === key) return; crt.layerKeys[mode] = key; crtSizeLayer(element, W, H); targets.push([ctx, mode]); };
-      want(wantLines, crt.lines, crt.linesCtx, CRT_MODE_LINES, [W, H, ey, phase, look.amt, look.sN, look.curvature, settings.crtLineBend].join());
-      want(maskOn, crt.maskMap, crt.maskCtx, CRT_MODE_MASK, [W, H, settings.crtMaskType, look.maskStrength, look.curvature, settings.crtMaskBend].join());
-      const params = { W, H, ey, phase, amt: look.amt, sN: look.sN, maskTile: mask && mask.tile, maskInfo: mask, warp: warp && warp.gl, curvature: look.curvature, aspect: cssW / cssH, lineBend: settings.crtLineBend === 'on', maskBend: settings.crtMaskBend === 'on', corner: 0 };
+      want(wantLines, crt.lines, crt.linesCtx, CRT_MODE_LINES, [W, H, ey, phase, look.amt, look.sN, look.curvature, deflection, settings.crtLineBend].join());
+      want(maskOn, crt.maskMap, crt.maskCtx, CRT_MODE_MASK, [W, H, settings.crtMaskType, look.maskStrength, look.curvature, deflection, settings.crtMaskBend].join());
+      const params = { W, H, ey, phase, amt: look.amt, sN: look.sN, maskTile: mask && mask.tile, maskInfo: mask, warp: warp && warp.gl, curvature: look.curvature, deflection, aspect: cssW / cssH, lineBend: settings.crtLineBend === 'on', maskBend: settings.crtMaskBend === 'on', corner: 0 };
       crt.mapsOk = targets.length ? crtGlRender(params, targets) : true;
       crt.gain = (wantLines || maskOn) && crt.mapsOk ? 1 / (mask ? mask.average : 1) / Math.sqrt(crtBeamResponse(params) || 1) : 1;
     }
@@ -3694,11 +3740,11 @@ void main() {
     if (crt.tube.style.filter !== filter) crt.tube.style.filter = filter;
 
     const frameOn = !!warp || look.corner > 0;
-    const frameKey = [W, H, look.curvature, look.corner].join();
+    const frameKey = [W, H, look.curvature, deflection, look.corner].join();
     if (frameOn && frameKey !== crt.frameKey) {
       crt.frameKey = frameKey;
       crtSizeLayer(crt.frame, W, H);
-      crt.frameOk = crtGlRender({ W, H, ey: 1, phase: 0, amt: 0, sN: 0.1, maskTile: null, warp: warp && warp.gl, curvature: look.curvature, aspect: cssW / cssH, corner: look.corner }, [[crt.frameCtx, CRT_MODE_FRAME]]);
+      crt.frameOk = crtGlRender({ W, H, ey: 1, phase: 0, amt: 0, sN: 0.1, maskTile: null, warp: warp && warp.gl, curvature: look.curvature, deflection, aspect: cssW / cssH, corner: look.corner }, [[crt.frameCtx, CRT_MODE_FRAME]]);
     }
     crt.frame.style.display = frameOn && crt.frameOk ? '' : 'none';
 
@@ -3899,7 +3945,7 @@ void main() {
     return {
       scanlines: ['crtScan', 'crtBeam', ['crtLineBend', 'Follow curve', CRT_BEND_CHOICES]],
       mask: ['crtMask', ['crtMaskType', 'Type', CRT_MASK_TYPES], ['crtMaskBend', 'Follow curve', CRT_BEND_CHOICES]],
-      screen: ['crtCurve', 'crtCorner', 'crtVignette'],
+      screen: ['crtCurve', ['crtDeflection', 'Deflection angle', CRT_DEFLECTIONS], 'crtCorner', 'crtVignette'],
       tuner: [['crtTuner', 'Type', CRT_TUNERS]],
       glass: ['crtDiffusion', 'crtHalation', 'crtGlassThickness', 'crtTint', ['crtTintColor', 'Tint colour', CRT_TINTS], 'crtScratches', 'crtScratchCount'],
       cabinet: [['crtCabinet', 'Cabinet', CRT_CABINET_CHOICES]].concat(CRT_CABINET_SLIDERS.map(([key]) => key)),
@@ -4492,7 +4538,7 @@ void main() {
     const thickness = settings.crtGlassThickness / 100;
     border.style.display = thickness > 0 ? '' : 'none';
     if (!(thickness > 0)) { crt.glass.clip = ''; border.dataset.key = ''; return; }
-    const key = [thickness, cssW, cssH, curvature, corner, left, top].join();
+    const key = [thickness, cssW, cssH, curvature, warp && warp.gl.L, corner, left, top].join();
     if (key === border.dataset.key) return;
     border.dataset.key = key;
     const margin = Math.ceil(thickness * cssW) + 3, totalW = cssW + 2 * margin, totalH = cssH + 2 * margin;
@@ -4637,7 +4683,7 @@ void main() {
       return;
     }
     cabinet.element.hidden = cabinet.backing.hidden = cabinet.face.hidden = false;
-    const key = [cssW, cssH, left, top, half, settings.crtFace, settings.crtSlopeThickness, settings.crtSlopeRadius, settings.crtGlassThickness, curvature, wrapX, wrapY].join();
+    const key = [cssW, cssH, left, top, half, settings.crtFace, settings.crtSlopeThickness, settings.crtSlopeRadius, settings.crtGlassThickness, curvature, warp && warp.gl.L, wrapX, wrapY].join();
     if (key !== cabinet.key) { cabinet.key = key; crtDrawCabinet(cssW, cssH, left, top, half, warp, wrapX, wrapY); }
     const glowAmount = settings.crtFrameGlow / 100, specular = settings.crtGlowSpecular / 100;
     const picture = canvas.style.filter ? canvas.style.filter + ' ' : '';

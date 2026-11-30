@@ -126,7 +126,7 @@
     const thickness = settings.crtGlassThickness / 100;
     border.style.display = thickness > 0 ? '' : 'none';
     if (!(thickness > 0)) { crt.glass.clip = ''; border.dataset.key = ''; return; }
-    const key = [thickness, cssW, cssH, curvature, corner, left, top].join();
+    const key = [thickness, cssW, cssH, curvature, warp && warp.gl.L, corner, left, top].join();
     if (key === border.dataset.key) return;
     border.dataset.key = key;
     const margin = Math.ceil(thickness * cssW) + 3, totalW = cssW + 2 * margin, totalH = cssH + 2 * margin;

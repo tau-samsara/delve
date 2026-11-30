@@ -30,7 +30,7 @@
     return {
       scanlines: ['crtScan', 'crtBeam', ['crtLineBend', 'Follow curve', CRT_BEND_CHOICES]],
       mask: ['crtMask', ['crtMaskType', 'Type', CRT_MASK_TYPES], ['crtMaskBend', 'Follow curve', CRT_BEND_CHOICES]],
-      screen: ['crtCurve', 'crtCorner', 'crtVignette'],
+      screen: ['crtCurve', ['crtDeflection', 'Deflection angle', CRT_DEFLECTIONS], 'crtCorner', 'crtVignette'],
       tuner: [['crtTuner', 'Type', CRT_TUNERS]],
       glass: ['crtDiffusion', 'crtHalation', 'crtGlassThickness', 'crtTint', ['crtTintColor', 'Tint colour', CRT_TINTS], 'crtScratches', 'crtScratchCount'],
       cabinet: [['crtCabinet', 'Cabinet', CRT_CABINET_CHOICES]].concat(CRT_CABINET_SLIDERS.map(([key]) => key)),
