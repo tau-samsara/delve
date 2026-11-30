@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.51 - 2026-11-30
+- Changed: Theater mode is black whatever the color palette: the key row's buttons and popups, the EXIT THEATER button and the page behind the player no longer take the palette's colors.
+
 ## 0.43.50 - 2026-11-30
 - Changed: With Tube on, the watermark is drawn into the picture and bends with the tube's curve. It stays flat during a bump.
 

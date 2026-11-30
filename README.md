@@ -168,6 +168,8 @@ Tapes are stored by Delve in your browser, apart from the settings, so **Reset a
 
 A **THEATER** button in the player's key row, in watch and channel mode. The video fills the whole window on black, with no header, guide or footer; the player's key row sits over the bottom of the picture, so PICTURE and the other buttons still work.
 
+Theater is black whatever the color palette: the key row's buttons and popups and the EXIT THEATER button are black with light gray text, and the page behind is black.
+
 **EXIT THEATER** in the top right corner goes back, and so does leaving the watch view. Changing channel keeps theater mode on. After 3 seconds without mouse movement the exit button fades, the key row slides down out of view and the mouse pointer hides; moving the mouse brings them back. Theater mode is not remembered between visits.
 
 ![Theater mode with the key row over the picture](images/theater.png)
