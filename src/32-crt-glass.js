@@ -5,7 +5,7 @@
   // ---------------------------------------------------------------------------
   const CRT_ADD_BLEND = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('mix-blend-mode', 'plus-lighter') ? 'plus-lighter' : 'screen';
 
-  // Fine hairlines, the same each time for one count, mostly running one way.
+  // Fine hairlines, the same each time for one count, mostly running one way. Drawn dark: v3 also has a light copy, left out.
   function crtScratchPaths(count) {
     let seed = 12345;
     const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -36,7 +36,7 @@
     const copy = () => document.createElement('canvas');
     const glass = {
       diffusion: layer('canvas', '', vignette), halo: layer('canvas', CRT_ADD_BLEND, vignette), halo2: layer('canvas', CRT_ADD_BLEND, vignette),
-      tint: layer('div', 'multiply', frame), scratchDark: layer('div', 'multiply', frame), scratchLight: layer('div', 'screen', frame),
+      tint: layer('div', 'multiply', frame), scratches: layer('div', 'multiply', frame),
       quarter: copy(), fortyEighth: copy(), scratchKey: -1, diffusionOn: false, halationOn: false,
     };
     ['diffusion', 'halo', 'halo2', 'quarter', 'fortyEighth'].forEach(name => { glass[name + 'Ctx'] = glass[name].getContext('2d'); });
@@ -79,17 +79,14 @@
       glass.tint.style.background = CRT_TINTS.find(([key]) => key === settings.crtTintColor)[2];
       glass.tint.style.opacity = tint.toFixed(3);
     }
-    glass.scratchDark.style.display = glass.scratchLight.style.display = scratches > 0 ? '' : 'none';
+    glass.scratches.style.display = scratches > 0 ? '' : 'none';
     if (scratches > 0) {
       const count = amount('crtScratchCount');
       if (count !== glass.scratchKey) {
         glass.scratchKey = count;
-        const svg = stroke => '<svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" style="position:absolute;left:0;top:0" fill="none" stroke="' + stroke + '" stroke-width="0.5" stroke-linecap="round">' + crtScratchPaths(count).replace(/<path /g, '<path vector-effect="non-scaling-stroke" ') + '</svg>';
-        glass.scratchLight.innerHTML = svg('#fff');
-        glass.scratchDark.innerHTML = svg('#9a9a9a');
+        glass.scratches.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" style="position:absolute;left:0;top:0" fill="none" stroke="#9a9a9a" stroke-width="0.5" stroke-linecap="round">' + crtScratchPaths(count).replace(/<path /g, '<path vector-effect="non-scaling-stroke" ') + '</svg>';
       }
-      glass.scratchLight.style.opacity = (scratches * 0.18).toFixed(3);
-      glass.scratchDark.style.opacity = (scratches * 0.28).toFixed(3);
+      glass.scratches.style.opacity = (scratches * 0.28).toFixed(3);
     }
   }
 
