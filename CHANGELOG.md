@@ -2,6 +2,10 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.39 - 2026-11-30
+- Added: Tube has a Bloom slider in the Scanlines group. Bright areas swell and glow into the gaps around them, and the lit part of each line widens. It needs Scanlines above 0 and is off by default.
+- Added: Tube has a Colour fringing slider in the Scanlines group. The red and blue parts of the picture drift apart toward the edges, as on a tube whose colours are out of line. It is off by default.
+
 ## 0.43.38 - 2026-11-30
 - Added: Tube has a Signal group with a Type choice: RGB (unchanged), S-Video, Composite and RF. S-Video softens the colour sideways; Composite does that more and adds a rainbow shimmer on colour edges; RF adds faint snow as well.
 - Added: Ghost strength and Ghost offset in the Signal group lay a faint second copy of the picture to the right of it. Ghosting is off by default.

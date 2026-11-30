@@ -67,6 +67,8 @@
     crtOn: false,         // TUBE button: CRT look with scanlines, mask, curvature, corners and vignette over the video
     crtScan: 80,          // percent, CRT_SLIDERS
     crtBeam: 46,          // percent, CRT_SLIDERS
+    crtBloom: 0,          // percent, CRT_SLIDERS: bright areas swell into the lines around them
+    crtFringe: 0,         // percent, CRT_SLIDERS: red and blue drift apart toward the edges (100% = 3 px at 480 lines)
     crtMask: 50,          // percent, CRT_SLIDERS
     crtCurve: 15,         // percent, CRT_SLIDERS
     crtCorner: 33,        // percent, CRT_SLIDERS
@@ -122,7 +124,7 @@
   const WATERMARK_CORNERS = [['top-left', '↖', 'Top left'], ['top-right', '↗', 'Top right'], ['bottom-left', '↙', 'Bottom left'], ['bottom-right', '↘', 'Bottom right']];
   const WATERMARK_LOGOS = [['original', 'Original'], ['contrast', 'B&W']];
   const CRT_RANGE = { min: 0, max: 100, step: 1 };
-  const CRT_SLIDERS = [['crtScan', 'Scanlines', CRT_RANGE], ['crtBeam', 'Beam width', CRT_RANGE], ['crtMask', 'Mask', CRT_RANGE], ['crtCurve', 'Curvature', CRT_RANGE], ['crtCorner', 'Corners', CRT_RANGE], ['crtVignette', 'Vignette', CRT_RANGE]];
+  const CRT_SLIDERS = [['crtScan', 'Scanlines', CRT_RANGE], ['crtBeam', 'Beam width', CRT_RANGE], ['crtBloom', 'Bloom', CRT_RANGE], ['crtFringe', 'Colour fringing', CRT_RANGE], ['crtMask', 'Mask', CRT_RANGE], ['crtCurve', 'Curvature', CRT_RANGE], ['crtCorner', 'Corners', CRT_RANGE], ['crtVignette', 'Vignette', CRT_RANGE]];
   const HIDE_MODES = [['off', 'Off'], ['both', 'Both'], ['comments', 'Comments'], ['reactions', 'Reactions']];
   const BOOST_RANGE = { min: 100, max: 300, step: 5 };
   const SYNC_RANGE = { min: -1000, max: 1000, step: 10 };   // ms

@@ -3,7 +3,7 @@
   const CRT_FRAGMENT = `
 precision highp float;
 uniform vec2 uRes;
-uniform float uEy, uPhase, uAmt, uSN, uMode, uMaskMode, uMaskOn, uLineBend;
+uniform float uEy, uPhase, uAmt, uSN, uSW, uMode, uMaskMode, uMaskOn, uLineBend;
 uniform int uWarp;
 uniform float uR, uD, uL, uRW, uRH, uSX0, uSY0, uCorner, uRAsp;
 uniform sampler2D uMask;
@@ -48,7 +48,7 @@ void main() {
     cov = clamp((0.5 - abs(s.x)) * uRes.x + 0.5, 0.0, 1.0) * clamp((0.5 - abs(s.y)) * uRes.y + 0.5, 0.0, 1.0);
   }
   float f = fract(((uLineBend > 0.5 ? s.y : c.y) + 0.5) * uEy + uPhase);
-  float v = 1.0 - uAmt * (1.0 - profile(f, uSN, uEy / uRes.y));
+  float v = 1.0 - uAmt * (1.0 - profile(f, uMode > 0.5 && uMode < 1.5 ? uSW : uSN, uEy / uRes.y));
   if (uMode > 2.5) v = 1.0;
   if (uMode > 3.5) cov = 1.0;
   vec3 col = vec3(v * cov);
@@ -60,7 +60,7 @@ void main() {
   }
   gl_FragColor = vec4(col, 1.0);
 }`;
-  const CRT_UNIFORMS = ['uRes', 'uEy', 'uPhase', 'uAmt', 'uSN', 'uMode', 'uMask', 'uMaskSize', 'uMaskOn', 'uWarp', 'uMaskMode', 'uLineBend', 'uR', 'uD', 'uL', 'uRW', 'uRH', 'uSX0', 'uSY0', 'uCorner', 'uRAsp'];
+  const CRT_UNIFORMS = ['uRes', 'uEy', 'uPhase', 'uAmt', 'uSN', 'uSW', 'uMode', 'uMask', 'uMaskSize', 'uMaskOn', 'uWarp', 'uMaskMode', 'uLineBend', 'uR', 'uD', 'uL', 'uRW', 'uRH', 'uSX0', 'uSY0', 'uCorner', 'uRAsp'];
   const crtGl = { canvas: null, gl: null, uniforms: null, maskTexture: null, maskTile: null, broken: false };
 
   function crtGlInit() {
@@ -126,6 +126,7 @@ void main() {
       gl.uniform1f(uniforms.uPhase, p.phase);
       gl.uniform1f(uniforms.uAmt, p.amt);
       gl.uniform1f(uniforms.uSN, p.sN);
+      gl.uniform1f(uniforms.uSW, p.sW || p.sN);
       gl.uniform1i(uniforms.uWarp, p.warp ? 2 : 0);
       gl.uniform1f(uniforms.uMaskMode, p.warp && p.maskBend ? 1 : 0);
       gl.uniform1f(uniforms.uLineBend, p.lineBend ? 1 : 0);

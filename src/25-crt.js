@@ -48,9 +48,10 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_MIN_LINES = 16;
   const CRT_LINES = 480;             // visible scan lines, as on an NTSC set
   const CRT_PIXELS_PER_LINE = 640;   // pixels drawn along each line
+  const CRT_FRINGE_MAX_PX = 3;       // red and blue offset at the edge at 100% fringing (v3's top value, at 480 lines)
   const CRT_SHARPNESS = 0.3;         // how crisply those pixels meet (v3's default)
   const CRT_DEFAULT_FRAME_MS = 1000 / 30, CRT_TEXT_TICK_MS = 100;   // until the video's own frame rate is seen
-  const CRT_MODE_LINES = 0, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
+  const CRT_MODE_LINES = 0, CRT_MODE_BLOOM = 1, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
   const crtClamp = (value, low, high) => Math.min(high, Math.max(low, value));
   const CRT_TABS = [['presets', 'Presets'], ['advanced', 'Advanced']];
   const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_SIGNAL_SLIDERS, CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_PICTURE_SLIDERS);

@@ -15,7 +15,7 @@
         crtSoft.flights.set(id, { ctx, p, mode, progress: 0 });
         const { maskInfo } = p;
         try {
-          worker.postMessage({ id, mode, p: { W: p.W, H: p.H, ey: p.ey, phase: p.phase, amt: p.amt, sN: p.sN, corner: p.corner, curvature: p.curvature, deflection: p.deflection, aspect: p.aspect, lineBend: p.lineBend, maskBend: p.maskBend, maskInfo: maskInfo && { data: maskInfo.data, width: maskInfo.width, height: maskInfo.height } } });
+          worker.postMessage({ id, mode, p: { W: p.W, H: p.H, ey: p.ey, phase: p.phase, amt: p.amt, sN: p.sN, sW: p.sW, corner: p.corner, curvature: p.curvature, deflection: p.deflection, aspect: p.aspect, lineBend: p.lineBend, maskBend: p.maskBend, maskInfo: maskInfo && { data: maskInfo.data, width: maskInfo.width, height: maskInfo.height } } });
         } catch (error) { crtSoft.flights.delete(id); crtSoftLocal(p, ctx, mode); }
       } else crtSoftLocal(p, ctx, mode);
     }
@@ -26,7 +26,7 @@
   // The worker's source is made from this script's own functions, so it cannot drift from the page's maths.
   function crtSoftWorkerSource() {
     return [
-      'const CRT_VIEW_DISTANCE = ' + CRT_VIEW_DISTANCE, 'const CRT_MODE_FRAME = ' + CRT_MODE_FRAME, 'const CRT_MODE_MASK = ' + CRT_MODE_MASK,
+      'const CRT_VIEW_DISTANCE = ' + CRT_VIEW_DISTANCE, 'const CRT_MODE_BLOOM = ' + CRT_MODE_BLOOM, 'const CRT_MODE_FRAME = ' + CRT_MODE_FRAME, 'const CRT_MODE_MASK = ' + CRT_MODE_MASK,
       'const CRT_SOFT_TABLE = ' + CRT_SOFT_TABLE, 'const CRT_SOFT_GRID = ' + CRT_SOFT_GRID,
       'const crtClamp = ' + crtClamp.toString(), crtSphereWarp.toString(), crtSoftJob.toString(), crtSoftWorkerMain.toString(), 'crtSoftWorkerMain();',
     ].join(';\n');
@@ -173,7 +173,7 @@
   function crtSoftJob(p, mode, out, grid) {
     const { W, H, corner } = p;
     const warp = p.curvature > 0 ? crtSphereWarp(p.curvature, p.aspect, p.deflection) : null;
-    const lineSpan = p.ey / H, sharp = 2 * p.sN * p.sN, aspect = W / H;
+    const lineSpan = p.ey / H, sharp = 2 * (mode === CRT_MODE_BLOOM ? p.sW : p.sN) ** 2, aspect = W / H;
     const profile = new Float32Array(CRT_SOFT_TABLE + 1);
     for (let index = 0; index <= CRT_SOFT_TABLE; index++) {
       const f = index / CRT_SOFT_TABLE;

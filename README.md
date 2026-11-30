@@ -286,6 +286,8 @@ A **TUBE** button in the player's key row opens a popup (Tube and [Picture tweak
 
 - **Scanlines**: how dark the gaps between the picture's lines are
 - **Beam width**: how much of each line is lit (narrow lines show the gaps most)
+- **Bloom** (off by default): bright areas swell and glow into the gaps around them, and the lit part of each line widens; it needs Scanlines above 0
+- **Colour fringing** (off by default): the red and blue parts of the picture drift apart toward the edges, as on a tube whose colours are out of line; 100% is about 3 px at the edge
 - **Mask**: how strongly the tube's screen pattern shows
 - **Mask type**: the pattern, Grille (stripes, the default), Shadow (a staggered grid of dots) or Slot (stripes broken by slots)
 - **Scanlines follow curve** and **Mask follows curve** (both On by default): Off keeps the scanlines, or the mask, straight while the picture is still bowed by Curvature

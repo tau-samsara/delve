@@ -55,8 +55,47 @@
       ctx.fillRect(0, 0, W, H);
       crtDrawMesh(ctx, pic, mesh);
     }
+    crtRenderFringe();
+    crtRenderBloom();
     crtRenderGlass();
     crtRenderGlow(crt.lastRenderAt);
+  }
+
+  // Colour fringing: the red picture is drawn a little smaller and the blue a little larger than the green, so they drift apart toward the edges.
+  function crtRenderFringe() {
+    if (!(crt.fringe > 0)) return;
+    const { ctx, canvas, fringe } = crt, W = canvas.width, H = canvas.height;
+    for (const [layerCtx, scale, colour] of [[crt.fringeRedCtx, 1 / (1 + fringe), '#f00'], [crt.fringeBlueCtx, 1 / (1 - fringe), '#00f']]) {
+      const width = W * scale, height = H * scale;
+      layerCtx.globalCompositeOperation = 'copy';
+      layerCtx.fillStyle = '#000';
+      layerCtx.fillRect(0, 0, W, H);
+      layerCtx.globalCompositeOperation = 'source-over';
+      layerCtx.imageSmoothingEnabled = true;
+      layerCtx.imageSmoothingQuality = 'low';
+      layerCtx.drawImage(canvas, (W - width) / 2, (H - height) / 2, width, height);
+      layerCtx.globalCompositeOperation = 'multiply';
+      layerCtx.fillStyle = colour;
+      layerCtx.fillRect(0, 0, W, H);
+    }
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = '#0f0';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(crt.fringeRed, 0, 0);
+    ctx.drawImage(crt.fringeBlue, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // Bloom: the picture times itself (bright areas count for more), added back through the wider beam's lines.
+  function crtRenderBloom() {
+    if (!crt.bloomOn) return;
+    const { bloomPictureCtx, canvas } = crt;
+    bloomPictureCtx.globalCompositeOperation = 'copy';
+    bloomPictureCtx.drawImage(canvas, 0, 0);
+    bloomPictureCtx.globalCompositeOperation = 'multiply';
+    bloomPictureCtx.drawImage(canvas, 0, 0);
+    bloomPictureCtx.globalCompositeOperation = 'source-over';
   }
 
   // Static between channels: while the site shows its tuning static, Tube draws snow as the picture, so the scanlines, mask

@@ -40,7 +40,7 @@
   function crtGroupRows(group) {
     const pictureSliders = CRT_PICTURE_SLIDERS.map(([key]) => key);
     return {
-      scanlines: ['crtScan', 'crtBeam', ['crtLineBend', 'Follow curve', CRT_BEND_CHOICES]],
+      scanlines: ['crtScan', 'crtBeam', 'crtBloom', 'crtFringe', ['crtLineBend', 'Follow curve', CRT_BEND_CHOICES]],
       mask: ['crtMask', ['crtMaskType', 'Type', CRT_MASK_TYPES], ['crtMaskBend', 'Follow curve', CRT_BEND_CHOICES]],
       screen: ['crtCurve', ['crtDeflection', 'Deflection angle', CRT_DEFLECTIONS], 'crtCorner', 'crtVignette'],
       signal: [['crtSignal', 'Type', CRT_SIGNALS], 'crtGhost', 'crtGhostOffset'],

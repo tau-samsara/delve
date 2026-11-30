@@ -1,7 +1,8 @@
-  // Settings in v3's own units: beam 0-1, beam width 0.1-0.45, mask 0-1, curvature 0-1, corners 0-0.15, vignette 0-1.
+  // Settings in v3's own units: beam 0-1, beam width 0.1-0.45, bloom 0-1 (swells the beam towards 0.4), mask 0-1, curvature 0-1, corners 0-0.15, vignette 0-1.
   function crtLook() {
     const percent = key => settings[key] / 100;
-    return { amt: percent('crtScan'), sN: 0.1 + percent('crtBeam') * 0.35, maskStrength: percent('crtMask'), curvature: percent('crtCurve'), corner: percent('crtCorner') * 0.15, vignette: percent('crtVignette') };
+    const sN = 0.1 + percent('crtBeam') * 0.35;
+    return { amt: percent('crtScan'), sN, sW: sN + percent('crtBloom') * Math.max(0, 0.4 - sN), maskStrength: percent('crtMask'), curvature: percent('crtCurve'), corner: percent('crtCorner') * 0.15, vignette: percent('crtVignette') };
   }
 
   function makeCrtLayer(parent, tag, multiply) {
@@ -39,15 +40,20 @@
     const group = makeCrtLayer(tube, 'div');
     const canvas = makeCrtLayer(group, 'canvas');
     const lines = makeCrtLayer(group, 'canvas', true);
+    const bloom = makeCrtLayer(tube, 'div');
+    bloom.className = 'delve-crt-glass';
+    bloom.style.cssText = 'display:none;mix-blend-mode:' + CRT_ADD_BLEND;
+    const bloomPicture = makeCrtLayer(bloom, 'canvas');
+    const bloomLines = makeCrtLayer(bloom, 'canvas', true);
     const maskMap = makeCrtLayer(tube, 'canvas', true);
     const vignette = makeCrtLayer(tube, 'div', true);
     const frame = makeCrtLayer(tube, 'canvas', true);
     const context = element => element.getContext('2d');
-    const [small, pic, wide, wider] = [1, 2, 3, 4].map(() => document.createElement('canvas'));
+    const [small, pic, wide, wider, fringeRed, fringeBlue] = [1, 2, 3, 4, 5, 6].map(() => document.createElement('canvas'));
     crt = {
       glass: crtMakeGlass(tube, vignette, frame), cabinet: crtMakeCabinet(), zoom: { scaleX: 1, scaleY: 1, shiftX: 0, shiftY: 0 },
-      video, wrap, box, tube, group, canvas, lines, maskMap, vignette, frame, small, pic,
-      ctx: context(canvas), linesCtx: context(lines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider,
+      video, wrap, box, tube, group, canvas, lines, bloom, bloomPicture, bloomLines, bloomOn: false, maskMap, vignette, frame, small, pic,
+      ctx: context(canvas), linesCtx: context(lines), bloomPictureCtx: context(bloomPicture), bloomLinesCtx: context(bloomLines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider, fringeRed, fringeBlue, fringeRedCtx: context(fringeRed), fringeBlueCtx: context(fringeBlue), fringe: 0,
       mesh: null, meshKey: '', mapsKey: '', layerKeys: {}, frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
       snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0, pixelRatio: 0,
       wasSnowing: false, lockStart: 0, locking: false, transport: null, sourceAt: 0, playAt: 0, position: 0,
@@ -257,20 +263,31 @@
     const maskOn = look.maskStrength > 0;
     const mask = maskOn ? crtMaskTile(settings.crtMaskType, look.maskStrength) : null;
     const wantLines = look.amt > 0 || !!warp;
-    const mapsKey = [W, H, ey, phase, look.amt, look.sN, look.maskStrength, settings.crtMaskType, look.curvature, deflection, settings.crtLineBend, settings.crtMaskBend].join();
+    crt.fringe = 2 * settings.crtFringe / 100 * CRT_FRINGE_MAX_PX / ey;
+    if (crt.fringe > 0) [crt.fringeRed, crt.fringeBlue].forEach(layer => { if (layer.width !== PW || layer.height !== PH) { layer.width = PW; layer.height = PH; } });
+    const wantBloom = look.amt > 0 && look.sW > look.sN;
+    const mapsKey = [W, H, ey, phase, look.amt, look.sN, look.sW, look.maskStrength, settings.crtMaskType, look.curvature, deflection, settings.crtLineBend, settings.crtMaskBend].join();
     if (mapsKey !== crt.mapsKey) {
       crt.mapsKey = mapsKey;
       const targets = [];
       // Each layer is drawn again only when what it is made from changed.
       const want = (on, element, ctx, mode, key) => { if (!on || crt.layerKeys[mode] === key) return; crt.layerKeys[mode] = key; crtSizeLayer(element, W, H); targets.push([ctx, mode]); };
       want(wantLines, crt.lines, crt.linesCtx, CRT_MODE_LINES, [W, H, ey, phase, look.amt, look.sN, look.curvature, deflection, settings.crtLineBend].join());
+      want(wantBloom, crt.bloomLines, crt.bloomLinesCtx, CRT_MODE_BLOOM, [W, H, ey, phase, look.amt, look.sW, look.curvature, deflection, settings.crtLineBend].join());
       want(maskOn, crt.maskMap, crt.maskCtx, CRT_MODE_MASK, [W, H, settings.crtMaskType, look.maskStrength, look.curvature, deflection, settings.crtMaskBend].join());
-      const params = { W, H, ey, phase, amt: look.amt, sN: look.sN, maskTile: mask && mask.tile, maskInfo: mask, warp: warp && warp.gl, curvature: look.curvature, deflection, aspect: cssW / cssH, lineBend: settings.crtLineBend === 'on', maskBend: settings.crtMaskBend === 'on', corner: 0 };
+      const params = { W, H, ey, phase, amt: look.amt, sN: look.sN, sW: look.sW, maskTile: mask && mask.tile, maskInfo: mask, warp: warp && warp.gl, curvature: look.curvature, deflection, aspect: cssW / cssH, lineBend: settings.crtLineBend === 'on', maskBend: settings.crtMaskBend === 'on', corner: 0 };
       crt.mapsOk = targets.length ? crtGlRender(params, targets) : true;
       crt.gain = (wantLines || maskOn) && crt.mapsOk ? 1 / (mask ? mask.average : 1) / Math.sqrt(crtBeamResponse(params) || 1) : 1;
     }
     crt.lines.style.display = wantLines && crt.mapsOk ? '' : 'none';
     crt.maskMap.style.display = maskOn && crt.mapsOk ? '' : 'none';
+    crt.bloomOn = wantBloom && crt.mapsOk;
+    crt.bloom.style.display = crt.bloomOn ? '' : 'none';
+    if (crt.bloomOn) {
+      const { bloomPicture, canvas: picture } = crt;
+      if (bloomPicture.width !== PW || bloomPicture.height !== PH) { bloomPicture.width = PW; bloomPicture.height = PH; }
+      Object.assign(bloomPicture.style, { filter: picture.style.filter, scale: picture.style.scale, translate: picture.style.translate });
+    }
     const filter = crt.gain === 1 ? '' : 'brightness(' + crt.gain.toFixed(3) + ')';
     if (crt.tube.style.filter !== filter) crt.tube.style.filter = filter;
 

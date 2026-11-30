@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.38
+// @version      0.43.39
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -116,6 +116,8 @@
     crtOn: false,         // TUBE button: CRT look with scanlines, mask, curvature, corners and vignette over the video
     crtScan: 80,          // percent, CRT_SLIDERS
     crtBeam: 46,          // percent, CRT_SLIDERS
+    crtBloom: 0,          // percent, CRT_SLIDERS: bright areas swell into the lines around them
+    crtFringe: 0,         // percent, CRT_SLIDERS: red and blue drift apart toward the edges (100% = 3 px at 480 lines)
     crtMask: 50,          // percent, CRT_SLIDERS
     crtCurve: 15,         // percent, CRT_SLIDERS
     crtCorner: 33,        // percent, CRT_SLIDERS
@@ -171,7 +173,7 @@
   const WATERMARK_CORNERS = [['top-left', '↖', 'Top left'], ['top-right', '↗', 'Top right'], ['bottom-left', '↙', 'Bottom left'], ['bottom-right', '↘', 'Bottom right']];
   const WATERMARK_LOGOS = [['original', 'Original'], ['contrast', 'B&W']];
   const CRT_RANGE = { min: 0, max: 100, step: 1 };
-  const CRT_SLIDERS = [['crtScan', 'Scanlines', CRT_RANGE], ['crtBeam', 'Beam width', CRT_RANGE], ['crtMask', 'Mask', CRT_RANGE], ['crtCurve', 'Curvature', CRT_RANGE], ['crtCorner', 'Corners', CRT_RANGE], ['crtVignette', 'Vignette', CRT_RANGE]];
+  const CRT_SLIDERS = [['crtScan', 'Scanlines', CRT_RANGE], ['crtBeam', 'Beam width', CRT_RANGE], ['crtBloom', 'Bloom', CRT_RANGE], ['crtFringe', 'Colour fringing', CRT_RANGE], ['crtMask', 'Mask', CRT_RANGE], ['crtCurve', 'Curvature', CRT_RANGE], ['crtCorner', 'Corners', CRT_RANGE], ['crtVignette', 'Vignette', CRT_RANGE]];
   const HIDE_MODES = [['off', 'Off'], ['both', 'Both'], ['comments', 'Comments'], ['reactions', 'Reactions']];
   const BOOST_RANGE = { min: 100, max: 300, step: 5 };
   const SYNC_RANGE = { min: -1000, max: 1000, step: 10 };   // ms
@@ -2936,9 +2938,10 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_MIN_LINES = 16;
   const CRT_LINES = 480;             // visible scan lines, as on an NTSC set
   const CRT_PIXELS_PER_LINE = 640;   // pixels drawn along each line
+  const CRT_FRINGE_MAX_PX = 3;       // red and blue offset at the edge at 100% fringing (v3's top value, at 480 lines)
   const CRT_SHARPNESS = 0.3;         // how crisply those pixels meet (v3's default)
   const CRT_DEFAULT_FRAME_MS = 1000 / 30, CRT_TEXT_TICK_MS = 100;   // until the video's own frame rate is seen
-  const CRT_MODE_LINES = 0, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
+  const CRT_MODE_LINES = 0, CRT_MODE_BLOOM = 1, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
   const crtClamp = (value, low, high) => Math.min(high, Math.max(low, value));
   const CRT_TABS = [['presets', 'Presets'], ['advanced', 'Advanced']];
   const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_SIGNAL_SLIDERS, CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_PICTURE_SLIDERS);
@@ -3068,7 +3071,7 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_FRAGMENT = `
 precision highp float;
 uniform vec2 uRes;
-uniform float uEy, uPhase, uAmt, uSN, uMode, uMaskMode, uMaskOn, uLineBend;
+uniform float uEy, uPhase, uAmt, uSN, uSW, uMode, uMaskMode, uMaskOn, uLineBend;
 uniform int uWarp;
 uniform float uR, uD, uL, uRW, uRH, uSX0, uSY0, uCorner, uRAsp;
 uniform sampler2D uMask;
@@ -3113,7 +3116,7 @@ void main() {
     cov = clamp((0.5 - abs(s.x)) * uRes.x + 0.5, 0.0, 1.0) * clamp((0.5 - abs(s.y)) * uRes.y + 0.5, 0.0, 1.0);
   }
   float f = fract(((uLineBend > 0.5 ? s.y : c.y) + 0.5) * uEy + uPhase);
-  float v = 1.0 - uAmt * (1.0 - profile(f, uSN, uEy / uRes.y));
+  float v = 1.0 - uAmt * (1.0 - profile(f, uMode > 0.5 && uMode < 1.5 ? uSW : uSN, uEy / uRes.y));
   if (uMode > 2.5) v = 1.0;
   if (uMode > 3.5) cov = 1.0;
   vec3 col = vec3(v * cov);
@@ -3125,7 +3128,7 @@ void main() {
   }
   gl_FragColor = vec4(col, 1.0);
 }`;
-  const CRT_UNIFORMS = ['uRes', 'uEy', 'uPhase', 'uAmt', 'uSN', 'uMode', 'uMask', 'uMaskSize', 'uMaskOn', 'uWarp', 'uMaskMode', 'uLineBend', 'uR', 'uD', 'uL', 'uRW', 'uRH', 'uSX0', 'uSY0', 'uCorner', 'uRAsp'];
+  const CRT_UNIFORMS = ['uRes', 'uEy', 'uPhase', 'uAmt', 'uSN', 'uSW', 'uMode', 'uMask', 'uMaskSize', 'uMaskOn', 'uWarp', 'uMaskMode', 'uLineBend', 'uR', 'uD', 'uL', 'uRW', 'uRH', 'uSX0', 'uSY0', 'uCorner', 'uRAsp'];
   const crtGl = { canvas: null, gl: null, uniforms: null, maskTexture: null, maskTile: null, broken: false };
 
   function crtGlInit() {
@@ -3191,6 +3194,7 @@ void main() {
       gl.uniform1f(uniforms.uPhase, p.phase);
       gl.uniform1f(uniforms.uAmt, p.amt);
       gl.uniform1f(uniforms.uSN, p.sN);
+      gl.uniform1f(uniforms.uSW, p.sW || p.sN);
       gl.uniform1i(uniforms.uWarp, p.warp ? 2 : 0);
       gl.uniform1f(uniforms.uMaskMode, p.warp && p.maskBend ? 1 : 0);
       gl.uniform1f(uniforms.uLineBend, p.lineBend ? 1 : 0);
@@ -3235,7 +3239,7 @@ void main() {
         crtSoft.flights.set(id, { ctx, p, mode, progress: 0 });
         const { maskInfo } = p;
         try {
-          worker.postMessage({ id, mode, p: { W: p.W, H: p.H, ey: p.ey, phase: p.phase, amt: p.amt, sN: p.sN, corner: p.corner, curvature: p.curvature, deflection: p.deflection, aspect: p.aspect, lineBend: p.lineBend, maskBend: p.maskBend, maskInfo: maskInfo && { data: maskInfo.data, width: maskInfo.width, height: maskInfo.height } } });
+          worker.postMessage({ id, mode, p: { W: p.W, H: p.H, ey: p.ey, phase: p.phase, amt: p.amt, sN: p.sN, sW: p.sW, corner: p.corner, curvature: p.curvature, deflection: p.deflection, aspect: p.aspect, lineBend: p.lineBend, maskBend: p.maskBend, maskInfo: maskInfo && { data: maskInfo.data, width: maskInfo.width, height: maskInfo.height } } });
         } catch (error) { crtSoft.flights.delete(id); crtSoftLocal(p, ctx, mode); }
       } else crtSoftLocal(p, ctx, mode);
     }
@@ -3246,7 +3250,7 @@ void main() {
   // The worker's source is made from this script's own functions, so it cannot drift from the page's maths.
   function crtSoftWorkerSource() {
     return [
-      'const CRT_VIEW_DISTANCE = ' + CRT_VIEW_DISTANCE, 'const CRT_MODE_FRAME = ' + CRT_MODE_FRAME, 'const CRT_MODE_MASK = ' + CRT_MODE_MASK,
+      'const CRT_VIEW_DISTANCE = ' + CRT_VIEW_DISTANCE, 'const CRT_MODE_BLOOM = ' + CRT_MODE_BLOOM, 'const CRT_MODE_FRAME = ' + CRT_MODE_FRAME, 'const CRT_MODE_MASK = ' + CRT_MODE_MASK,
       'const CRT_SOFT_TABLE = ' + CRT_SOFT_TABLE, 'const CRT_SOFT_GRID = ' + CRT_SOFT_GRID,
       'const crtClamp = ' + crtClamp.toString(), crtSphereWarp.toString(), crtSoftJob.toString(), crtSoftWorkerMain.toString(), 'crtSoftWorkerMain();',
     ].join(';\n');
@@ -3393,7 +3397,7 @@ void main() {
   function crtSoftJob(p, mode, out, grid) {
     const { W, H, corner } = p;
     const warp = p.curvature > 0 ? crtSphereWarp(p.curvature, p.aspect, p.deflection) : null;
-    const lineSpan = p.ey / H, sharp = 2 * p.sN * p.sN, aspect = W / H;
+    const lineSpan = p.ey / H, sharp = 2 * (mode === CRT_MODE_BLOOM ? p.sW : p.sN) ** 2, aspect = W / H;
     const profile = new Float32Array(CRT_SOFT_TABLE + 1);
     for (let index = 0; index <= CRT_SOFT_TABLE; index++) {
       const f = index / CRT_SOFT_TABLE;
@@ -3477,10 +3481,11 @@ void main() {
     };
     return job;
   }
-  // Settings in v3's own units: beam 0-1, beam width 0.1-0.45, mask 0-1, curvature 0-1, corners 0-0.15, vignette 0-1.
+  // Settings in v3's own units: beam 0-1, beam width 0.1-0.45, bloom 0-1 (swells the beam towards 0.4), mask 0-1, curvature 0-1, corners 0-0.15, vignette 0-1.
   function crtLook() {
     const percent = key => settings[key] / 100;
-    return { amt: percent('crtScan'), sN: 0.1 + percent('crtBeam') * 0.35, maskStrength: percent('crtMask'), curvature: percent('crtCurve'), corner: percent('crtCorner') * 0.15, vignette: percent('crtVignette') };
+    const sN = 0.1 + percent('crtBeam') * 0.35;
+    return { amt: percent('crtScan'), sN, sW: sN + percent('crtBloom') * Math.max(0, 0.4 - sN), maskStrength: percent('crtMask'), curvature: percent('crtCurve'), corner: percent('crtCorner') * 0.15, vignette: percent('crtVignette') };
   }
 
   function makeCrtLayer(parent, tag, multiply) {
@@ -3518,15 +3523,20 @@ void main() {
     const group = makeCrtLayer(tube, 'div');
     const canvas = makeCrtLayer(group, 'canvas');
     const lines = makeCrtLayer(group, 'canvas', true);
+    const bloom = makeCrtLayer(tube, 'div');
+    bloom.className = 'delve-crt-glass';
+    bloom.style.cssText = 'display:none;mix-blend-mode:' + CRT_ADD_BLEND;
+    const bloomPicture = makeCrtLayer(bloom, 'canvas');
+    const bloomLines = makeCrtLayer(bloom, 'canvas', true);
     const maskMap = makeCrtLayer(tube, 'canvas', true);
     const vignette = makeCrtLayer(tube, 'div', true);
     const frame = makeCrtLayer(tube, 'canvas', true);
     const context = element => element.getContext('2d');
-    const [small, pic, wide, wider] = [1, 2, 3, 4].map(() => document.createElement('canvas'));
+    const [small, pic, wide, wider, fringeRed, fringeBlue] = [1, 2, 3, 4, 5, 6].map(() => document.createElement('canvas'));
     crt = {
       glass: crtMakeGlass(tube, vignette, frame), cabinet: crtMakeCabinet(), zoom: { scaleX: 1, scaleY: 1, shiftX: 0, shiftY: 0 },
-      video, wrap, box, tube, group, canvas, lines, maskMap, vignette, frame, small, pic,
-      ctx: context(canvas), linesCtx: context(lines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider,
+      video, wrap, box, tube, group, canvas, lines, bloom, bloomPicture, bloomLines, bloomOn: false, maskMap, vignette, frame, small, pic,
+      ctx: context(canvas), linesCtx: context(lines), bloomPictureCtx: context(bloomPicture), bloomLinesCtx: context(bloomLines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider, fringeRed, fringeBlue, fringeRedCtx: context(fringeRed), fringeBlueCtx: context(fringeBlue), fringe: 0,
       mesh: null, meshKey: '', mapsKey: '', layerKeys: {}, frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
       snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0, pixelRatio: 0,
       wasSnowing: false, lockStart: 0, locking: false, transport: null, sourceAt: 0, playAt: 0, position: 0,
@@ -3736,20 +3746,31 @@ void main() {
     const maskOn = look.maskStrength > 0;
     const mask = maskOn ? crtMaskTile(settings.crtMaskType, look.maskStrength) : null;
     const wantLines = look.amt > 0 || !!warp;
-    const mapsKey = [W, H, ey, phase, look.amt, look.sN, look.maskStrength, settings.crtMaskType, look.curvature, deflection, settings.crtLineBend, settings.crtMaskBend].join();
+    crt.fringe = 2 * settings.crtFringe / 100 * CRT_FRINGE_MAX_PX / ey;
+    if (crt.fringe > 0) [crt.fringeRed, crt.fringeBlue].forEach(layer => { if (layer.width !== PW || layer.height !== PH) { layer.width = PW; layer.height = PH; } });
+    const wantBloom = look.amt > 0 && look.sW > look.sN;
+    const mapsKey = [W, H, ey, phase, look.amt, look.sN, look.sW, look.maskStrength, settings.crtMaskType, look.curvature, deflection, settings.crtLineBend, settings.crtMaskBend].join();
     if (mapsKey !== crt.mapsKey) {
       crt.mapsKey = mapsKey;
       const targets = [];
       // Each layer is drawn again only when what it is made from changed.
       const want = (on, element, ctx, mode, key) => { if (!on || crt.layerKeys[mode] === key) return; crt.layerKeys[mode] = key; crtSizeLayer(element, W, H); targets.push([ctx, mode]); };
       want(wantLines, crt.lines, crt.linesCtx, CRT_MODE_LINES, [W, H, ey, phase, look.amt, look.sN, look.curvature, deflection, settings.crtLineBend].join());
+      want(wantBloom, crt.bloomLines, crt.bloomLinesCtx, CRT_MODE_BLOOM, [W, H, ey, phase, look.amt, look.sW, look.curvature, deflection, settings.crtLineBend].join());
       want(maskOn, crt.maskMap, crt.maskCtx, CRT_MODE_MASK, [W, H, settings.crtMaskType, look.maskStrength, look.curvature, deflection, settings.crtMaskBend].join());
-      const params = { W, H, ey, phase, amt: look.amt, sN: look.sN, maskTile: mask && mask.tile, maskInfo: mask, warp: warp && warp.gl, curvature: look.curvature, deflection, aspect: cssW / cssH, lineBend: settings.crtLineBend === 'on', maskBend: settings.crtMaskBend === 'on', corner: 0 };
+      const params = { W, H, ey, phase, amt: look.amt, sN: look.sN, sW: look.sW, maskTile: mask && mask.tile, maskInfo: mask, warp: warp && warp.gl, curvature: look.curvature, deflection, aspect: cssW / cssH, lineBend: settings.crtLineBend === 'on', maskBend: settings.crtMaskBend === 'on', corner: 0 };
       crt.mapsOk = targets.length ? crtGlRender(params, targets) : true;
       crt.gain = (wantLines || maskOn) && crt.mapsOk ? 1 / (mask ? mask.average : 1) / Math.sqrt(crtBeamResponse(params) || 1) : 1;
     }
     crt.lines.style.display = wantLines && crt.mapsOk ? '' : 'none';
     crt.maskMap.style.display = maskOn && crt.mapsOk ? '' : 'none';
+    crt.bloomOn = wantBloom && crt.mapsOk;
+    crt.bloom.style.display = crt.bloomOn ? '' : 'none';
+    if (crt.bloomOn) {
+      const { bloomPicture, canvas: picture } = crt;
+      if (bloomPicture.width !== PW || bloomPicture.height !== PH) { bloomPicture.width = PW; bloomPicture.height = PH; }
+      Object.assign(bloomPicture.style, { filter: picture.style.filter, scale: picture.style.scale, translate: picture.style.translate });
+    }
     const filter = crt.gain === 1 ? '' : 'brightness(' + crt.gain.toFixed(3) + ')';
     if (crt.tube.style.filter !== filter) crt.tube.style.filter = filter;
 
@@ -3837,8 +3858,47 @@ void main() {
       ctx.fillRect(0, 0, W, H);
       crtDrawMesh(ctx, pic, mesh);
     }
+    crtRenderFringe();
+    crtRenderBloom();
     crtRenderGlass();
     crtRenderGlow(crt.lastRenderAt);
+  }
+
+  // Colour fringing: the red picture is drawn a little smaller and the blue a little larger than the green, so they drift apart toward the edges.
+  function crtRenderFringe() {
+    if (!(crt.fringe > 0)) return;
+    const { ctx, canvas, fringe } = crt, W = canvas.width, H = canvas.height;
+    for (const [layerCtx, scale, colour] of [[crt.fringeRedCtx, 1 / (1 + fringe), '#f00'], [crt.fringeBlueCtx, 1 / (1 - fringe), '#00f']]) {
+      const width = W * scale, height = H * scale;
+      layerCtx.globalCompositeOperation = 'copy';
+      layerCtx.fillStyle = '#000';
+      layerCtx.fillRect(0, 0, W, H);
+      layerCtx.globalCompositeOperation = 'source-over';
+      layerCtx.imageSmoothingEnabled = true;
+      layerCtx.imageSmoothingQuality = 'low';
+      layerCtx.drawImage(canvas, (W - width) / 2, (H - height) / 2, width, height);
+      layerCtx.globalCompositeOperation = 'multiply';
+      layerCtx.fillStyle = colour;
+      layerCtx.fillRect(0, 0, W, H);
+    }
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = '#0f0';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(crt.fringeRed, 0, 0);
+    ctx.drawImage(crt.fringeBlue, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // Bloom: the picture times itself (bright areas count for more), added back through the wider beam's lines.
+  function crtRenderBloom() {
+    if (!crt.bloomOn) return;
+    const { bloomPictureCtx, canvas } = crt;
+    bloomPictureCtx.globalCompositeOperation = 'copy';
+    bloomPictureCtx.drawImage(canvas, 0, 0);
+    bloomPictureCtx.globalCompositeOperation = 'multiply';
+    bloomPictureCtx.drawImage(canvas, 0, 0);
+    bloomPictureCtx.globalCompositeOperation = 'source-over';
   }
 
   // Static between channels: while the site shows its tuning static, Tube draws snow as the picture, so the scanlines, mask
@@ -3970,7 +4030,7 @@ void main() {
   function crtGroupRows(group) {
     const pictureSliders = CRT_PICTURE_SLIDERS.map(([key]) => key);
     return {
-      scanlines: ['crtScan', 'crtBeam', ['crtLineBend', 'Follow curve', CRT_BEND_CHOICES]],
+      scanlines: ['crtScan', 'crtBeam', 'crtBloom', 'crtFringe', ['crtLineBend', 'Follow curve', CRT_BEND_CHOICES]],
       mask: ['crtMask', ['crtMaskType', 'Type', CRT_MASK_TYPES], ['crtMaskBend', 'Follow curve', CRT_BEND_CHOICES]],
       screen: ['crtCurve', ['crtDeflection', 'Deflection angle', CRT_DEFLECTIONS], 'crtCorner', 'crtVignette'],
       signal: [['crtSignal', 'Type', CRT_SIGNALS], 'crtGhost', 'crtGhostOffset'],
