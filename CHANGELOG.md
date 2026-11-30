@@ -2,6 +2,10 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.41 - 2026-11-30
+- Added: Tube has an Afterglow slider in the Mask group, 0 to 500 ms. A bright spot fades out slowly after the picture moves on, and a paused picture keeps fading until the trail is gone. It is off by default.
+- Added: Tube has a Burn-in slider in the Mask group. Areas that stay lit for a long time dim, building up over about a minute of playing and cleared on reload. It is off by default.
+
 ## 0.43.40 - 2026-11-30
 - Added: Tube has a Phosphor choice at the top of the Mask group: Colour (the default), Green P1, Amber P3 or White P4. A single-colour tube shows the picture in that one colour and has no mask.
 

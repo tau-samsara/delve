@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.40
+// @version      0.43.41
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -118,6 +118,8 @@
     crtBeam: 46,          // percent, CRT_SLIDERS
     crtBloom: 0,          // percent, CRT_SLIDERS: bright areas swell into the lines around them
     crtFringe: 0,         // percent, CRT_SLIDERS: red and blue drift apart toward the edges (100% = 3 px at 480 lines)
+    crtAfterglow: 0,      // milliseconds, CRT_SLIDERS: how long a bright spot takes to fade after the picture moves on
+    crtBurnIn: 0,         // percent, CRT_SLIDERS: areas lit for a long time dim, building over about a minute; lost on reload
     crtMask: 50,          // percent, CRT_SLIDERS
     crtCurve: 15,         // percent, CRT_SLIDERS
     crtCorner: 33,        // percent, CRT_SLIDERS
@@ -174,7 +176,7 @@
   const WATERMARK_CORNERS = [['top-left', '↖', 'Top left'], ['top-right', '↗', 'Top right'], ['bottom-left', '↙', 'Bottom left'], ['bottom-right', '↘', 'Bottom right']];
   const WATERMARK_LOGOS = [['original', 'Original'], ['contrast', 'B&W']];
   const CRT_RANGE = { min: 0, max: 100, step: 1 };
-  const CRT_SLIDERS = [['crtScan', 'Scanlines', CRT_RANGE], ['crtBeam', 'Beam width', CRT_RANGE], ['crtBloom', 'Bloom', CRT_RANGE], ['crtFringe', 'Colour fringing', CRT_RANGE], ['crtMask', 'Mask', CRT_RANGE], ['crtCurve', 'Curvature', CRT_RANGE], ['crtCorner', 'Corners', CRT_RANGE], ['crtVignette', 'Vignette', CRT_RANGE]];
+  const CRT_SLIDERS = [['crtScan', 'Scanlines', CRT_RANGE], ['crtBeam', 'Beam width', CRT_RANGE], ['crtBloom', 'Bloom', CRT_RANGE], ['crtFringe', 'Colour fringing', CRT_RANGE], ['crtAfterglow', 'Afterglow', { min: 0, max: 500, step: 5, unit: ' ms' }], ['crtBurnIn', 'Burn-in', { min: 0, max: 100, step: 5 }], ['crtMask', 'Mask', CRT_RANGE], ['crtCurve', 'Curvature', CRT_RANGE], ['crtCorner', 'Corners', CRT_RANGE], ['crtVignette', 'Vignette', CRT_RANGE]];
   const HIDE_MODES = [['off', 'Off'], ['both', 'Both'], ['comments', 'Comments'], ['reactions', 'Reactions']];
   const BOOST_RANGE = { min: 100, max: 300, step: 5 };
   const SYNC_RANGE = { min: -1000, max: 1000, step: 10 };   // ms
@@ -3535,16 +3537,19 @@ void main() {
     const vignette = makeCrtLayer(tube, 'div', true);
     const frame = makeCrtLayer(tube, 'canvas', true);
     const context = element => element.getContext('2d');
-    const [small, pic, wide, wider, fringeRed, fringeBlue] = [1, 2, 3, 4, 5, 6].map(() => document.createElement('canvas'));
+    const [small, pic, wide, wider, fringeRed, fringeBlue, trail, burn, burnInverse] = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(() => document.createElement('canvas'));
     crt = {
       glass: crtMakeGlass(tube, vignette, frame), cabinet: crtMakeCabinet(), zoom: { scaleX: 1, scaleY: 1, shiftX: 0, shiftY: 0 },
       video, wrap, box, tube, group, canvas, lines, bloom, bloomPicture, bloomLines, bloomOn: false, maskMap, vignette, frame, small, pic,
-      ctx: context(canvas), linesCtx: context(lines), bloomPictureCtx: context(bloomPicture), bloomLinesCtx: context(bloomLines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider, fringeRed, fringeBlue, fringeRedCtx: context(fringeRed), fringeBlueCtx: context(fringeBlue), fringe: 0,
+      ctx: context(canvas), linesCtx: context(lines), bloomPictureCtx: context(bloomPicture), bloomLinesCtx: context(bloomLines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider, fringeRed, fringeBlue, fringeRedCtx: context(fringeRed), fringeBlueCtx: context(fringeBlue), fringe: 0, burn, burnCtx: context(burn), burnInverse, burnInverseCtx: context(burnInverse), burnAt: 0, burnTime: -1, trail, trailCtx: context(trail), trailAt: 0, trailTime: -1, trailUntil: 0,
       mesh: null, meshKey: '', mapsKey: '', layerKeys: {}, frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
       snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0, pixelRatio: 0,
       wasSnowing: false, lockStart: 0, locking: false, transport: null, sourceAt: 0, playAt: 0, position: 0,
       textKey: '', textImage: null, captionKey: '', captionImage: null, memo: null, lingering: false, hadPicture: false, pictureAt: 0, deviceWidth: 0, deviceHeight: 0,
     };
+    [burn, burnInverse].forEach(layer => { layer.width = CRT_BURN_WIDTH; layer.height = CRT_BURN_HEIGHT; });
+    crt.burnCtx.fillStyle = '#000';
+    crt.burnCtx.fillRect(0, 0, CRT_BURN_WIDTH, CRT_BURN_HEIGHT);
     video.after(box);
     box.before(crt.cabinet.face, crt.cabinet.backing);
     crt.progress = document.createElement('span');
@@ -3766,6 +3771,7 @@ void main() {
     const wantLines = look.amt > 0 || !!warp;
     crt.fringe = 2 * settings.crtFringe / 100 * CRT_FRINGE_MAX_PX / ey;
     if (crt.fringe > 0) [crt.fringeRed, crt.fringeBlue].forEach(layer => { if (layer.width !== PW || layer.height !== PH) { layer.width = PW; layer.height = PH; } });
+    if (settings.crtAfterglow > 0 && (crt.trail.width !== PW || crt.trail.height !== PH)) { crt.trail.width = PW; crt.trail.height = PH; crt.trailAt = 0; }
     const wantBloom = look.amt > 0 && look.sW > look.sN;
     const mapsKey = [W, H, ey, phase, look.amt, look.sN, look.sW, look.maskStrength, settings.crtMaskType, look.curvature, deflection, settings.crtLineBend, settings.crtMaskBend].join();
     if (mapsKey !== crt.mapsKey) {
@@ -3877,6 +3883,8 @@ void main() {
       crtDrawMesh(ctx, pic, mesh);
     }
     crtRenderFringe();
+    crtRenderAfterglow(crt.lastRenderAt);
+    crtRenderBurnIn(crt.lastRenderAt);
     crtRenderBloom();
     crtRenderGlass();
     crtRenderGlow(crt.lastRenderAt);
@@ -3905,6 +3913,55 @@ void main() {
     ctx.globalCompositeOperation = 'lighter';
     ctx.drawImage(crt.fringeRed, 0, 0);
     ctx.drawImage(crt.fringeBlue, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // Afterglow: the picture is kept in a second canvas that fades toward black over the set time; the brighter of the two is shown.
+  function crtRenderAfterglow(now) {
+    const fade = settings.crtAfterglow;
+    if (!(fade > 0)) { crt.trailAt = 0; return; }
+    const { ctx, canvas, trail, trailCtx } = crt;
+    const kept = crt.trailAt ? Math.min(1, Math.exp(-(now - crt.trailAt) / fade)) : 0;
+    trailCtx.globalCompositeOperation = 'source-over';
+    trailCtx.fillStyle = 'rgba(0,0,0,' + (1 - kept).toFixed(4) + ')';
+    trailCtx.fillRect(0, 0, trail.width, trail.height);
+    trailCtx.globalCompositeOperation = 'lighten';
+    trailCtx.drawImage(canvas, 0, 0);
+    ctx.globalCompositeOperation = 'copy';
+    ctx.drawImage(trail, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    crt.trailAt = now;
+    // A paused picture keeps redrawing until the trail has faded; only a new frame extends that.
+    if (crt.video.currentTime !== crt.trailTime) { crt.trailTime = crt.video.currentTime; crt.trailUntil = now + 6 * fade; }
+    startCrtOverlayLoop();
+  }
+
+  // Burn-in: a small canvas slowly averages the picture (a sample every 250 ms, each worth 0.4%); its inverse is multiplied over the picture,
+  // so areas that were lit for long come out darker. Only a new frame adds to it, and a channel's static does not.
+  const CRT_BURN_WIDTH = 160, CRT_BURN_HEIGHT = 120, CRT_BURN_SAMPLE_MS = 250, CRT_BURN_WEIGHT = 0.004;
+  function crtRenderBurnIn(now) {
+    const amount = settings.crtBurnIn / 100;
+    if (!(amount > 0)) return;
+    const { ctx, canvas, burn, burnCtx, burnInverse, burnInverseCtx, video } = crt, W = canvas.width, H = canvas.height;
+    if (!crt.snow && now - crt.burnAt >= CRT_BURN_SAMPLE_MS && video.currentTime !== crt.burnTime) {
+      crt.burnAt = now;
+      crt.burnTime = video.currentTime;
+      burnCtx.globalCompositeOperation = 'source-over';
+      burnCtx.globalAlpha = CRT_BURN_WEIGHT;
+      burnCtx.imageSmoothingEnabled = true;
+      burnCtx.drawImage(canvas, 0, 0, CRT_BURN_WIDTH, CRT_BURN_HEIGHT);
+      burnCtx.globalAlpha = 1;
+      burnInverseCtx.globalCompositeOperation = 'copy';
+      burnInverseCtx.fillStyle = '#fff';
+      burnInverseCtx.fillRect(0, 0, CRT_BURN_WIDTH, CRT_BURN_HEIGHT);
+      burnInverseCtx.globalCompositeOperation = 'difference';
+      burnInverseCtx.drawImage(burn, 0, 0);
+    }
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.globalAlpha = amount;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(burnInverse, 0, 0, W, H);
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
   }
 
@@ -3988,7 +4045,7 @@ void main() {
   const crtOverlayState = () => [crt.snow, crt.cover, crt.text].join();
   // While the site's text or static is up the tube redraws on its own clock: the static at the video's frame rate, the text at most every 100 ms.
   function startCrtOverlayLoop() {
-    if (crt.looping || !(crt.snow || crt.text || crt.lingering || crt.locking)) return;
+    if (crt.looping || !(crt.snow || crt.text || crt.lingering || crt.locking || crt.trailUntil > performance.now())) return;
     if (crt.snow) crtSnowTiles = crtSnowTiles || crtBuildSnow();
     crt.looping = true;
     crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
@@ -3996,14 +4053,15 @@ void main() {
   function tickCrtOverlays(now) {
     if (!crt) return;
     if (now >= crt.tickDue) {
-      const interval = crt.snow || crt.locking ? crt.frameMs : Math.max(CRT_TEXT_TICK_MS, crt.frameMs);
+      const trailing = crt.trailUntil > now;
+      const interval = crt.snow || crt.locking || trailing ? crt.frameMs : Math.max(CRT_TEXT_TICK_MS, crt.frameMs);
       crt.tickDue = now - crt.tickDue > interval ? now + interval : crt.tickDue + interval;
       const before = crtOverlayState();
       const changed = refreshCrtText(now);
       if (crtOverlayState() !== before) requestCrtLayout();
-      else if (changed || crt.locking || (crt.snow && !crtVcr())) scheduleCrtRender();
+      else if (changed || crt.locking || (crt.snow && !crtVcr()) || (trailing && crt.video.paused)) scheduleCrtRender();
     }
-    if (crt.snow || crt.text || crt.lingering || crt.locking) crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
+    if (crt.snow || crt.text || crt.lingering || crt.locking || crt.trailUntil > now) crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
     else crt.looping = false;
   }
   function applyCrt() {
@@ -4049,7 +4107,7 @@ void main() {
     const pictureSliders = CRT_PICTURE_SLIDERS.map(([key]) => key);
     return {
       scanlines: ['crtScan', 'crtBeam', 'crtBloom', 'crtFringe', ['crtLineBend', 'Follow curve', CRT_BEND_CHOICES]],
-      mask: [['crtPhosphor', 'Phosphor', CRT_PHOSPHORS], 'crtMask',['crtMaskType', 'Type', CRT_MASK_TYPES], ['crtMaskBend', 'Follow curve', CRT_BEND_CHOICES]],
+      mask: [['crtPhosphor', 'Phosphor', CRT_PHOSPHORS], 'crtAfterglow', 'crtBurnIn', 'crtMask',['crtMaskType', 'Type', CRT_MASK_TYPES], ['crtMaskBend', 'Follow curve', CRT_BEND_CHOICES]],
       screen: ['crtCurve', ['crtDeflection', 'Deflection angle', CRT_DEFLECTIONS], 'crtCorner', 'crtVignette'],
       signal: [['crtSignal', 'Type', CRT_SIGNALS], 'crtGhost', 'crtGhostOffset'],
       tuner: [['crtTuner', 'Type', CRT_TUNERS]],
