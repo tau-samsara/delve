@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.45
+// @version      0.43.46
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -69,7 +69,6 @@
     hiddenChannels: [],  // channel ids hidden from the guide
     showHidden: false,   // the Hidden button: hidden channels are shown, dimmed
     sort: 'dial',        // 'dial' | 'name' | 'viewers' | 'favorites'
-    zoom: 3,             // hours shown across the guide (one of ZOOMS)
     volume: 0.5,         // remembered between page loads
     muted: true,         // remembered between page loads
     // Feature switches in the drawer; all off by default
@@ -77,12 +76,10 @@
     favoritesOn: false,   // stars and Favorites button
     hideChannelsOn: false,   // hide button on every channel and the Hidden button
     sortOn: false,        // Sort drop-down
-    extended: false,      // extended guide: wider view, zoom, Now button, Now line
     theater: false,       // THEATER button on the player
     clock24: false,       // times shown as 13:00 instead of 1:00 PM
     tagTips: false,       // hover text on the guide's REWIND tag
     watchers: false,      // total watcher count beside the nav bar clock and as a card on the home page
-    searchOn: false,      // SEARCH button and popup
     pictureOn: false,     // brightness and contrast sliders for the video
     brightness: 100,      // percent, PICTURE_SLIDERS
     contrast: 100,        // percent, PICTURE_SLIDERS
@@ -170,7 +167,7 @@
     tapesOn: false,       // tape stack: Check out tape on program cards, a TAPES tab, and a TAPES channel
   };
   const DRAWER_GROUPS = [['layout', 'Layout'], ['theme', 'Theme'], ['guide', 'Guide'], ['player', 'Player']];
-  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['searchOn', 'Search', 'guide'], ['extended', 'Extended guide', 'guide'], ['clock24', '24-hour clock', 'guide'], ['tagTips', 'Tag tooltips', 'guide'], ['watchers', 'Watcher count', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['hideOn', 'Hide options', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player']];
+  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['clock24', '24-hour clock', 'guide'], ['tagTips', 'Tag tooltips', 'guide'], ['watchers', 'Watcher count', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['hideOn', 'Hide options', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player']];
   const AUTO_SPELUNK_INTERVALS = [[0, 'Off'], [15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min']];
   const WATERMARK_SLIDERS = [['watermarkSize', 'Size', { min: 4, max: 20, step: 1 }], ['watermarkOpacity', 'Opacity', { min: 1, max: 20, step: 1 }]];
   const WATERMARK_CORNERS = [['top-left', '↖', 'Top left'], ['top-right', '↗', 'Top right'], ['bottom-left', '↙', 'Bottom left'], ['bottom-right', '↘', 'Bottom right']];
@@ -216,8 +213,6 @@
   const CRT_NEUTRAL_WHITE_POINT = 6500;
   CRT_PICTURE_SLIDERS.splice(4, 0, ['crtHue', 'Tint', { min: -45, max: 45, step: 1, unit: '°' }]);   // Tube only: rotates the colors toward green or magenta (crtTint is the glass's)
   CRT_PICTURE_SLIDERS.splice(5, 0, ['crtWhitePoint', 'White point', { min: 4000, max: 12000, step: 100, unit: ' K' }]);   // Tube only, after Saturation
-  const ZOOMS = [0.5, 1, 3, 6, 12];
-  const zoomText = z => z < 1 ? Math.round(z * 60) + 'm' : z + 'h';
   const SORTS = { dial: 'Channel #', name: 'Name', viewers: 'Most watched', favorites: 'Favorites first' };
 
   function load() {
@@ -237,7 +232,6 @@
         if (typeof parsed.favOnly === 'boolean') out.favOnly = parsed.favOnly;
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;
-        if (ZOOMS.indexOf(parsed.zoom) !== -1) out.zoom = parsed.zoom;
         if (typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 1) out.volume = parsed.volume;
         if (typeof parsed.muted === 'boolean') out.muted = parsed.muted;
         FEATURES.forEach(f => { if (typeof parsed[f[0]] === 'boolean') out[f[0]] = parsed[f[0]]; });
@@ -637,7 +631,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     if (!s) {
       s = document.createElement('style');
       s.id = STYLE_ID;
-      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + SEARCH_CSS + CHANGELOG_CSS + NOW_CSS + WIDE_CSS + THEATER_CSS + WATCHERS_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + HIDE_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + allPaletteCss() + MINIMAL_CSS;
+      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + WATCHERS_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + HIDE_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + allPaletteCss() + MINIMAL_CSS;
       (document.head || root).appendChild(s);
     }
   }
@@ -1205,9 +1199,9 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
     }
     return best;
   }
-  // pct -> Date from the guide's own hourly axis labels, or null.
+  // pct -> Date from the guide's own axis labels (hourly, or the newer half-hour ticks), or null.
   function makeTimeMapper() {
-    const labels = Array.from(document.querySelectorAll(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid-body .grid-time-label'))
+    const labels = Array.from(document.querySelectorAll(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid-body :is(.grid-time-label, .grid-axis-tick)'))
       .map(e => ({ txt: e.textContent, pct: parseFloat(e.style.left) }))
       .filter(l => !isNaN(l.pct));
     if (labels.length < 2 || labels[1].pct === labels[0].pct) return null;
@@ -1224,7 +1218,7 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
   }
   function readCell(cell) {
     const titleEl = cell.querySelector('.grid-program-title');
-    const first = titleEl && titleEl.firstChild;
+    const first = titleEl && Array.from(titleEl.childNodes).find(n => n.nodeType === Node.TEXT_NODE);   // a cell cut at the left edge starts with an empty marker element
     const title = (first ? first.textContent : (cell.textContent || '')).trim();
     const yearEl = cell.querySelector('.grid-program-year');
     const durEl = cell.querySelector('.grid-program-duration');
@@ -1523,8 +1517,6 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
   function markCell(cell) {
     document.querySelectorAll('[data-delve-sel]').forEach(n => n.removeAttribute('data-delve-sel'));
     if (cell) cell.setAttribute('data-delve-sel', '1');
-    const wd = cell && wideCellData.get(cell);
-    wideSel = wd ? { id: wd.id, s: wd.s } : null;
   }
 
   function closePanel() {
@@ -1538,7 +1530,7 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
     if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
     const heldCol = document.querySelector('.app--guide .stage-info-col');
     if (heldCol) heldCol.style.flexBasis = '';   // F26: release the Split hold (see reserveStageHeight)
-    markCell(null);   // also clears wideSel
+    markCell(null);
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
   }
 
@@ -1573,17 +1565,11 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
     if (!channelId) return;
     reserveStageHeight();
     let c, start = null, end = null;
-    const wd = wideCellData.get(cell);
-    if (wd) {   // a cell of the wider view: everything about it is already known
-      c = { title: wd.title, year: wd.year, durSec: wd.dur, left: NaN, width: NaN, marathon: false, tip: '' };
-      start = new Date(wd.s); end = new Date(wd.e);
-    } else {
-      c = readCell(cell);
-      const map = makeTimeMapper();
-      if (map && !isNaN(c.left) && !isNaN(c.width)) {
-        end = map(c.left + c.width);
-        start = (c.left > 0.05 || c.marathon || !c.durSec) ? map(c.left) : new Date(end.getTime() - c.durSec * 1000);
-      }
+    c = readCell(cell);
+    const map = makeTimeMapper();
+    if (map && !isNaN(c.left) && !isNaN(c.width)) {
+      end = map(c.left + c.width);
+      start = (c.left > 0.05 || c.marathon || !c.durSec) ? map(c.left) : new Date(end.getTime() - c.durSec * 1000);
     }
     // Second click on the card already shown: nothing to load, just drop the hint.
     if (tuned && lastInfo && lastInfo.cell === cell && !root.hasAttribute('data-delve-loading')) {
@@ -1634,36 +1620,10 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
 
   // Capture phase: the first click never reaches the site, so the preview does not change.
   document.addEventListener('click', e => {
-    if (dragClickPending) { dragClickPending = false; e.stopPropagation(); e.preventDefault(); return; }   // the end of a drag, not a click
     const t = e.target;
     if (!t || !t.closest || t.closest('.delve-star, .delve-hidebtn')) return;
     if (t.closest('.grid-row[data-delve-dim]')) { e.stopPropagation(); e.preventDefault(); return; }   // a hidden channel can't be tuned
-    const siteRowInfo = id => document.querySelector(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid > .tv-grid-body > .grid-row[data-channel="' + CSS.escape(id) + '"] .grid-channel-info');
-    // Wider view: a click on a channel selects it on the site, as a click on the site's own row does.
-    const wInfo = t.closest('.delve-wide-row > .grid-channel-info');
-    if (wInfo) {
-      e.stopPropagation(); e.preventDefault();
-      const si = siteRowInfo(wInfo.parentNode.dataset.channel);
-      if (progState) closePanel();
-      if (si) si.click();
-      return;
-    }
-    // Wider view in watch mode: no info card there (as on the site), a click on a program tunes its channel.
-    const wcell = t.closest('.delve-wide-row .grid-program');
-    if (wcell && (!hasProgramInfo() || !settings.programInfo)) {   // (also in the guide view when Program information is off)
-      e.stopPropagation(); e.preventDefault();
-      const si = siteRowInfo(wcell.closest('.grid-row').dataset.channel);
-      if (si) si.click();
-      return;
-    }
     const cell = hasProgramInfo() ? t.closest('.grid-program') : null;
-    if (cell && cell.closest('.delve-wide-row')) {   // Wider view with a card: first click info only, second click tunes
-      e.stopPropagation(); e.preventDefault();
-      const second = cell.hasAttribute('data-delve-sel');
-      openFor(cell, second);
-      if (second) { const si = siteRowInfo(cell.closest('.grid-row').dataset.channel); if (si) si.click(); }
-      return;
-    }
     if (cell && settings.programInfo) {
       if (!cell.hasAttribute('data-delve-sel')) {
         e.stopPropagation(); e.preventDefault();
@@ -1684,19 +1644,10 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
 .delve-bar { position: sticky; top: 0; z-index: 8; flex: 0 0 auto; box-sizing: border-box; height: 52px; padding: 8px; display: flex; align-items: center; gap: 8px; background: inherit; }
 .delve-bar button { min-height: 36px; padding: 0 14px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
 .delve-bar .delve-select { display: inline-block; width: auto; min-width: 190px; }
-.delve-zoom { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
-.delve-zoom-name { margin-right: 4px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
-.delve-bar .delve-zoom-btn { width: 36px; padding: 0; font-size: 20px; line-height: 1; text-transform: none; }
-.delve-zoom-label { display: inline-block; width: 56px; text-align: center; font-weight: 700; letter-spacing: 1px; color: var(--8s-yellow, #ffd740); }
-.delve-bar button:disabled { opacity: .4; cursor: default; }
-.delve-bar [hidden] { display: none !important; }
-/* Phone: everything must fit in 355 px (B1). The sort box takes what is left; the "Window" caption goes. */
 @media (max-width: 480px) {
   .delve-bar button { padding: 0 8px; letter-spacing: 0; }
   .delve-bar .delve-select { min-width: 0; flex: 1 1 0; width: 0; }
-  .delve-bar .delve-zoom-name, .delve-bar .delve-fav-label, .delve-bar .delve-hidden-label { display: none; }
-  .delve-zoom { gap: 4px; }
-  .delve-zoom-label { width: 40px; }
+  .delve-bar .delve-fav-label, .delve-bar .delve-hidden-label { display: none; }
 }
 html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .grid-time-header { top: 52px; }
 :is(.app--guide, .app--watch:not(.app--channel)) .grid-time-header { order: -1; }
@@ -1732,7 +1683,7 @@ html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
     ensureGuide();
   }
 
-  let bar = null, favBtn = null, hiddenBtn = null, sortSel = null, searchBtn = null, wideNote = null, zoomOut = null, zoomIn = null, zoomLbl = null, nowBtn = null, zoomBoxEl = null;
+  let bar = null, favBtn = null, hiddenBtn = null, sortSel = null;
   function buildBar() {
     const b = el('div', 'delve-bar');
     favBtn = el('button', 'delve-favbtn popup-toggle-btn');
@@ -1749,32 +1700,7 @@ html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
     sortSel.setAttribute('aria-label', 'Sort channels');
     Object.keys(SORTS).forEach(k => { const o = el('option', null, (window.matchMedia('(max-width: 480px)').matches ? '' : 'Sort: ') + SORTS[k]); o.value = k; sortSel.append(o); });
     sortSel.addEventListener('change', () => { setSettings({ sort: sortSel.value }); ensureGuide(); });
-    searchBtn = el('button', 'delve-searchbtn bbtn bbtn-outline', 'Search');
-    searchBtn.type = 'button';
-    searchBtn.addEventListener('click', openSearch);
-    wideNote = el('span', 'delve-bar-note');
-    // Time window: [-] 3h [+]. The label has a fixed width so the bar never shifts.
-    const zoomBox = zoomBoxEl = el('span', 'delve-zoom');
-    zoomOut = el('button', 'delve-zoom-btn bbtn bbtn-outline', '−');
-    zoomOut.type = 'button'; zoomOut.setAttribute('aria-label', 'Show less time');
-    zoomIn = el('button', 'delve-zoom-btn bbtn bbtn-outline', '+');
-    zoomIn.type = 'button'; zoomIn.setAttribute('aria-label', 'Show more time');
-    zoomLbl = el('span', 'delve-zoom-label');
-    zoomLbl.setAttribute('aria-live', 'polite');
-    const stepZoom = dir => {
-      const i = ZOOMS.indexOf(settings.zoom) + dir;
-      if (i < 0 || i >= ZOOMS.length) return;
-      setSettings({ zoom: ZOOMS[i] });
-      ensureGuide();
-    };
-    zoomOut.addEventListener('click', () => stepZoom(-1));
-    zoomIn.addEventListener('click', () => stepZoom(1));
-    zoomBox.append(el('span', 'delve-zoom-name', 'Window'), zoomOut, zoomLbl, zoomIn);
-    // Now: only shown while the Now line is out of view
-    nowBtn = el('button', 'delve-nowbtn bbtn bbtn-outline', 'Now');
-    nowBtn.type = 'button'; nowBtn.hidden = true;
-    nowBtn.addEventListener('click', () => scrollWideToNow(true));
-    b.append(favBtn, hiddenBtn, sortSel, searchBtn, nowBtn, wideNote, zoomBox);
+    b.append(favBtn, hiddenBtn, sortSel);
     return b;
   }
   // The sort in effect: Channel # when the Sort feature is off, or when "Favorites first" is chosen but Favorites is off.
@@ -1783,8 +1709,7 @@ html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
   function ensureBar() {
     const grid = document.querySelector(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid');
     // With every tool switched off there is nothing to put on the bar, so there is no bar.
-    if (!settings.searchOn) closeSearch();
-    if (!grid || !(settings.favoritesOn || settings.hideChannelsOn || settings.sortOn || settings.searchOn || settings.extended)) {
+    if (!grid || !(settings.favoritesOn || settings.hideChannelsOn || settings.sortOn)) {
       if (bar && bar.parentNode) bar.remove();
       root.removeAttribute('data-delve-bar');
       return;
@@ -1799,21 +1724,11 @@ html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
     hiddenBtn.classList.toggle('popup-toggle-btn--on', settings.showHidden);
     hiddenBtn.setAttribute('aria-pressed', String(settings.showHidden));
     sortSel.hidden = !settings.sortOn;
-    searchBtn.hidden = !settings.searchOn;
-    zoomBoxEl.hidden = !settings.extended;
     const favOpt = sortSel.querySelector('option[value="favorites"]');
     if (favOpt) { favOpt.disabled = !settings.favoritesOn; favOpt.hidden = !settings.favoritesOn; }
     favBtn.classList.toggle('popup-toggle-btn--on', settings.favOnly);
     favBtn.setAttribute('aria-pressed', String(settings.favOnly));
     if (sortSel.value !== effectiveSort()) sortSel.value = effectiveSort();
-    const zi = ZOOMS.indexOf(settings.zoom);
-    if (zoomLbl.textContent !== zoomText(settings.zoom)) zoomLbl.textContent = zoomText(settings.zoom);
-    zoomOut.disabled = zi <= 0; zoomIn.disabled = zi >= ZOOMS.length - 1;
-    const dayAndTime = ms => { const d = new Date(ms); return d.toLocaleDateString([], { weekday: 'short' }) + ' ' + fmtTime(d); };
-    let note = '';
-    if (settings.extended && wide.status === 'failed') note = 'Wider view is unavailable (the site changed or did not answer).';
-    else if (settings.extended && wide.status === 'ready') note = dayAndTime(wide.from) + ' – ' + dayAndTime(wide.to);
-    if (wideNote.textContent !== note) wideNote.textContent = note;
   }
 
   function ensureStars(rows) {
@@ -1892,7 +1807,7 @@ html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
       lastRanks = null;
       return;
     }
-    const seen = new Set();   // the wider view repeats every channel: one order per channel
+    const seen = new Set();   // one order per channel
     const items = rows.filter(r => !seen.has(r.dataset.channel) && seen.add(r.dataset.channel))
       .map((row, i) => ({ id: row.dataset.channel, i, name: rowName(row), viewers: rowViewers(row), fav: isFav(row.dataset.channel) ? 0 : 1 }));
     // Names and viewer counts fill in after the rows appear, and change while watching: they belong in the signature.
@@ -1917,835 +1832,8 @@ html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
   }
 
   // ---------------------------------------------------------------------------
-  // Search: a popup over the page. It searches the channels the guide shows and the programs already loaded (the site's own
-  // cells, or the whole wider view when that is on). The results are on the left; the chosen one's information is on the right.
+  // Guide mute button, volume memory and the volume slider popup. (The Now line and playhead went with the Extended guide.)
   // ---------------------------------------------------------------------------
-  const SEARCH_CSS = `
-.delve-search-scrim { position: fixed; inset: 0; z-index: 2147483002; display: flex; align-items: flex-start; justify-content: center; padding: 6vh var(--space-4, 16px) 0; box-sizing: border-box; background: rgba(0, 0, 0, .6); }
-.delve-search-scrim[hidden] { display: none; }
-.delve-search { display: flex; flex-direction: column; width: min(980px, 100%); height: min(84vh, 680px); box-sizing: border-box; padding: var(--space-4, 16px); background: var(--bg-deep, #060b1e); color: var(--text, #e8eaf0); border: 1px solid var(--border-color, rgb(38, 82, 178)); font-family: var(--font-mono, "Courier New", monospace); font-size: 14px; line-height: 1.4; }
-/* Same box as the site's popups (cc-panel). */
-html.theme-8s .delve-search { background: var(--8s-box); border: 0; box-shadow: var(--8s-ring-thin), 0 0 0 1px #141414; }
-.delve-search-input { box-sizing: border-box; width: 100%; margin-bottom: var(--space-2, 8px); padding: 6px 10px; color: inherit; background: var(--bg-deep, #060b1e); border: 1px solid var(--border-color, rgb(38, 82, 178)); font: inherit; line-height: 1.8; }
-.delve-search-input::placeholder { overflow: visible; }   /* the placeholder clips the font's tall glyphs otherwise */
-.delve-search-input:focus-visible, .delve-search-hit:focus-visible { outline: 2px solid var(--cyan, #00ccdd); outline-offset: 2px; }
-.delve-search .delve-search-count { margin-bottom: var(--space-2, 8px); text-align: left; text-transform: uppercase; }
-.delve-search-body { display: flex; gap: var(--space-4, 16px); flex: 1 1 0; min-height: 0; }
-.delve-search-list { flex: 0 0 45%; min-width: 0; overflow-y: auto; }
-.delve-search-info { flex: 1 1 0; min-width: 0; overflow-y: auto; padding-left: var(--space-4, 16px); border-left: 1px solid var(--border-color, rgb(38, 82, 178)); }
-.delve-search-info .guide-info-now-title { white-space: normal; overflow: visible; }
-.delve-search-info .guide-info-now-title-row { flex-wrap: wrap; }
-.delve-search-info .guide-info-now-desc { display: block; -webkit-line-clamp: unset; overflow: visible; }
-.delve-search-hit { display: block; width: 100%; box-sizing: border-box; padding: 6px 8px; text-align: left; color: inherit; background: transparent; border: 0; border-bottom: 1px solid var(--border-color, rgb(38, 82, 178)); font: inherit; cursor: pointer; }
-.delve-search-hit:hover { background: rgba(255, 255, 255, .08); }
-.delve-search-hit.sel { outline: 2px solid var(--gold, #ffd740); outline-offset: -2px; }
-.delve-search-tune { display: block; margin: var(--space-2, 8px) 0 var(--space-3, 12px); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
-.delve-search-where { display: block; font-size: 12px; opacity: .75; }
-@media (max-width: 640px) {
-  .delve-search-body { flex-direction: column; }
-  .delve-search-list { flex: 1 1 0; }
-  .delve-search-info { padding: var(--space-2, 8px) 0 0; border-left: 0; border-top: 1px solid var(--border-color, rgb(38, 82, 178)); }
-}
-`;
-
-  const SEARCH_MAX_HITS = 200;
-  const SITE_ROWS = ':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid > .tv-grid-body > .grid-row';
-  let searchScrim = null, searchInput = null, searchList = null, searchCount = null, searchInfo = null, searchLastFocus = null, searchInfoToken = 0;
-
-  function buildSearch() {
-    searchScrim = el('div', 'delve-search-scrim');
-    searchScrim.hidden = true;
-    searchScrim.addEventListener('click', e => { if (e.target === searchScrim) closeSearch(); });
-    const box = el('div', 'delve-search');
-    box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-label', 'Search');
-    const head = el('div', 'delve-head');
-    const close = el('button', 'delve-close bbtn bbtn-outline', '✕');
-    close.type = 'button';
-    close.setAttribute('aria-label', 'Close search');
-    close.addEventListener('click', closeSearch);
-    head.append(el('h2', 'delve-title', 'SEARCH'), close);
-    searchInput = el('input', 'delve-search-input');
-    searchInput.type = 'search';
-    searchInput.placeholder = 'Channel or show';
-    searchInput.setAttribute('aria-label', 'Search channels and shows');
-    searchInput.addEventListener('input', renderSearch);
-    ['keydown', 'keyup', 'keypress'].forEach(type => searchInput.addEventListener(type, e => e.stopPropagation()));   // the site's hotkeys must not fire while typing
-    searchCount = el('div', 'delve-search-count cc-panel-head');
-    searchCount.setAttribute('aria-live', 'polite');
-    searchList = el('div', 'delve-search-list');
-    searchInfo = el('div', 'delve-search-info');
-    const body = el('div', 'delve-search-body');
-    body.append(searchList, searchInfo);
-    box.append(head, searchInput, searchCount, body);
-    searchScrim.append(box);
-    root.append(searchScrim);
-  }
-
-  function openSearch() {
-    if (!searchScrim) buildSearch();
-    searchLastFocus = document.activeElement;
-    searchScrim.hidden = false;
-    renderSearch();
-    searchInput.focus({ preventScroll: true });
-  }
-
-  function closeSearch() {
-    if (!searchScrim || searchScrim.hidden) return;
-    searchScrim.hidden = true;
-    searchInfoToken++;
-    if (searchLastFocus && searchLastFocus.focus) { try { searchLastFocus.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
-  }
-
-  function searchChannelRows() {
-    return Array.from(document.querySelectorAll(SITE_ROWS)).filter(row => !row.hasAttribute('data-delve-hide')).map(row => {
-      const nameEl = row.querySelector('.grid-channel-name-text'), numEl = row.querySelector('.grid-channel-num');
-      return { row, id: row.dataset.channel, name: nameEl ? nameEl.textContent.trim() : row.dataset.channel, number: numEl ? numEl.textContent.trim() : '' };
-    });
-  }
-
-  function findHits(query) {
-    const channels = searchChannelRows();
-    const hits = [];
-    channels.forEach(ch => { if ((ch.number + ' ' + ch.name).toLowerCase().includes(query)) hits.push({ kind: 'channel', ch }); });
-    const programs = [];
-    if (settings.extended && wide.data && wideRoot && wideRoot.isConnected) {
-      channels.forEach(ch => (wide.data[ch.id] || []).forEach(it => {
-        if (it[2].toLowerCase().includes(query)) programs.push({ kind: 'program', ch, title: it[2], year: it[3], start: it[0], end: it[1], durSec: it[4] });
-      }));
-    } else {
-      const map = makeTimeMapper();
-      channels.forEach(ch => ch.row.querySelectorAll('.grid-program').forEach(cell => {
-        const c = readCell(cell);
-        if (!c.title.toLowerCase().includes(query)) return;
-        const timed = map && !isNaN(c.left) && !isNaN(c.width);
-        programs.push({ kind: 'program', ch, title: c.title, year: c.year, durSec: c.durSec, marathonTip: c.marathon ? c.tip : '',
-          start: timed ? map(c.left).getTime() : null, end: timed ? map(c.left + c.width).getTime() : null });
-      }));
-    }
-    programs.sort((a, b) => (a.start === null) - (b.start === null) || a.start - b.start);
-    return hits.concat(programs);
-  }
-
-  function startLabel(ms) {
-    const d = new Date(ms);
-    return (d.toDateString() === new Date().toDateString() ? '' : dayLabel(d) + ' ') + fmtTime(d);
-  }
-
-  function renderSearch() {
-    const query = searchInput.value.trim().toLowerCase();
-    const hits = query ? findHits(query) : [];
-    const shown = hits.slice(0, SEARCH_MAX_HITS);
-    searchCount.textContent = !query ? '' : !hits.length ? 'No matches' : hits.length + (hits.length === 1 ? ' match' : ' matches') + (hits.length > shown.length ? ' (first ' + shown.length + ' shown)' : '');
-    searchInfoToken++;
-    searchInfo.replaceChildren();
-    searchList.replaceChildren(...shown.map(hit => {
-      const b = el('button', 'delve-search-hit');
-      b.type = 'button';
-      const channelText = 'CH ' + hit.ch.number + ' ' + hit.ch.name;
-      if (hit.kind === 'channel') b.append(channelText);
-      else {
-        b.append(hit.title + (hit.year ? ' ' + hit.year : ''));
-        b.append(el('span', 'delve-search-where', (hit.start === null ? '' : startLabel(hit.start) + ' · ') + channelText));
-      }
-      b.addEventListener('click', () => {
-        searchList.querySelectorAll('.sel').forEach(n => n.classList.remove('sel'));
-        b.classList.add('sel');
-        showHitInfo(hit);
-      });
-      return b;
-    }));
-  }
-
-  function tuneTo(ch) {
-    const info = ch.row.isConnected && ch.row.querySelector('.grid-channel-info');
-    if (!info) return warnMissing('.grid-channel-info', 'Search tune button');
-    closeSearch();
-    info.click();
-  }
-
-  function drawHitInfo(hit, found, state) {
-    const ch = found && found.ch, item = found && found.item, detail = (found && found.detail) || {};
-    const wrap = el('div');
-    const chHead = buildChannelHead(hit.ch.id, ch);
-    if (chHead) { wrap.append(chHead.head); if (chHead.desc) wrap.append(chHead.desc); }
-    else wrap.append(el('div', 'guide-info-now-title', 'CH ' + hit.ch.number + ' ' + hit.ch.name));
-    const tune = el('button', 'bbtn bbtn-gold delve-search-tune', 'Tune to channel');
-    tune.type = 'button';
-    tune.addEventListener('click', () => tuneTo(hit.ch));
-    wrap.append(tune);
-    if (hit.kind === 'program') {
-      const box = el('div', 'delve-prog-now');
-      box.append(el('div', 'guide-info-now-label', (hit.start !== null && hit.end !== null && statusText(hit.start, hit.end)) || 'Program'));
-      const titleRow = el('div', 'guide-info-now-title-row');
-      titleRow.append(el('div', 'guide-info-now-title', (item && item.title) || hit.title));
-      const year = (item && item.year) || hit.year;
-      if (year) titleRow.append(el('span', 'btag btag-ghost', year));
-      if (detail.season != null && detail.episode != null) titleRow.append(el('span', 'btag btag-ghost', 'S' + detail.season + ' E' + detail.episode));
-      box.append(titleRow);
-      const bits = [];
-      if (hit.start !== null && hit.end !== null) bits.push(fmtTime(new Date(hit.start)) + ' – ' + fmtTime(new Date(hit.end)));
-      const secs = (item && item.duration) || hit.durSec;
-      if (secs) bits.push(fmtDur(secs));
-      if (bits.length) box.append(el('div', 'guide-info-now-desc', bits.join('  ·  ')));
-      if (hit.marathonTip) {
-        const mar = parseMarathon(hit.marathonTip);
-        box.append(el('div', 'guide-info-now-desc', mar.shows.length ? (mar.head || 'Marathon block') + ':' : 'A back-to-back block of programs.'));
-        mar.shows.forEach(show => box.append(el('div', 'guide-info-now-desc', show.time + '  ' + show.title)));
-      } else {
-        box.append(el('div', 'guide-info-now-desc', state === 'loading' ? 'Loading details…' : state === 'error' ? 'Could not load details.' : detail.description || 'No description available.'));
-      }
-      const links = makeLinks(detail, item);
-      if (links) box.append(links);
-      wrap.append(box);
-    }
-    searchInfo.replaceChildren(wrap);
-  }
-
-  async function showHitInfo(hit) {
-    const token = ++searchInfoToken;
-    drawHitInfo(hit, null, 'loading');
-    let found = null, state = '';
-    try {
-      if (hit.kind === 'channel' || hit.marathonTip) {
-        const lineup = await getLineup();
-        found = { ch: (lineup.channels || []).find(c => c.id === hit.ch.id) || null, item: null, detail: null };
-      } else found = await findProgram(hit.ch.id, hit.title, hit.durSec);
-    } catch (e) { state = 'error'; }
-    if (token === searchInfoToken) drawHitInfo(hit, found, state);
-  }
-
-  // ---------------------------------------------------------------------------
-  // Wider view. The guide shows 12 hours before and after now, scrolling sideways, opening 30 minutes before now. Programs
-  // come from the site's own scheduling code: a helper runs in the page's world, imports the site's main script, and
-  // answers with every channel's rows as JSON. The view is drawn with the site's row and cell classes.
-  // ---------------------------------------------------------------------------
-  const HOUR = 3600000;
-  const WIDE_BACK_H = 12, WIDE_AHEAD_H = 12;
-  const WIDE_STEP_H = 24, WIDE_MAX_H = 48, WIDE_STALE_MS = 2 * HOUR;   // grow 24 h at a time, up to 2 days each way
-  // from / to: range the loaded rows cover (ms); base: when the view was first loaded (the limit counts from it)
-  const wide = { status: 'idle', data: null, base: 0, from: 0, to: 0, extending: false, extFailUntil: 0, t0: 0, pxh: 0, infoW: 0, sig: '' };
-  const wideCellData = new WeakMap();   // program cell -> { id, s, e, title, year, dur, aid }
-  let wideRoot = null;
-
-  // Runs in the page (see injectSiteHelper); self-contained because it is serialized to text.
-  function siteHelper() {
-    if (window.__delveSite) return;
-    window.__delveSite = true;
-    var api = null;
-    function reply(payload) {
-      var box = document.getElementById('delve-site-data');
-      if (!box) { box = document.createElement('script'); box.type = 'application/json'; box.id = 'delve-site-data'; document.documentElement.appendChild(box); }
-      box.textContent = JSON.stringify(payload);
-      document.dispatchEvent(new CustomEvent('delve-site-res', { detail: String(payload.id) }));
-    }
-    async function find() {
-      if (api) return api;
-      var tag = Array.prototype.find.call(document.querySelectorAll('script[src]'), function (s) { return /\/assets\/index-[^/]+\.js/.test(s.src); });
-      var url = tag ? tag.src : performance.getEntriesByType('resource').map(function (e) { return e.name; }).find(function (n) { return /\/assets\/index-[^/?]+\.js/.test(n); });
-      if (!url) throw new Error('site script not found');
-      var m = await import(url);
-      var vals = Object.keys(m).map(function (k) { return m[k]; });
-      var sched = vals.find(function (v) { return typeof v === 'function' && /nowSeconds/.test(v) && /maxRows/.test(v) && /hours/.test(v); });
-      var chans = vals.find(function (v) { return Array.isArray(v) && v.length > 3 && v[0] && typeof v[0] === 'object' && 'id' in v[0] && 'playlist' in v[0]; });
-      var load = vals.find(function (v) { return typeof v === 'function' && /\.playlist\?Promise\.resolve\(/.test(v); });
-      if (!sched || !chans || !load) throw new Error('site functions not found');
-      api = { sched: sched, chans: chans, load: load };
-      return api;
-    }
-    document.addEventListener('delve-site-req', async function (e) {
-      var req;
-      try { req = JSON.parse(e.detail); } catch (x) { return; }
-      try {
-        var a = await find();
-        var list = a.chans.filter(function (c) { return c && !c.comingSoon; });
-        await Promise.allSettled(list.map(function (c) { return a.load(c); }));
-        var out = {};
-        list.forEach(function (c) {
-          if (!c.playlist) return;
-          try {
-            var r = a.sched(c.playlist, { nowSeconds: req.from / 1000, hours: req.hours, maxRows: 600 });
-            out[c.id] = r.rows.map(function (x) { return [x.startTime.getTime(), x.endTime.getTime(), x.item.title, x.item.year || '', Math.round(x.item.duration || 0), x.item.id || '']; });
-          } catch (x) { /* this channel is left out */ }
-        });
-        reply({ id: req.id, ok: Object.keys(out).length > 0, channels: out, err: Object.keys(out).length ? '' : 'no channels' });
-      } catch (x) { reply({ id: req.id, ok: false, err: String((x && x.message) || x) }); }
-    });
-  }
-  function injectSiteHelper() {
-    if (root.hasAttribute('data-delve-helper')) return;
-    root.setAttribute('data-delve-helper', '1');
-    try {
-      const s = document.createElement('script');
-      s.textContent = '(' + siteHelper.toString() + ')();';
-      (document.head || root).appendChild(s);
-      s.remove();
-    } catch (e) { /* blocked: the view reports itself unavailable */ }
-  }
-  let siteReq = 0;
-  function siteRequest(from, hours) {
-    injectSiteHelper();
-    return new Promise((resolve, reject) => {
-      const id = String(++siteReq);
-      const done = fn => { clearTimeout(timer); document.removeEventListener('delve-site-res', on); fn(); };
-      const on = e => {
-        if (e.detail !== id) return;
-        const box = document.getElementById('delve-site-data');
-        let res = null;
-        try { res = JSON.parse(box.textContent); } catch (x) { /* bad reply */ }
-        done(() => res && res.id === id ? resolve(res) : reject(new Error('bad reply')));
-      };
-      const timer = setTimeout(() => done(() => reject(new Error('timeout'))), 20000);
-      document.addEventListener('delve-site-res', on);
-      document.dispatchEvent(new CustomEvent('delve-site-req', { detail: JSON.stringify({ id, from, hours }) }));
-    });
-  }
-
-  const WIDE_CSS = `
-html[data-delve-wide] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid { position: relative; overflow-x: auto; }
-html[data-delve-wide] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid > .tv-grid-body { position: absolute; left: 0; right: 0; top: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
-/* The scrollbars start below the toolbar and hour row (vertical) and right of the channel column (horizontal): a track
-   margin at each start takes that room. "scrollbar-width: auto" because the thin setting ignores these pseudo-elements. */
-html[data-delve-wide] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid { scrollbar-width: auto; --dw-top: 0px; }
-html[data-delve-wide][data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid, html[data-delve-wide][data-delve-modes] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid { --dw-top: 52px; }
-html[data-delve-wide][data-delve-bar][data-delve-modes] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid { --dw-top: 104px; }
-html[data-delve-wide] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid::-webkit-scrollbar-track { margin: calc(var(--dw-top) + var(--dw-head-h, 0px)) 0 0 var(--dw-info, 0px); }
-html[data-delve-wide] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid::-webkit-scrollbar-corner { background: transparent; }
-html[data-delve-wide] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid::-webkit-scrollbar { width: 10px; height: 10px; }
-html[data-delve-wide] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid::-webkit-scrollbar-track { background: transparent; border: 0; }
-/* In watch mode the page scrolls and the guide is as tall as its content. Wide gives every guide "flex: 1 1 0", which
-   shrinks it to nothing with the site's rows out of flow, so size it by content. */
-html[data-delve-wide] .app--watch:not(.app--channel) .tv-grid { flex: 0 0 auto; }
-/* Guide text is not selectable (as on the site). */
-.delve-wide-body, .delve-wide-body *, .delve-bar { -webkit-user-select: none; user-select: none; }
-.delve-dragging, .delve-dragging * { cursor: grabbing !important; }
-.delve-bar { left: 0; }
-.delve-bar-note { margin-left: 8px; opacity: .85; font-size: 12px; }
-.delve-wide-body { position: relative; display: flex; flex-direction: column; flex: 0 0 auto; width: var(--dw-w); }
-.delve-wide-body > .grid-time-header { display: flex; position: sticky; z-index: 6 !important; }   /* the theme sets z-index 3 with a more specific rule, below the channel cells (4) */
-.delve-wide-body > .grid-time-header > .grid-time-label-cell { position: sticky; left: 0; z-index: 6; flex: 0 0 var(--dw-info); width: var(--dw-info); box-sizing: border-box; }
-.delve-wide-body > .grid-time-header > .grid-time-axis { flex: 0 0 var(--dw-track); width: var(--dw-track); position: relative; }
-.delve-wide-body .grid-time-axis .grid-time-label { position: absolute; }
-.delve-wide-row.grid-row { display: flex; }
-/* Layout containment: while the page animates a mode change the site resizes the guide every frame, and without this the
-   browser re-lays-out every cell (and sticky title) each frame. Measured: guide -> watch dropped from ~27 ms to 8 ms per frame. */
-/* Layout containment makes each row its own stacking layer, so a line drawn once across the guide (Now line, day lines)
-   would paint over the channel cells. Style containment alone doubles the mode-change cost (frame gaps 94-146 ms vs 48-83 ms),
-   so those lines are drawn per row inside the track: above programs, below the channel cell. */
-.delve-wide-row { contain: layout style; }
-.delve-wide-row .grid-program { contain: layout style paint; }
-/* Each row's track is 20,000+ px wide with hundreds of cells; the browser skips cells far outside the scroll view.
-   Measured: building the guide dropped from ~110 ms to 38 ms. The intrinsic size keeps the scroll width unchanged. */
-.delve-wide-row .grid-programs { content-visibility: auto; contain-intrinsic-size: auto var(--dw-track) 44px; }
-.delve-wide-row > .grid-channel-info { position: sticky; left: 0; z-index: 4; flex: 0 0 var(--dw-info); width: var(--dw-info); box-sizing: border-box; }
-/* Sticky channel cells and the hour row's corner must be solid, or scrolling programs show through. The guide's background
-   is a fixed vertical gradient, so a solid layer under each channel cell repeats it pinned to the guide's box (under the
-   cell, so the site's hover and highlight colors still paint over it). The layer is one pixel taller than the cell and ends
-   in the row separator so nothing shows through between cells. */
-.delve-wide-body > .grid-time-header > .grid-time-label-cell { background: var(--dw-head-bg, #200057); }
-.delve-wide-under { position: sticky; left: 0; z-index: 3; flex: 0 0 var(--dw-info); width: var(--dw-info); margin-right: calc(var(--dw-info) * -1); margin-bottom: -1px; align-self: stretch; box-sizing: border-box; border-bottom: 1px solid var(--dw-line, #000a30);
-  background-color: var(--8s-deep, #001040); background-image: var(--dw-grid-bg, none); background-attachment: fixed; background-size: var(--dw-gw) var(--dw-gh); background-position: var(--dw-gleft) var(--dw-gtop); }
-.delve-wide-row > .grid-programs { flex: 0 0 var(--dw-track); width: var(--dw-track); position: relative; align-self: stretch; }
-.delve-wide-row .grid-program.delve-past { opacity: .5; }
-/* The playing program stands out: yellow fill and title. */
-.delve-wide-row .grid-program.current { background: rgba(255, 230, 0, .16) !important; }   /* !important: the theme colors the playing cell with a more specific rule */
-.delve-wide-row .grid-program.current .grid-program-title { color: var(--8s-yellow, #ffd740) !important; }
-/* Titles stay in view: the text block is sticky just right of the channel column. Cells and tracks use "overflow: clip"
-   so they are not scroll containers and sticky still follows the guide's scroll. */
-.delve-wide-row > .grid-programs, .delve-wide-row .grid-program { overflow: clip; }
-.delve-cell-text { position: sticky; left: calc(var(--dw-info) + 10px); align-self: flex-start; max-width: 100%; width: max-content; min-width: 0; display: flex; flex-direction: column; }
-.delve-cell-text > * { min-width: 0; }
-.delve-wide-break { position: absolute; top: 0; bottom: 0; pointer-events: none; background: rgba(255, 255, 255, .2); }
-.delve-wide-day { position: absolute; top: 0; bottom: 0; width: 1px; z-index: 1; pointer-events: none; background: rgba(255, 255, 255, .35); }
-`;
-
-  const clockText = sec => {
-    sec = Math.max(0, Math.round(sec));
-    const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
-    return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') : m + ':' + String(s).padStart(2, '0');
-  };
-  const hourLabel = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  const dayLabel = d => d.toLocaleDateString([], { weekday: 'short', month: 'numeric', day: 'numeric' }).replace(',', '').toUpperCase();
-
-  function loadWide() {
-    if (wide.status === 'loading') return;
-    wide.status = 'loading';
-    const base = Date.now();
-    siteRequest(base - WIDE_BACK_H * HOUR, WIDE_BACK_H + WIDE_AHEAD_H).then(res => {
-      if (!res.ok) throw new Error(res.err || 'no data');
-      wide.data = {}; mergeWide(res.channels);
-      wide.base = base; wide.from = base - WIDE_BACK_H * HOUR; wide.to = base + WIDE_AHEAD_H * HOUR;
-      wide.status = 'ready'; wide.sig = '';
-    }).catch(err => {
-      console.warn('[delve] wider view unavailable:', err && err.message);
-      wide.status = 'failed'; wide.failedAt = Date.now();
-    }).then(() => ensureGuide());
-  }
-
-  // Add rows to what is held, one row per start time per channel.
-  function mergeWide(chs) {
-    Object.keys(chs).forEach(id => {
-      const have = wide.data[id] || [];
-      const seen = new Set(have.map(r => r[0]));
-      chs[id].forEach(r => { if (!seen.has(r[0])) { have.push(r); seen.add(r[0]); } });
-      have.sort((a, b) => a[0] - b[0]);
-      wide.data[id] = have;
-    });
-  }
-
-  // Scrolling near an end asks for another 24 hours in that direction (up to 2 days each way from `base`).
-  function extendWide(dir) {
-    if (wide.status !== 'ready' || wide.extending || Date.now() < wide.extFailUntil) return;
-    let from, hours, nf = wide.from, nt = wide.to;
-    if (dir < 0) {
-      if (wide.from <= wide.base - WIDE_MAX_H * HOUR) return;
-      nf = Math.max(wide.base - WIDE_MAX_H * HOUR, wide.from - WIDE_STEP_H * HOUR);
-      from = nf; hours = (wide.from - nf) / HOUR + 1;          // one hour of overlap
-    } else {
-      if (wide.to >= wide.base + WIDE_MAX_H * HOUR) return;
-      nt = Math.min(wide.base + WIDE_MAX_H * HOUR, wide.to + WIDE_STEP_H * HOUR);
-      from = wide.to - HOUR; hours = (nt - wide.to) / HOUR + 1;
-    }
-    wide.extending = true;
-    siteRequest(from, hours).then(res => {
-      if (!res.ok) throw new Error(res.err || 'no data');
-      mergeWide(res.channels);
-      wide.from = nf; wide.to = nt; wide.sig = '';
-    }).catch(err => {
-      console.warn('[delve] could not load more of the wider view:', err && err.message);
-      wide.extFailUntil = Date.now() + 60000;
-    }).then(() => { wide.extending = false; ensureGuide(); });
-  }
-  // Click and drag scrolls the guide: moving the mouse with the button held moves the guide (sideways, and vertically where
-  // the guide scrolls). A drag does not count as a click on what is under the mouse.
-  let dragClickPending = false;
-  (function installDrag() {
-    let st = null;
-    document.addEventListener('pointerdown', e => {
-      if (e.pointerType !== 'mouse' || e.button !== 0 || !wideRoot) return;
-      const t = e.target;
-      if (!t.closest || !t.closest('.delve-wide-body') || t.closest('a, button, input, select, textarea, .delve-star')) return;
-      const grid = wideRoot.parentNode;
-      st = { x: e.clientX, y: e.clientY, l: grid.scrollLeft, t: grid.scrollTop, moved: false, grid };
-    }, true);
-    document.addEventListener('pointermove', e => {
-      if (!st) return;
-      const dx = e.clientX - st.x, dy = e.clientY - st.y;
-      if (!st.moved && Math.abs(dx) + Math.abs(dy) < 5) return;
-      st.moved = true;
-      root.classList.add('delve-dragging');
-      if (nowLocked && Math.abs(dx) >= 5) unlockNow();   // sideways drag breaks the lock
-      if (!nowLocked) st.grid.scrollLeft = st.l - dx;
-      st.grid.scrollTop = st.t - dy;
-    }, true);
-    const end = () => {
-      if (!st) return;
-      const moved = st.moved;
-      st = null;
-      root.classList.remove('delve-dragging');
-      if (moved) { dragClickPending = true; setTimeout(() => { dragClickPending = false; }, 80); }   // swallow the click that follows the release
-    };
-    document.addEventListener('pointerup', end, true);
-    document.addEventListener('pointercancel', end, true);
-    window.addEventListener('blur', end);
-  })();
-
-  // Now lock: the view follows the Now line until the user scrolls sideways.
-  let nowLocked = true, lockAnimUntil = 0;
-  function unlockNow() { if (nowLocked) { nowLocked = false; updateNowBtn(); } }
-  document.addEventListener('wheel', e => {   // slow sideways wheel / trackpad moves are too small to notice from the position alone
-    if (!nowLocked || !wideRoot || !e.target.closest || !e.target.closest('.delve-wide-body')) return;
-    if (e.deltaX !== 0 && Math.abs(e.deltaX) >= Math.abs(e.deltaY) || e.shiftKey) unlockNow();
-  }, { capture: true, passive: true });
-
-  let wideScrollGrid = null, wideHidden = false, wideLeftWhenVisible = 0;
-  function onWideScroll() {
-    const g = wideScrollGrid;
-    if (!wideRoot || !g) return;
-    if (wideHidden || !wideRoot.offsetWidth) return;   // the reset to 0 while hidden is not the user scrolling
-    wideLeftWhenVisible = g.scrollLeft;
-    if (nowLocked && performance.now() > lockAnimUntil && Math.abs(g.scrollLeft - wideNowLeft()) > 2) nowLocked = false;
-    ensureCells(g, false);
-    updateNowBtn();
-    const thr = g.clientWidth;                                  // within one screen of an end
-    if (g.scrollLeft < thr) extendWide(-1);
-    else if (g.scrollWidth - g.clientWidth - g.scrollLeft < thr) extendWide(1);
-  }
-
-  function removeWide() {
-    if (wideRoot) { wideRoot.remove(); wideRoot = null; }
-    root.removeAttribute('data-delve-wide');
-    wide.sig = ''; wideUnders = []; wideBgKey = ''; wideTracks = []; wideWin = null;
-  }
-
-  // The site draws each channel logo as an SVG of up to 136 <rect>s; copied into every row that was ~4,300 elements to style
-  // and lay out on every mode change. The copy shows the logo as one rasterized <img>, serialized once per distinct logo.
-  const logoUrls = new Map();
-  function lightInfo(info) {
-    const c = info.cloneNode(true);
-    c.querySelectorAll(':scope > svg').forEach(s => {
-      let url = null;
-      try {
-        const key = s.outerHTML;
-        url = logoUrls.get(key);
-        if (!url) { url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(s)); logoUrls.set(key, url); }
-      } catch (e) { return; }   // keep the SVG copy if it cannot be serialized
-      const img = el('img', s.getAttribute('class') || '');
-      img.alt = ''; img.setAttribute('aria-hidden', 'true'); img.draggable = false;
-      img.width = parseFloat(s.getAttribute('width')) || 32; img.height = parseFloat(s.getAttribute('height')) || 32;
-      img.style.cssText = s.getAttribute('style') || '';
-      img.src = url;
-      s.replaceWith(img);
-    });
-    return c;
-  }
-
-  function buildWide(grid, sbody) {
-    const srows = Array.from(sbody.querySelectorAll(':scope > .grid-row'));
-    // measure a row that is shown: rows hidden by the Favorites filter have no size
-    const mrow = srows.find(r => !r.hasAttribute('data-delve-hide')) || srows[0];
-    const info0 = mrow && mrow.querySelector('.grid-channel-info'), progs0 = mrow && mrow.querySelector('.grid-programs');
-    if (!info0 || !progs0) {
-      if (mrow) warnMissing(!info0 ? '.grid-channel-info' : '.grid-programs', 'Extended guide');
-      return;
-    }
-    const infoW = Math.round(info0.getBoundingClientRect().width), progW = progs0.getBoundingClientRect().width;
-    if (!infoW || progW < 80) return;   // not laid out yet (or caught mid-animation): try again on the next pass
-    const pxh = progW / settings.zoom;           // pixels per hour
-    const sig = [wide.base, wide.from, wide.to, Math.round(pxh), infoW, srows.map(r => r.dataset.channel).join(',')].join('|');
-    if (sig === wide.sig && wideRoot && wideRoot.isConnected) return;
-    wide.sig = sig;
-    wideTracks = []; wideWin = null;
-
-    const t0 = Math.floor(wide.from / HOUR) * HOUR;
-    const t1 = Math.ceil(wide.to / HOUR) * HOUR;
-    const trackW = (t1 - t0) / HOUR * pxh;
-    // the time in the middle of the screen stays put when the view is rebuilt (more hours added, or a new zoom)
-    const prevCenterT = wide.t0 && wideRoot ? wide.t0 + (grid.scrollLeft + wide.visW / 2) / wide.pxh * HOUR : null;
-
-    const body = el('div', 'delve-wide-body');
-    body.style.setProperty('--dw-info', infoW + 'px');
-    body.style.setProperty('--dw-track', trackW + 'px');
-    body.style.setProperty('--dw-w', (infoW + trackW) + 'px');
-    try {   // the site's own backgrounds, copied so the sticky cells can be solid
-      body.style.setProperty('--dw-head-bg', getComputedStyle(sbody.querySelector('.grid-time-header')).backgroundColor);
-      body.style.setProperty('--dw-grid-bg', getComputedStyle(grid).backgroundImage);
-      body.style.setProperty('--dw-line', getComputedStyle(srows[0]).borderBottomColor);
-    } catch (e) { warnMissing('.grid-time-header', 'Extended guide site colors'); }
-
-    // hour row
-    const head = el('div', 'grid-time-header');
-    const siteLabelCell = sbody.querySelector('.grid-time-header .grid-time-label-cell');
-    head.append(siteLabelCell ? siteLabelCell.cloneNode(true) : el('div', 'grid-time-label-cell', 'CHANNEL'));
-    const axis = el('div', 'grid-time-axis');
-    const dayXs = [];   // day line positions (drawn in every row's track)
-    // label spacing follows the zoom: the smallest step that keeps labels about 200 px apart (hourly at the site's 3 hours)
-    const stepMin = [15, 30, 60, 120, 180, 360].find(m => m / 60 * pxh >= 200) || 360;
-    const stepMs = stepMin * 60000;
-    const dayStart = new Date(t0); dayStart.setHours(0, 0, 0, 0);
-    for (let t = dayStart.getTime(); t < t1; t += stepMs) {
-      if (t < t0) continue;
-      const d = new Date(t), x = (t - t0) / HOUR * pxh;
-      const midnight = d.getHours() === 0 && d.getMinutes() === 0;
-      const lab = el('span', 'grid-time-label', midnight ? dayLabel(d) : hourLabel(d));
-      lab.style.left = x + 'px';
-      axis.append(lab);
-      if (midnight) dayXs.push(x);
-    }
-    head.append(axis);
-    body.append(head);
-
-    // one row per channel, in the site's own order
-    srows.forEach(srow => {
-      const id = srow.dataset.channel;
-      const rowEl = el('div', 'grid-row delve-wide-row');
-      rowEl.dataset.channel = id;
-      rowEl.append(el('div', 'delve-wide-under'));
-      const info = srow.querySelector('.grid-channel-info');
-      if (info) rowEl.append(lightInfo(info));
-      const track = el('div', 'grid-programs');
-      // cells are made on demand (ensureCells); the row keeps its programs here
-      wideTracks.push({ id, track, items: (wide.data[id] || []).filter(it => it[1] > t0 && it[0] < t1), cells: new Map(), seg: null });
-      dayXs.forEach(x => { const line = el('div', 'delve-wide-day'); line.style.left = x + 'px'; track.append(line); });
-      rowEl.append(track);
-      body.append(rowEl);
-    });
-
-    if (wideRoot) wideRoot.remove();
-    grid.append(body);
-    wideRoot = body;
-    grid.style.setProperty('--dw-info', infoW + 'px');
-    grid.style.setProperty('--dw-head-h', head.offsetHeight + 'px');
-    const visW = Math.max(1, grid.clientWidth - infoW);
-    wide.t0 = t0; wide.pxh = pxh; wide.infoW = infoW; wide.visW = visW; wide.t1 = t1;
-    root.setAttribute('data-delve-wide', '1');
-    wideUnders = Array.from(body.querySelectorAll('.delve-wide-under')); wideBgKey = '';
-    updateWideBg();
-    // first time: open a little before now; after a rebuild keep the time that was in the middle of the screen
-    if (prevCenterT === null) nowLocked = true;   // a fresh view starts locked to Now
-    grid.scrollLeft = prevCenterT !== null && !nowLocked
-      ? Math.max(0, (prevCenterT - t0) / HOUR * pxh - visW / 2)
-      : wideNowLeft();
-    ensureCells(grid, true);
-    syncWide(true);
-  }
-
-  // Cells are made only for programs within a window around the scroll view and swapped as the view moves: the extended
-  // guide holds thousands of programs, and every cell costs style and layout on each mode change. Tracks keep their full
-  // width, so scroll width and cell positions don't change.
-  const WIDE_BUF = 1, WIDE_EDGE = 0.35;   // screens of cells kept each side of the view; the window moves when under 0.35 screen is left
-  let wideTracks = [], wideWin = null, wideSel = null;   // wideSel: { id, s } of the cell shown in the info card, kept when its cell is made again
-  function makeCell(rt, it, now) {
-    const s = it[0], e = it[1], id = rt.id;
-    const ls = Math.max(s, wide.t0), le = Math.min(e, wide.t1);
-    const c = el('div', 'grid-program');
-    c.style.left = ((ls - wide.t0) / HOUR * wide.pxh) + 'px';
-    c.style.width = Math.max(2, (le - ls) / HOUR * wide.pxh - 3) + 'px';
-    c.title = it[2] + ' (' + clockText(it[4]) + ')';
-    const ti = el('span', 'grid-program-title', it[2]);
-    if (it[3]) ti.append(el('span', 'grid-program-year', it[3]));
-    const txt = el('div', 'delve-cell-text');   // title and length stick to the left while the cell scrolls past
-    txt.append(ti, el('span', 'grid-program-duration', clockText(it[4])));
-    c.append(txt);
-    c.dataset.s = s; c.dataset.e = e;
-    if (e <= now) c.classList.add('delve-past');
-    else if (s <= now) c.classList.add('current');
-    if (wideSel && wideSel.id === id && wideSel.s === s) c.setAttribute('data-delve-sel', '1');
-    wideCellData.set(c, { id, s, e, title: it[2], year: it[3], dur: it[4], aid: it[5] });
-    return c;
-  }
-  // The gap between two tapes (bumpers and ads play there), drawn as a pale strip; cells end 3 px early, so it starts there.
-  function makeBreak(s, e) {
-    const b = el('div', 'delve-wide-break');
-    const ls = Math.max(s, wide.t0), le = Math.min(e, wide.t1);
-    b.style.left = ((ls - wide.t0) / HOUR * wide.pxh - 3) + 'px';
-    b.style.width = Math.max(2, (le - ls) / HOUR * wide.pxh + 3) + 'px';
-    return b;
-  }
-  function ensureCells(grid, force) {
-    if (!wideRoot || !wideTracks.length || !grid) return;
-    const vw = Math.max(1, grid.clientWidth);
-    const x0 = grid.scrollLeft - wide.infoW, x1 = x0 + vw;   // the view, in the track's own pixels
-    if (!force && wideWin && x0 >= wideWin.a + vw * WIDE_EDGE && x1 <= wideWin.b - vw * WIDE_EDGE) return;
-    const a = x0 - vw * WIDE_BUF, b = x1 + vw * WIDE_BUF;
-    wideWin = { a, b };
-    const ta = wide.t0 + a / wide.pxh * HOUR, tb = wide.t0 + b / wide.pxh * HOUR, now = Date.now();
-    wideTracks.forEach(rt => {
-      const keep = new Set(), add = document.createDocumentFragment();
-      rt.items.forEach((it, i) => {
-        const prev = rt.items[i - 1];
-        if (prev && it[0] > prev[1] && it[0] > ta && prev[1] < tb) {
-          const key = 'break' + it[0];
-          keep.add(key);
-          if (!rt.cells.has(key)) { const b = makeBreak(prev[1], it[0]); rt.cells.set(key, b); add.append(b); }
-        }
-        if (it[1] <= ta || it[0] >= tb) return;
-        keep.add(it[0]);
-        if (!rt.cells.has(it[0])) { const c = makeCell(rt, it, now); rt.cells.set(it[0], c); add.append(c); }
-      });
-      rt.cells.forEach((c, k) => { if (!keep.has(k)) { c.remove(); rt.cells.delete(k); } });
-      rt.track.append(add);
-    });
-  }
-
-  // Scroll position that puts the left edge a sixth of the window before now (30 minutes at the default 3 hours).
-  function wideNowLeft() {
-    return Math.max(0, (Date.now() - settings.zoom * HOUR / 6 - wide.t0) / HOUR * wide.pxh);
-  }
-  function scrollWideToNow(smooth) {
-    const grid = document.querySelector(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid');
-    if (!grid || !wideRoot) return;
-    nowLocked = true;
-    lockAnimUntil = performance.now() + 1200;   // the scroll itself must not count as the user breaking the lock
-    grid.scrollTo({ left: wideNowLeft(), behavior: smooth ? 'smooth' : 'auto' });
-    updateNowBtn();
-  }
-  // The Now button shows while the view is not locked to the Now line.
-  function updateNowBtn() {
-    if (!nowBtn) return;
-    if (!settings.extended) { if (!nowBtn.hidden) nowBtn.hidden = true; return; }
-    const off = !!wideRoot && !nowLocked;
-    if (nowBtn.hidden !== !off) nowBtn.hidden = !off;
-  }
-  // While locked, keep the view on the Now line as time passes (called every frame).
-  function followNow() {
-    if (!wideRoot || !wideRoot.isConnected) return;
-    const g = wideRoot.parentNode;
-    if (!wideRoot.offsetWidth) { wideHidden = true; return; }   // hidden (Tapes view): the browser resets its scroll to 0
-    if (wideHidden) {
-      wideHidden = false;
-      if (!nowLocked) { g.scrollLeft = wideLeftWhenVisible; ensureCells(g, true); }
-    }
-    if (!nowLocked) return;
-    const want = wideNowLeft();
-    if (performance.now() < lockAnimUntil) {
-      if (Math.abs(g.scrollLeft - want) < 2) lockAnimUntil = 0;   // arrived
-      return;
-    }
-    if (Math.abs(g.scrollLeft - want) >= 0.5) g.scrollLeft = want;
-  }
-
-  // Where the guide's box is on screen (the channel cells' background is pinned to it); changes on page scroll or resize.
-  // The four numbers are set only on the per-row background layers, not the guide root: a custom property there is inherited
-  // by thousands of elements (~8 ms per update vs 0.3 ms). Nothing is written when unchanged; scroll / resize events are
-  // handled once per frame.
-  let wideUnders = [], wideBgKey = '', wideBgQueued = false;
-  function updateWideBg() {
-    const grid = document.querySelector(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid');
-    if (!wideRoot || !grid) return;
-    const r = grid.getBoundingClientRect();
-    const v = [grid.clientWidth, grid.clientHeight, r.left + grid.clientLeft, r.top + grid.clientTop];
-    const key = v.join(',');
-    if (key === wideBgKey) return;
-    wideBgKey = key;
-    wideUnders.forEach(u => {
-      const st = u.style;
-      st.setProperty('--dw-gw', v[0] + 'px');
-      st.setProperty('--dw-gh', v[1] + 'px');
-      st.setProperty('--dw-gleft', v[2] + 'px');
-      st.setProperty('--dw-gtop', v[3] + 'px');
-    });
-  }
-  const queueWideBg = () => {
-    if (wideBgQueued) return;
-    wideBgQueued = true;
-    requestAnimationFrame(() => { wideBgQueued = false; updateWideBg(); });
-  };
-  window.addEventListener('scroll', queueWideBg, { passive: true });
-  window.addEventListener('resize', queueWideBg);
-
-  // Playing / finished styling, and the site's highlighted / tuned row, mirrored onto our rows.
-  // Cells (thousands) are checked once a second; rows (one per channel) every time.
-  let lastCellSync = 0;
-  function syncWide(force) {
-    if (!wideRoot) return;
-    const now = Date.now();
-    if (force || now - lastCellSync >= 1000) {
-      lastCellSync = now;
-      wideRoot.querySelectorAll('.grid-program').forEach(c => {
-        const past = +c.dataset.e <= now, cur = +c.dataset.s <= now && now < +c.dataset.e;
-        if (c.classList.contains('delve-past') !== past) c.classList.toggle('delve-past', past);
-        if (c.classList.contains('current') !== cur) c.classList.toggle('current', cur);
-      });
-    }
-    const site = new Map();
-    document.querySelectorAll(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid > .tv-grid-body > .grid-row').forEach(r => site.set(r.dataset.channel, r));
-    wideRoot.querySelectorAll(':scope > .grid-row').forEach(r => {
-      const s = site.get(r.dataset.channel);
-      ['highlighted', 'active'].forEach(k => { const on = !!s && s.classList.contains(k); if (r.classList.contains(k) !== on) r.classList.toggle(k, on); });
-      if (s) mirrorChild(s.querySelector('.grid-channel-name-wrap'), r.querySelector('.grid-channel-name-wrap'), '.grid-channel-tags');
-    });
-    const siteHeadCell = document.querySelector(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid > .tv-grid-body > .grid-time-header .grid-time-label-cell');
-    mirrorChild(siteHeadCell, wideRoot.querySelector(':scope > .grid-time-header .grid-time-label-cell'), '.grid-time-viewers');
-  }
-
-  // The watch counts reach the site's rows after the wider view was copied from them, and change while it is open.
-  function mirrorChild(siteParent, wideParent, selector) {
-    if (!siteParent || !wideParent) return;
-    const from = siteParent.querySelector(selector), to = wideParent.querySelector(selector);
-    if (!from) { if (to) to.remove(); }
-    else if (!to) wideParent.append(from.cloneNode(true));
-    else if (to.outerHTML !== from.outerHTML) to.replaceWith(from.cloneNode(true));
-  }
-
-  let resizeQuietAt = 0, wideHoldUntil = 0;
-  function ensureWide() {
-    if (Date.now() < wideHoldUntil) return;   // a mode change is animating: touch nothing until it finishes, then build once at the final size
-    if (wideRoot && Date.now() < resizeQuietAt) return;   // the window is being resized: keep what is there until it stops
-    const grid = document.querySelector(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid');
-    const sbody = grid && grid.querySelector(':scope > .tv-grid-body');
-    if (!sbody || !settings.extended) {   // not on the guide view, or the extended guide is switched off
-      if (wideRoot || root.hasAttribute('data-delve-wide')) removeWide();
-      return;
-    }
-    if (wide.status === 'failed' && Date.now() - (wide.failedAt || 0) > 60000) wide.status = 'idle';   // try again after a minute
-    // Turned on again after a long time away: what was held is out of date, start again.
-    if (wide.status === 'ready' && !wideRoot && Date.now() - wide.base > WIDE_STALE_MS) { wide.status = 'idle'; wide.data = null; }
-    if (wide.status === 'idle') { loadWide(); return; }
-    if (wide.status === 'failed') return;
-    if (wide.data) buildWide(grid, sbody);
-    // the clock is nearing the end of the loaded range: extend
-    if (wideRoot && Date.now() > wide.to - 2 * HOUR) extendWide(1);
-    if (wideRoot && wideScrollGrid !== grid) {
-      if (wideScrollGrid) wideScrollGrid.removeEventListener('scroll', onWideScroll);
-      wideScrollGrid = grid;
-      grid.addEventListener('scroll', onWideScroll, { passive: true });
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Now line and playhead. Guide view only. The line marks the current time down through every row; the playhead (an
-  // upside-down pentagon) sits at the bottom of the hour row. Both use the hour labels' scale, so they stay right between
-  // the site's redraws.
-  // ---------------------------------------------------------------------------
-  const NOW_CSS = `
-html[data-delve-pan] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .tv-grid-body { position: relative; }
-.delve-now { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; z-index: 2; pointer-events: none; background: var(--8s-yellow, #ffd740); box-shadow: 0 0 0 1px rgba(0, 0, 0, .45); }
-/* The line "breathes": a faint glow that swells and settles, never fully off; the playhead stays still. It always plays,
-   even with reduced motion (the user's choice). */
-@keyframes delve-now-glow {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(0, 0, 0, .45), 0 0 5px 0 rgba(255, 230, 0, .35); }
-  50% { box-shadow: 0 0 0 1px rgba(0, 0, 0, .45), 0 0 9px 1px rgba(255, 230, 0, .6); }
-}
-.delve-now { animation: delve-now-glow 2.4s ease-in-out infinite; }
-/* The playhead: an upside-down pentagon in the hour row, its point touching the line below. */
-.delve-now-tag { position: absolute; bottom: 0; width: 16px; height: 16px; margin-left: -8px; z-index: 4; pointer-events: none; background: var(--8s-yellow, #ffd740); clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%); }
-/* Hour labels stay readable when the playhead passes over them (M1). */
-.delve-wide-body .grid-time-axis .grid-time-label { z-index: 5; text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000, 0 0 3px #000; }
-`;
-  let nowEl = null, nowTag = null;
-
-  // The Now line and playhead move smoothly with the clock: set every frame as a transform (no layout work) from the time
-  // since the view's first hour.
-  function moveNow() {
-    if (!wideRoot || !wideRoot.isConnected || !nowTag || !wideTracks.length) return;
-    const x = (Date.now() - wide.t0) / HOUR * wide.pxh;
-    nowTag.style.transform = 'translateX(' + x + 'px)';
-    const t = 'translateX(' + x + 'px)';
-    wideTracks.forEach(rt => { if (rt.seg) rt.seg.style.transform = t; });   // one piece of the line per row
-  }
-  (function frame() { moveNow(); followNow(); requestAnimationFrame(frame); })();
-
-  function removeNow() {
-    document.querySelectorAll('.delve-now, .delve-now-tag').forEach(n => n.remove());
-  }
-
-  function updatePan() {
-    if (!settings.extended) {   // the Now line and playhead belong to the extended guide
-      if (nowEl || root.hasAttribute('data-delve-pan')) { root.removeAttribute('data-delve-pan'); removeNow(); }
-      return;
-    }
-    const grid = document.querySelector(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid');
-    if (grid && wideRoot && wideRoot.isConnected) {   // the wider view has its own scale: pixels from its start time
-      const axisW = wideRoot.querySelector('.grid-time-axis');
-      if (!nowTag) nowTag = el('span', 'delve-now-tag');
-      if (nowEl && nowEl.isConnected) nowEl.remove();   // the single line of the site's own scale (below) is not used in the wider view
-      wideTracks.forEach(rt => { if (!rt.seg || !rt.seg.isConnected) { rt.seg = el('div', 'delve-now'); rt.seg.style.left = '0'; rt.track.append(rt.seg); } });
-      if (axisW && nowTag.parentNode !== axisW) axisW.append(nowTag);
-      nowTag.style.left = '0';   // the position itself is set every frame (moveNow)
-      moveNow();
-      updateWideBg();
-      updateNowBtn();
-      syncWide();
-      return;
-    }
-    if (nowBtn && !nowBtn.hidden) nowBtn.hidden = true;
-    const map = grid && makeTimeMapper();
-    if (!map) { root.removeAttribute('data-delve-pan'); removeNow(); return; }
-    root.setAttribute('data-delve-pan', '1');
-    const body = grid.querySelector('.tv-grid-body'), axis = grid.querySelector('.grid-time-axis');
-    const progs = grid.querySelector('.grid-row .grid-programs');
-    if (!body || !axis || !progs) return;
-    if (!nowEl) { nowEl = el('div', 'delve-now'); nowTag = el('span', 'delve-now-tag'); }
-    if (nowEl.parentNode !== body) body.append(nowEl);
-    if (nowTag.parentNode !== axis) axis.append(nowTag);
-    const pct = map.pctOf(new Date());
-    nowEl.style.transform = ''; nowTag.style.transform = '';   // positions here are plain left values
-    nowTag.style.left = pct + '%';
-    const br = body.getBoundingClientRect(), pr = progs.getBoundingClientRect();
-    nowEl.style.left = (pr.left + pr.width * pct / 100 - br.left) + 'px';
-  }
-
   // Mute button in the guide. The site draws its mute button in the guide controls only after audio is unlocked by a click; on
   // a fresh load the browser mutes the video and there is no button. Add one in the same place, with the same look and icon.
   // Its click sets the video's muted flag itself (the browser only allows unmuting from a click), then clicks the site's
@@ -7193,8 +6281,6 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     const siteChannels = Array.from(document.querySelectorAll('.tv-grid > .tv-grid-body > .grid-row'), row => row.dataset.channel).filter(Boolean);
     if (siteChannels.length) knownChannelIds = siteChannels;
     ensureBar();
-    ensureWide();
-    updatePan();
     const rows = guideRows();
     if (!rows.length) return;
     ensureStars(rows);
@@ -7207,7 +6293,6 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   document.addEventListener('click', e => {
     const star = e.target && e.target.closest && e.target.closest('.delve-star');
     if (!star) return;
-    if (dragClickPending) return;
     e.stopPropagation(); e.preventDefault();
     const row = star.closest('.grid-row');
     if (row && row.dataset.channel) toggleFav(row.dataset.channel);
@@ -7216,7 +6301,6 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   document.addEventListener('click', e => {
     const btn = e.target && e.target.closest && e.target.closest('.delve-hidebtn');
     if (!btn) return;
-    if (dragClickPending) return;
     e.stopPropagation(); e.preventDefault();
     const row = btn.closest('.grid-row');
     if (row && row.dataset.channel) toggleHiddenChannel(row.dataset.channel);
@@ -7306,8 +6390,8 @@ html.theme-8s@P {
 }
 `;
   const STORMY_MORNING_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview) { color: var(--text); }
+html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P .delve-select option, html.theme-8s@P .delve-group-head .desc-toggle-arrow { color: var(--text); }
@@ -7337,8 +6421,8 @@ html.theme-8s@P {
 }
 `;
   const TEAL_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview) { color: var(--text); }
+html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P .delve-select option, html.theme-8s@P .delve-group-head .desc-toggle-arrow { color: var(--text); }
@@ -7368,8 +6452,8 @@ html.theme-8s@P {
 }
 `;
   const PINK_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
+html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P body .grid-row.active .grid-program.current .grid-program-title { color: var(--text); }
@@ -7403,8 +6487,8 @@ html.theme-8s@P {
 }
 `;
   const COASTAL_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
+html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P body .grid-row.active .grid-program.current .grid-program-title { color: var(--text); }
@@ -7456,8 +6540,8 @@ html.theme-8s@P {
 }
 `;
   const DARK_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
+html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P body .grid-row.active .grid-program.current .grid-program-title { color: var(--text); }
@@ -7509,8 +6593,8 @@ html.theme-8s@P {
 }
 `;
   const MATINEE_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
+html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P body .grid-row.active .grid-program.current .grid-program-title { color: var(--text); }
@@ -7562,8 +6646,8 @@ html.theme-8s@P {
 }
 `;
   const LICHEN_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
+html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P body .grid-row.active .grid-program.current .grid-program-title { color: var(--text); }
@@ -7757,13 +6841,7 @@ html.theme-8s@P .hp-ad-image { filter: ${config.photoFilter}; }
     if (current) extra += `html.theme-8s@P .grid-program.marathon.marathon--block.current { background-color: rgba(${current.join(', ')}, .16) !important; }\n`;
     if (accent) {
       const accentRgb = accent.join(', ');
-      extra += `html.theme-8s@P .delve-wide-row .grid-program.current { background: rgba(${accentRgb}, .16) !important; }
-@keyframes delve-now-glow-${name} {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(0, 0, 0, .45), 0 0 5px 0 rgba(${accentRgb}, .35); }
-  50% { box-shadow: 0 0 0 1px rgba(0, 0, 0, .45), 0 0 9px 1px rgba(${accentRgb}, .6); }
-}
-html.theme-8s@P .delve-now { animation-name: delve-now-glow-${name}; }
-@keyframes delve-update-glow-${name} {
+      extra += `@keyframes delve-update-glow-${name} {
   0%, 100% { box-shadow: 0 0 3px 0 var(--gold), 0 0 6px 1px rgba(${accentRgb}, .35); }
   50% { box-shadow: 0 0 8px 2px var(--gold), 0 0 16px 4px rgba(${accentRgb}, .55); }
 }
@@ -7774,13 +6852,10 @@ html.theme-8s@P[data-delve-update] [data-delve-btn] { animation-name: delve-upda
   }
   const allPaletteCss = () => PALETTE_NAMES.map(buildPaletteCss).join('\n');
 
-  let paletteWas = 'site';
   function applyPalette() {
     const look = paletteLook(settings.palette, settings.mode);
     if (look === 'site') root.removeAttribute('data-delve-palette');
     else root.setAttribute('data-delve-palette', look);
-    if (look !== paletteWas) wide.sig = '';   // the extended guide copies the guide's colors when built: rebuild it
-    paletteWas = look;
   }
 
   // ---------------------------------------------------------------------------
@@ -8018,12 +7093,9 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   .replaceAll('@W', 'html.theme-8s[data-delve-skin="minimal"][data-delve-layout="wide"]')
   .replaceAll('@S', 'html.theme-8s[data-delve-skin="minimal"]');
 
-  let skinWas = 'classic';
   function applySkin() {
     if (settings.skin === 'classic') root.removeAttribute('data-delve-skin');
     else root.setAttribute('data-delve-skin', settings.skin);
-    if (settings.skin !== skinWas) wide.sig = '';   // the extended guide measures its text and copies colors when built: rebuild it
-    skinWas = settings.skin;
   }
 
   // ---------------------------------------------------------------------------
@@ -8123,19 +7195,18 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   }
 
   let lastMode = '';
-  function checkMode() {   // hold the extended guide's build until a mode change finishes animating
+  function checkMode() {
     const app = document.querySelector('.app');
     const mode = !app ? '' : app.classList.contains('app--channel') ? 'channel' : app.classList.contains('app--watch') ? 'watch' : app.classList.contains('app--guide') ? 'guide' : 'other';
     if (mode === lastMode) return;
     if (lastMode && root.getAttribute('data-delve-layout') === 'split' && (lastMode === 'guide') !== (mode === 'guide')) flipStage();
-    if (lastMode) { wideHoldUntil = Date.now() + 650; setTimeout(ensureGuide, 700); }
     lastMode = mode;
   }
 
   // 24-hour clock: the site's 12-hour times are rewritten in place. The original is kept on the element so switching off restores it.
   const TIME_12H = /\b(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)\b/gi;
   const to24h = text => text.replace(TIME_12H, (_, h, min, sec, ampm) => String(h % 12 + (/p/i.test(ampm) ? 12 : 0)).padStart(2, '0') + ':' + min + (sec ? ':' + sec : ''));
-  const TIME_TEXT = '.prevue-header-clock, .grid-time-label, .guide-info-upcoming-time, .player-upcoming-time';
+  const TIME_TEXT = '.prevue-header-clock, .grid-time-label, .grid-axis-tick, .guide-info-upcoming-time, .player-upcoming-time';
   const TIME_TIP = '.grid-program[title]';
   const timeOf = e => e.matches(TIME_TIP) ? e.title : e.textContent;
   // Edit the existing text node: replacing it (textContent) leaves the site updating a detached node, so the clock freezes.
@@ -8250,18 +7321,13 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   else new MutationObserver((_, obs) => { if (document.head) { obs.disconnect(); applyStyle(); } }).observe(root, { childList: true });
   // The site updates viewer counts in place (text node and title), which childList alone misses.
   observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title'] });
-  let resizeTimer = 0;
   window.addEventListener('resize', () => {
     applyLayout(); ensureButtons(); placeWatermark();
-    resizeQuietAt = Date.now() + 250;   // the extended guide is rebuilt once the window stops resizing
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => { ensureWide(); updateWideBg(); }, 260);
   });
   window.addEventListener('popstate', checkRoute);
   window.addEventListener('hashchange', checkRoute);
-  // Every second: move the Now line and re-measure the wider view (the guide's width changes without a page change while
-  // the stage animates, and a view measured mid-animation would stay tiny).
-  setInterval(() => { ensureWide(); updatePan(); ensureClock24(); }, 1000);
+  // Every second: the 24-hour clock.
+  setInterval(ensureClock24, 1000);
   ensureButtons();
   if (typeof GM_xmlhttpRequest === 'function' && VERSION_RE.test(installedVersion)) {
     checkForUpdate();

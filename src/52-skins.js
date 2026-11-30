@@ -79,11 +79,8 @@
   .replaceAll('@W', 'html.theme-8s[data-delve-skin="minimal"][data-delve-layout="wide"]')
   .replaceAll('@S', 'html.theme-8s[data-delve-skin="minimal"]');
 
-  let skinWas = 'classic';
   function applySkin() {
     if (settings.skin === 'classic') root.removeAttribute('data-delve-skin');
     else root.setAttribute('data-delve-skin', settings.skin);
-    if (settings.skin !== skinWas) wide.sig = '';   // the extended guide measures its text and copies colors when built: rebuild it
-    skinWas = settings.skin;
   }
 

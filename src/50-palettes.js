@@ -82,8 +82,8 @@ html.theme-8s@P {
 }
 `;
   const STORMY_MORNING_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview) { color: var(--text); }
+html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P .delve-select option, html.theme-8s@P .delve-group-head .desc-toggle-arrow { color: var(--text); }
@@ -113,8 +113,8 @@ html.theme-8s@P {
 }
 `;
   const TEAL_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview) { color: var(--text); }
+html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P .delve-select option, html.theme-8s@P .delve-group-head .desc-toggle-arrow { color: var(--text); }
@@ -144,8 +144,8 @@ html.theme-8s@P {
 }
 `;
   const PINK_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
+html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P body .grid-row.active .grid-program.current .grid-program-title { color: var(--text); }
@@ -179,8 +179,8 @@ html.theme-8s@P {
 }
 `;
   const COASTAL_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
+html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P body .grid-row.active .grid-program.current .grid-program-title { color: var(--text); }
@@ -232,8 +232,8 @@ html.theme-8s@P {
 }
 `;
   const DARK_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
+html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P body .grid-row.active .grid-program.current .grid-program-title { color: var(--text); }
@@ -285,8 +285,8 @@ html.theme-8s@P {
 }
 `;
   const MATINEE_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
+html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P body .grid-row.active .grid-program.current .grid-program-title { color: var(--text); }
@@ -338,8 +338,8 @@ html.theme-8s@P {
 }
 `;
   const LICHEN_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
+html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P body .grid-row.active .grid-program.current .grid-program-title { color: var(--text); }
@@ -533,13 +533,7 @@ html.theme-8s@P .hp-ad-image { filter: ${config.photoFilter}; }
     if (current) extra += `html.theme-8s@P .grid-program.marathon.marathon--block.current { background-color: rgba(${current.join(', ')}, .16) !important; }\n`;
     if (accent) {
       const accentRgb = accent.join(', ');
-      extra += `html.theme-8s@P .delve-wide-row .grid-program.current { background: rgba(${accentRgb}, .16) !important; }
-@keyframes delve-now-glow-${name} {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(0, 0, 0, .45), 0 0 5px 0 rgba(${accentRgb}, .35); }
-  50% { box-shadow: 0 0 0 1px rgba(0, 0, 0, .45), 0 0 9px 1px rgba(${accentRgb}, .6); }
-}
-html.theme-8s@P .delve-now { animation-name: delve-now-glow-${name}; }
-@keyframes delve-update-glow-${name} {
+      extra += `@keyframes delve-update-glow-${name} {
   0%, 100% { box-shadow: 0 0 3px 0 var(--gold), 0 0 6px 1px rgba(${accentRgb}, .35); }
   50% { box-shadow: 0 0 8px 2px var(--gold), 0 0 16px 4px rgba(${accentRgb}, .55); }
 }
@@ -550,12 +544,9 @@ html.theme-8s@P[data-delve-update] [data-delve-btn] { animation-name: delve-upda
   }
   const allPaletteCss = () => PALETTE_NAMES.map(buildPaletteCss).join('\n');
 
-  let paletteWas = 'site';
   function applyPalette() {
     const look = paletteLook(settings.palette, settings.mode);
     if (look === 'site') root.removeAttribute('data-delve-palette');
     else root.setAttribute('data-delve-palette', look);
-    if (look !== paletteWas) wide.sig = '';   // the extended guide copies the guide's colors when built: rebuild it
-    paletteWas = look;
   }
 

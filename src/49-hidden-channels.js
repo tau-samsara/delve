@@ -79,8 +79,6 @@
     const siteChannels = Array.from(document.querySelectorAll('.tv-grid > .tv-grid-body > .grid-row'), row => row.dataset.channel).filter(Boolean);
     if (siteChannels.length) knownChannelIds = siteChannels;
     ensureBar();
-    ensureWide();
-    updatePan();
     const rows = guideRows();
     if (!rows.length) return;
     ensureStars(rows);
@@ -93,7 +91,6 @@
   document.addEventListener('click', e => {
     const star = e.target && e.target.closest && e.target.closest('.delve-star');
     if (!star) return;
-    if (dragClickPending) return;
     e.stopPropagation(); e.preventDefault();
     const row = star.closest('.grid-row');
     if (row && row.dataset.channel) toggleFav(row.dataset.channel);
@@ -102,7 +99,6 @@
   document.addEventListener('click', e => {
     const btn = e.target && e.target.closest && e.target.closest('.delve-hidebtn');
     if (!btn) return;
-    if (dragClickPending) return;
     e.stopPropagation(); e.preventDefault();
     const row = btn.closest('.grid-row');
     if (row && row.dataset.channel) toggleHiddenChannel(row.dataset.channel);

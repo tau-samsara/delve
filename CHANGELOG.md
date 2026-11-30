@@ -2,6 +2,12 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.46 - 2026-11-30
+- Removed: The Extended guide, with its Window zoom, Now button, Now line and break strips. The site now has its own extended guide page.
+- Removed: Search. The site's extended guide page has its own search.
+- Fixed: The 24-hour clock now also converts the time labels of the site's newer guide.
+- Fixed: The program card shows the title and times of a program that began before the visible part of the guide.
+
 ## 0.43.45 - 2026-11-30
 - Changed: With Tube on, bumps and the up-next card are redrawn on the tube, so they bend, scan and glow like the show instead of lying flat over it.
 - Changed: With Tube on, the channel number and info shown during a bump are drawn as normal tube text.

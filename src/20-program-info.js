@@ -77,9 +77,9 @@
     }
     return best;
   }
-  // pct -> Date from the guide's own hourly axis labels, or null.
+  // pct -> Date from the guide's own axis labels (hourly, or the newer half-hour ticks), or null.
   function makeTimeMapper() {
-    const labels = Array.from(document.querySelectorAll(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid-body .grid-time-label'))
+    const labels = Array.from(document.querySelectorAll(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid-body :is(.grid-time-label, .grid-axis-tick)'))
       .map(e => ({ txt: e.textContent, pct: parseFloat(e.style.left) }))
       .filter(l => !isNaN(l.pct));
     if (labels.length < 2 || labels[1].pct === labels[0].pct) return null;
@@ -96,7 +96,7 @@
   }
   function readCell(cell) {
     const titleEl = cell.querySelector('.grid-program-title');
-    const first = titleEl && titleEl.firstChild;
+    const first = titleEl && Array.from(titleEl.childNodes).find(n => n.nodeType === Node.TEXT_NODE);   // a cell cut at the left edge starts with an empty marker element
     const title = (first ? first.textContent : (cell.textContent || '')).trim();
     const yearEl = cell.querySelector('.grid-program-year');
     const durEl = cell.querySelector('.grid-program-duration');
@@ -395,8 +395,6 @@
   function markCell(cell) {
     document.querySelectorAll('[data-delve-sel]').forEach(n => n.removeAttribute('data-delve-sel'));
     if (cell) cell.setAttribute('data-delve-sel', '1');
-    const wd = cell && wideCellData.get(cell);
-    wideSel = wd ? { id: wd.id, s: wd.s } : null;
   }
 
   function closePanel() {
@@ -410,7 +408,7 @@
     if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
     const heldCol = document.querySelector('.app--guide .stage-info-col');
     if (heldCol) heldCol.style.flexBasis = '';   // F26: release the Split hold (see reserveStageHeight)
-    markCell(null);   // also clears wideSel
+    markCell(null);
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
   }
 
@@ -445,17 +443,11 @@
     if (!channelId) return;
     reserveStageHeight();
     let c, start = null, end = null;
-    const wd = wideCellData.get(cell);
-    if (wd) {   // a cell of the wider view: everything about it is already known
-      c = { title: wd.title, year: wd.year, durSec: wd.dur, left: NaN, width: NaN, marathon: false, tip: '' };
-      start = new Date(wd.s); end = new Date(wd.e);
-    } else {
-      c = readCell(cell);
-      const map = makeTimeMapper();
-      if (map && !isNaN(c.left) && !isNaN(c.width)) {
-        end = map(c.left + c.width);
-        start = (c.left > 0.05 || c.marathon || !c.durSec) ? map(c.left) : new Date(end.getTime() - c.durSec * 1000);
-      }
+    c = readCell(cell);
+    const map = makeTimeMapper();
+    if (map && !isNaN(c.left) && !isNaN(c.width)) {
+      end = map(c.left + c.width);
+      start = (c.left > 0.05 || c.marathon || !c.durSec) ? map(c.left) : new Date(end.getTime() - c.durSec * 1000);
     }
     // Second click on the card already shown: nothing to load, just drop the hint.
     if (tuned && lastInfo && lastInfo.cell === cell && !root.hasAttribute('data-delve-loading')) {
@@ -506,36 +498,10 @@
 
   // Capture phase: the first click never reaches the site, so the preview does not change.
   document.addEventListener('click', e => {
-    if (dragClickPending) { dragClickPending = false; e.stopPropagation(); e.preventDefault(); return; }   // the end of a drag, not a click
     const t = e.target;
     if (!t || !t.closest || t.closest('.delve-star, .delve-hidebtn')) return;
     if (t.closest('.grid-row[data-delve-dim]')) { e.stopPropagation(); e.preventDefault(); return; }   // a hidden channel can't be tuned
-    const siteRowInfo = id => document.querySelector(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid > .tv-grid-body > .grid-row[data-channel="' + CSS.escape(id) + '"] .grid-channel-info');
-    // Wider view: a click on a channel selects it on the site, as a click on the site's own row does.
-    const wInfo = t.closest('.delve-wide-row > .grid-channel-info');
-    if (wInfo) {
-      e.stopPropagation(); e.preventDefault();
-      const si = siteRowInfo(wInfo.parentNode.dataset.channel);
-      if (progState) closePanel();
-      if (si) si.click();
-      return;
-    }
-    // Wider view in watch mode: no info card there (as on the site), a click on a program tunes its channel.
-    const wcell = t.closest('.delve-wide-row .grid-program');
-    if (wcell && (!hasProgramInfo() || !settings.programInfo)) {   // (also in the guide view when Program information is off)
-      e.stopPropagation(); e.preventDefault();
-      const si = siteRowInfo(wcell.closest('.grid-row').dataset.channel);
-      if (si) si.click();
-      return;
-    }
     const cell = hasProgramInfo() ? t.closest('.grid-program') : null;
-    if (cell && cell.closest('.delve-wide-row')) {   // Wider view with a card: first click info only, second click tunes
-      e.stopPropagation(); e.preventDefault();
-      const second = cell.hasAttribute('data-delve-sel');
-      openFor(cell, second);
-      if (second) { const si = siteRowInfo(cell.closest('.grid-row').dataset.channel); if (si) si.click(); }
-      return;
-    }
     if (cell && settings.programInfo) {
       if (!cell.hasAttribute('data-delve-sel')) {
         e.stopPropagation(); e.preventDefault();

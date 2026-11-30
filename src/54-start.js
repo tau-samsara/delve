@@ -69,19 +69,18 @@
   }
 
   let lastMode = '';
-  function checkMode() {   // hold the extended guide's build until a mode change finishes animating
+  function checkMode() {
     const app = document.querySelector('.app');
     const mode = !app ? '' : app.classList.contains('app--channel') ? 'channel' : app.classList.contains('app--watch') ? 'watch' : app.classList.contains('app--guide') ? 'guide' : 'other';
     if (mode === lastMode) return;
     if (lastMode && root.getAttribute('data-delve-layout') === 'split' && (lastMode === 'guide') !== (mode === 'guide')) flipStage();
-    if (lastMode) { wideHoldUntil = Date.now() + 650; setTimeout(ensureGuide, 700); }
     lastMode = mode;
   }
 
   // 24-hour clock: the site's 12-hour times are rewritten in place. The original is kept on the element so switching off restores it.
   const TIME_12H = /\b(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)\b/gi;
   const to24h = text => text.replace(TIME_12H, (_, h, min, sec, ampm) => String(h % 12 + (/p/i.test(ampm) ? 12 : 0)).padStart(2, '0') + ':' + min + (sec ? ':' + sec : ''));
-  const TIME_TEXT = '.prevue-header-clock, .grid-time-label, .guide-info-upcoming-time, .player-upcoming-time';
+  const TIME_TEXT = '.prevue-header-clock, .grid-time-label, .grid-axis-tick, .guide-info-upcoming-time, .player-upcoming-time';
   const TIME_TIP = '.grid-program[title]';
   const timeOf = e => e.matches(TIME_TIP) ? e.title : e.textContent;
   // Edit the existing text node: replacing it (textContent) leaves the site updating a detached node, so the clock freezes.
@@ -196,18 +195,13 @@
   else new MutationObserver((_, obs) => { if (document.head) { obs.disconnect(); applyStyle(); } }).observe(root, { childList: true });
   // The site updates viewer counts in place (text node and title), which childList alone misses.
   observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title'] });
-  let resizeTimer = 0;
   window.addEventListener('resize', () => {
     applyLayout(); ensureButtons(); placeWatermark();
-    resizeQuietAt = Date.now() + 250;   // the extended guide is rebuilt once the window stops resizing
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => { ensureWide(); updateWideBg(); }, 260);
   });
   window.addEventListener('popstate', checkRoute);
   window.addEventListener('hashchange', checkRoute);
-  // Every second: move the Now line and re-measure the wider view (the guide's width changes without a page change while
-  // the stage animates, and a view measured mid-animation would stay tiny).
-  setInterval(() => { ensureWide(); updatePan(); ensureClock24(); }, 1000);
+  // Every second: the 24-hour clock.
+  setInterval(ensureClock24, 1000);
   ensureButtons();
   if (typeof GM_xmlhttpRequest === 'function' && VERSION_RE.test(installedVersion)) {
     checkForUpdate();

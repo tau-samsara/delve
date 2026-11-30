@@ -46,7 +46,7 @@ Every feature has an On/Off switch and is **off by default**.
 |---|---|
 | Layout | [View type](#view-type) |
 | Theme | [Skin](#skin) · [Palette](#palette) · [Mode](#mode) |
-| Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [Search](#search) · [Extended guide](#extended-guide) · [24-hour clock](#24-hour-clock) · [Tag tooltips](#tag-tooltips) · [Watcher count](#watcher-count) · [Tape stack](#tape-stack) |
+| Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [24-hour clock](#24-hour-clock) · [Tag tooltips](#tag-tooltips) · [Watcher count](#watcher-count) · [Tape stack](#tape-stack) |
 | Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Hide options](#hide-options) · [Watermark](#watermark) · [Tube](#tube) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) |
 
 Two things work without a switch: [volume and mute](#volume-and-mute) and [updates](#updates).
@@ -114,7 +114,6 @@ Every channel gets a small **✕** beside its star. Click it to hide that channe
 
 Hidden channels are skipped:
 
-- They are not searched.
 - Flipping with Channel Up / Down (the buttons or W and S) passes over them.
 - SPELUNK (the button or R) and the Auto spelunk timer never stay on one.
 - While shown dimmed, a click on them does nothing except ↺.
@@ -137,30 +136,6 @@ When the order changes while you watch (for example a channel's viewer count ris
 ![Sorted by Most watched](images/guide-sort-most-watched.png)
 
 ![Sorted with favorites first](images/guide-sort-favorites.png)
-
-### Search
-
-The **Search** button in the guide toolbar opens a popup with a text box. Type part of a channel name or number, or a show title. Results list the matching channels and the programs that are loaded: what the guide shows, or the whole timeline when the Extended guide is on. Channels the guide is not showing are not searched: those left out by the ★ Favorites button and, with Hide channels on, hidden ones.
-
-The results are on the left. Click one and its information appears on the right. At the top is the channel (icon, name, number and description) with a **Tune to channel** button, which closes the popup and tunes that channel. Under it, for a program: title, year, season and episode, time, length, description, and IMDb and Internet Archive links. A channel result shows only the channel part. On a phone the information sits below the results. Close the popup with ✕ or by clicking outside it.
-
-![The Search popup with a result selected](images/search.png)
-
-### Extended guide
-
-Turns the guide into a long, sideways-scrolling timeline that shows programs that already aired as well as ones coming up. It looks like the site's guide, just longer.
-
-- Opens with the left edge about 30 minutes before now, with a pulsing **Now** line.
-- Starts with 12 hours on each side of now. Scroll toward either end and it loads another 24 hours, up to 2 days each way.
-- Programs that already ended are dimmed. The program playing now is highlighted in yellow.
-- The break between two programs shows as a pale strip.
-- At midnight the time row shows the day and date (for example `SUN 11/22`).
-- A label on the toolbar shows how much is loaded, for example `Mon 9:00 PM – Wed 9:00 PM`, and grows as more loads.
-- **Window** (− / +) on the toolbar sets how much time fits on screen: 30 minutes, 1, 3, 6 or 12 hours.
-- **Now** jumps back to the present.
-- Click and drag to scroll the guide, or use the mouse wheel or trackpad.
-
-![The extended guide with the Now line and Window controls](images/extended-guide.png)
 
 ### 24-hour clock
 
