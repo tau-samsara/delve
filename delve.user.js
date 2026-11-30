@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.30
+// @version      0.43.31
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -122,6 +122,7 @@
     crtVignette: 30,      // percent, CRT_SLIDERS
     crtDiffusion: 0,      // percent, CRT_GLASS_SLIDERS: the glass effects
     crtHalation: 0,
+    crtGlassThickness: 0, // percent of the picture's width, CRT_GLASS_SLIDERS
     crtTint: 0,
     crtTintColor: 'grey', // CRT_TINTS
     crtScratches: 0,
@@ -181,7 +182,7 @@
   const PICTURE_CROP_FITS = [['fill', 'Fill'], ['fit', 'Fit']];
   const PICTURE_CROPS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['16:9', '16:9', 16 / 9], ['21:9', '21:9', 21 / 9]];
   const CRT_MASK_TYPES = [['grille', 'Grille'], ['shadow', 'Shadow'], ['slot', 'Slot']];
-  const CRT_GLASS_SLIDERS = [['crtDiffusion', 'Diffusion', CRT_RANGE], ['crtHalation', 'Halation', CRT_RANGE], ['crtTint', 'Tint', CRT_RANGE], ['crtScratches', 'Scratches', CRT_RANGE], ['crtScratchCount', 'Scratch count', CRT_RANGE]];
+  const CRT_GLASS_SLIDERS = [['crtDiffusion', 'Diffusion', CRT_RANGE], ['crtHalation', 'Halation', CRT_RANGE], ['crtGlassThickness', 'Glass thickness', { min: 0, max: 5, step: 0.1 }], ['crtTint', 'Tint', CRT_RANGE], ['crtScratches', 'Scratches', CRT_RANGE], ['crtScratchCount', 'Scratch count', CRT_RANGE]];
   const CRT_TINTS = [['grey', 'Smoked grey', '#7c7c7c'], ['green', 'Green', '#7fae8c'], ['bronze', 'Bronze', '#b38d5e'], ['blue', 'Blue', '#7b95bd']];
   const CRT_CABINET_CHOICES = [['off', 'Off'], ['on', 'On']];
   const CRT_CABINET_SLIDERS = [['crtBezel', 'Bezel', { min: 2, max: 15, step: 0.5 }], ['crtFace', 'Flat face', { min: 10, max: 90, step: 5 }], ['crtSlopeRadius', 'Corner radius', { min: 0, max: 100, step: 5 }], ['crtSlopeThickness', 'Top and bottom thickness', { min: 20, max: 100, step: 5 }], ['crtFrameGlow', 'Frame glow', { min: 0, max: 100, step: 5 }], ['crtGlowSpecular', 'Glow specularity', { min: 0, max: 100, step: 5 }], ['crtGlowRate', 'Glow update rate', { min: 5, max: 60, step: 5, unit: ' fps' }]];
@@ -242,7 +243,7 @@
         });
         if (CRT_TINTS.some(([key]) => key === parsed.crtTintColor)) out.crtTintColor = parsed.crtTintColor;
         CRT_GLASS_SLIDERS.forEach(([key, , range]) => {
-          if (Number.isInteger(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
+          if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
         });
         if (CRT_CABINET_CHOICES.some(([key]) => key === parsed.crtCabinet)) out.crtCabinet = parsed.crtCabinet;
         CRT_CABINET_SLIDERS.forEach(([key, , range]) => {
@@ -2982,7 +2983,7 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
     shadow: { w: 6, h: 2, channel: (x, y) => Math.floor(((x + y * 3) % 6) / 2) },
     slot: { w: 6, h: 4, channel: (x, y) => (x < 3 ? y === 3 : y === 1) ? -1 : x % 3 },
   };
-  // average is the mean light that gets through.
+  // average is the mean light that gets through; data is the tile's pixels (read back from the canvas they would be blocked by some browsers' fingerprinting protection).
   function crtMaskTile(type, strength) {
     const cells = CRT_MASK_CELLS[type];
     const canvas = document.createElement('canvas');
@@ -2999,7 +3000,7 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
       }
     }
     ctx.putImageData(image, 0, 0);
-    return { tile: canvas, average: sum / (cells.w * cells.h * 3 * 255) };
+    return { tile: canvas, average: sum / (cells.w * cells.h * 3 * 255), data: image.data, width: cells.w, height: cells.h };
   }
 
   // Mean brightness the scanlines leave, so the picture can be lifted back (the gain).
@@ -3127,14 +3128,20 @@ void main() {
     } catch (error) { crtGlFail(error.message || error); return false; }
   }
   function crtGlFail(reason) {
-    if (!crtGl.broken) console.warn('[delve] CRT scanlines, mask and frame unavailable, drawing the picture without them:', reason);
+    if (!crtGl.broken) console.warn('[delve] WebGL unavailable (' + reason + '); drawing the CRT scanlines, mask and frame on a 2D canvas instead, which is slower when settings change');
     crtGl.broken = true;
     crtGl.gl = null;
+    if (crt) { crt.mapsKey = ''; crt.frameKey = ''; crt.layerKeys = {}; }   // drawn again by the 2D fallback
     requestCrtLayout();
+  }
+  // A layer's canvas is sized (which clears it) before WebGL draws it; the fallback leaves the old layer (and its size) until the new one is ready.
+  function crtSizeLayer(element, width, height) {
+    if (crtGl.broken) return;
+    element.width = width; element.height = height;
   }
   // targets: [context, mode] pairs; each is drawn by the shader and copied into the 2D context.
   function crtGlRender(p, targets) {
-    if (!crtGlInit()) return false;
+    if (!crtGlInit()) return crtSoftRender(p, targets);
     const { canvas, gl, uniforms } = crtGl;
     try {
       if (canvas.width !== p.W || canvas.height !== p.H) { canvas.width = p.W; canvas.height = p.H; }
@@ -3170,6 +3177,128 @@ void main() {
     } catch (error) { crtGlFail(error.message || error); return false; }
   }
 
+  // The same layers without WebGL (a browser with it off): the shader's maths run for each pixel on the CPU. So that the page stays
+  // smooth while a setting is dragged, a layer is drawn a few rows at a time between animation frames into a private image and
+  // swapped in whole when done; a newer request replaces a draw that is less than half done and otherwise waits for it.
+  // The curve is worked out on a coarse grid of points and interpolated between them.
+  const CRT_SOFT_TABLE = 1024, CRT_SOFT_GRID = 8, CRT_SOFT_ROWS = 8, CRT_SOFT_BUDGET_MS = 6;
+  const crtSoft = { jobs: new Map(), queued: new Map(), handle: 0, grid: { key: '', x: null, y: null } };
+
+  function crtSoftRender(p, targets) {
+    for (const [ctx, mode] of targets) {
+      const running = crtSoft.jobs.get(ctx);
+      if (running && running.row >= running.p.H / 2) crtSoft.queued.set(ctx, { p, mode });
+      else { crtSoft.queued.delete(ctx); crtSoft.jobs.set(ctx, crtSoftJob(p, ctx, mode)); }
+    }
+    if (!crtSoft.handle) crtSoft.handle = requestAnimationFrame(crtSoftTick);
+    return true;
+  }
+  function crtSoftTick() {
+    crtSoft.handle = 0;
+    const end = performance.now() + CRT_SOFT_BUDGET_MS;
+    for (const [ctx, job] of crtSoft.jobs) {
+      while (job.row < job.p.H && performance.now() < end) job.draw(job.row + CRT_SOFT_ROWS);
+      if (job.row >= job.p.H) {
+        const { canvas } = ctx;
+        if (canvas.width !== job.p.W || canvas.height !== job.p.H) { canvas.width = job.p.W; canvas.height = job.p.H; }
+        ctx.putImageData(job.image, 0, 0);
+        crtSoft.jobs.delete(ctx);
+        const next = crtSoft.queued.get(ctx);
+        if (next) { crtSoft.queued.delete(ctx); crtSoft.jobs.set(ctx, crtSoftJob(next.p, ctx, next.mode)); }
+      }
+      if (performance.now() >= end) break;
+    }
+    if (crtSoft.jobs.size) crtSoft.handle = requestAnimationFrame(crtSoftTick);
+  }
+
+  // One layer: draw(rowEnd) fills the image up to that row.
+  function crtSoftJob(p, ctx, mode) {
+    const { W, H, warpFn: warp, corner } = p;
+    const lineSpan = p.ey / H, sharp = 2 * p.sN * p.sN, aspect = W / H;
+    const profile = new Float32Array(CRT_SOFT_TABLE + 1);
+    for (let index = 0; index <= CRT_SOFT_TABLE; index++) {
+      const f = index / CRT_SOFT_TABLE;
+      let sum = 0;
+      for (let tap = 0; tap < 4; tap++) {
+        const d = f + ((tap + 0.5) / 4 - 0.5) * lineSpan - 0.5;
+        sum += Math.exp(-d * d / sharp) + Math.exp(-(d - 1) * (d - 1) / sharp) + Math.exp(-(d + 1) * (d + 1) / sharp);
+      }
+      profile[index] = Math.min(1, sum / 4);
+    }
+    // The curve at the grid's points, kept between layers (it only changes with the size and the curvature).
+    const columns = Math.ceil(W / CRT_SOFT_GRID) + 2, grid = crtSoft.grid;
+    let columnAt, columnFraction, acrossX, acrossY;
+    if (warp) {
+      const key = [W, H, p.warp.R].join();
+      if (key !== grid.key) {
+        grid.key = key;
+        const rows = Math.ceil(H / CRT_SOFT_GRID) + 2;
+        grid.x = new Float32Array(columns * rows); grid.y = new Float32Array(columns * rows);
+        for (let row = 0; row < rows; row++) {
+          for (let column = 0; column < columns; column++) {
+            const at = warp(column * CRT_SOFT_GRID / W - 0.5, row * CRT_SOFT_GRID / H - 0.5);
+            grid.x[row * columns + column] = at[0]; grid.y[row * columns + column] = at[1];
+          }
+        }
+      }
+      columnAt = new Int32Array(W); columnFraction = new Float32Array(W);
+      for (let x = 0; x < W; x++) { const at = (x + 0.5) / CRT_SOFT_GRID; columnAt[x] = Math.floor(at); columnFraction[x] = at - columnAt[x]; }
+      // The mask follows the bend of the lines it is on: the curve along the middle row and column.
+      acrossX = new Float32Array(W); acrossY = new Float32Array(H);
+      for (let x = 0; x < W; x++) acrossX[x] = warp((x + 0.5) / W - 0.5, 0)[0];
+      for (let y = 0; y < H; y++) acrossY[y] = warp(0, (y + 0.5) / H - 0.5)[1];
+    }
+    const mask = mode === CRT_MODE_MASK ? p.maskInfo : null;
+    const image = ctx.createImageData(W, H), out = image.data;
+    const job = { p, image, row: 0 };
+    job.draw = rowEnd => {
+      const end = Math.min(rowEnd, H);
+      for (let y = job.row; y < end; y++) {
+        let rowAt = 0, rowFraction = 0;
+        if (warp) { const at = (y + 0.5) / CRT_SOFT_GRID; rowAt = Math.floor(at); rowFraction = at - rowAt; }
+        for (let x = 0; x < W; x++) {
+          const at = (y * W + x) * 4;
+          out[at + 3] = 255;
+          let sx, sy;
+          if (warp) {
+            const a = rowAt * columns + columnAt[x], fx = columnFraction[x];
+            sx = (grid.x[a] * (1 - fx) + grid.x[a + 1] * fx) * (1 - rowFraction) + (grid.x[a + columns] * (1 - fx) + grid.x[a + columns + 1] * fx) * rowFraction;
+            sy = (grid.y[a] * (1 - fx) + grid.y[a + 1] * fx) * (1 - rowFraction) + (grid.y[a + columns] * (1 - fx) + grid.y[a + columns + 1] * fx) * rowFraction;
+          } else { sx = (x + 0.5) / W - 0.5; sy = (y + 0.5) / H - 0.5; }
+          if (mask) {
+            const { data, width, height } = mask;
+            if (!warp) {
+              const cell = ((y % height) * width + (x % width)) * 4;
+              out[at] = data[cell]; out[at + 1] = data[cell + 1]; out[at + 2] = data[cell + 2];
+              continue;
+            }
+            const maskX = x + (sx - acrossX[x]) * W, maskY = y + (sy - acrossY[y]) * H;
+            const column = Math.floor(maskX), row = Math.floor(maskY), fx = maskX - column, fy = maskY - row;
+            const left = (((column % width) + width) % width), right = (left + 1) % width, top = (((row % height) + height) % height) * width, bottom = ((top / width + 1) % height) * width;
+            const topLeft = (top + left) * 4, topRight = (top + right) * 4, bottomLeft = (bottom + left) * 4, bottomRight = (bottom + right) * 4;
+            for (let channel = 0; channel < 3; channel++) {
+              out[at + channel] = (data[topLeft + channel] * (1 - fx) + data[topRight + channel] * fx) * (1 - fy) + (data[bottomLeft + channel] * (1 - fx) + data[bottomRight + channel] * fx) * fy;
+            }
+            continue;
+          }
+          let coverage;
+          if (corner > 0) {
+            const qx = Math.abs(sx) * aspect - (0.5 * aspect - corner), qy = Math.abs(sy) - (0.5 - corner);
+            const distance = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - corner;
+            coverage = crtClamp(0.5 - distance * H, 0, 1);
+          } else coverage = crtClamp((0.5 - Math.abs(sx)) * W + 0.5, 0, 1) * crtClamp((0.5 - Math.abs(sy)) * H + 0.5, 0, 1);
+          let level = coverage;
+          if (mode < CRT_MODE_FRAME) {
+            const f = (sy + 0.5) * p.ey + p.phase;
+            level *= 1 - p.amt * (1 - profile[Math.round((f - Math.floor(f)) * CRT_SOFT_TABLE)]);
+          }
+          out[at] = out[at + 1] = out[at + 2] = level * 255;
+        }
+      }
+      job.row = end;
+    };
+    return job;
+  }
   // Settings in v3's own units: beam 0-1, beam width 0.1-0.45, mask 0-1, curvature 0-1, corners 0-0.15, vignette 0-1.
   function crtLook() {
     const percent = key => settings[key] / 100;
@@ -3181,6 +3310,26 @@ void main() {
     if (multiply) element.className = 'delve-crt-multiply';
     parent.append(element);
     return element;
+  }
+  // The real number of device pixels per CSS pixel, measured on a probe element. A browser that resists fingerprinting
+  // reports a devicePixelRatio of 2 whatever the screen, and the layers would be drawn at twice the real pixel size.
+  // Returns the function that stops watching, or null where the measurement is not supported (devicePixelRatio is used then).
+  function crtWatchPixelRatio() {
+    if (typeof ResizeObserver === 'undefined') return null;
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;left:0;top:0;width:1000px;height:1px;visibility:hidden;pointer-events:none';
+    document.body.append(probe);
+    const observer = new ResizeObserver(entries => {
+      const entry = entries[entries.length - 1];
+      const device = entry.devicePixelContentBoxSize && entry.devicePixelContentBoxSize[0], css = entry.contentBoxSize && entry.contentBoxSize[0];
+      if (!crt || !device || !css || !css.inlineSize) return;
+      const ratio = device.inlineSize / css.inlineSize;
+      const used = crt.pixelRatio || window.devicePixelRatio || 1;
+      crt.pixelRatio = ratio;
+      if (Math.abs(ratio - used) > 0.002) requestCrtLayout();
+    });
+    try { observer.observe(probe, { box: ['device-pixel-content-box'] }); } catch (error) { observer.disconnect(); probe.remove(); return null; }
+    return () => { observer.disconnect(); probe.remove(); };
   }
   function mountCrt(wrap, video) {
     if (crt && crt.video === video && crt.box.isConnected) return;
@@ -3200,14 +3349,16 @@ void main() {
       glass: crtMakeGlass(tube, vignette, frame), cabinet: crtMakeCabinet(), zoom: { scaleX: 1, scaleY: 1, shiftX: 0, shiftY: 0 },
       video, wrap, box, tube, group, canvas, lines, maskMap, vignette, frame, small, pic,
       ctx: context(canvas), linesCtx: context(lines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider,
-      mesh: null, meshKey: '', mapsKey: '', frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
-      snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0,
+      mesh: null, meshKey: '', mapsKey: '', layerKeys: {}, frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
+      snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0, pixelRatio: 0,
       wasSnowing: false, lockStart: 0, locking: false, transport: null, sourceAt: 0, playAt: 0, position: 0,
       textKey: '', textImage: null, captionKey: '', captionImage: null, memo: null, lingering: false, hadPicture: false, pictureAt: 0, deviceWidth: 0, deviceHeight: 0,
     };
     video.after(box);
-    box.after(crt.cabinet.element);
+    box.before(crt.cabinet.face, crt.cabinet.backing);
+    box.after(crt.glass.border, crt.cabinet.element);
     crt.unbindTransport = crtBindTransport();
+    crt.unwatchPixelRatio = crtWatchPixelRatio();
     root.setAttribute('data-delve-tube', '');
     crt.observer = new ResizeObserver(requestCrtLayout);
     crt.observer.observe(video);
@@ -3221,8 +3372,9 @@ void main() {
   }
   function unmountCrt() {
     if (!crt) return;
-    const { video, wrap, box, cabinet, observer, events, frameHandle, loopHandle, renderTimer, staticObserver } = crt;
+    const { video, wrap, box, cabinet, glass, observer, events, frameHandle, loopHandle, renderTimer, staticObserver } = crt;
     crt.unbindTransport();
+    if (crt.unwatchPixelRatio) crt.unwatchPixelRatio();
     crtClearCover(crt.sizedCover || []);
     const watermark = box.querySelector('.delve-wm-picture');
     if (watermark) wrap.append(watermark);
@@ -3237,6 +3389,10 @@ void main() {
     if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(frameHandle); else cancelAnimationFrame(frameHandle);
     box.remove();
     cabinet.element.remove();
+    cabinet.backing.remove();
+    cabinet.face.remove();
+    wrap.style.removeProperty('clip-path');
+    glass.border.remove();
     root.removeAttribute('data-delve-tube');
   }
   function requestCrtLayout() {
@@ -3302,15 +3458,18 @@ void main() {
     // While the picture is unknown (a channel change), the static is drawn at the last picture's size.
     const standIn = crt.snow || crt.cover || crt.text;
     const videoWidth = video.videoWidth || (standIn ? crt.lastWidth || 640 : 0), videoHeight = video.videoHeight || (standIn ? crt.lastHeight || 480 : 0);
-    if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.cabinet.element.hidden = true; crt.ready = false; return; }
+    if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.cabinet.element.hidden = crt.cabinet.backing.hidden = crt.cabinet.face.hidden = true; crt.wrap.style.removeProperty('clip-path'); crt.glass.border.style.display = 'none'; crt.ready = false; return; }
     box.hidden = false;
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = crt.pixelRatio || window.devicePixelRatio || 1;
     const videoAspect = videoWidth / videoHeight;
     const aspect = CRT_ASPECTS.find(([key]) => key === settings.crtAspect)[2] || videoAspect;   // the tube's shape
     // With the cabinet on, the picture and its bezel (a share of the monitor's width on each side) fit the video together.
     const bezelShare = settings.crtCabinet === 'on' ? settings.crtBezel / 100 : 0;
-    const monitorWidth = Math.min(ew, eh / ((1 - 2 * bezelShare) / aspect + 2 * bezelShare));
-    const w = monitorWidth * (1 - 2 * bezelShare), h = w / aspect;
+    // The glass's ring (a share of the picture's width on each side) has to fit inside the bezel too.
+    const glassShare = settings.crtGlassThickness / 100;
+    const ringedShape = (1 / aspect + 2 * glassShare) / (1 + 2 * glassShare);
+    const monitorWidth = Math.min(ew, eh / ((1 - 2 * bezelShare) * ringedShape + 2 * bezelShare));
+    const w = monitorWidth * (1 - 2 * bezelShare) / (1 + 2 * glassShare), h = w / aspect;
     // The box covers the picture's rectangle on the device pixel grid, rounded outward, so no edge of the picture is left bare.
     const pictureLeft = videoRect.left + (ew - w) / 2, pictureTop = videoRect.top + (eh - h) / 2;
     const leftDevice = Math.floor(pictureLeft * dpr + 0.01), topDevice = Math.floor(pictureTop * dpr + 0.01);
@@ -3360,10 +3519,11 @@ void main() {
     if (mapsKey !== crt.mapsKey) {
       crt.mapsKey = mapsKey;
       const targets = [];
-      const want = (on, element, ctx, mode) => { if (!on) return; element.width = W; element.height = H; targets.push([ctx, mode]); };
-      want(wantLines, crt.lines, crt.linesCtx, CRT_MODE_LINES);
-      want(maskOn, crt.maskMap, crt.maskCtx, CRT_MODE_MASK);
-      const params = { W, H, ey, phase, amt: look.amt, sN: look.sN, maskTile: mask && mask.tile, warp: warp && warp.gl, corner: 0 };
+      // Each layer is drawn again only when what it is made from changed.
+      const want = (on, element, ctx, mode, key) => { if (!on || crt.layerKeys[mode] === key) return; crt.layerKeys[mode] = key; crtSizeLayer(element, W, H); targets.push([ctx, mode]); };
+      want(wantLines, crt.lines, crt.linesCtx, CRT_MODE_LINES, [W, H, ey, phase, look.amt, look.sN, look.curvature].join());
+      want(maskOn, crt.maskMap, crt.maskCtx, CRT_MODE_MASK, [W, H, settings.crtMaskType, look.maskStrength, look.curvature].join());
+      const params = { W, H, ey, phase, amt: look.amt, sN: look.sN, maskTile: mask && mask.tile, maskInfo: mask, warp: warp && warp.gl, warpFn: warp, corner: 0 };
       crt.mapsOk = targets.length ? crtGlRender(params, targets) : true;
       crt.gain = (wantLines || maskOn) && crt.mapsOk ? 1 / (mask ? mask.average : 1) / Math.sqrt(crtBeamResponse(params) || 1) : 1;
     }
@@ -3376,8 +3536,8 @@ void main() {
     const frameKey = [W, H, look.curvature, look.corner].join();
     if (frameOn && frameKey !== crt.frameKey) {
       crt.frameKey = frameKey;
-      crt.frame.width = W; crt.frame.height = H;
-      crt.frameOk = crtGlRender({ W, H, ey: 1, phase: 0, amt: 0, sN: 0.1, maskTile: null, warp: warp && warp.gl, corner: look.corner }, [[crt.frameCtx, CRT_MODE_FRAME]]);
+      crtSizeLayer(crt.frame, W, H);
+      crt.frameOk = crtGlRender({ W, H, ey: 1, phase: 0, amt: 0, sN: 0.1, maskTile: null, warp: warp && warp.gl, warpFn: warp, corner: look.corner }, [[crt.frameCtx, CRT_MODE_FRAME]]);
     }
     crt.frame.style.display = frameOn && crt.frameOk ? '' : 'none';
 
@@ -3389,7 +3549,9 @@ void main() {
       crt.vignette.style.background = 'radial-gradient(ellipse farthest-corner at 50% 50%, #fff 0%, #fff 30%, ' + grey(look.vignette * 0.18) + ' 55%, ' + grey(look.vignette * 0.5) + ' 80%, ' + grey(look.vignette * 0.8) + ' 100%)';
     }
     crtApplyGlass(PW, PH);
-    crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, look.curvature, warp);
+    crtApplyGlassBorder(cssW, cssH, boxLeft, boxTop, look.corner, look.curvature, warp);
+    const wrapRect = crt.wrap.getBoundingClientRect();
+    crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);
     crt.ready = true;
     crt.wrap.style.setProperty('--delve-tube-gain', crt.gain);
     [crt.deviceWidth, crt.deviceHeight] = [W, H];
@@ -4030,9 +4192,9 @@ void main() {
     context.globalAlpha = 1;
   }
   // ---------------------------------------------------------------------------
-  // Tube glass (from v3's Glass page): tint, scratches, diffusion and halation. Tint and scratches are layers made once;
+  // Tube glass (from v3's Glass page): thickness, tint, scratches, diffusion and halation. Tint and scratches are layers made once;
   // diffusion and halation are blurred copies of the picture, redrawn with each picture. Curvature, corners and vignette are
-  // in the Look tab. v3's glass thickness is left out: it only shows with the room lighting, which Tube does not have.
+  // in the Look tab. Glass thickness is the black ring round the picture; v3's scratch shadow depth is left out (it needs room lighting).
   // ---------------------------------------------------------------------------
   const CRT_ADD_BLEND = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('mix-blend-mode', 'plus-lighter') ? 'plus-lighter' : 'screen';
 
@@ -4067,7 +4229,7 @@ void main() {
     const copy = () => document.createElement('canvas');
     const glass = {
       diffusion: layer('canvas', '', vignette), halo: layer('canvas', CRT_ADD_BLEND, vignette), halo2: layer('canvas', CRT_ADD_BLEND, vignette),
-      tint: layer('div', 'multiply', frame), scratches: layer('div', 'multiply', frame),
+      tint: layer('div', 'multiply', frame), scratches: layer('div', 'multiply', frame), border: crtMakeBorder(), clip: '',
       quarter: copy(), fortyEighth: copy(), scratchKey: -1, diffusionOn: false, halationOn: false,
     };
     ['diffusion', 'halo', 'halo2', 'quarter', 'fortyEighth'].forEach(name => { glass[name + 'Ctx'] = glass[name].getContext('2d'); });
@@ -4142,9 +4304,40 @@ void main() {
       context.globalCompositeOperation = 'source-over';
     });
   }
+
+  // The glass's thickness: a black ring round the picture, in a layer beside the tube (the tube shrinks to leave room, see layoutCrt).
+  function crtMakeBorder() {
+    const border = document.createElementNS(CRT_SVG, 'svg');
+    border.style.position = 'absolute';
+    border.style.pointerEvents = 'none';
+    border.style.display = 'none';
+    border.innerHTML = '<path fill="#000" fill-rule="evenodd"/>';
+    return border;
+  }
+  function crtApplyGlassBorder(cssW, cssH, left, top, corner, curvature, warp) {
+    const { border } = crt.glass;
+    const thickness = settings.crtGlassThickness / 100;
+    border.style.display = thickness > 0 ? '' : 'none';
+    if (!(thickness > 0)) { crt.glass.clip = ''; border.dataset.key = ''; return; }
+    const key = [thickness, cssW, cssH, curvature, corner, left, top].join();
+    if (key === border.dataset.key) return;
+    border.dataset.key = key;
+    const margin = Math.ceil(thickness * cssW) + 3, totalW = cssW + 2 * margin, totalH = cssH + 2 * margin;
+    const grow = thickness * cssW / cssH, overlap = 1.5 / cssH;
+    const identity = warp || ((x, y) => [x, y]), toPixels = ([x, y]) => [(x + 0.5) * cssW, (y + 0.5) * cssH];
+    const outerPoints = crtGlassOutline(identity, cssW / cssH, corner + grow, CRT_RAMP_POINTS, -grow).map(toPixels);
+    const outer = crtClosedPath(outerPoints, margin, margin);
+    // Without the cabinet the tube is cut to the ring's outer edge, so its square corners do not show past the ring.
+    crt.glass.clip = "path('" + crtClosedPath(outerPoints, 0, 0) + "')";
+    const inner = crtClosedPath(crtGlassOutline(identity, cssW / cssH, Math.max(0, corner - overlap), CRT_RAMP_POINTS, overlap).map(toPixels), margin, margin);
+    Object.assign(border.style, { left: left - margin + 'px', top: top - margin + 'px', width: totalW + 'px', height: totalH + 'px' });
+    border.setAttribute('viewBox', '0 0 ' + totalW + ' ' + totalH);
+    border.firstElementChild.setAttribute('d', outer + inner);
+  }
   // ---------------------------------------------------------------------------
   // Tube cabinet (from v3's Cabinet page): the sloped plastic bezel around the picture, and the frame glow, the picture's light
-  // spilling onto it. It is drawn in a layer beside the tube, and the tube shrinks to leave room for the bezel. v3's room
+  // spilling onto it. It is drawn in a layer beside the tube, and the tube shrinks to leave room for the bezel. The flat face
+  // of the bezel is drawn under the tube, and the player is masked to the monitor's outline. v3's room
   // lighting and the bezel's shadow on the picture are left out; the slope is lit from the top left.
   // ---------------------------------------------------------------------------
   const CRT_RAMP_POINTS = 480, CRT_FAN_STEPS = 8, CRT_SLOPE_LIT = 0.08, CRT_SLOPE_DARK = 0.5, CRT_RAMP_SHADE = 0.6, CRT_RAMP_SHADE_BLUR = 0.3;
@@ -4168,9 +4361,9 @@ void main() {
     return [x, y];
   }
 
-  // The outline of the picture's edge (a rectangle with rounded corners, corner in picture heights) as seen on the curved screen.
-  function crtGlassOutline(warp, aspect, corner, count) {
-    const halfWidth = 0.5 * aspect, halfHeight = 0.5, radius = Math.min(corner, halfHeight, halfWidth);
+  // The outline of the picture's edge (a rectangle with rounded corners, corner in picture heights; inset moves it in, negative out) as seen on the curved screen.
+  function crtGlassOutline(warp, aspect, corner, count, inset = 0) {
+    const halfWidth = 0.5 * aspect - inset, halfHeight = 0.5 - inset, radius = Math.min(corner, halfHeight, halfWidth);
     const density = count / (4 * (halfWidth - radius) + 4 * (halfHeight - radius) + 2 * Math.PI * radius);
     const parts = [];
     const line = (x0, y0, x1, y1) => parts.push({ steps: Math.max(2, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * density)), at: t => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t] });
@@ -4212,11 +4405,26 @@ void main() {
     return path + 'Z';
   }
 
+  // A rectangle with round corners as a path.
+  function crtRoundedRectangle(x0, y0, x1, y1, corner) {
+    if (!(corner >= 0.5)) return 'M' + x0 + ',' + y0 + 'H' + x1 + 'V' + y1 + 'H' + x0 + 'Z';
+    const arc = (x, y) => 'A' + corner + ',' + corner + ' 0 0 1 ' + x + ',' + y;
+    return 'M' + (x0 + corner) + ',' + y0 + 'H' + (x1 - corner) + arc(x1, y0 + corner) + 'V' + (y1 - corner) + arc(x1 - corner, y1) + 'H' + (x0 + corner) + arc(x0, y1 - corner) + 'V' + (y0 + corner) + arc(x0 + corner, y0) + 'Z';
+  }
+
   // The cabinet layer: the slope drawn as an SVG, and above it the frame glow (a small canvas of the picture, blurred, added to the slope).
   function crtMakeCabinet() {
     const element = document.createElement('div');
     element.className = 'delve-crt-cabinet';
     element.hidden = true;
+    // Black under the tube, the shape of the slope's opening, so no gap shows between the glass ring and the slope at the corners.
+    const backing = document.createElement('div');
+    backing.hidden = true;
+    Object.assign(backing.style, { position: 'absolute', pointerEvents: 'none', background: '#000' });
+    // The bezel's flat face: the whole monitor in the slope's dark plastic, under the tube and the backing.
+    const face = document.createElement('div');
+    face.hidden = true;
+    Object.assign(face.style, { position: 'absolute', pointerEvents: 'none', background: '#060607' });
     const slope = document.createElementNS(CRT_SVG, 'svg');
     slope.innerHTML = '<defs><clipPath id="delve-crt-slope" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd"/></clipPath><filter id="delve-crt-slope-blur" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="1"/></filter></defs>'
       + '<path data-part="fill" fill-rule="evenodd" fill="#060607"/>'
@@ -4239,23 +4447,24 @@ void main() {
     glow.append(glowCanvas, mirror);
     element.append(slope, glow);
     return {
-      element, slope, glow, glowCanvas, mirror, source, fans, key: '', glowOn: false, glowAt: 0, glowRect: [0, 0, 1, 1], mirrorRect: [0, 0, 1, 1], pictureWidth: 1, pictureHeight: 1,
+      element, backing, face, slope, glow, glowCanvas, mirror, source, fans, key: '', glowOn: false, glowAt: 0, glowRect: [0, 0, 1, 1], mirrorRect: [0, 0, 1, 1], pictureWidth: 1, pictureHeight: 1,
       glowCtx: glowCanvas.getContext('2d'), mirrorCtx: mirror.getContext('2d'), sourceCtx: source.getContext('2d'),
       parts: { clip: slope.querySelector('clipPath path'), blur: slope.querySelector('filter feGaussianBlur'), fill: part('fill'), top: part('top'), left: part('left'), right: part('right'), bottom: part('bottom'), seam: part('seam'), glint: part('glint'), shade: part('shade'), edge: part('edge') },
     };
   }
 
   // Run with each layout. Shows or hides the cabinet and, when its shape changed, redraws the slope; returns nothing.
-  function crtApplyCabinet(cssW, cssH, left, top, monitorWidth, curvature, warp) {
+  function crtApplyCabinet(cssW, cssH, left, top, monitorWidth, curvature, warp, wrapX, wrapY) {
     const { cabinet, box, canvas } = crt;
     const half = settings.crtBezel / 200 * monitorWidth;
     if (settings.crtCabinet !== 'on' || !(half >= 1)) {
-      cabinet.element.hidden = true; cabinet.glowOn = false; cabinet.key = ''; box.style.clipPath = '';
+      cabinet.element.hidden = cabinet.backing.hidden = cabinet.face.hidden = true; cabinet.glowOn = false; cabinet.key = ''; box.style.clipPath = crt.glass.clip;
+      crt.wrap.style.removeProperty('clip-path');
       return;
     }
-    cabinet.element.hidden = false;
-    const key = [cssW, cssH, left, top, half, settings.crtFace, settings.crtSlopeThickness, settings.crtSlopeRadius, curvature].join();
-    if (key !== cabinet.key) { cabinet.key = key; crtDrawCabinet(cssW, cssH, left, top, half, warp); }
+    cabinet.element.hidden = cabinet.backing.hidden = cabinet.face.hidden = false;
+    const key = [cssW, cssH, left, top, half, settings.crtFace, settings.crtSlopeThickness, settings.crtSlopeRadius, settings.crtGlassThickness, curvature, wrapX, wrapY].join();
+    if (key !== cabinet.key) { cabinet.key = key; crtDrawCabinet(cssW, cssH, left, top, half, warp, wrapX, wrapY); }
     const glowAmount = settings.crtFrameGlow / 100, specular = settings.crtGlowSpecular / 100;
     const picture = canvas.style.filter ? canvas.style.filter + ' ' : '';
     cabinet.glowCanvas.style.filter = picture + 'blur(' + (CRT_GLOW_REACH * half).toFixed(1) + 'px) brightness(1.8)';
@@ -4268,33 +4477,45 @@ void main() {
     cabinet.glowAt = 0;
   }
 
-  function crtDrawCabinet(cssW, cssH, left, top, half, warp) {
+  function crtDrawCabinet(cssW, cssH, left, top, half, warp, wrapX, wrapY) {
     const { cabinet, box } = crt;
     const { parts, slope, glow, glowCanvas, mirror, source, fans } = cabinet;
     const face = settings.crtFace / 100, thickness = settings.crtSlopeThickness / 100, radius = settings.crtSlopeRadius / 100;
-    const margin = Math.ceil(half) + 3, offset = half + margin, totalW = cssW + 2 * offset, totalH = cssH + 2 * offset;
-    Object.assign(cabinet.element.style, { left: left - offset + 'px', top: top - offset + 'px', width: totalW + 'px', height: totalH + 'px' });
+    // The glass's ring is half under the slope: the slope's inner edge sits half a ring out from the picture.
+    const ring = settings.crtGlassThickness / 200 * cssW;
+    const margin = Math.ceil(half + ring) + 3, offset = half + margin + ring, totalW = cssW + 2 * offset, totalH = cssH + 2 * offset;
+    const frame = { left: left - offset + 'px', top: top - offset + 'px', width: totalW + 'px', height: totalH + 'px' };
+    Object.assign(cabinet.element.style, frame);
+    Object.assign(cabinet.backing.style, frame);
+    Object.assign(cabinet.face.style, frame);
     slope.setAttribute('viewBox', '0 0 ' + totalW + ' ' + totalH);
     slope.setAttribute('width', totalW); slope.setAttribute('height', totalH);
     const aspect = cssW / cssH, identity = (x, y) => [x, y], toPixels = ([x, y]) => [(x + 0.5) * cssW, (y + 0.5) * cssH];
     const edgePoints = crtGlassOutline(warp || identity, aspect, 0, CRT_RAMP_POINTS).map(toPixels);
+    const holePoints = ring > 0 ? crtGlassOutline(warp || identity, aspect, 0, CRT_RAMP_POINTS, -ring / cssH).map(toPixels) : edgePoints;
     // The slope's depth beside the picture, and above and below it.
     const depth = (1 - face) * 2 * half, depthVertical = depth * thickness;
     const corner = Math.min(radius * depth, (cssW + 2 * depth) / 2, (cssH + 2 * depthVertical) / 2);
     const round = corner >= 0.5;
-    let slopePoints = edgePoints;
+    let slopePoints = holePoints;
     if (round) {
-      const raw = crtGlassOutline(warp || identity, aspect, corner / cssH, CRT_RAMP_POINTS);
+      const raw = crtGlassOutline(warp || identity, aspect, corner / cssH, CRT_RAMP_POINTS, -ring / cssH);
       slopePoints = raw.map(toPixels);
       slopePoints.arcs = raw.arcs;
     }
-    const x0 = offset - depth, y0 = offset - depthVertical, x1 = offset + cssW + depth, y1 = offset + cssH + depthVertical;
-    const outer = round
-      ? 'M' + (x0 + corner) + ',' + y0 + 'H' + (x1 - corner) + 'A' + corner + ',' + corner + ' 0 0 1 ' + x1 + ',' + (y0 + corner) + 'V' + (y1 - corner) + 'A' + corner + ',' + corner + ' 0 0 1 ' + (x1 - corner) + ',' + y1 + 'H' + (x0 + corner) + 'A' + corner + ',' + corner + ' 0 0 1 ' + x0 + ',' + (y1 - corner) + 'V' + (y0 + corner) + 'A' + corner + ',' + corner + ' 0 0 1 ' + (x0 + corner) + ',' + y0 + 'Z'
-      : 'M' + x0 + ',' + y0 + 'H' + x1 + 'V' + y1 + 'H' + x0 + 'Z';
+    const x0 = offset - depth - ring, y0 = offset - depthVertical - ring, x1 = offset + cssW + depth + ring, y1 = offset + cssH + depthVertical + ring;
+    const outer = crtRoundedRectangle(x0, y0, x1, y1, round ? corner : 0);
+    // The monitor's whole outline: the slope and the flat face beyond it. The face is drawn under the tube, and the player is cut to it.
+    const faceInset = 2 * ring + 2 * half;
+    const faceX0 = offset - faceInset, faceY0 = offset - faceInset, faceX1 = offset + cssW + faceInset, faceY1 = offset + cssH + faceInset;
+    // A pixel larger than the cut, so the smoothed edge of the cut never shows what is behind the face.
+    cabinet.face.style.clipPath = "path('" + crtRoundedRectangle(faceX0 - 1, faceY0 - 1, faceX1 + 1, faceY1 + 1, 0) + "')";
+    const shiftX = left - offset + wrapX, shiftY = top - offset + wrapY;
+    crt.wrap.style.clipPath = "path('" + crtRoundedRectangle(faceX0 + shiftX, faceY0 + shiftY, faceX1 + shiftX, faceY1 + shiftY, 0) + "')";
     const inner = crtClosedPath(slopePoints, offset, offset);
     box.style.clipPath = "path('" + crtClosedPath(edgePoints, 0, 0) + "')";
     parts.blur.setAttribute('stdDeviation', (CRT_RAMP_SHADE_BLUR * half).toFixed(2));
+    cabinet.backing.style.clipPath = "path('" + inner + "')";
     parts.shade.setAttribute('stroke-width', (CRT_RAMP_SHADE * half).toFixed(2));
     parts.shade.setAttribute('d', inner);
     parts.clip.setAttribute('d', outer + inner);

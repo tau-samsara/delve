@@ -73,6 +73,7 @@
     crtVignette: 30,      // percent, CRT_SLIDERS
     crtDiffusion: 0,      // percent, CRT_GLASS_SLIDERS: the glass effects
     crtHalation: 0,
+    crtGlassThickness: 0, // percent of the picture's width, CRT_GLASS_SLIDERS
     crtTint: 0,
     crtTintColor: 'grey', // CRT_TINTS
     crtScratches: 0,
@@ -132,7 +133,7 @@
   const PICTURE_CROP_FITS = [['fill', 'Fill'], ['fit', 'Fit']];
   const PICTURE_CROPS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['16:9', '16:9', 16 / 9], ['21:9', '21:9', 21 / 9]];
   const CRT_MASK_TYPES = [['grille', 'Grille'], ['shadow', 'Shadow'], ['slot', 'Slot']];
-  const CRT_GLASS_SLIDERS = [['crtDiffusion', 'Diffusion', CRT_RANGE], ['crtHalation', 'Halation', CRT_RANGE], ['crtTint', 'Tint', CRT_RANGE], ['crtScratches', 'Scratches', CRT_RANGE], ['crtScratchCount', 'Scratch count', CRT_RANGE]];
+  const CRT_GLASS_SLIDERS = [['crtDiffusion', 'Diffusion', CRT_RANGE], ['crtHalation', 'Halation', CRT_RANGE], ['crtGlassThickness', 'Glass thickness', { min: 0, max: 5, step: 0.1 }], ['crtTint', 'Tint', CRT_RANGE], ['crtScratches', 'Scratches', CRT_RANGE], ['crtScratchCount', 'Scratch count', CRT_RANGE]];
   const CRT_TINTS = [['grey', 'Smoked grey', '#7c7c7c'], ['green', 'Green', '#7fae8c'], ['bronze', 'Bronze', '#b38d5e'], ['blue', 'Blue', '#7b95bd']];
   const CRT_CABINET_CHOICES = [['off', 'Off'], ['on', 'On']];
   const CRT_CABINET_SLIDERS = [['crtBezel', 'Bezel', { min: 2, max: 15, step: 0.5 }], ['crtFace', 'Flat face', { min: 10, max: 90, step: 5 }], ['crtSlopeRadius', 'Corner radius', { min: 0, max: 100, step: 5 }], ['crtSlopeThickness', 'Top and bottom thickness', { min: 20, max: 100, step: 5 }], ['crtFrameGlow', 'Frame glow', { min: 0, max: 100, step: 5 }], ['crtGlowSpecular', 'Glow specularity', { min: 0, max: 100, step: 5 }], ['crtGlowRate', 'Glow update rate', { min: 5, max: 60, step: 5, unit: ' fps' }]];
@@ -193,7 +194,7 @@
         });
         if (CRT_TINTS.some(([key]) => key === parsed.crtTintColor)) out.crtTintColor = parsed.crtTintColor;
         CRT_GLASS_SLIDERS.forEach(([key, , range]) => {
-          if (Number.isInteger(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
+          if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
         });
         if (CRT_CABINET_CHOICES.some(([key]) => key === parsed.crtCabinet)) out.crtCabinet = parsed.crtCabinet;
         CRT_CABINET_SLIDERS.forEach(([key, , range]) => {

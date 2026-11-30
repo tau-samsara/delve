@@ -10,6 +10,26 @@
     parent.append(element);
     return element;
   }
+  // The real number of device pixels per CSS pixel, measured on a probe element. A browser that resists fingerprinting
+  // reports a devicePixelRatio of 2 whatever the screen, and the layers would be drawn at twice the real pixel size.
+  // Returns the function that stops watching, or null where the measurement is not supported (devicePixelRatio is used then).
+  function crtWatchPixelRatio() {
+    if (typeof ResizeObserver === 'undefined') return null;
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;left:0;top:0;width:1000px;height:1px;visibility:hidden;pointer-events:none';
+    document.body.append(probe);
+    const observer = new ResizeObserver(entries => {
+      const entry = entries[entries.length - 1];
+      const device = entry.devicePixelContentBoxSize && entry.devicePixelContentBoxSize[0], css = entry.contentBoxSize && entry.contentBoxSize[0];
+      if (!crt || !device || !css || !css.inlineSize) return;
+      const ratio = device.inlineSize / css.inlineSize;
+      const used = crt.pixelRatio || window.devicePixelRatio || 1;
+      crt.pixelRatio = ratio;
+      if (Math.abs(ratio - used) > 0.002) requestCrtLayout();
+    });
+    try { observer.observe(probe, { box: ['device-pixel-content-box'] }); } catch (error) { observer.disconnect(); probe.remove(); return null; }
+    return () => { observer.disconnect(); probe.remove(); };
+  }
   function mountCrt(wrap, video) {
     if (crt && crt.video === video && crt.box.isConnected) return;
     unmountCrt();
@@ -28,14 +48,16 @@
       glass: crtMakeGlass(tube, vignette, frame), cabinet: crtMakeCabinet(), zoom: { scaleX: 1, scaleY: 1, shiftX: 0, shiftY: 0 },
       video, wrap, box, tube, group, canvas, lines, maskMap, vignette, frame, small, pic,
       ctx: context(canvas), linesCtx: context(lines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider,
-      mesh: null, meshKey: '', mapsKey: '', frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
-      snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0,
+      mesh: null, meshKey: '', mapsKey: '', layerKeys: {}, frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
+      snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0, pixelRatio: 0,
       wasSnowing: false, lockStart: 0, locking: false, transport: null, sourceAt: 0, playAt: 0, position: 0,
       textKey: '', textImage: null, captionKey: '', captionImage: null, memo: null, lingering: false, hadPicture: false, pictureAt: 0, deviceWidth: 0, deviceHeight: 0,
     };
     video.after(box);
-    box.after(crt.cabinet.element);
+    box.before(crt.cabinet.face, crt.cabinet.backing);
+    box.after(crt.glass.border, crt.cabinet.element);
     crt.unbindTransport = crtBindTransport();
+    crt.unwatchPixelRatio = crtWatchPixelRatio();
     root.setAttribute('data-delve-tube', '');
     crt.observer = new ResizeObserver(requestCrtLayout);
     crt.observer.observe(video);
@@ -49,8 +71,9 @@
   }
   function unmountCrt() {
     if (!crt) return;
-    const { video, wrap, box, cabinet, observer, events, frameHandle, loopHandle, renderTimer, staticObserver } = crt;
+    const { video, wrap, box, cabinet, glass, observer, events, frameHandle, loopHandle, renderTimer, staticObserver } = crt;
     crt.unbindTransport();
+    if (crt.unwatchPixelRatio) crt.unwatchPixelRatio();
     crtClearCover(crt.sizedCover || []);
     const watermark = box.querySelector('.delve-wm-picture');
     if (watermark) wrap.append(watermark);
@@ -65,6 +88,10 @@
     if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(frameHandle); else cancelAnimationFrame(frameHandle);
     box.remove();
     cabinet.element.remove();
+    cabinet.backing.remove();
+    cabinet.face.remove();
+    wrap.style.removeProperty('clip-path');
+    glass.border.remove();
     root.removeAttribute('data-delve-tube');
   }
   function requestCrtLayout() {
@@ -130,15 +157,18 @@
     // While the picture is unknown (a channel change), the static is drawn at the last picture's size.
     const standIn = crt.snow || crt.cover || crt.text;
     const videoWidth = video.videoWidth || (standIn ? crt.lastWidth || 640 : 0), videoHeight = video.videoHeight || (standIn ? crt.lastHeight || 480 : 0);
-    if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.cabinet.element.hidden = true; crt.ready = false; return; }
+    if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.cabinet.element.hidden = crt.cabinet.backing.hidden = crt.cabinet.face.hidden = true; crt.wrap.style.removeProperty('clip-path'); crt.glass.border.style.display = 'none'; crt.ready = false; return; }
     box.hidden = false;
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = crt.pixelRatio || window.devicePixelRatio || 1;
     const videoAspect = videoWidth / videoHeight;
     const aspect = CRT_ASPECTS.find(([key]) => key === settings.crtAspect)[2] || videoAspect;   // the tube's shape
     // With the cabinet on, the picture and its bezel (a share of the monitor's width on each side) fit the video together.
     const bezelShare = settings.crtCabinet === 'on' ? settings.crtBezel / 100 : 0;
-    const monitorWidth = Math.min(ew, eh / ((1 - 2 * bezelShare) / aspect + 2 * bezelShare));
-    const w = monitorWidth * (1 - 2 * bezelShare), h = w / aspect;
+    // The glass's ring (a share of the picture's width on each side) has to fit inside the bezel too.
+    const glassShare = settings.crtGlassThickness / 100;
+    const ringedShape = (1 / aspect + 2 * glassShare) / (1 + 2 * glassShare);
+    const monitorWidth = Math.min(ew, eh / ((1 - 2 * bezelShare) * ringedShape + 2 * bezelShare));
+    const w = monitorWidth * (1 - 2 * bezelShare) / (1 + 2 * glassShare), h = w / aspect;
     // The box covers the picture's rectangle on the device pixel grid, rounded outward, so no edge of the picture is left bare.
     const pictureLeft = videoRect.left + (ew - w) / 2, pictureTop = videoRect.top + (eh - h) / 2;
     const leftDevice = Math.floor(pictureLeft * dpr + 0.01), topDevice = Math.floor(pictureTop * dpr + 0.01);
@@ -188,10 +218,11 @@
     if (mapsKey !== crt.mapsKey) {
       crt.mapsKey = mapsKey;
       const targets = [];
-      const want = (on, element, ctx, mode) => { if (!on) return; element.width = W; element.height = H; targets.push([ctx, mode]); };
-      want(wantLines, crt.lines, crt.linesCtx, CRT_MODE_LINES);
-      want(maskOn, crt.maskMap, crt.maskCtx, CRT_MODE_MASK);
-      const params = { W, H, ey, phase, amt: look.amt, sN: look.sN, maskTile: mask && mask.tile, warp: warp && warp.gl, corner: 0 };
+      // Each layer is drawn again only when what it is made from changed.
+      const want = (on, element, ctx, mode, key) => { if (!on || crt.layerKeys[mode] === key) return; crt.layerKeys[mode] = key; crtSizeLayer(element, W, H); targets.push([ctx, mode]); };
+      want(wantLines, crt.lines, crt.linesCtx, CRT_MODE_LINES, [W, H, ey, phase, look.amt, look.sN, look.curvature].join());
+      want(maskOn, crt.maskMap, crt.maskCtx, CRT_MODE_MASK, [W, H, settings.crtMaskType, look.maskStrength, look.curvature].join());
+      const params = { W, H, ey, phase, amt: look.amt, sN: look.sN, maskTile: mask && mask.tile, maskInfo: mask, warp: warp && warp.gl, warpFn: warp, corner: 0 };
       crt.mapsOk = targets.length ? crtGlRender(params, targets) : true;
       crt.gain = (wantLines || maskOn) && crt.mapsOk ? 1 / (mask ? mask.average : 1) / Math.sqrt(crtBeamResponse(params) || 1) : 1;
     }
@@ -204,8 +235,8 @@
     const frameKey = [W, H, look.curvature, look.corner].join();
     if (frameOn && frameKey !== crt.frameKey) {
       crt.frameKey = frameKey;
-      crt.frame.width = W; crt.frame.height = H;
-      crt.frameOk = crtGlRender({ W, H, ey: 1, phase: 0, amt: 0, sN: 0.1, maskTile: null, warp: warp && warp.gl, corner: look.corner }, [[crt.frameCtx, CRT_MODE_FRAME]]);
+      crtSizeLayer(crt.frame, W, H);
+      crt.frameOk = crtGlRender({ W, H, ey: 1, phase: 0, amt: 0, sN: 0.1, maskTile: null, warp: warp && warp.gl, warpFn: warp, corner: look.corner }, [[crt.frameCtx, CRT_MODE_FRAME]]);
     }
     crt.frame.style.display = frameOn && crt.frameOk ? '' : 'none';
 
@@ -217,7 +248,9 @@
       crt.vignette.style.background = 'radial-gradient(ellipse farthest-corner at 50% 50%, #fff 0%, #fff 30%, ' + grey(look.vignette * 0.18) + ' 55%, ' + grey(look.vignette * 0.5) + ' 80%, ' + grey(look.vignette * 0.8) + ' 100%)';
     }
     crtApplyGlass(PW, PH);
-    crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, look.curvature, warp);
+    crtApplyGlassBorder(cssW, cssH, boxLeft, boxTop, look.corner, look.curvature, warp);
+    const wrapRect = crt.wrap.getBoundingClientRect();
+    crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);
     crt.ready = true;
     crt.wrap.style.setProperty('--delve-tube-gain', crt.gain);
     [crt.deviceWidth, crt.deviceHeight] = [W, H];

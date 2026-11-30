@@ -1,6 +1,7 @@
   // ---------------------------------------------------------------------------
   // Tube cabinet (from v3's Cabinet page): the sloped plastic bezel around the picture, and the frame glow, the picture's light
-  // spilling onto it. It is drawn in a layer beside the tube, and the tube shrinks to leave room for the bezel. v3's room
+  // spilling onto it. It is drawn in a layer beside the tube, and the tube shrinks to leave room for the bezel. The flat face
+  // of the bezel is drawn under the tube, and the player is masked to the monitor's outline. v3's room
   // lighting and the bezel's shadow on the picture are left out; the slope is lit from the top left.
   // ---------------------------------------------------------------------------
   const CRT_RAMP_POINTS = 480, CRT_FAN_STEPS = 8, CRT_SLOPE_LIT = 0.08, CRT_SLOPE_DARK = 0.5, CRT_RAMP_SHADE = 0.6, CRT_RAMP_SHADE_BLUR = 0.3;
@@ -24,9 +25,9 @@
     return [x, y];
   }
 
-  // The outline of the picture's edge (a rectangle with rounded corners, corner in picture heights) as seen on the curved screen.
-  function crtGlassOutline(warp, aspect, corner, count) {
-    const halfWidth = 0.5 * aspect, halfHeight = 0.5, radius = Math.min(corner, halfHeight, halfWidth);
+  // The outline of the picture's edge (a rectangle with rounded corners, corner in picture heights; inset moves it in, negative out) as seen on the curved screen.
+  function crtGlassOutline(warp, aspect, corner, count, inset = 0) {
+    const halfWidth = 0.5 * aspect - inset, halfHeight = 0.5 - inset, radius = Math.min(corner, halfHeight, halfWidth);
     const density = count / (4 * (halfWidth - radius) + 4 * (halfHeight - radius) + 2 * Math.PI * radius);
     const parts = [];
     const line = (x0, y0, x1, y1) => parts.push({ steps: Math.max(2, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * density)), at: t => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t] });
@@ -68,11 +69,26 @@
     return path + 'Z';
   }
 
+  // A rectangle with round corners as a path.
+  function crtRoundedRectangle(x0, y0, x1, y1, corner) {
+    if (!(corner >= 0.5)) return 'M' + x0 + ',' + y0 + 'H' + x1 + 'V' + y1 + 'H' + x0 + 'Z';
+    const arc = (x, y) => 'A' + corner + ',' + corner + ' 0 0 1 ' + x + ',' + y;
+    return 'M' + (x0 + corner) + ',' + y0 + 'H' + (x1 - corner) + arc(x1, y0 + corner) + 'V' + (y1 - corner) + arc(x1 - corner, y1) + 'H' + (x0 + corner) + arc(x0, y1 - corner) + 'V' + (y0 + corner) + arc(x0 + corner, y0) + 'Z';
+  }
+
   // The cabinet layer: the slope drawn as an SVG, and above it the frame glow (a small canvas of the picture, blurred, added to the slope).
   function crtMakeCabinet() {
     const element = document.createElement('div');
     element.className = 'delve-crt-cabinet';
     element.hidden = true;
+    // Black under the tube, the shape of the slope's opening, so no gap shows between the glass ring and the slope at the corners.
+    const backing = document.createElement('div');
+    backing.hidden = true;
+    Object.assign(backing.style, { position: 'absolute', pointerEvents: 'none', background: '#000' });
+    // The bezel's flat face: the whole monitor in the slope's dark plastic, under the tube and the backing.
+    const face = document.createElement('div');
+    face.hidden = true;
+    Object.assign(face.style, { position: 'absolute', pointerEvents: 'none', background: '#060607' });
     const slope = document.createElementNS(CRT_SVG, 'svg');
     slope.innerHTML = '<defs><clipPath id="delve-crt-slope" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd"/></clipPath><filter id="delve-crt-slope-blur" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="1"/></filter></defs>'
       + '<path data-part="fill" fill-rule="evenodd" fill="#060607"/>'
@@ -95,23 +111,24 @@
     glow.append(glowCanvas, mirror);
     element.append(slope, glow);
     return {
-      element, slope, glow, glowCanvas, mirror, source, fans, key: '', glowOn: false, glowAt: 0, glowRect: [0, 0, 1, 1], mirrorRect: [0, 0, 1, 1], pictureWidth: 1, pictureHeight: 1,
+      element, backing, face, slope, glow, glowCanvas, mirror, source, fans, key: '', glowOn: false, glowAt: 0, glowRect: [0, 0, 1, 1], mirrorRect: [0, 0, 1, 1], pictureWidth: 1, pictureHeight: 1,
       glowCtx: glowCanvas.getContext('2d'), mirrorCtx: mirror.getContext('2d'), sourceCtx: source.getContext('2d'),
       parts: { clip: slope.querySelector('clipPath path'), blur: slope.querySelector('filter feGaussianBlur'), fill: part('fill'), top: part('top'), left: part('left'), right: part('right'), bottom: part('bottom'), seam: part('seam'), glint: part('glint'), shade: part('shade'), edge: part('edge') },
     };
   }
 
   // Run with each layout. Shows or hides the cabinet and, when its shape changed, redraws the slope; returns nothing.
-  function crtApplyCabinet(cssW, cssH, left, top, monitorWidth, curvature, warp) {
+  function crtApplyCabinet(cssW, cssH, left, top, monitorWidth, curvature, warp, wrapX, wrapY) {
     const { cabinet, box, canvas } = crt;
     const half = settings.crtBezel / 200 * monitorWidth;
     if (settings.crtCabinet !== 'on' || !(half >= 1)) {
-      cabinet.element.hidden = true; cabinet.glowOn = false; cabinet.key = ''; box.style.clipPath = '';
+      cabinet.element.hidden = cabinet.backing.hidden = cabinet.face.hidden = true; cabinet.glowOn = false; cabinet.key = ''; box.style.clipPath = crt.glass.clip;
+      crt.wrap.style.removeProperty('clip-path');
       return;
     }
-    cabinet.element.hidden = false;
-    const key = [cssW, cssH, left, top, half, settings.crtFace, settings.crtSlopeThickness, settings.crtSlopeRadius, curvature].join();
-    if (key !== cabinet.key) { cabinet.key = key; crtDrawCabinet(cssW, cssH, left, top, half, warp); }
+    cabinet.element.hidden = cabinet.backing.hidden = cabinet.face.hidden = false;
+    const key = [cssW, cssH, left, top, half, settings.crtFace, settings.crtSlopeThickness, settings.crtSlopeRadius, settings.crtGlassThickness, curvature, wrapX, wrapY].join();
+    if (key !== cabinet.key) { cabinet.key = key; crtDrawCabinet(cssW, cssH, left, top, half, warp, wrapX, wrapY); }
     const glowAmount = settings.crtFrameGlow / 100, specular = settings.crtGlowSpecular / 100;
     const picture = canvas.style.filter ? canvas.style.filter + ' ' : '';
     cabinet.glowCanvas.style.filter = picture + 'blur(' + (CRT_GLOW_REACH * half).toFixed(1) + 'px) brightness(1.8)';
@@ -124,33 +141,45 @@
     cabinet.glowAt = 0;
   }
 
-  function crtDrawCabinet(cssW, cssH, left, top, half, warp) {
+  function crtDrawCabinet(cssW, cssH, left, top, half, warp, wrapX, wrapY) {
     const { cabinet, box } = crt;
     const { parts, slope, glow, glowCanvas, mirror, source, fans } = cabinet;
     const face = settings.crtFace / 100, thickness = settings.crtSlopeThickness / 100, radius = settings.crtSlopeRadius / 100;
-    const margin = Math.ceil(half) + 3, offset = half + margin, totalW = cssW + 2 * offset, totalH = cssH + 2 * offset;
-    Object.assign(cabinet.element.style, { left: left - offset + 'px', top: top - offset + 'px', width: totalW + 'px', height: totalH + 'px' });
+    // The glass's ring is half under the slope: the slope's inner edge sits half a ring out from the picture.
+    const ring = settings.crtGlassThickness / 200 * cssW;
+    const margin = Math.ceil(half + ring) + 3, offset = half + margin + ring, totalW = cssW + 2 * offset, totalH = cssH + 2 * offset;
+    const frame = { left: left - offset + 'px', top: top - offset + 'px', width: totalW + 'px', height: totalH + 'px' };
+    Object.assign(cabinet.element.style, frame);
+    Object.assign(cabinet.backing.style, frame);
+    Object.assign(cabinet.face.style, frame);
     slope.setAttribute('viewBox', '0 0 ' + totalW + ' ' + totalH);
     slope.setAttribute('width', totalW); slope.setAttribute('height', totalH);
     const aspect = cssW / cssH, identity = (x, y) => [x, y], toPixels = ([x, y]) => [(x + 0.5) * cssW, (y + 0.5) * cssH];
     const edgePoints = crtGlassOutline(warp || identity, aspect, 0, CRT_RAMP_POINTS).map(toPixels);
+    const holePoints = ring > 0 ? crtGlassOutline(warp || identity, aspect, 0, CRT_RAMP_POINTS, -ring / cssH).map(toPixels) : edgePoints;
     // The slope's depth beside the picture, and above and below it.
     const depth = (1 - face) * 2 * half, depthVertical = depth * thickness;
     const corner = Math.min(radius * depth, (cssW + 2 * depth) / 2, (cssH + 2 * depthVertical) / 2);
     const round = corner >= 0.5;
-    let slopePoints = edgePoints;
+    let slopePoints = holePoints;
     if (round) {
-      const raw = crtGlassOutline(warp || identity, aspect, corner / cssH, CRT_RAMP_POINTS);
+      const raw = crtGlassOutline(warp || identity, aspect, corner / cssH, CRT_RAMP_POINTS, -ring / cssH);
       slopePoints = raw.map(toPixels);
       slopePoints.arcs = raw.arcs;
     }
-    const x0 = offset - depth, y0 = offset - depthVertical, x1 = offset + cssW + depth, y1 = offset + cssH + depthVertical;
-    const outer = round
-      ? 'M' + (x0 + corner) + ',' + y0 + 'H' + (x1 - corner) + 'A' + corner + ',' + corner + ' 0 0 1 ' + x1 + ',' + (y0 + corner) + 'V' + (y1 - corner) + 'A' + corner + ',' + corner + ' 0 0 1 ' + (x1 - corner) + ',' + y1 + 'H' + (x0 + corner) + 'A' + corner + ',' + corner + ' 0 0 1 ' + x0 + ',' + (y1 - corner) + 'V' + (y0 + corner) + 'A' + corner + ',' + corner + ' 0 0 1 ' + (x0 + corner) + ',' + y0 + 'Z'
-      : 'M' + x0 + ',' + y0 + 'H' + x1 + 'V' + y1 + 'H' + x0 + 'Z';
+    const x0 = offset - depth - ring, y0 = offset - depthVertical - ring, x1 = offset + cssW + depth + ring, y1 = offset + cssH + depthVertical + ring;
+    const outer = crtRoundedRectangle(x0, y0, x1, y1, round ? corner : 0);
+    // The monitor's whole outline: the slope and the flat face beyond it. The face is drawn under the tube, and the player is cut to it.
+    const faceInset = 2 * ring + 2 * half;
+    const faceX0 = offset - faceInset, faceY0 = offset - faceInset, faceX1 = offset + cssW + faceInset, faceY1 = offset + cssH + faceInset;
+    // A pixel larger than the cut, so the smoothed edge of the cut never shows what is behind the face.
+    cabinet.face.style.clipPath = "path('" + crtRoundedRectangle(faceX0 - 1, faceY0 - 1, faceX1 + 1, faceY1 + 1, 0) + "')";
+    const shiftX = left - offset + wrapX, shiftY = top - offset + wrapY;
+    crt.wrap.style.clipPath = "path('" + crtRoundedRectangle(faceX0 + shiftX, faceY0 + shiftY, faceX1 + shiftX, faceY1 + shiftY, 0) + "')";
     const inner = crtClosedPath(slopePoints, offset, offset);
     box.style.clipPath = "path('" + crtClosedPath(edgePoints, 0, 0) + "')";
     parts.blur.setAttribute('stdDeviation', (CRT_RAMP_SHADE_BLUR * half).toFixed(2));
+    cabinet.backing.style.clipPath = "path('" + inner + "')";
     parts.shade.setAttribute('stroke-width', (CRT_RAMP_SHADE * half).toFixed(2));
     parts.shade.setAttribute('d', inner);
     parts.clip.setAttribute('d', outer + inner);

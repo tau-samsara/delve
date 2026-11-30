@@ -103,14 +103,20 @@ void main() {
     } catch (error) { crtGlFail(error.message || error); return false; }
   }
   function crtGlFail(reason) {
-    if (!crtGl.broken) console.warn('[delve] CRT scanlines, mask and frame unavailable, drawing the picture without them:', reason);
+    if (!crtGl.broken) console.warn('[delve] WebGL unavailable (' + reason + '); drawing the CRT scanlines, mask and frame on a 2D canvas instead, which is slower when settings change');
     crtGl.broken = true;
     crtGl.gl = null;
+    if (crt) { crt.mapsKey = ''; crt.frameKey = ''; crt.layerKeys = {}; }   // drawn again by the 2D fallback
     requestCrtLayout();
+  }
+  // A layer's canvas is sized (which clears it) before WebGL draws it; the fallback leaves the old layer (and its size) until the new one is ready.
+  function crtSizeLayer(element, width, height) {
+    if (crtGl.broken) return;
+    element.width = width; element.height = height;
   }
   // targets: [context, mode] pairs; each is drawn by the shader and copied into the 2D context.
   function crtGlRender(p, targets) {
-    if (!crtGlInit()) return false;
+    if (!crtGlInit()) return crtSoftRender(p, targets);
     const { canvas, gl, uniforms } = crtGl;
     try {
       if (canvas.width !== p.W || canvas.height !== p.H) { canvas.width = p.W; canvas.height = p.H; }
@@ -146,3 +152,125 @@ void main() {
     } catch (error) { crtGlFail(error.message || error); return false; }
   }
 
+  // The same layers without WebGL (a browser with it off): the shader's maths run for each pixel on the CPU. So that the page stays
+  // smooth while a setting is dragged, a layer is drawn a few rows at a time between animation frames into a private image and
+  // swapped in whole when done; a newer request replaces a draw that is less than half done and otherwise waits for it.
+  // The curve is worked out on a coarse grid of points and interpolated between them.
+  const CRT_SOFT_TABLE = 1024, CRT_SOFT_GRID = 8, CRT_SOFT_ROWS = 8, CRT_SOFT_BUDGET_MS = 6;
+  const crtSoft = { jobs: new Map(), queued: new Map(), handle: 0, grid: { key: '', x: null, y: null } };
+
+  function crtSoftRender(p, targets) {
+    for (const [ctx, mode] of targets) {
+      const running = crtSoft.jobs.get(ctx);
+      if (running && running.row >= running.p.H / 2) crtSoft.queued.set(ctx, { p, mode });
+      else { crtSoft.queued.delete(ctx); crtSoft.jobs.set(ctx, crtSoftJob(p, ctx, mode)); }
+    }
+    if (!crtSoft.handle) crtSoft.handle = requestAnimationFrame(crtSoftTick);
+    return true;
+  }
+  function crtSoftTick() {
+    crtSoft.handle = 0;
+    const end = performance.now() + CRT_SOFT_BUDGET_MS;
+    for (const [ctx, job] of crtSoft.jobs) {
+      while (job.row < job.p.H && performance.now() < end) job.draw(job.row + CRT_SOFT_ROWS);
+      if (job.row >= job.p.H) {
+        const { canvas } = ctx;
+        if (canvas.width !== job.p.W || canvas.height !== job.p.H) { canvas.width = job.p.W; canvas.height = job.p.H; }
+        ctx.putImageData(job.image, 0, 0);
+        crtSoft.jobs.delete(ctx);
+        const next = crtSoft.queued.get(ctx);
+        if (next) { crtSoft.queued.delete(ctx); crtSoft.jobs.set(ctx, crtSoftJob(next.p, ctx, next.mode)); }
+      }
+      if (performance.now() >= end) break;
+    }
+    if (crtSoft.jobs.size) crtSoft.handle = requestAnimationFrame(crtSoftTick);
+  }
+
+  // One layer: draw(rowEnd) fills the image up to that row.
+  function crtSoftJob(p, ctx, mode) {
+    const { W, H, warpFn: warp, corner } = p;
+    const lineSpan = p.ey / H, sharp = 2 * p.sN * p.sN, aspect = W / H;
+    const profile = new Float32Array(CRT_SOFT_TABLE + 1);
+    for (let index = 0; index <= CRT_SOFT_TABLE; index++) {
+      const f = index / CRT_SOFT_TABLE;
+      let sum = 0;
+      for (let tap = 0; tap < 4; tap++) {
+        const d = f + ((tap + 0.5) / 4 - 0.5) * lineSpan - 0.5;
+        sum += Math.exp(-d * d / sharp) + Math.exp(-(d - 1) * (d - 1) / sharp) + Math.exp(-(d + 1) * (d + 1) / sharp);
+      }
+      profile[index] = Math.min(1, sum / 4);
+    }
+    // The curve at the grid's points, kept between layers (it only changes with the size and the curvature).
+    const columns = Math.ceil(W / CRT_SOFT_GRID) + 2, grid = crtSoft.grid;
+    let columnAt, columnFraction, acrossX, acrossY;
+    if (warp) {
+      const key = [W, H, p.warp.R].join();
+      if (key !== grid.key) {
+        grid.key = key;
+        const rows = Math.ceil(H / CRT_SOFT_GRID) + 2;
+        grid.x = new Float32Array(columns * rows); grid.y = new Float32Array(columns * rows);
+        for (let row = 0; row < rows; row++) {
+          for (let column = 0; column < columns; column++) {
+            const at = warp(column * CRT_SOFT_GRID / W - 0.5, row * CRT_SOFT_GRID / H - 0.5);
+            grid.x[row * columns + column] = at[0]; grid.y[row * columns + column] = at[1];
+          }
+        }
+      }
+      columnAt = new Int32Array(W); columnFraction = new Float32Array(W);
+      for (let x = 0; x < W; x++) { const at = (x + 0.5) / CRT_SOFT_GRID; columnAt[x] = Math.floor(at); columnFraction[x] = at - columnAt[x]; }
+      // The mask follows the bend of the lines it is on: the curve along the middle row and column.
+      acrossX = new Float32Array(W); acrossY = new Float32Array(H);
+      for (let x = 0; x < W; x++) acrossX[x] = warp((x + 0.5) / W - 0.5, 0)[0];
+      for (let y = 0; y < H; y++) acrossY[y] = warp(0, (y + 0.5) / H - 0.5)[1];
+    }
+    const mask = mode === CRT_MODE_MASK ? p.maskInfo : null;
+    const image = ctx.createImageData(W, H), out = image.data;
+    const job = { p, image, row: 0 };
+    job.draw = rowEnd => {
+      const end = Math.min(rowEnd, H);
+      for (let y = job.row; y < end; y++) {
+        let rowAt = 0, rowFraction = 0;
+        if (warp) { const at = (y + 0.5) / CRT_SOFT_GRID; rowAt = Math.floor(at); rowFraction = at - rowAt; }
+        for (let x = 0; x < W; x++) {
+          const at = (y * W + x) * 4;
+          out[at + 3] = 255;
+          let sx, sy;
+          if (warp) {
+            const a = rowAt * columns + columnAt[x], fx = columnFraction[x];
+            sx = (grid.x[a] * (1 - fx) + grid.x[a + 1] * fx) * (1 - rowFraction) + (grid.x[a + columns] * (1 - fx) + grid.x[a + columns + 1] * fx) * rowFraction;
+            sy = (grid.y[a] * (1 - fx) + grid.y[a + 1] * fx) * (1 - rowFraction) + (grid.y[a + columns] * (1 - fx) + grid.y[a + columns + 1] * fx) * rowFraction;
+          } else { sx = (x + 0.5) / W - 0.5; sy = (y + 0.5) / H - 0.5; }
+          if (mask) {
+            const { data, width, height } = mask;
+            if (!warp) {
+              const cell = ((y % height) * width + (x % width)) * 4;
+              out[at] = data[cell]; out[at + 1] = data[cell + 1]; out[at + 2] = data[cell + 2];
+              continue;
+            }
+            const maskX = x + (sx - acrossX[x]) * W, maskY = y + (sy - acrossY[y]) * H;
+            const column = Math.floor(maskX), row = Math.floor(maskY), fx = maskX - column, fy = maskY - row;
+            const left = (((column % width) + width) % width), right = (left + 1) % width, top = (((row % height) + height) % height) * width, bottom = ((top / width + 1) % height) * width;
+            const topLeft = (top + left) * 4, topRight = (top + right) * 4, bottomLeft = (bottom + left) * 4, bottomRight = (bottom + right) * 4;
+            for (let channel = 0; channel < 3; channel++) {
+              out[at + channel] = (data[topLeft + channel] * (1 - fx) + data[topRight + channel] * fx) * (1 - fy) + (data[bottomLeft + channel] * (1 - fx) + data[bottomRight + channel] * fx) * fy;
+            }
+            continue;
+          }
+          let coverage;
+          if (corner > 0) {
+            const qx = Math.abs(sx) * aspect - (0.5 * aspect - corner), qy = Math.abs(sy) - (0.5 - corner);
+            const distance = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - corner;
+            coverage = crtClamp(0.5 - distance * H, 0, 1);
+          } else coverage = crtClamp((0.5 - Math.abs(sx)) * W + 0.5, 0, 1) * crtClamp((0.5 - Math.abs(sy)) * H + 0.5, 0, 1);
+          let level = coverage;
+          if (mode < CRT_MODE_FRAME) {
+            const f = (sy + 0.5) * p.ey + p.phase;
+            level *= 1 - p.amt * (1 - profile[Math.round((f - Math.floor(f)) * CRT_SOFT_TABLE)]);
+          }
+          out[at] = out[at + 1] = out[at + 2] = level * 255;
+        }
+      }
+      job.row = end;
+    };
+    return job;
+  }

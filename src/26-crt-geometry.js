@@ -74,7 +74,7 @@
     shadow: { w: 6, h: 2, channel: (x, y) => Math.floor(((x + y * 3) % 6) / 2) },
     slot: { w: 6, h: 4, channel: (x, y) => (x < 3 ? y === 3 : y === 1) ? -1 : x % 3 },
   };
-  // average is the mean light that gets through.
+  // average is the mean light that gets through; data is the tile's pixels (read back from the canvas they would be blocked by some browsers' fingerprinting protection).
   function crtMaskTile(type, strength) {
     const cells = CRT_MASK_CELLS[type];
     const canvas = document.createElement('canvas');
@@ -91,7 +91,7 @@
       }
     }
     ctx.putImageData(image, 0, 0);
-    return { tile: canvas, average: sum / (cells.w * cells.h * 3 * 255) };
+    return { tile: canvas, average: sum / (cells.w * cells.h * 3 * 255), data: image.data, width: cells.w, height: cells.h };
   }
 
   // Mean brightness the scanlines leave, so the picture can be lifted back (the gain).

@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
-  // Tube glass (from v3's Glass page): tint, scratches, diffusion and halation. Tint and scratches are layers made once;
+  // Tube glass (from v3's Glass page): thickness, tint, scratches, diffusion and halation. Tint and scratches are layers made once;
   // diffusion and halation are blurred copies of the picture, redrawn with each picture. Curvature, corners and vignette are
-  // in the Look tab. v3's glass thickness is left out: it only shows with the room lighting, which Tube does not have.
+  // in the Look tab. Glass thickness is the black ring round the picture; v3's scratch shadow depth is left out (it needs room lighting).
   // ---------------------------------------------------------------------------
   const CRT_ADD_BLEND = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('mix-blend-mode', 'plus-lighter') ? 'plus-lighter' : 'screen';
 
@@ -36,7 +36,7 @@
     const copy = () => document.createElement('canvas');
     const glass = {
       diffusion: layer('canvas', '', vignette), halo: layer('canvas', CRT_ADD_BLEND, vignette), halo2: layer('canvas', CRT_ADD_BLEND, vignette),
-      tint: layer('div', 'multiply', frame), scratches: layer('div', 'multiply', frame),
+      tint: layer('div', 'multiply', frame), scratches: layer('div', 'multiply', frame), border: crtMakeBorder(), clip: '',
       quarter: copy(), fortyEighth: copy(), scratchKey: -1, diffusionOn: false, halationOn: false,
     };
     ['diffusion', 'halo', 'halo2', 'quarter', 'fortyEighth'].forEach(name => { glass[name + 'Ctx'] = glass[name].getContext('2d'); });
@@ -110,4 +110,34 @@
       context.drawImage(source, 0, 0, target.width, target.height);
       context.globalCompositeOperation = 'source-over';
     });
+  }
+
+  // The glass's thickness: a black ring round the picture, in a layer beside the tube (the tube shrinks to leave room, see layoutCrt).
+  function crtMakeBorder() {
+    const border = document.createElementNS(CRT_SVG, 'svg');
+    border.style.position = 'absolute';
+    border.style.pointerEvents = 'none';
+    border.style.display = 'none';
+    border.innerHTML = '<path fill="#000" fill-rule="evenodd"/>';
+    return border;
+  }
+  function crtApplyGlassBorder(cssW, cssH, left, top, corner, curvature, warp) {
+    const { border } = crt.glass;
+    const thickness = settings.crtGlassThickness / 100;
+    border.style.display = thickness > 0 ? '' : 'none';
+    if (!(thickness > 0)) { crt.glass.clip = ''; border.dataset.key = ''; return; }
+    const key = [thickness, cssW, cssH, curvature, corner, left, top].join();
+    if (key === border.dataset.key) return;
+    border.dataset.key = key;
+    const margin = Math.ceil(thickness * cssW) + 3, totalW = cssW + 2 * margin, totalH = cssH + 2 * margin;
+    const grow = thickness * cssW / cssH, overlap = 1.5 / cssH;
+    const identity = warp || ((x, y) => [x, y]), toPixels = ([x, y]) => [(x + 0.5) * cssW, (y + 0.5) * cssH];
+    const outerPoints = crtGlassOutline(identity, cssW / cssH, corner + grow, CRT_RAMP_POINTS, -grow).map(toPixels);
+    const outer = crtClosedPath(outerPoints, margin, margin);
+    // Without the cabinet the tube is cut to the ring's outer edge, so its square corners do not show past the ring.
+    crt.glass.clip = "path('" + crtClosedPath(outerPoints, 0, 0) + "')";
+    const inner = crtClosedPath(crtGlassOutline(identity, cssW / cssH, Math.max(0, corner - overlap), CRT_RAMP_POINTS, overlap).map(toPixels), margin, margin);
+    Object.assign(border.style, { left: left - margin + 'px', top: top - margin + 'px', width: totalW + 'px', height: totalH + 'px' });
+    border.setAttribute('viewBox', '0 0 ' + totalW + ' ' + totalH);
+    border.firstElementChild.setAttribute('d', outer + inner);
   }

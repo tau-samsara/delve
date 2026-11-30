@@ -2,6 +2,13 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.31 - 2026-11-30
+- Added: Tube has a Glass thickness slider in the Glass tab: a black ring round the picture, which shrinks to make room for it.
+- Changed: With the Cabinet on, the bezel's flat face is now drawn with square outer corners, and the player is cut to the monitor's outline.
+- Fixed: Gaps no longer show between the glass ring and the bezel's slope at the corners.
+- Added: Tube's scanlines, mask and frame now also work in browsers with WebGL turned off, such as LibreWolf. Moving their sliders is slower there, but the page stays smooth.
+- Fixed: In browsers that report the wrong screen pixel ratio, such as LibreWolf, Tube's scanlines were garbled and playback was choppy.
+
 ## 0.43.30 - 2026-11-30
 - Added: Tube has a Cabinet tab. Switch Cabinet on for a monitor frame around the picture, with Bezel, Flat face, Corner radius and Top and bottom thickness controls for its sloped edge.
 - Added: Frame glow spills the picture's light onto the frame, with Glow specularity for a mirrored reflection and Glow update rate. The glow is hidden while a bump or the up-next card shows.
