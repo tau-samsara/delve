@@ -50,6 +50,7 @@
     if (!crt) return;
     const { video, wrap, box, observer, events, frameHandle, loopHandle, renderTimer, staticObserver } = crt;
     crt.unbindTransport();
+    crtClearCover(crt.sizedCover || []);
     const watermark = box.querySelector('.delve-wm-picture');
     if (watermark) wrap.append(watermark);
     crt = null;
@@ -130,7 +131,7 @@
     box.hidden = false;
     const dpr = window.devicePixelRatio || 1;
     const videoAspect = videoWidth / videoHeight;
-    const aspect = crt.cover ? ew / eh : CRT_ASPECTS.find(([key]) => key === settings.crtAspect)[2] || videoAspect;   // the tube's shape; over a bump it is the whole player
+    const aspect = CRT_ASPECTS.find(([key]) => key === settings.crtAspect)[2] || videoAspect;   // the tube's shape
     let w = ew, h = ew / aspect;
     if (h > eh) { h = eh; w = eh * aspect; }
     // The box covers the picture's rectangle on the device pixel grid, rounded outward, so no edge of the picture is left bare.
@@ -152,6 +153,7 @@
     const parent = box.offsetParent || document.body, parentRect = parent.getBoundingClientRect();
     Object.assign(box.style, { left: leftDevice / dpr - parentRect.left - parent.clientLeft + 'px', top: topDevice / dpr - parentRect.top - parent.clientTop + 'px', width: cssW + 'px', height: cssH + 'px' });
 
+    crtFitCover();
     applyCrtPicture();
     const look = crtLook();
     const warp = crtSphereWarp(look.curvature, cssW / cssH, CRT_DEFLECTION_DEGREES);
@@ -318,11 +320,23 @@
   // Bumps (and the ad hold, which uses the same element) and the up-next card are page elements over the video, so they cannot be
   // drawn into the tube. While one shows, the tube covers the whole player: the picture is hidden and the scanlines, mask,
   // vignette and frame are multiplied over the element itself (see the CSS), which is lifted by the brightness gain.
+  const CRT_COVER_ELEMENTS = ':scope > .bump-renderer, :scope > .up-next-card';
+  // The bump or card is sized to the tube's shape, so the selected aspect ratio applies to it too.
+  const crtClearCover = elements => elements.forEach(element => ['inset', 'left', 'top', 'width', 'height'].forEach(property => element.style.removeProperty(property)));
+  function crtFitCover() {
+    const { box, wrap } = crt;
+    const sized = [...wrap.querySelectorAll(CRT_COVER_ELEMENTS)];
+    crtClearCover((crt.sizedCover || []).filter(element => !sized.includes(element)));
+    crt.sizedCover = sized;
+    if (!crt.cover || box.hidden) return;
+    sized.forEach(element => Object.assign(element.style, { inset: 'auto', left: box.style.left, top: box.style.top, width: box.style.width, height: box.style.height }));
+  }
   function updateCrtOverlays() {
     if (!crt) return;
-    const cover = !!crt.wrap.querySelector(':scope > .bump-renderer, :scope > .up-next-card');
+    const cover = !!crt.wrap.querySelector(CRT_COVER_ELEMENTS);
     const before = crtOverlayState();
     crt.cover = cover;
+    crtFitCover();
     crt.wrap.toggleAttribute('data-delve-tube-bump', cover);
     const changed = refreshCrtText(performance.now());
     startCrtOverlayLoop();

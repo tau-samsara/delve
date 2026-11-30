@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.28 - 2026-11-29
+- Fixed: Tube now fits bumps, the ad hold and the up-next card to the selected Aspect ratio instead of covering the whole player.
+
 ## 0.43.27 - 2026-11-29
 - Added: Tube has a Glass tab with Diffusion, Halation, Tint (Smoked grey, Green, Bronze or Blue) and Scratches with a Scratch count. All are off until raised.
 
