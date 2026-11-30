@@ -7,7 +7,7 @@
 .delve-wm-picture[hidden] { display: none; }
 .delve-wm-picture[data-corner^="bottom"] { align-items: flex-end; }
 .delve-wm-picture[data-corner$="right"] { justify-content: flex-end; }
-.delve-wm-mark { flex: none; width: var(--delve-wm-size); height: var(--delve-wm-size); opacity: var(--delve-wm-opacity); overflow: hidden; }
+.delve-wm-mark { flex: none; width: var(--delve-wm-size); height: var(--delve-wm-size); opacity: var(--delve-wm-opacity); overflow: hidden; transform: translate(var(--delve-wm-dx), var(--delve-wm-dy)); }
 .delve-wm-mark svg { display: block; width: 100%; height: 100%; }
 .delve-watermark-panel[hidden] { display: none; }
 .delve-watermark-ctl .delve-watermark-panel { width: 300px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; }
@@ -53,6 +53,9 @@
     Object.assign(box.style, { left: left - originLeft + (inTube ? 0 : offsetLeft) + 'px', top: top - originTop + (inTube ? 0 : offsetTop) + 'px', width: right - left + 'px', height: bottom - top + 'px' });
     box.style.setProperty('--delve-wm-size', Math.round((bottom - top) * settings.watermarkSize / 100) + 'px');
     box.style.setProperty('--delve-wm-opacity', settings.watermarkOpacity / 100);
+    const inwardX = settings.watermarkCorner.endsWith('right') ? -1 : 1, inwardY = settings.watermarkCorner.startsWith('bottom') ? -1 : 1;
+    box.style.setProperty('--delve-wm-dx', inwardX * (right - left) * settings.watermarkAcross / 100 + 'px');
+    box.style.setProperty('--delve-wm-dy', inwardY * (bottom - top) * settings.watermarkDown / 100 + 'px');
   }
   // B&W: the logo's second fill is its background and is removed (a blend or filter over the video changes its picture).
   // The other fills become grays, the brightest white and each next one a step darker.

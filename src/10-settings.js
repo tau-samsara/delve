@@ -59,6 +59,8 @@
     watermarkShow: false, // the popup's On / Off
     watermarkSize: 8,     // percent of the picture height, WATERMARK_SLIDERS
     watermarkOpacity: 10, // percent, WATERMARK_SLIDERS
+    watermarkAcross: 0,   // percent of the picture width, away from the corner's side, WATERMARK_SLIDERS
+    watermarkDown: 0,     // percent of the picture height, away from the corner's edge, WATERMARK_SLIDERS
     watermarkCorner: 'bottom-right',   // WATERMARK_CORNERS
     watermarkLogo: 'original',         // WATERMARK_LOGOS
     crtOn: false,         // TUBE button: CRT look with scanlines, mask, curvature, corners and vignette over the video
@@ -120,7 +122,7 @@
   const DRAWER_GROUPS = [['layout', 'Layout'], ['theme', 'Theme'], ['guide', 'Guide'], ['player', 'Player']];
   const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['clock24', '24-hour clock', 'guide'], ['tagTips', 'Tag tooltips', 'guide'], ['watchers', 'Watcher count', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['hideOn', 'Hide options', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player']];
   const AUTO_SPELUNK_INTERVALS = [[0, 'Off'], [15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min']];
-  const WATERMARK_SLIDERS = [['watermarkSize', 'Size', { min: 4, max: 20, step: 1 }], ['watermarkOpacity', 'Opacity', { min: 1, max: 20, step: 1 }]];
+  const WATERMARK_SLIDERS = [['watermarkSize', 'Size', { min: 4, max: 20, step: 1 }], ['watermarkOpacity', 'Opacity', { min: 1, max: 50, step: 1 }], ['watermarkAcross', 'In from the side', { min: 0, max: 50, step: 1 }], ['watermarkDown', 'In from the top/bottom', { min: 0, max: 50, step: 1 }]];
   const WATERMARK_CORNERS = [['top-left', '↖', 'Top left'], ['top-right', '↗', 'Top right'], ['bottom-left', '↙', 'Bottom left'], ['bottom-right', '↘', 'Bottom right']];
   const WATERMARK_LOGOS = [['original', 'Original'], ['contrast', 'B&W']];
   const CRT_RANGE = { min: 0, max: 100, step: 1 };
@@ -206,8 +208,8 @@
         if (typeof parsed.spelunkFavoritesOnly === 'boolean') out.spelunkFavoritesOnly = parsed.spelunkFavoritesOnly;
         if (AUTO_SPELUNK_INTERVALS.some(([seconds]) => seconds === parsed.autoSpelunkSeconds)) out.autoSpelunkSeconds = parsed.autoSpelunkSeconds;
         if (typeof parsed.watermarkShow === 'boolean') out.watermarkShow = parsed.watermarkShow;
-        // 0.34.0 and 0.34.1 allowed 10-100; a saved value above the new maximum becomes the maximum
-        if (Number.isInteger(parsed.watermarkOpacity) && parsed.watermarkOpacity > 20 && parsed.watermarkOpacity <= 100) parsed.watermarkOpacity = 20;
+        // 0.34.0 and 0.34.1 allowed 10-100; a saved value above the maximum becomes the maximum
+        if (Number.isInteger(parsed.watermarkOpacity) && parsed.watermarkOpacity > 50 && parsed.watermarkOpacity <= 100) parsed.watermarkOpacity = 50;
         WATERMARK_SLIDERS.forEach(([key, , range]) => {
           if (Number.isInteger(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
         });

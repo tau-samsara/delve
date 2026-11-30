@@ -2,6 +2,10 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.49 - 2026-11-30
+- Changed: The WATERMARK popup's Opacity slider now goes up to 50% (was 20%).
+- Added: The WATERMARK popup has two sliders, In from the side and In from the top/bottom, that move the logo away from its corner by up to half the picture's width or height.
+
 ## 0.43.48 - 2026-11-30
 - Changed: Program information now adds its IMDb and Internet Archive links (with copy buttons) to the site's own program card, under the description. Delve's own program card is gone.
 - Changed: With Program information on, clicking the program that is playing opens its card instead of tuning the channel. Click it again to close the card.

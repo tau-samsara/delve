@@ -241,8 +241,9 @@ A **WATERMARK** button in the player's key row opens a popup that puts the chann
 
 - **On/Off** (the watermark is Off until you turn it on in the popup)
 - **Size**: 4% to 20% of the visible picture's height
-- **Opacity**: 1% to 20%, in 1% steps
+- **Opacity**: 1% to 50%, in 1% steps
 - **Corner**
+- **In from the side** and **In from the top/bottom**: move the logo away from the corner, 0% to 50% of the visible picture's width and height
 - **Logo**: Original, or **B&W** (the logo without its background, drawn in white and grays)
 
 The settings are remembered.
