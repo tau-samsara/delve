@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.17 - 2026-11-29
+- Changed: The Tube popup is split into two tabs, Look and Picture, and scrolls when the window is short.
+
 ## 0.43.16 - 2026-11-29
 - Fixed: Tube now covers the whole edge of the video picture, so narrow slivers of the video no longer show at the top and bottom.
 

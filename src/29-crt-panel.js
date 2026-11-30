@@ -23,6 +23,18 @@
     crtPanel = document.createElement('div');
     crtPanel.className = 'cc-panel delve-crt-panel';
     crtPanel.hidden = true;
+    const tabs = document.createElement('div');
+    tabs.className = 'delve-seg';
+    const sections = {};
+    CRT_TABS.forEach(([tab, text]) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = text; button.dataset.crtTab = tab;
+      button.addEventListener('click', () => setCrtTab(tab));
+      tabs.append(button);
+      sections[tab] = document.createElement('div');
+      sections[tab].dataset.crtSection = tab;
+    });
+    crtPanel.append(tabs, sections.look, sections.picture);
     CRT_PANEL_SLIDERS.forEach(([key, name, range]) => {
       const label = document.createElement('label');
       label.className = 'cc-panel-head';
@@ -33,7 +45,7 @@
       slider.min = range.min; slider.max = range.max; slider.step = range.step;
       slider.addEventListener('input', () => setSettings({ [key]: Number(slider.value) }));
       label.append(name, value);
-      crtPanel.append(label, slider);
+      (CRT_SLIDERS.some(([lookKey]) => lookKey === key) ? sections.look : sections.picture).append(label, slider);
     });
     [['crtAspect', 'Aspect ratio', PICTURE_CROPS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => {
       const head = document.createElement('div');
@@ -48,9 +60,21 @@
         button.addEventListener('click', () => setSettings({ [setting]: key }));
         row.append(button);
       });
-      crtPanel.append(head, row);
+      sections.picture.append(head, row);
     });
+    setCrtTab(crtTab);
     syncCrtPanel();
+  }
+  function setCrtTab(tab) {
+    crtTab = tab;
+    if (!crtPanel) return;
+    crtPanel.querySelectorAll('[data-crt-tab]').forEach(button => {
+      const on = button.dataset.crtTab === tab;
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
+    });
+    crtPanel.querySelectorAll('[data-crt-section]').forEach(section => { section.hidden = section.dataset.crtSection !== tab; });
+    if (!crtPanel.hidden) keepPanelInWindow(crtPanel);
   }
   function setCrtPanelOpen(open) {
     if (!crtPanel) return;

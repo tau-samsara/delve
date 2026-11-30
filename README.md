@@ -282,7 +282,7 @@ The settings are remembered.
 
 ### Tube
 
-A **TUBE** button in the player's key row opens a popup (Tube and [Picture tweaks](#picture-tweaks) cannot be on together: switching one on switches the other off) that redraws the video like an old CRT TV, on a canvas over the video. The first six sliders run from 0% to 100%:
+A **TUBE** button in the player's key row opens a popup (Tube and [Picture tweaks](#picture-tweaks) cannot be on together: switching one on switches the other off) that redraws the video like an old CRT TV, on a canvas over the video. The popup has two tabs, **Look** and **Picture**, and scrolls when the window is short. The Look sliders run from 0% to 100%:
 
 - **Scanlines**: how dark the gaps between the picture's lines are
 - **Beam width**: how much of each line is lit (narrow lines show the gaps most)
@@ -291,7 +291,7 @@ A **TUBE** button in the player's key row opens a popup (Tube and [Picture tweak
 - **Corners**: rounds the picture's corners
 - **Vignette**: darkens toward the corners
 
-Below them are Tube's own picture settings, the same controls and ranges as [Picture tweaks](#picture-tweaks) (Brightness, Contrast, Saturation, Dim, Zoom, Width, Height, Left / right, Up / down), kept separately so that Picture's values are not changed. They move, scale and crop only the picture; the scanlines, mask, vignette and frame stay in place. **Aspect ratio** (Off, 4:3, 16:9, 21:9) sets the shape of the whole tube, Off matching the video, and **Picture fit** (Fill, Fit) chooses whether the video fills the tube, cutting off the overflow, or fits inside it with bars. The panel scrolls when the window is short. If the browser cannot run the scanline and mask layers, the curved picture is still drawn and the console says so. The settings are remembered.
+The Picture tab holds Tube's own picture settings, the same controls and ranges as [Picture tweaks](#picture-tweaks) (Brightness, Contrast, Saturation, Dim, Zoom, Width, Height, Left / right, Up / down), kept separately so that Picture's values are not changed. They move, scale and crop only the picture; the scanlines, mask, vignette and frame stay in place. **Aspect ratio** (Off, 4:3, 16:9, 21:9) sets the shape of the whole tube, Off matching the video, and **Picture fit** (Fill, Fit) chooses whether the video fills the tube, cutting off the overflow, or fits inside it with bars. The panel scrolls when the window is short. If the browser cannot run the scanline and mask layers, the curved picture is still drawn and the console says so. The settings are remembered.
 
 ### Volume slider
 

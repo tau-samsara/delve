@@ -11,7 +11,7 @@
 .delve-crt .delve-crt-multiply { mix-blend-mode: multiply; }
 html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:fullscreen) { opacity: 0; }
 .delve-crt-panel[hidden] { display: none; }
-.delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; }
+.delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; max-height: min(480px, calc(100vh - 120px)); overflow-y: auto; }
 @media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
 .delve-crt-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
 .delve-crt-panel .delve-seg { gap: 4px; margin-bottom: 8px; }
@@ -25,7 +25,9 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_MODE_LINES = 0, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
   const crtClamp = (value, low, high) => Math.min(high, Math.max(low, value));
   const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_PICTURE_SLIDERS);
+  const CRT_TABS = [['look', 'Look'], ['picture', 'Picture']];
   let crt = null;
   let crtPanel = null;
+  let crtTab = 'look';
   let crtLayoutQueued = false;
 

@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.16
+// @version      0.43.17
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2837,7 +2837,7 @@ html[data-delve-pan] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
 .delve-crt .delve-crt-multiply { mix-blend-mode: multiply; }
 html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:fullscreen) { opacity: 0; }
 .delve-crt-panel[hidden] { display: none; }
-.delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; }
+.delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; max-height: min(480px, calc(100vh - 120px)); overflow-y: auto; }
 @media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
 .delve-crt-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
 .delve-crt-panel .delve-seg { gap: 4px; margin-bottom: 8px; }
@@ -2851,8 +2851,10 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_MODE_LINES = 0, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
   const crtClamp = (value, low, high) => Math.min(high, Math.max(low, value));
   const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_PICTURE_SLIDERS);
+  const CRT_TABS = [['look', 'Look'], ['picture', 'Picture']];
   let crt = null;
   let crtPanel = null;
+  let crtTab = 'look';
   let crtLayoutQueued = false;
 
   // Sphere seen from a distance: maps a point of the screen (-0.5..0.5 each way) to the point of the flat picture shown there.
@@ -3341,6 +3343,18 @@ void main() {
     crtPanel = document.createElement('div');
     crtPanel.className = 'cc-panel delve-crt-panel';
     crtPanel.hidden = true;
+    const tabs = document.createElement('div');
+    tabs.className = 'delve-seg';
+    const sections = {};
+    CRT_TABS.forEach(([tab, text]) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = text; button.dataset.crtTab = tab;
+      button.addEventListener('click', () => setCrtTab(tab));
+      tabs.append(button);
+      sections[tab] = document.createElement('div');
+      sections[tab].dataset.crtSection = tab;
+    });
+    crtPanel.append(tabs, sections.look, sections.picture);
     CRT_PANEL_SLIDERS.forEach(([key, name, range]) => {
       const label = document.createElement('label');
       label.className = 'cc-panel-head';
@@ -3351,7 +3365,7 @@ void main() {
       slider.min = range.min; slider.max = range.max; slider.step = range.step;
       slider.addEventListener('input', () => setSettings({ [key]: Number(slider.value) }));
       label.append(name, value);
-      crtPanel.append(label, slider);
+      (CRT_SLIDERS.some(([lookKey]) => lookKey === key) ? sections.look : sections.picture).append(label, slider);
     });
     [['crtAspect', 'Aspect ratio', PICTURE_CROPS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => {
       const head = document.createElement('div');
@@ -3366,9 +3380,21 @@ void main() {
         button.addEventListener('click', () => setSettings({ [setting]: key }));
         row.append(button);
       });
-      crtPanel.append(head, row);
+      sections.picture.append(head, row);
     });
+    setCrtTab(crtTab);
     syncCrtPanel();
+  }
+  function setCrtTab(tab) {
+    crtTab = tab;
+    if (!crtPanel) return;
+    crtPanel.querySelectorAll('[data-crt-tab]').forEach(button => {
+      const on = button.dataset.crtTab === tab;
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
+    });
+    crtPanel.querySelectorAll('[data-crt-section]').forEach(section => { section.hidden = section.dataset.crtSection !== tab; });
+    if (!crtPanel.hidden) keepPanelInWindow(crtPanel);
   }
   function setCrtPanelOpen(open) {
     if (!crtPanel) return;
