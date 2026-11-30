@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.49
+// @version      0.43.50
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2552,6 +2552,7 @@ void main() {
     const look = crtLook();
     const deflection = Number(settings.crtDeflection);
     const warp = crtSphereWarp(look.curvature, cssW / cssH, deflection);
+    crt.warp = warp;
     const picRows = ey;
     const PH = crtClamp(Math.round(picRows * CRT_PICTURE_SCALE), 1, H), PW = Math.max(1, Math.round(PH * W / H));
     const { canvas, pic, small } = crt;
@@ -2683,6 +2684,7 @@ void main() {
     else flat.drawImage(line, 0, offset, W, drawnHeight);
     if (crt.textImage) flat.drawImage(crt.textImage, 0, offset, W, drawnHeight);
     if (crt.captionImage) flat.drawImage(crt.captionImage, 0, offset, W, drawnHeight);
+    crtDrawWatermark(flat, W, H);
     if (mesh) {
       ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = '#000';
@@ -5216,6 +5218,8 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
   const watermarkWatchedVideos = new WeakSet();
   let watermarkLogoMarkup = '';
   let watermarkPanel = null;
+  let watermarkImage = null;
+  let watermarkImageReady = false;
   function placeWatermark() {
     const box = document.querySelector('.delve-wm-picture');
     const video = box && document.querySelector('.app--watch .stage--watch .stage-video-wrap video');
@@ -5237,15 +5241,13 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
     let left = Math.max(clientWidth / 2 + shiftX - width / 2, 0), right = Math.min(clientWidth / 2 + shiftX + width / 2, clientWidth);
     let top = Math.max(clientHeight / 2 + shiftY - height / 2, 0), bottom = Math.min(clientHeight / 2 + shiftY + height / 2, clientHeight);
     const onTube = settings.crtOn && !settings.pictureOn && crt && crt.target;
+    // On the tube the logo is drawn into the picture before the curve is applied (crtDrawWatermark); the flat box is only a stand-in while the logo image loads and over a bump.
+    if (onTube && !crt.cover && watermarkImageReady) { box.hidden = true; scheduleCrtRender(); return; }
     if (onTube) ({ left, right, top, bottom } = crtVisiblePicture());
     if (right <= left || bottom <= top) { box.hidden = true; return; }
     box.hidden = false;
-    // On the tube the mark sits in the picture group, under the scanlines and mask, so the tube covers it; offsets are then the tube's own.
-    const inTube = onTube && !crt.cover;
-    const parent = inTube ? crt.group : video.parentElement;
-    if (box.parentElement !== parent) inTube ? parent.insertBefore(box, crt.lines) : parent.append(box);
-    const originLeft = inTube ? crt.box.offsetLeft - offsetLeft : 0, originTop = inTube ? crt.box.offsetTop - offsetTop : 0;
-    Object.assign(box.style, { left: left - originLeft + (inTube ? 0 : offsetLeft) + 'px', top: top - originTop + (inTube ? 0 : offsetTop) + 'px', width: right - left + 'px', height: bottom - top + 'px' });
+    if (box.parentElement !== video.parentElement) video.parentElement.append(box);
+    Object.assign(box.style, { left: left + offsetLeft + 'px', top: top + offsetTop + 'px', width: right - left + 'px', height: bottom - top + 'px' });
     box.style.setProperty('--delve-wm-size', Math.round((bottom - top) * settings.watermarkSize / 100) + 'px');
     box.style.setProperty('--delve-wm-opacity', settings.watermarkOpacity / 100);
     const inwardX = settings.watermarkCorner.endsWith('right') ? -1 : 1, inwardY = settings.watermarkCorner.startsWith('bottom') ? -1 : 1;
@@ -5271,6 +5273,39 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
       part.setAttribute('fill', '#' + gray + gray + gray);
     });
     return svg;
+  }
+  // The logo as an image for the tube's canvas (the page's styles do not reach an SVG image, so the markup has to carry its own colors).
+  function prepareWatermarkImage(svg) {
+    const copy = svg.cloneNode(true);
+    copy.setAttribute('width', '256');
+    copy.setAttribute('height', '256');
+    const image = new Image();
+    watermarkImage = image;
+    watermarkImageReady = false;
+    image.onload = () => { if (watermarkImage === image) { watermarkImageReady = true; placeWatermark(); } };
+    image.onerror = () => { if (watermarkImage === image) console.warn('[delve] Watermark logo could not be drawn on the tube; it stays flat'); };
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+  }
+  // Tube: the logo goes onto the flat picture at the corner of the part that shows, so the curve bends it with the picture.
+  function crtDrawWatermark(context, W, H) {
+    if (!crt || crt.cover || !crt.zoom || !watermarkImageReady || !settings.watermarkOn || !settings.watermarkShow || !document.querySelector('.delve-wm-picture')) return;
+    const { scaleX, scaleY, shiftX, shiftY } = crt.zoom, { target } = crt;
+    const toFlat = crt.warp || ((x, y) => [x, y]);
+    const boxWidth = crt.box.offsetWidth, boxHeight = crt.box.offsetHeight;
+    // The tube's edges seen from the zoomed picture, through the curve onto the flat picture (fractions of it, centered on 0).
+    const left = Math.max(toFlat(-(0.5 + shiftX / boxWidth) / scaleX, 0)[0], target.x - 0.5);
+    const right = Math.min(toFlat((0.5 - shiftX / boxWidth) / scaleX, 0)[0], target.x + target.w - 0.5);
+    const top = Math.max(toFlat(0, -(0.5 + shiftY / boxHeight) / scaleY)[1], target.y - 0.5);
+    const bottom = Math.min(toFlat(0, (0.5 - shiftY / boxHeight) / scaleY)[1], target.y + target.h - 0.5);
+    if (right <= left || bottom <= top) return;
+    const leftPx = (left + 0.5) * W, rightPx = (right + 0.5) * W, topPx = (top + 0.5) * H, bottomPx = (bottom + 0.5) * H;
+    const size = (bottomPx - topPx) * settings.watermarkSize / 100, pad = size * 0.3;
+    const inwardX = (rightPx - leftPx) * settings.watermarkAcross / 100, inwardY = (bottomPx - topPx) * settings.watermarkDown / 100;
+    const x = settings.watermarkCorner.endsWith('right') ? rightPx - pad - inwardX - size : leftPx + pad + inwardX;
+    const y = settings.watermarkCorner.startsWith('bottom') ? bottomPx - pad - inwardY - size : topPx + pad + inwardY;
+    context.globalAlpha = settings.watermarkOpacity / 100;
+    context.drawImage(watermarkImage, x, y, size, size);
+    context.globalAlpha = 1;
   }
   function ensureWatermarkMark() {
     const wrap = document.querySelector('.app--watch .stage--watch .stage-video-wrap');
@@ -5298,6 +5333,7 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
       watermarkLogoMarkup = logoKey;
       const copy = logo.cloneNode(true);
       box.firstChild.replaceChildren(settings.watermarkLogo === 'contrast' ? blackAndWhite(copy) : copy);
+      prepareWatermarkImage(box.firstChild.firstChild);
     }
     if (!watermarkWatchedVideos.has(video)) {
       watermarkWatchedVideos.add(video);
@@ -5309,6 +5345,7 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
   function applyWatermark() {
     syncWatermarkPanel();
     ensureWatermarkMark();
+    if (crt) scheduleCrtRender();
   }
   function syncWatermarkPanel() {
     if (!watermarkPanel) return;

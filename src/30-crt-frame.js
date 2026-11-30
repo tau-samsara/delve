@@ -52,6 +52,7 @@
     else flat.drawImage(line, 0, offset, W, drawnHeight);
     if (crt.textImage) flat.drawImage(crt.textImage, 0, offset, W, drawnHeight);
     if (crt.captionImage) flat.drawImage(crt.captionImage, 0, offset, W, drawnHeight);
+    crtDrawWatermark(flat, W, H);
     if (mesh) {
       ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = '#000';

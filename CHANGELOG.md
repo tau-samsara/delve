@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.50 - 2026-11-30
+- Changed: With Tube on, the watermark is drawn into the picture and bends with the tube's curve. It stays flat during a bump.
+
 ## 0.43.49 - 2026-11-30
 - Changed: The WATERMARK popup's Opacity slider now goes up to 50% (was 20%).
 - Added: The WATERMARK popup has two sliders, In from the side and In from the top/bottom, that move the logo away from its corner by up to half the picture's width or height.

@@ -260,6 +260,7 @@
     const look = crtLook();
     const deflection = Number(settings.crtDeflection);
     const warp = crtSphereWarp(look.curvature, cssW / cssH, deflection);
+    crt.warp = warp;
     const picRows = ey;
     const PH = crtClamp(Math.round(picRows * CRT_PICTURE_SCALE), 1, H), PW = Math.max(1, Math.round(PH * W / H));
     const { canvas, pic, small } = crt;

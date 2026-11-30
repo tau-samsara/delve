@@ -246,6 +246,8 @@ A **WATERMARK** button in the player's key row opens a popup that puts the chann
 - **In from the side** and **In from the top/bottom**: move the logo away from the corner, 0% to 50% of the visible picture's width and height
 - **Logo**: Original, or **B&W** (the logo without its background, drawn in white and grays)
 
+With Tube on, the logo is drawn into the picture and bends with the tube's curve (it is flat during a bump).
+
 The settings are remembered.
 
 ![The WATERMARK popup, with the logo at the top left of the picture](images/watermark-popup.png)
