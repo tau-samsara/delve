@@ -80,7 +80,7 @@
     crtHeight: 100,
     crtAlignX: 0,
     crtAlignY: 0,
-    crtAspect: 'off',     // PICTURE_CROPS: the tube's shape; off follows the video
+    crtAspect: 'off',     // CRT_ASPECTS: the tube's shape; off follows the video
     crtFit: 'fill',       // PICTURE_CROP_FITS: the picture fills the tube or fits inside it
     volumePopup: false,   // volume slider popup on the guide's mute button
     autoSpelunkOn: false, // AUTO button beside SPELUNK: tunes a random channel on a timer
@@ -115,6 +115,7 @@
   ];
   const PICTURE_CROP_FITS = [['fill', 'Fill'], ['fit', 'Fit']];
   const PICTURE_CROPS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['16:9', '16:9', 16 / 9], ['21:9', '21:9', 21 / 9]];
+  const CRT_ASPECTS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['5:4', '5:4', 5 / 4], ['16:9', '16:9', 16 / 9]];
   // Tube's picture settings: the saved name of each part of the look.
   const CRT_PICTURE_KEYS = { brightness: 'crtBrightness', contrast: 'crtContrast', saturation: 'crtSaturation', dim: 'crtDim', zoom: 'crtZoom', width: 'crtWidth', height: 'crtHeight', alignX: 'crtAlignX', alignY: 'crtAlignY' };
   const CRT_PICTURE_SLIDERS = ['crtBrightness', 'crtContrast', 'crtSaturation', 'crtDim', 'crtZoom', 'crtWidth', 'crtHeight', 'crtAlignX', 'crtAlignY'].map((key, index) => [key, ...PICTURE_SLIDERS[index].slice(1)]);
@@ -174,7 +175,8 @@
         CRT_PICTURE_SLIDERS.forEach(([key, , range]) => {
           if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
         });
-        if (PICTURE_CROPS.some(([key]) => key === parsed.crtAspect)) out.crtAspect = parsed.crtAspect;
+        if (CRT_ASPECTS.some(([key]) => key === parsed.crtAspect)) out.crtAspect = parsed.crtAspect;
+        else if (parsed.crtAspect === '21:9') out.crtAspect = '16:9';   // 21:9 was replaced by 5:4
         if (PICTURE_CROP_FITS.some(([key]) => key === parsed.crtFit)) out.crtFit = parsed.crtFit;
         if (WATERMARK_CORNERS.some(([key]) => key === parsed.watermarkCorner)) out.watermarkCorner = parsed.watermarkCorner;
         if (WATERMARK_LOGOS.some(([key]) => key === parsed.watermarkLogo)) out.watermarkLogo = parsed.watermarkLogo;

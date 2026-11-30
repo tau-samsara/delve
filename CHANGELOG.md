@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.21 - 2026-11-29
+- Changed: Tube's Aspect ratio now offers Off, 4:3, 5:4 and 16:9; 21:9 is gone. A saved 21:9 becomes 16:9.
+
 ## 0.43.20 - 2026-11-29
 - Changed: Tube no longer redraws faster than the video's frame rate, including the static between channels.
 

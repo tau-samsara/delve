@@ -124,7 +124,7 @@
     box.hidden = false;
     const dpr = window.devicePixelRatio || 1;
     const videoAspect = videoWidth / videoHeight;
-    const aspect = crt.cover ? ew / eh : PICTURE_CROPS.find(([key]) => key === settings.crtAspect)[2] || videoAspect;   // the tube's shape; over a bump it is the whole player
+    const aspect = crt.cover ? ew / eh : CRT_ASPECTS.find(([key]) => key === settings.crtAspect)[2] || videoAspect;   // the tube's shape; over a bump it is the whole player
     let w = ew, h = ew / aspect;
     if (h > eh) { h = eh; w = eh * aspect; }
     // The box covers the picture's rectangle on the device pixel grid, rounded outward, so no edge of the picture is left bare.

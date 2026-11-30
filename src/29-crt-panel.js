@@ -47,7 +47,7 @@
       label.append(name, value);
       (CRT_SLIDERS.some(([lookKey]) => lookKey === key) ? sections.look : sections.picture).append(label, slider);
     });
-    [['crtAspect', 'Aspect ratio', PICTURE_CROPS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => {
+    [['crtAspect', 'Aspect ratio', CRT_ASPECTS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => {
       const head = document.createElement('div');
       head.className = 'cc-panel-head';
       head.append(name);

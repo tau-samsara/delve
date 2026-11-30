@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.20
+// @version      0.43.21
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -129,7 +129,7 @@
     crtHeight: 100,
     crtAlignX: 0,
     crtAlignY: 0,
-    crtAspect: 'off',     // PICTURE_CROPS: the tube's shape; off follows the video
+    crtAspect: 'off',     // CRT_ASPECTS: the tube's shape; off follows the video
     crtFit: 'fill',       // PICTURE_CROP_FITS: the picture fills the tube or fits inside it
     volumePopup: false,   // volume slider popup on the guide's mute button
     autoSpelunkOn: false, // AUTO button beside SPELUNK: tunes a random channel on a timer
@@ -164,6 +164,7 @@
   ];
   const PICTURE_CROP_FITS = [['fill', 'Fill'], ['fit', 'Fit']];
   const PICTURE_CROPS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['16:9', '16:9', 16 / 9], ['21:9', '21:9', 21 / 9]];
+  const CRT_ASPECTS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['5:4', '5:4', 5 / 4], ['16:9', '16:9', 16 / 9]];
   // Tube's picture settings: the saved name of each part of the look.
   const CRT_PICTURE_KEYS = { brightness: 'crtBrightness', contrast: 'crtContrast', saturation: 'crtSaturation', dim: 'crtDim', zoom: 'crtZoom', width: 'crtWidth', height: 'crtHeight', alignX: 'crtAlignX', alignY: 'crtAlignY' };
   const CRT_PICTURE_SLIDERS = ['crtBrightness', 'crtContrast', 'crtSaturation', 'crtDim', 'crtZoom', 'crtWidth', 'crtHeight', 'crtAlignX', 'crtAlignY'].map((key, index) => [key, ...PICTURE_SLIDERS[index].slice(1)]);
@@ -223,7 +224,8 @@
         CRT_PICTURE_SLIDERS.forEach(([key, , range]) => {
           if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
         });
-        if (PICTURE_CROPS.some(([key]) => key === parsed.crtAspect)) out.crtAspect = parsed.crtAspect;
+        if (CRT_ASPECTS.some(([key]) => key === parsed.crtAspect)) out.crtAspect = parsed.crtAspect;
+        else if (parsed.crtAspect === '21:9') out.crtAspect = '16:9';   // 21:9 was replaced by 5:4
         if (PICTURE_CROP_FITS.some(([key]) => key === parsed.crtFit)) out.crtFit = parsed.crtFit;
         if (WATERMARK_CORNERS.some(([key]) => key === parsed.watermarkCorner)) out.watermarkCorner = parsed.watermarkCorner;
         if (WATERMARK_LOGOS.some(([key]) => key === parsed.watermarkLogo)) out.watermarkLogo = parsed.watermarkLogo;
@@ -3244,7 +3246,7 @@ void main() {
     box.hidden = false;
     const dpr = window.devicePixelRatio || 1;
     const videoAspect = videoWidth / videoHeight;
-    const aspect = crt.cover ? ew / eh : PICTURE_CROPS.find(([key]) => key === settings.crtAspect)[2] || videoAspect;   // the tube's shape; over a bump it is the whole player
+    const aspect = crt.cover ? ew / eh : CRT_ASPECTS.find(([key]) => key === settings.crtAspect)[2] || videoAspect;   // the tube's shape; over a bump it is the whole player
     let w = ew, h = ew / aspect;
     if (h > eh) { h = eh; w = eh * aspect; }
     // The box covers the picture's rectangle on the device pixel grid, rounded outward, so no edge of the picture is left bare.
@@ -3489,7 +3491,7 @@ void main() {
       label.append(name, value);
       (CRT_SLIDERS.some(([lookKey]) => lookKey === key) ? sections.look : sections.picture).append(label, slider);
     });
-    [['crtAspect', 'Aspect ratio', PICTURE_CROPS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => {
+    [['crtAspect', 'Aspect ratio', CRT_ASPECTS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => {
       const head = document.createElement('div');
       head.className = 'cc-panel-head';
       head.append(name);
