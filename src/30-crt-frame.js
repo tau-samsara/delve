@@ -1,0 +1,147 @@
+
+  // A redraw that is not a new video frame (a layout, the static, the text) waits until a video frame's time has passed since
+  // the last draw, so the tube never redraws faster than the video.
+  function scheduleCrtRender() {
+    if (!crt || crt.renderTimer) return;
+    const wait = crt.lastRenderAt + crt.frameMs - performance.now();
+    if (wait <= 4) { renderCrt(); return; }
+    crt.renderTimer = setTimeout(() => { if (!crt) return; crt.renderTimer = 0; scheduleCrtRender(); }, wait);
+  }
+
+  // Per video frame: video into a picture-sized canvas, the scan lines on it, the mesh warp onto the visible canvas.
+  function renderCrt() {
+    if (!crt || !crt.ready || crt.cover || (crt.video.readyState < 2 && !crt.snow && !crt.text)) return;
+    crt.lastRenderAt = performance.now();
+    if (!crt.video.seeking) crt.position = crt.video.currentTime;
+    const { video, small, smallCtx, canvas, ctx, pic, picCtx, mesh, ey, phase, lineLocked } = crt;
+    smallCtx.globalCompositeOperation = 'source-over';
+    smallCtx.fillStyle = '#000';
+    smallCtx.fillRect(0, 0, small.width, small.height);
+    smallCtx.imageSmoothingEnabled = true;
+    smallCtx.imageSmoothingQuality = small.height < video.videoHeight || small.width < video.videoWidth ? 'high' : 'low';
+    const { source, target } = crt, videoWidth = video.videoWidth, videoHeight = video.videoHeight;
+    if (crt.snow && crtVcr()) { smallCtx.fillStyle = CRT_VCR_BLUE; smallCtx.fillRect(0, 0, small.width, small.height); }
+    else if (crt.snow) crtDrawSnow(smallCtx, small);
+    else smallCtx.drawImage(video, source.x * videoWidth, source.y * videoHeight, source.w * videoWidth, source.h * videoHeight, target.x * small.width, target.y * small.height, target.w * small.width, target.h * small.height);
+    const W = canvas.width, H = canvas.height;
+    const flat = mesh ? picCtx : ctx;
+    flat.globalCompositeOperation = 'source-over';
+    flat.fillStyle = '#000';
+    flat.fillRect(0, 0, W, H);
+    flat.imageSmoothingEnabled = true;
+    flat.imageSmoothingQuality = 'low';
+    const lineHeight = H / ey;
+    const offset = lineLocked ? -phase * lineHeight : 0, drawnHeight = lineLocked ? H + lineHeight : H;
+    let line = small;
+    if (small.width < W && crt.wider.width === W) {
+      const { wideCtx, widerCtx, wide, wider } = crt;
+      wideCtx.globalCompositeOperation = 'copy';
+      wideCtx.imageSmoothingEnabled = false;
+      wideCtx.drawImage(small, 0, 0, wide.width, wide.height);
+      widerCtx.globalCompositeOperation = 'copy';
+      widerCtx.imageSmoothingEnabled = true;
+      widerCtx.imageSmoothingQuality = 'low';
+      widerCtx.drawImage(wide, 0, 0, wider.width, wider.height);
+      line = wider;
+    }
+    if (crt.locking) crtDrawTracking(flat, line, W, offset, drawnHeight, (crt.lastRenderAt - crt.lockStart) / CRT_VCR_LOCK_MS, crt.lastRenderAt);
+    else flat.drawImage(line, 0, offset, W, drawnHeight);
+    if (crt.textImage) flat.drawImage(crt.textImage, 0, offset, W, drawnHeight);
+    if (crt.captionImage) flat.drawImage(crt.captionImage, 0, offset, W, drawnHeight);
+    if (mesh) {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, W, H);
+      crtDrawMesh(ctx, pic, mesh);
+    }
+    crtRenderGlass();
+    crtRenderGlow(crt.lastRenderAt);
+  }
+
+  // Static between channels: while the site shows its tuning static, Tube draws snow as the picture, so the scanlines, mask
+  // and curve apply to it, and the site's own static (a GIF background) is hidden.
+  const CRT_SNOW_GRAINS = 240, CRT_SNOW_ROWS = 512, CRT_SNOW_TILES = 6;
+  let crtSnowTiles = null;
+  function crtBuildSnow() {
+    const tiles = [];
+    for (let tile = 0; tile < CRT_SNOW_TILES; tile++) {
+      const canvas = document.createElement('canvas');
+      canvas.width = CRT_SNOW_GRAINS; canvas.height = CRT_SNOW_ROWS;
+      const context = canvas.getContext('2d');
+      const image = context.createImageData(CRT_SNOW_GRAINS, CRT_SNOW_ROWS);
+      for (let y = 0; y < CRT_SNOW_ROWS; y++) {
+        const gain = 0.8 + Math.random() * 0.35;
+        const streak = Math.random() < 0.04;
+        const streakStart = Math.random() * CRT_SNOW_GRAINS, streakEnd = streakStart + 20 + Math.random() * 90;
+        for (let x = 0; x < CRT_SNOW_GRAINS; x++) {
+          let level = (Math.random() + Math.random() + Math.random()) / 3;
+          level = Math.max(0, (level - 0.25) * 1.6) * gain;
+          if (streak && x > streakStart && x < streakEnd) level = level * 0.5 + 0.45;
+          const offset = (y * CRT_SNOW_GRAINS + x) * 4;
+          image.data[offset] = image.data[offset + 1] = image.data[offset + 2] = level * 200;
+          image.data[offset + 3] = 255;
+        }
+      }
+      context.putImageData(image, 0, 0);
+      tiles.push(canvas);
+    }
+    return tiles;
+  }
+  function crtDrawSnow(context, target) {
+    const tile = crtSnowTiles[Math.floor(Math.random() * CRT_SNOW_TILES)];
+    const offset = Math.floor(Math.random() * CRT_SNOW_ROWS);
+    const rowHeight = target.height / CRT_SNOW_ROWS;
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'low';
+    context.globalCompositeOperation = 'copy';
+    context.drawImage(tile, 0, offset, CRT_SNOW_GRAINS, CRT_SNOW_ROWS - offset, 0, 0, target.width, (CRT_SNOW_ROWS - offset) * rowHeight);
+    context.globalCompositeOperation = 'source-over';
+    if (offset > 0) context.drawImage(tile, 0, 0, CRT_SNOW_GRAINS, offset, 0, (CRT_SNOW_ROWS - offset) * rowHeight, target.width, offset * rowHeight);
+  }
+  // Bumps (and the ad hold, which uses the same element) and the up-next card are page elements over the video, so they cannot be
+  // drawn into the tube. While one shows, the tube covers the whole player: the picture is hidden and the scanlines, mask,
+  // vignette and frame are multiplied over the element itself (see the CSS), which is lifted by the brightness gain.
+  const CRT_COVER_ELEMENTS = ':scope > .bump-renderer, :scope > .up-next-card';
+  // The bump or card is sized to the tube's shape, so the selected aspect ratio applies to it too.
+  const crtClearCover = elements => elements.forEach(element => ['inset', 'left', 'top', 'width', 'height'].forEach(property => element.style.removeProperty(property)));
+  function crtFitCover() {
+    const { box, wrap } = crt;
+    const sized = [...wrap.querySelectorAll(CRT_COVER_ELEMENTS)];
+    crtClearCover((crt.sizedCover || []).filter(element => !sized.includes(element)));
+    crt.sizedCover = sized;
+    if (!crt.cover || box.hidden) return;
+    sized.forEach(element => Object.assign(element.style, { inset: 'auto', left: box.style.left, top: box.style.top, width: box.style.width, height: box.style.height }));
+  }
+  function updateCrtOverlays() {
+    if (!crt) return;
+    const cover = !!crt.wrap.querySelector(CRT_COVER_ELEMENTS);
+    const before = crtOverlayState();
+    crt.cover = cover;
+    crtFitCover();
+    crt.wrap.toggleAttribute('data-delve-tube-bump', cover);
+    const changed = refreshCrtText(performance.now());
+    startCrtOverlayLoop();
+    if (crtOverlayState() !== before) requestCrtLayout();
+    else if (changed) scheduleCrtRender();
+  }
+  const crtOverlayState = () => [crt.snow, crt.cover, crt.text].join();
+  // While the site's text or static is up the tube redraws on its own clock: the static at the video's frame rate, the text at most every 100 ms.
+  function startCrtOverlayLoop() {
+    if (crt.looping || !(crt.snow || crt.text || crt.lingering || crt.locking)) return;
+    if (crt.snow) crtSnowTiles = crtSnowTiles || crtBuildSnow();
+    crt.looping = true;
+    crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
+  }
+  function tickCrtOverlays(now) {
+    if (!crt) return;
+    if (now >= crt.tickDue) {
+      const interval = crt.snow || crt.locking ? crt.frameMs : Math.max(CRT_TEXT_TICK_MS, crt.frameMs);
+      crt.tickDue = now - crt.tickDue > interval ? now + interval : crt.tickDue + interval;
+      const before = crtOverlayState();
+      const changed = refreshCrtText(now);
+      if (crtOverlayState() !== before) requestCrtLayout();
+      else if (changed || crt.locking || (crt.snow && !crtVcr())) scheduleCrtRender();
+    }
+    if (crt.snow || crt.text || crt.lingering || crt.locking) crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
+    else crt.looping = false;
+  }
