@@ -2,26 +2,29 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.42 - 2026-11-30
+- Changed: The Tube panel's Mask group is split in two. A new Phosphor group, shut at first, holds the Phosphor choice, Afterglow and Burn-in; the Mask group keeps Mask, Type and Follow curve.
+
 ## 0.43.41 - 2026-11-30
 - Added: Tube has an Afterglow slider in the Mask group, 0 to 500 ms. A bright spot fades out slowly after the picture moves on, and a paused picture keeps fading until the trail is gone. It is off by default.
 - Added: Tube has a Burn-in slider in the Mask group. Areas that stay lit for a long time dim, building up over about a minute of playing and cleared on reload. It is off by default.
 
 ## 0.43.40 - 2026-11-30
-- Added: Tube has a Phosphor choice at the top of the Mask group: Colour (the default), Green P1, Amber P3 or White P4. A single-colour tube shows the picture in that one colour and has no mask.
+- Added: Tube has a Phosphor choice at the top of the Mask group: Color (the default), Green P1, Amber P3 or White P4. A single-color tube shows the picture in that one color and has no mask.
 
 ## 0.43.39 - 2026-11-30
 - Added: Tube has a Bloom slider in the Scanlines group. Bright areas swell and glow into the gaps around them, and the lit part of each line widens. It needs Scanlines above 0 and is off by default.
-- Added: Tube has a Colour fringing slider in the Scanlines group. The red and blue parts of the picture drift apart toward the edges, as on a tube whose colours are out of line. It is off by default.
+- Added: Tube has a Color fringing slider in the Scanlines group. The red and blue parts of the picture drift apart toward the edges, as on a tube whose colors are out of line. It is off by default.
 
 ## 0.43.38 - 2026-11-30
-- Added: Tube has a Signal group with a Type choice: RGB (unchanged), S-Video, Composite and RF. S-Video softens the colour sideways; Composite does that more and adds a rainbow shimmer on colour edges; RF adds faint snow as well.
+- Added: Tube has a Signal group with a Type choice: RGB (unchanged), S-Video, Composite and RF. S-Video softens the color sideways; Composite does that more and adds a rainbow shimmer on color edges; RF adds faint snow as well.
 - Added: Ghost strength and Ghost offset in the Signal group lay a faint second copy of the picture to the right of it. Ghosting is off by default.
 
 ## 0.43.37 - 2026-11-30
 - Added: The TUBE popup has two tabs, Presets and Advanced. Advanced holds the groups as before and opens first; Presets is empty for now.
 
 ## 0.43.36 - 2026-11-30
-- Added: Tube's Picture group has three new sliders: Gamma (lightens or darkens the mid-tones), Tint (rotates the colours toward green or magenta) and White point (warmer at low values, bluer at high values). All start neutral.
+- Added: Tube's Picture group has three new sliders: Gamma (lightens or darkens the mid-tones), Tint (rotates the colors toward green or magenta) and White point (warmer at low values, bluer at high values). All start neutral.
 - Added: Tube's Screen group has a Deflection angle choice (70°, 90° or 110°) that sets how much the curvature bends the picture. It starts at 90°, as before.
 
 ## 0.43.35 - 2026-11-30

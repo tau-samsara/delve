@@ -2,7 +2,7 @@
   function crtLook() {
     const percent = key => settings[key] / 100;
     const sN = 0.1 + percent('crtBeam') * 0.35;
-    return { amt: percent('crtScan'), sN, sW: sN + percent('crtBloom') * Math.max(0, 0.4 - sN), maskStrength: settings.crtPhosphor === 'colour' ? percent('crtMask') : 0, curvature: percent('crtCurve'), corner: percent('crtCorner') * 0.15, vignette: percent('crtVignette') };
+    return { amt: percent('crtScan'), sN, sW: sN + percent('crtBloom') * Math.max(0, 0.4 - sN), maskStrength: settings.crtPhosphor === 'color' ? percent('crtMask') : 0, curvature: percent('crtCurve'), corner: percent('crtCorner') * 0.15, vignette: percent('crtVignette') };
   }
 
   function makeCrtLayer(parent, tag, multiply) {
@@ -164,7 +164,7 @@
     return svg;
   }
 
-  // Red, green and blue gains of a single-colour tube's phosphor (v3's).
+  // Red, green and blue gains of a single-color tube's phosphor (v3's).
   const CRT_PHOSPHOR_GAINS = { green: [0.25, 1, 0.35], amber: [1, 0.68, 0.1], white: [0.92, 0.96, 1] };
   function crtPhosphorFilterRef(phosphor) {
     crtFilterSvg().querySelectorAll('#delve-crt-phosphor > *').forEach((gain, index) => gain.setAttribute('slope', CRT_PHOSPHOR_GAINS[phosphor][index]));
@@ -185,9 +185,9 @@
     const keys = CRT_PICTURE_KEYS, style = canvas.style;
     const [brightness, contrast, saturation, dim, gamma, whitePoint, hue] = [settings[keys.brightness], settings[keys.contrast], settings[keys.saturation], settings[keys.dim], settings[keys.gamma], settings[keys.whitePoint], settings[keys.hue]];
     const levelsRef = gamma === 0 && whitePoint === CRT_NEUTRAL_WHITE_POINT ? '' : ' ' + crtLevelsFilterRef(gamma, whitePoint);
-    const mono = settings.crtPhosphor !== 'colour';
-    const colouring = mono ? `saturate(0) ${crtPhosphorFilterRef(settings.crtPhosphor)}` : `saturate(${saturation}%) hue-rotate(${hue}deg)`;
-    style.filter = !mono && brightness === 100 && contrast === 100 && saturation === 100 && dim === 0 && hue === 0 && !levelsRef ? '' : `brightness(${brightness}%) contrast(${contrast}%)${levelsRef} ${colouring} brightness(${100 - dim}%)`;
+    const mono = settings.crtPhosphor !== 'color';
+    const coloring = mono ? `saturate(0) ${crtPhosphorFilterRef(settings.crtPhosphor)}` : `saturate(${saturation}%) hue-rotate(${hue}deg)`;
+    style.filter = !mono && brightness === 100 && contrast === 100 && saturation === 100 && dim === 0 && hue === 0 && !levelsRef ? '' : `brightness(${brightness}%) contrast(${contrast}%)${levelsRef} ${coloring} brightness(${100 - dim}%)`;
     const scaleX = settings[keys.zoom] * settings[keys.width] / 10000;
     const scaleY = settings[keys.zoom] * settings[keys.height] / 10000;
     style.scale = scaleX === 1 && scaleY === 1 ? '' : scaleX + ' ' + scaleY;

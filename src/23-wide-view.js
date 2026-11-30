@@ -131,7 +131,7 @@ html[data-delve-wide] .app--watch:not(.app--channel) .tv-grid { flex: 0 0 auto; 
 .delve-wide-row > .grid-programs { flex: 0 0 var(--dw-track); width: var(--dw-track); position: relative; align-self: stretch; }
 .delve-wide-row .grid-program.delve-past { opacity: .5; }
 /* The playing program stands out: yellow fill and title. */
-.delve-wide-row .grid-program.current { background: rgba(255, 230, 0, .16) !important; }   /* !important: the theme colours the playing cell with a more specific rule */
+.delve-wide-row .grid-program.current { background: rgba(255, 230, 0, .16) !important; }   /* !important: the theme colors the playing cell with a more specific rule */
 .delve-wide-row .grid-program.current .grid-program-title { color: var(--8s-yellow, #ffd740) !important; }
 /* Titles stay in view: the text block is sticky just right of the channel column. Cells and tracks use "overflow: clip"
    so they are not scroll containers and sticky still follows the guide's scroll. */

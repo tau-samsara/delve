@@ -121,13 +121,13 @@
     const face = vcr ? { font: CRT_VCR_FONT, columns: 7, rows: 9, advance: 8, pitch: 11, size: 0.55, white: '#ffffff' } : { font: CRT_FONT, columns: 5, rows: 7, advance: 6, pitch: 9, size: 1, white: null };
     const dotWidthFor = scale => scale * face.size * dotLines * (deviceHeight / lines) * 1.15 * (width / deviceWidth);
     const runs = [];
-    const write = (text, line, scale, colour, align, anchorX) => {
+    const write = (text, line, scale, color, align, anchorX) => {
       const dotWidth = dotWidthFor(scale), dotHeight = face.size * dotLines * scale;
       const textWidth = text.length * face.advance * dotWidth - dotWidth;
       let x = align === 'centre' ? (width - textWidth) / 2 : align === 'right' ? anchorX - textWidth : anchorX;
       for (const character of text) {
         const glyph = face.font[character];
-        if (glyph) for (let row = 0; row < face.rows; row++) for (let column = 0; column < face.columns; column++) if (glyph[row][column]) runs.push([x + column * dotWidth, line + row * dotHeight, dotWidth, dotHeight, face.white || colour]);
+        if (glyph) for (let row = 0; row < face.rows; row++) for (let column = 0; column < face.columns; column++) if (glyph[row][column]) runs.push([x + column * dotWidth, line + row * dotHeight, dotWidth, dotHeight, face.white || color]);
         x += face.advance * dotWidth;
       }
     };

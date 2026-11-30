@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.41
+// @version      0.43.42
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -154,8 +154,8 @@
     crtAspect: 'off',     // CRT_ASPECTS: the tube's shape; off follows the video
     crtDeflection: '90',  // CRT_DEFLECTIONS: how wide the beam sweeps; a wider angle bends the picture more
     crtMaskType: 'grille', // CRT_MASK_TYPES
-    crtPhosphor: 'colour', // CRT_PHOSPHORS: a single-colour tube shows the picture in that colour and has no mask
-    crtClosed: ['signal', 'tuner', 'glass', 'cabinet', 'picture'],   // CRT_GROUPS: the groups of the TUBE panel that are folded shut
+    crtPhosphor: 'color', // CRT_PHOSPHORS: a single-color tube shows the picture in that color and has no mask
+    crtClosed: ['phosphor', 'signal', 'tuner', 'glass', 'cabinet', 'picture'],   // CRT_GROUPS: the groups of the TUBE panel that are folded shut
     crtLineBend: 'on',    // CRT_BEND_CHOICES: scanlines follow the screen's curve (off: they stay straight)
     crtMaskBend: 'on',    // the mask follows the curve
     crtSignal: 'rgb',     // CRT_SIGNALS: how clean the signal reaching the tube is; RGB is untouched
@@ -176,7 +176,7 @@
   const WATERMARK_CORNERS = [['top-left', '↖', 'Top left'], ['top-right', '↗', 'Top right'], ['bottom-left', '↙', 'Bottom left'], ['bottom-right', '↘', 'Bottom right']];
   const WATERMARK_LOGOS = [['original', 'Original'], ['contrast', 'B&W']];
   const CRT_RANGE = { min: 0, max: 100, step: 1 };
-  const CRT_SLIDERS = [['crtScan', 'Scanlines', CRT_RANGE], ['crtBeam', 'Beam width', CRT_RANGE], ['crtBloom', 'Bloom', CRT_RANGE], ['crtFringe', 'Colour fringing', CRT_RANGE], ['crtAfterglow', 'Afterglow', { min: 0, max: 500, step: 5, unit: ' ms' }], ['crtBurnIn', 'Burn-in', { min: 0, max: 100, step: 5 }], ['crtMask', 'Mask', CRT_RANGE], ['crtCurve', 'Curvature', CRT_RANGE], ['crtCorner', 'Corners', CRT_RANGE], ['crtVignette', 'Vignette', CRT_RANGE]];
+  const CRT_SLIDERS = [['crtScan', 'Scanlines', CRT_RANGE], ['crtBeam', 'Beam width', CRT_RANGE], ['crtBloom', 'Bloom', CRT_RANGE], ['crtFringe', 'Color fringing', CRT_RANGE], ['crtAfterglow', 'Afterglow', { min: 0, max: 500, step: 5, unit: ' ms' }], ['crtBurnIn', 'Burn-in', { min: 0, max: 100, step: 5 }], ['crtMask', 'Mask', CRT_RANGE], ['crtCurve', 'Curvature', CRT_RANGE], ['crtCorner', 'Corners', CRT_RANGE], ['crtVignette', 'Vignette', CRT_RANGE]];
   const HIDE_MODES = [['off', 'Off'], ['both', 'Both'], ['comments', 'Comments'], ['reactions', 'Reactions']];
   const BOOST_RANGE = { min: 100, max: 300, step: 5 };
   const SYNC_RANGE = { min: -1000, max: 1000, step: 10 };   // ms
@@ -197,12 +197,12 @@
   const PICTURE_CROP_FITS = [['fill', 'Fill'], ['fit', 'Fit']];
   const PICTURE_CROPS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['16:9', '16:9', 16 / 9], ['21:9', '21:9', 21 / 9]];
   const CRT_MASK_TYPES = [['grille', 'Grille'], ['shadow', 'Shadow'], ['slot', 'Slot']];
-  const CRT_PHOSPHORS = [['colour', 'Colour'], ['green', 'Green P1'], ['amber', 'Amber P3'], ['white', 'White P4']];
+  const CRT_PHOSPHORS = [['color', 'Color'], ['green', 'Green P1'], ['amber', 'Amber P3'], ['white', 'White P4']];
   const CRT_GLASS_SLIDERS =[['crtDiffusion', 'Diffusion', CRT_RANGE], ['crtHalation', 'Halation', CRT_RANGE], ['crtGlassThickness', 'Glass thickness', { min: 0, max: 5, step: 0.1 }], ['crtTint', 'Tint', CRT_RANGE], ['crtScratches', 'Scratches', CRT_RANGE], ['crtScratchCount', 'Scratch count', CRT_RANGE]];
   const CRT_TINTS = [['grey', 'Smoked grey', '#7c7c7c'], ['green', 'Green', '#7fae8c'], ['bronze', 'Bronze', '#b38d5e'], ['blue', 'Blue', '#7b95bd']];
   const CRT_CABINET_CHOICES = [['off', 'Off'], ['on', 'On']];
   const CRT_CABINET_SLIDERS = [['crtBezel', 'Bezel', { min: 2, max: 15, step: 0.5 }], ['crtFace', 'Flat face', { min: 10, max: 90, step: 5 }], ['crtSlopeRadius', 'Corner radius', { min: 0, max: 100, step: 5 }], ['crtSlopeThickness', 'Top and bottom thickness', { min: 20, max: 100, step: 5 }], ['crtFrameGlow', 'Frame glow', { min: 0, max: 100, step: 5 }], ['crtGlowSpecular', 'Glow specularity', { min: 0, max: 100, step: 5 }], ['crtGlowRate', 'Glow update rate', { min: 5, max: 60, step: 5, unit: ' fps' }]];
-  const CRT_GROUPS = [['scanlines', 'Scanlines'], ['mask', 'Mask'], ['screen', 'Screen'], ['signal', 'Signal'], ['tuner', 'Tuner'], ['glass', 'Glass'], ['cabinet', 'Cabinet'], ['picture', 'Picture']];
+  const CRT_GROUPS = [['scanlines', 'Scanlines'], ['phosphor', 'Phosphor'], ['mask', 'Mask'], ['screen', 'Screen'], ['signal', 'Signal'], ['tuner', 'Tuner'], ['glass', 'Glass'], ['cabinet', 'Cabinet'], ['picture', 'Picture']];
   const CRT_BEND_CHOICES = [['on', 'On'], ['off', 'Off']];
   const CRT_DEFLECTIONS = [['70', '70°'], ['90', '90°'], ['110', '110°']];
   const CRT_TUNERS = [['tv', 'TV'], ['vcr', 'VCR']];
@@ -214,7 +214,7 @@
   const CRT_PICTURE_SLIDERS = ['crtBrightness', 'crtContrast', 'crtSaturation', 'crtDim', 'crtZoom', 'crtWidth', 'crtHeight', 'crtAlignX', 'crtAlignY'].map((key, index) => [key, ...PICTURE_SLIDERS[index].slice(1)]);
   CRT_PICTURE_SLIDERS.splice(2, 0, ['crtGamma', 'Gamma', { min: -50, max: 50, step: 5 }]);   // Tube only; v3's -0.5 to 0.5 in hundredths
   const CRT_NEUTRAL_WHITE_POINT = 6500;
-  CRT_PICTURE_SLIDERS.splice(4, 0, ['crtHue', 'Tint', { min: -45, max: 45, step: 1, unit: '°' }]);   // Tube only: rotates the colours toward green or magenta (crtTint is the glass's)
+  CRT_PICTURE_SLIDERS.splice(4, 0, ['crtHue', 'Tint', { min: -45, max: 45, step: 1, unit: '°' }]);   // Tube only: rotates the colors toward green or magenta (crtTint is the glass's)
   CRT_PICTURE_SLIDERS.splice(5, 0, ['crtWhitePoint', 'White point', { min: 4000, max: 12000, step: 100, unit: ' K' }]);   // Tube only, after Saturation
   const ZOOMS = [0.5, 1, 3, 6, 12];
   const zoomText = z => z < 1 ? Math.round(z * 60) + 'm' : z + 'h';
@@ -2248,7 +2248,7 @@ html[data-delve-wide] .app--watch:not(.app--channel) .tv-grid { flex: 0 0 auto; 
 .delve-wide-row > .grid-programs { flex: 0 0 var(--dw-track); width: var(--dw-track); position: relative; align-self: stretch; }
 .delve-wide-row .grid-program.delve-past { opacity: .5; }
 /* The playing program stands out: yellow fill and title. */
-.delve-wide-row .grid-program.current { background: rgba(255, 230, 0, .16) !important; }   /* !important: the theme colours the playing cell with a more specific rule */
+.delve-wide-row .grid-program.current { background: rgba(255, 230, 0, .16) !important; }   /* !important: the theme colors the playing cell with a more specific rule */
 .delve-wide-row .grid-program.current .grid-program-title { color: var(--8s-yellow, #ffd740) !important; }
 /* Titles stay in view: the text block is sticky just right of the channel column. Cells and tracks use "overflow: clip"
    so they are not scroll containers and sticky still follows the guide's scroll. */
@@ -3025,7 +3025,7 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
-  // The mask patterns from v3: which colour lights each cell of the tile (-1 is a dark slot). The other colours are 1 - strength.
+  // The mask patterns from v3: which color lights each cell of the tile (-1 is a dark slot). The other colors are 1 - strength.
   const CRT_MASK_CELLS = {
     grille: { w: 3, h: 1, channel: x => x },
     shadow: { w: 6, h: 2, channel: (x, y) => Math.floor(((x + y * 3) % 6) / 2) },
@@ -3490,7 +3490,7 @@ void main() {
   function crtLook() {
     const percent = key => settings[key] / 100;
     const sN = 0.1 + percent('crtBeam') * 0.35;
-    return { amt: percent('crtScan'), sN, sW: sN + percent('crtBloom') * Math.max(0, 0.4 - sN), maskStrength: settings.crtPhosphor === 'colour' ? percent('crtMask') : 0, curvature: percent('crtCurve'), corner: percent('crtCorner') * 0.15, vignette: percent('crtVignette') };
+    return { amt: percent('crtScan'), sN, sW: sN + percent('crtBloom') * Math.max(0, 0.4 - sN), maskStrength: settings.crtPhosphor === 'color' ? percent('crtMask') : 0, curvature: percent('crtCurve'), corner: percent('crtCorner') * 0.15, vignette: percent('crtVignette') };
   }
 
   function makeCrtLayer(parent, tag, multiply) {
@@ -3652,7 +3652,7 @@ void main() {
     return svg;
   }
 
-  // Red, green and blue gains of a single-colour tube's phosphor (v3's).
+  // Red, green and blue gains of a single-color tube's phosphor (v3's).
   const CRT_PHOSPHOR_GAINS = { green: [0.25, 1, 0.35], amber: [1, 0.68, 0.1], white: [0.92, 0.96, 1] };
   function crtPhosphorFilterRef(phosphor) {
     crtFilterSvg().querySelectorAll('#delve-crt-phosphor > *').forEach((gain, index) => gain.setAttribute('slope', CRT_PHOSPHOR_GAINS[phosphor][index]));
@@ -3673,9 +3673,9 @@ void main() {
     const keys = CRT_PICTURE_KEYS, style = canvas.style;
     const [brightness, contrast, saturation, dim, gamma, whitePoint, hue] = [settings[keys.brightness], settings[keys.contrast], settings[keys.saturation], settings[keys.dim], settings[keys.gamma], settings[keys.whitePoint], settings[keys.hue]];
     const levelsRef = gamma === 0 && whitePoint === CRT_NEUTRAL_WHITE_POINT ? '' : ' ' + crtLevelsFilterRef(gamma, whitePoint);
-    const mono = settings.crtPhosphor !== 'colour';
-    const colouring = mono ? `saturate(0) ${crtPhosphorFilterRef(settings.crtPhosphor)}` : `saturate(${saturation}%) hue-rotate(${hue}deg)`;
-    style.filter = !mono && brightness === 100 && contrast === 100 && saturation === 100 && dim === 0 && hue === 0 && !levelsRef ? '' : `brightness(${brightness}%) contrast(${contrast}%)${levelsRef} ${colouring} brightness(${100 - dim}%)`;
+    const mono = settings.crtPhosphor !== 'color';
+    const coloring = mono ? `saturate(0) ${crtPhosphorFilterRef(settings.crtPhosphor)}` : `saturate(${saturation}%) hue-rotate(${hue}deg)`;
+    style.filter = !mono && brightness === 100 && contrast === 100 && saturation === 100 && dim === 0 && hue === 0 && !levelsRef ? '' : `brightness(${brightness}%) contrast(${contrast}%)${levelsRef} ${coloring} brightness(${100 - dim}%)`;
     const scaleX = settings[keys.zoom] * settings[keys.width] / 10000;
     const scaleY = settings[keys.zoom] * settings[keys.height] / 10000;
     style.scale = scaleX === 1 && scaleY === 1 ? '' : scaleX + ' ' + scaleY;
@@ -3890,11 +3890,11 @@ void main() {
     crtRenderGlow(crt.lastRenderAt);
   }
 
-  // Colour fringing: the red picture is drawn a little smaller and the blue a little larger than the green, so they drift apart toward the edges.
+  // Color fringing: the red picture is drawn a little smaller and the blue a little larger than the green, so they drift apart toward the edges.
   function crtRenderFringe() {
     if (!(crt.fringe > 0)) return;
     const { ctx, canvas, fringe } = crt, W = canvas.width, H = canvas.height;
-    for (const [layerCtx, scale, colour] of [[crt.fringeRedCtx, 1 / (1 + fringe), '#f00'], [crt.fringeBlueCtx, 1 / (1 - fringe), '#00f']]) {
+    for (const [layerCtx, scale, color] of [[crt.fringeRedCtx, 1 / (1 + fringe), '#f00'], [crt.fringeBlueCtx, 1 / (1 - fringe), '#00f']]) {
       const width = W * scale, height = H * scale;
       layerCtx.globalCompositeOperation = 'copy';
       layerCtx.fillStyle = '#000';
@@ -3904,7 +3904,7 @@ void main() {
       layerCtx.imageSmoothingQuality = 'low';
       layerCtx.drawImage(canvas, (W - width) / 2, (H - height) / 2, width, height);
       layerCtx.globalCompositeOperation = 'multiply';
-      layerCtx.fillStyle = colour;
+      layerCtx.fillStyle = color;
       layerCtx.fillRect(0, 0, W, H);
     }
     ctx.globalCompositeOperation = 'multiply';
@@ -4107,11 +4107,12 @@ void main() {
     const pictureSliders = CRT_PICTURE_SLIDERS.map(([key]) => key);
     return {
       scanlines: ['crtScan', 'crtBeam', 'crtBloom', 'crtFringe', ['crtLineBend', 'Follow curve', CRT_BEND_CHOICES]],
-      mask: [['crtPhosphor', 'Phosphor', CRT_PHOSPHORS], 'crtAfterglow', 'crtBurnIn', 'crtMask',['crtMaskType', 'Type', CRT_MASK_TYPES], ['crtMaskBend', 'Follow curve', CRT_BEND_CHOICES]],
+      phosphor: [['crtPhosphor', 'Phosphor', CRT_PHOSPHORS], 'crtAfterglow', 'crtBurnIn'],
+      mask: ['crtMask',['crtMaskType', 'Type', CRT_MASK_TYPES], ['crtMaskBend', 'Follow curve', CRT_BEND_CHOICES]],
       screen: ['crtCurve', ['crtDeflection', 'Deflection angle', CRT_DEFLECTIONS], 'crtCorner', 'crtVignette'],
       signal: [['crtSignal', 'Type', CRT_SIGNALS], 'crtGhost', 'crtGhostOffset'],
       tuner: [['crtTuner', 'Type', CRT_TUNERS]],
-      glass: ['crtDiffusion', 'crtHalation', 'crtGlassThickness', 'crtTint', ['crtTintColor', 'Tint colour', CRT_TINTS], 'crtScratches', 'crtScratchCount'],
+      glass: ['crtDiffusion', 'crtHalation', 'crtGlassThickness', 'crtTint', ['crtTintColor', 'Tint color', CRT_TINTS], 'crtScratches', 'crtScratchCount'],
       cabinet: [['crtCabinet', 'Cabinet', CRT_CABINET_CHOICES]].concat(CRT_CABINET_SLIDERS.map(([key]) => key)),
       picture: pictureSliders.concat([['crtAspect', 'Aspect ratio', CRT_ASPECTS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]]),
     }[group];
@@ -4348,13 +4349,13 @@ void main() {
     const face = vcr ? { font: CRT_VCR_FONT, columns: 7, rows: 9, advance: 8, pitch: 11, size: 0.55, white: '#ffffff' } : { font: CRT_FONT, columns: 5, rows: 7, advance: 6, pitch: 9, size: 1, white: null };
     const dotWidthFor = scale => scale * face.size * dotLines * (deviceHeight / lines) * 1.15 * (width / deviceWidth);
     const runs = [];
-    const write = (text, line, scale, colour, align, anchorX) => {
+    const write = (text, line, scale, color, align, anchorX) => {
       const dotWidth = dotWidthFor(scale), dotHeight = face.size * dotLines * scale;
       const textWidth = text.length * face.advance * dotWidth - dotWidth;
       let x = align === 'centre' ? (width - textWidth) / 2 : align === 'right' ? anchorX - textWidth : anchorX;
       for (const character of text) {
         const glyph = face.font[character];
-        if (glyph) for (let row = 0; row < face.rows; row++) for (let column = 0; column < face.columns; column++) if (glyph[row][column]) runs.push([x + column * dotWidth, line + row * dotHeight, dotWidth, dotHeight, face.white || colour]);
+        if (glyph) for (let row = 0; row < face.rows; row++) for (let column = 0; column < face.columns; column++) if (glyph[row][column]) runs.push([x + column * dotWidth, line + row * dotHeight, dotWidth, dotHeight, face.white || color]);
         x += face.advance * dotWidth;
       }
     };
@@ -4589,8 +4590,8 @@ void main() {
     context.globalAlpha = 1;
   }
 
-  // Tube's signal type (from v3): the picture as it reaches the set. S-Video and Composite smear the colour sideways (less
-  // detail in the colour than in the brightness) and delay it; Composite also shows dot crawl, the shimmer where colour and
+  // Tube's signal type (from v3): the picture as it reaches the set. S-Video and Composite smear the color sideways (less
+  // detail in the color than in the brightness) and delay it; Composite also shows dot crawl, the shimmer where color and
   // brightness are not fully separated. Drawn on the small canvas (one pixel per dot along each line) before the scanlines.
   // luma and chroma are how many pixels across each is kept (luma 0: untouched); delay is in chroma pixels; crawl is the strength;
   // noise is how strongly faint snow (the same grain as the static between channels) is laid over the picture, RF only.
@@ -4640,7 +4641,7 @@ void main() {
     const { luma, chroma, edges, inverse } = crtSignalCanvases();
     const crawl = signal.crawl > 0;
     if (crawl) {
-      // The edges: where the picture changes colour from one dot to the next, as the colour carrier would pick them up.
+      // The edges: where the picture changes color from one dot to the next, as the color carrier would pick them up.
       const edgeWidth = Math.min(width, CRT_SUBCARRIER * 4);
       for (const layer of [edges, inverse]) {
         if (layer.canvas.width !== edgeWidth || layer.canvas.height !== height) { layer.canvas.width = edgeWidth; layer.canvas.height = height; }

@@ -1,6 +1,6 @@
 
-  // Tube's signal type (from v3): the picture as it reaches the set. S-Video and Composite smear the colour sideways (less
-  // detail in the colour than in the brightness) and delay it; Composite also shows dot crawl, the shimmer where colour and
+  // Tube's signal type (from v3): the picture as it reaches the set. S-Video and Composite smear the color sideways (less
+  // detail in the color than in the brightness) and delay it; Composite also shows dot crawl, the shimmer where color and
   // brightness are not fully separated. Drawn on the small canvas (one pixel per dot along each line) before the scanlines.
   // luma and chroma are how many pixels across each is kept (luma 0: untouched); delay is in chroma pixels; crawl is the strength;
   // noise is how strongly faint snow (the same grain as the static between channels) is laid over the picture, RF only.
@@ -50,7 +50,7 @@
     const { luma, chroma, edges, inverse } = crtSignalCanvases();
     const crawl = signal.crawl > 0;
     if (crawl) {
-      // The edges: where the picture changes colour from one dot to the next, as the colour carrier would pick them up.
+      // The edges: where the picture changes color from one dot to the next, as the color carrier would pick them up.
       const edgeWidth = Math.min(width, CRT_SUBCARRIER * 4);
       for (const layer of [edges, inverse]) {
         if (layer.canvas.width !== edgeWidth || layer.canvas.height !== height) { layer.canvas.width = edgeWidth; layer.canvas.height = height; }

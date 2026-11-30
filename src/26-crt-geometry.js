@@ -68,7 +68,7 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
-  // The mask patterns from v3: which colour lights each cell of the tile (-1 is a dark slot). The other colours are 1 - strength.
+  // The mask patterns from v3: which color lights each cell of the tile (-1 is a dark slot). The other colors are 1 - strength.
   const CRT_MASK_CELLS = {
     grille: { w: 3, h: 1, channel: x => x },
     shadow: { w: 6, h: 2, channel: (x, y) => Math.floor(((x + y * 3) % 6) / 2) },
