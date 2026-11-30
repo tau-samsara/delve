@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.47 - 2026-11-30
+- Fixed: With a sort on, the site's program card stays under its own channel instead of jumping to the top of the guide, and it is hidden together with its channel when that channel is filtered out.
+
 ## 0.43.46 - 2026-11-30
 - Removed: The Extended guide, with its Window zoom, Now button, Now line and break strips. The site now has its own extended guide page.
 - Removed: Search. The site's extended guide page has its own search.

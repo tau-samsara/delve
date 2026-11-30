@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.46
+// @version      0.43.47
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -1651,7 +1651,7 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
 }
 html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .grid-time-header { top: 52px; }
 :is(.app--guide, .app--watch:not(.app--channel)) .grid-time-header { order: -1; }
-:is(.app--guide, .app--watch:not(.app--channel)) .grid-row[data-delve-hide] { display: none !important; }
+:is(.app--guide, .app--watch:not(.app--channel)) :is(.grid-row[data-delve-hide], .grid-row[data-delve-hide] + .guide-card) { display: none !important; }
 :is(.app--guide, .app--watch:not(.app--channel)) .grid-row[data-delve-dim] { opacity: .45; }
 @keyframes delve-rise { from { background-color: color-mix(in srgb, var(--8s-yellow, #ffd740) 30%, transparent); } to { background-color: transparent; } }
 :is(.app--guide, .app--watch:not(.app--channel)) .grid-row[data-delve-rise] { animation: delve-rise 2s ease-out; }
@@ -1828,7 +1828,11 @@ html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
     const ranks = new Map(items.map((it, n) => [it.id, n]));
     if (lastRanks && lastRanks.sortKey === sortKey) items.forEach(it => { if (lastRanks.map.has(it.id) && ranks.get(it.id) < lastRanks.map.get(it.id)) flashRise(it.id, rows); });
     lastRanks = { sortKey, map: ranks };
-    style.textContent = items.map((it, n) => ':is(.app--guide, .app--watch:not(.app--channel)) .grid-row[data-channel="' + CSS.escape(it.id) + '"]{order:' + (n + 1) + '}').join('\n');
+    // The site's program card is its own element right after the channel's row: it takes the row's order (ties keep page order).
+    style.textContent = items.map((it, n) => {
+      const id = CSS.escape(it.id), guide = ':is(.app--guide, .app--watch:not(.app--channel))';
+      return guide + ' .grid-row[data-channel="' + id + '"], ' + guide + ' .guide-card:has(.scard[data-channel="' + id + '"]){order:' + (n + 1) + '}';
+    }).join('\n');
   }
 
   // ---------------------------------------------------------------------------
