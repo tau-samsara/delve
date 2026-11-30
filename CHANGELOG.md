@@ -2,6 +2,10 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.32 - 2026-11-30
+- Changed: In browsers with WebGL turned off, Tube's scanlines, mask and frame are now drawn in the background, so playback keeps its frame rate while a slider moves.
+- Added: A small "Drawing 42%" readout appears beside the TUBE button while those layers are being drawn.
+
 ## 0.43.31 - 2026-11-30
 - Added: Tube has a Glass thickness slider in the Glass tab: a black ring round the picture, which shrinks to make room for it.
 - Changed: With the Cabinet on, the bezel's flat face is now drawn with square outer corners, and the player is cut to the monitor's outline.

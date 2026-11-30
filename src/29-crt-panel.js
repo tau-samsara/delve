@@ -114,7 +114,9 @@
       button.setAttribute('aria-expanded', 'false');
       if (!crtPanel) buildCrtPanel();
       button.addEventListener('click', () => setCrtPanelOpen(crtPanel.hidden));
-      ctl.append(button, crtPanel);
+      const progress = document.createElement('span');
+      progress.className = 'delve-crt-progress'; progress.hidden = true;
+      ctl.append(button, progress, crtPanel);
     }
     if (ctl.parentElement !== bar) bar.append(ctl);
     mountCrt(wrap, video);

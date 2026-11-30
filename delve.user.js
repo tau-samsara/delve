@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.31
+// @version      0.43.32
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2883,6 +2883,8 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
 [data-delve-tube-bump] > .delve-crt-cabinet .delve-crt-glow { display: none; }
 [data-delve-tube-bump] > :is(.bump-renderer, .up-next-card) { filter: brightness(var(--delve-tube-gain, 1)); }
 .delve-crt-panel[hidden] { display: none; }
+.delve-crt-progress { margin-left: 8px; font-size: 11px; opacity: 0.7; white-space: nowrap; }
+.delve-crt-progress[hidden] { display: none; }
 .delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; max-height: min(480px, calc(100vh - 120px)); overflow-y: auto; }
 @media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
 .delve-crt-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
@@ -3177,21 +3179,117 @@ void main() {
     } catch (error) { crtGlFail(error.message || error); return false; }
   }
 
-  // The same layers without WebGL (a browser with it off): the shader's maths run for each pixel on the CPU. So that the page stays
-  // smooth while a setting is dragged, a layer is drawn a few rows at a time between animation frames into a private image and
-  // swapped in whole when done; a newer request replaces a draw that is less than half done and otherwise waits for it.
-  // The curve is worked out on a coarse grid of points and interpolated between them.
+  // The same layers without WebGL (a browser with it off): the shader's maths run for each pixel on the CPU. The work is done in
+  // a Web Worker (one per layer) so the page keeps its frame rate, and a small "Drawing 42%" readout beside the TUBE button
+  // shows how far it is. Where a worker cannot be made (the page's security policy), the same work is done on the page a few
+  // rows between animation frames. A layer is swapped in whole when done; a newer request replaces a draw that is less than
+  // half done and otherwise waits for it. The curve is worked out on a coarse grid of points and interpolated between them.
   const CRT_SOFT_TABLE = 1024, CRT_SOFT_GRID = 8, CRT_SOFT_ROWS = 8, CRT_SOFT_BUDGET_MS = 6;
-  const crtSoft = { jobs: new Map(), queued: new Map(), handle: 0, grid: { key: '', x: null, y: null } };
+  const crtSoft = { workers: {}, urls: [], broken: false, flights: new Map(), nextId: 1, jobs: new Map(), queued: new Map(), handle: 0, grid: { key: '', x: null, y: null }, batch: { total: 0, done: 0 }, showTimer: 0, hideTimer: 0 };
 
   function crtSoftRender(p, targets) {
     for (const [ctx, mode] of targets) {
-      const running = crtSoft.jobs.get(ctx);
-      if (running && running.row >= running.p.H / 2) crtSoft.queued.set(ctx, { p, mode });
-      else { crtSoft.queued.delete(ctx); crtSoft.jobs.set(ctx, crtSoftJob(p, ctx, mode)); }
+      crtSoft.batch.total++;
+      const worker = crtSoftWorker(mode);
+      if (worker) {
+        const id = crtSoft.nextId++;
+        crtSoft.flights.set(id, { ctx, p, mode, progress: 0 });
+        const { maskInfo } = p;
+        try {
+          worker.postMessage({ id, mode, p: { W: p.W, H: p.H, ey: p.ey, phase: p.phase, amt: p.amt, sN: p.sN, corner: p.corner, curvature: p.curvature, aspect: p.aspect, maskInfo: maskInfo && { data: maskInfo.data, width: maskInfo.width, height: maskInfo.height } } });
+        } catch (error) { crtSoft.flights.delete(id); crtSoftLocal(p, ctx, mode); }
+      } else crtSoftLocal(p, ctx, mode);
+    }
+    crtSoftReport();
+    return true;
+  }
+
+  // The worker's source is made from this script's own functions, so it cannot drift from the page's maths.
+  function crtSoftWorkerSource() {
+    return [
+      'const CRT_VIEW_DISTANCE = ' + CRT_VIEW_DISTANCE, 'const CRT_DEFLECTION_DEGREES = ' + CRT_DEFLECTION_DEGREES, 'const CRT_MODE_FRAME = ' + CRT_MODE_FRAME, 'const CRT_MODE_MASK = ' + CRT_MODE_MASK,
+      'const CRT_SOFT_TABLE = ' + CRT_SOFT_TABLE, 'const CRT_SOFT_GRID = ' + CRT_SOFT_GRID,
+      'const crtClamp = ' + crtClamp.toString(), crtSphereWarp.toString(), crtSoftJob.toString(), crtSoftWorkerMain.toString(), 'crtSoftWorkerMain();',
+    ].join(';\n');
+  }
+  function crtSoftWorker(mode) {
+    if (crtSoft.broken || typeof Worker === 'undefined') return null;
+    if (!crtSoft.workers[mode]) {
+      try {
+        const url = URL.createObjectURL(new Blob([crtSoftWorkerSource()], { type: 'text/javascript' }));
+        const worker = new Worker(url);
+        worker.onmessage = crtSoftMessage;
+        worker.onerror = event => { event.preventDefault(); crtSoftWorkerFailed(); };
+        crtSoft.workers[mode] = worker;
+        crtSoft.urls.push(url);
+      } catch (error) { crtSoft.broken = true; return null; }
+    }
+    return crtSoft.workers[mode];
+  }
+  // A worker that cannot start (blocked by the page's policy) or fails: everything it had goes to the page instead.
+  function crtSoftWorkerFailed() {
+    if (crtSoft.broken) return;
+    crtSoft.broken = true;
+    const lost = [...crtSoft.flights.values()];
+    crtSoftStop();
+    crtSoft.broken = true;
+    lost.forEach(({ p, ctx, mode }) => crtSoftLocal(p, ctx, mode));
+  }
+  function crtSoftMessage(event) {
+    const message = event.data, flight = crtSoft.flights.get(message.id);
+    if (!flight) return;
+    if (message.done) {
+      const { ctx, p } = flight, { canvas } = ctx;
+      if (canvas.width !== p.W || canvas.height !== p.H) { canvas.width = p.W; canvas.height = p.H; }
+      ctx.putImageData(new ImageData(new Uint8ClampedArray(message.buffer), p.W, p.H), 0, 0);
+    }
+    if (message.done || message.dropped) { crtSoft.flights.delete(message.id); crtSoft.batch.done++; } else flight.progress = message.progress;
+    crtSoftReport();
+  }
+  // Tube turned off: the workers and what they were doing are dropped.
+  function crtSoftStop() {
+    Object.values(crtSoft.workers).forEach(worker => worker.terminate());
+    crtSoft.urls.forEach(url => URL.revokeObjectURL(url));
+    Object.assign(crtSoft, { workers: {}, urls: [] });
+    crtSoft.flights.clear(); crtSoft.jobs.clear(); crtSoft.queued.clear();
+    crtSoft.batch = { total: 0, done: 0 };
+    crtSoftReport();
+  }
+
+  // The readout beside the TUBE button: appears after 0.3 s of drawing, leaves half a second after it ends.
+  function crtSoftReport() {
+    const chip = document.querySelector('.delve-crt-progress');
+    if (!chip) return;
+    const active = [...crtSoft.flights.values()].map(flight => flight.progress).concat([...crtSoft.jobs.values()].map(job => job.row / job.p.H));
+    if (!active.length) {
+      clearTimeout(crtSoft.showTimer); crtSoft.showTimer = 0;
+      crtSoft.batch = { total: 0, done: 0 };
+      if (!chip.hidden && !crtSoft.hideTimer) crtSoft.hideTimer = setTimeout(() => { chip.hidden = true; crtSoft.hideTimer = 0; }, 500);
+      return;
+    }
+    clearTimeout(crtSoft.hideTimer); crtSoft.hideTimer = 0;
+    const percent = Math.min(99, Math.round(100 * (crtSoft.batch.done + active.reduce((sum, value) => sum + value, 0)) / crtSoft.batch.total));
+    chip.textContent = 'Drawing ' + percent + '%';
+    if (chip.hidden && !crtSoft.showTimer) crtSoft.showTimer = setTimeout(() => { crtSoft.showTimer = 0; chip.hidden = false; }, 300);
+  }
+
+  // The same work on the page, a few rows between animation frames.
+  function crtSoftLocal(p, ctx, mode) {
+    const running = crtSoft.jobs.get(ctx);
+    if (running && running.row >= running.p.H / 2) {
+      if (crtSoft.queued.has(ctx)) crtSoft.batch.done++;
+      crtSoft.queued.set(ctx, { p, mode });
+    } else {
+      if (running) crtSoft.batch.done++;
+      crtSoft.queued.delete(ctx);
+      crtSoft.jobs.set(ctx, crtSoftLocalJob(p, ctx, mode));
     }
     if (!crtSoft.handle) crtSoft.handle = requestAnimationFrame(crtSoftTick);
-    return true;
+  }
+  function crtSoftLocalJob(p, ctx, mode) {
+    const image = ctx.createImageData(p.W, p.H);
+    const job = crtSoftJob(p, mode, image.data, crtSoft.grid);
+    return Object.assign(job, { p, image });
   }
   function crtSoftTick() {
     crtSoft.handle = 0;
@@ -3203,17 +3301,59 @@ void main() {
         if (canvas.width !== job.p.W || canvas.height !== job.p.H) { canvas.width = job.p.W; canvas.height = job.p.H; }
         ctx.putImageData(job.image, 0, 0);
         crtSoft.jobs.delete(ctx);
+        crtSoft.batch.done++;
         const next = crtSoft.queued.get(ctx);
-        if (next) { crtSoft.queued.delete(ctx); crtSoft.jobs.set(ctx, crtSoftJob(next.p, ctx, next.mode)); }
+        if (next) { crtSoft.queued.delete(ctx); crtSoft.jobs.set(ctx, crtSoftLocalJob(next.p, ctx, next.mode)); }
       }
       if (performance.now() >= end) break;
     }
+    crtSoftReport();
     if (crtSoft.jobs.size) crtSoft.handle = requestAnimationFrame(crtSoftTick);
   }
 
-  // One layer: draw(rowEnd) fills the image up to that row.
-  function crtSoftJob(p, ctx, mode) {
-    const { W, H, warpFn: warp, corner } = p;
+  // The worker's side: one layer at a time, in slices of about 20 ms between which new requests are heard. Runs inside the worker
+  // (this function's source is what the worker is made from), so it may only use what crtSoftWorkerSource gives it.
+  function crtSoftWorkerMain() {
+    const grid = { key: '', x: null, y: null };
+    let current = null, queued = null, running = false;
+    const begin = message => {
+      const out = new Uint8ClampedArray(message.p.W * message.p.H * 4);
+      return { id: message.id, p: message.p, out, job: crtSoftJob(message.p, message.mode, out, grid) };
+    };
+    self.onmessage = event => {
+      const message = event.data;
+      if (current && current.job.row >= current.p.H / 2) {
+        if (queued) postMessage({ id: queued.id, dropped: true });
+        queued = message;
+      } else {
+        if (current) postMessage({ id: current.id, dropped: true });
+        if (queued) { postMessage({ id: queued.id, dropped: true }); queued = null; }
+        current = begin(message);
+      }
+      if (!running) run();
+    };
+    async function run() {
+      running = true;
+      while (current) {
+        const active = current, end = Date.now() + 20;
+        while (current === active && active.job.row < active.p.H && Date.now() < end) active.job.draw(active.job.row + 8);
+        if (current === active) {
+          if (active.job.row >= active.p.H) {
+            postMessage({ id: active.id, done: true, buffer: active.out.buffer }, [active.out.buffer]);
+            current = queued ? begin(queued) : null;
+            queued = null;
+          } else postMessage({ id: active.id, progress: active.job.row / active.p.H });
+        }
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+      running = false;
+    }
+  }
+
+  // One layer: draw(rowEnd) fills the pixels into out up to that row. Self-contained: it also runs in the worker.
+  function crtSoftJob(p, mode, out, grid) {
+    const { W, H, corner } = p;
+    const warp = p.curvature > 0 ? crtSphereWarp(p.curvature, p.aspect, CRT_DEFLECTION_DEGREES) : null;
     const lineSpan = p.ey / H, sharp = 2 * p.sN * p.sN, aspect = W / H;
     const profile = new Float32Array(CRT_SOFT_TABLE + 1);
     for (let index = 0; index <= CRT_SOFT_TABLE; index++) {
@@ -3226,10 +3366,10 @@ void main() {
       profile[index] = Math.min(1, sum / 4);
     }
     // The curve at the grid's points, kept between layers (it only changes with the size and the curvature).
-    const columns = Math.ceil(W / CRT_SOFT_GRID) + 2, grid = crtSoft.grid;
+    const columns = Math.ceil(W / CRT_SOFT_GRID) + 2;
     let columnAt, columnFraction, acrossX, acrossY;
     if (warp) {
-      const key = [W, H, p.warp.R].join();
+      const key = [W, H, p.curvature].join();
       if (key !== grid.key) {
         grid.key = key;
         const rows = Math.ceil(H / CRT_SOFT_GRID) + 2;
@@ -3249,8 +3389,7 @@ void main() {
       for (let y = 0; y < H; y++) acrossY[y] = warp(0, (y + 0.5) / H - 0.5)[1];
     }
     const mask = mode === CRT_MODE_MASK ? p.maskInfo : null;
-    const image = ctx.createImageData(W, H), out = image.data;
-    const job = { p, image, row: 0 };
+    const job = { row: 0 };
     job.draw = rowEnd => {
       const end = Math.min(rowEnd, H);
       for (let y = job.row; y < end; y++) {
@@ -3374,6 +3513,7 @@ void main() {
     if (!crt) return;
     const { video, wrap, box, cabinet, glass, observer, events, frameHandle, loopHandle, renderTimer, staticObserver } = crt;
     crt.unbindTransport();
+    crtSoftStop();
     if (crt.unwatchPixelRatio) crt.unwatchPixelRatio();
     crtClearCover(crt.sizedCover || []);
     const watermark = box.querySelector('.delve-wm-picture');
@@ -3523,7 +3663,7 @@ void main() {
       const want = (on, element, ctx, mode, key) => { if (!on || crt.layerKeys[mode] === key) return; crt.layerKeys[mode] = key; crtSizeLayer(element, W, H); targets.push([ctx, mode]); };
       want(wantLines, crt.lines, crt.linesCtx, CRT_MODE_LINES, [W, H, ey, phase, look.amt, look.sN, look.curvature].join());
       want(maskOn, crt.maskMap, crt.maskCtx, CRT_MODE_MASK, [W, H, settings.crtMaskType, look.maskStrength, look.curvature].join());
-      const params = { W, H, ey, phase, amt: look.amt, sN: look.sN, maskTile: mask && mask.tile, maskInfo: mask, warp: warp && warp.gl, warpFn: warp, corner: 0 };
+      const params = { W, H, ey, phase, amt: look.amt, sN: look.sN, maskTile: mask && mask.tile, maskInfo: mask, warp: warp && warp.gl, curvature: look.curvature, aspect: cssW / cssH, corner: 0 };
       crt.mapsOk = targets.length ? crtGlRender(params, targets) : true;
       crt.gain = (wantLines || maskOn) && crt.mapsOk ? 1 / (mask ? mask.average : 1) / Math.sqrt(crtBeamResponse(params) || 1) : 1;
     }
@@ -3537,7 +3677,7 @@ void main() {
     if (frameOn && frameKey !== crt.frameKey) {
       crt.frameKey = frameKey;
       crtSizeLayer(crt.frame, W, H);
-      crt.frameOk = crtGlRender({ W, H, ey: 1, phase: 0, amt: 0, sN: 0.1, maskTile: null, warp: warp && warp.gl, warpFn: warp, corner: look.corner }, [[crt.frameCtx, CRT_MODE_FRAME]]);
+      crt.frameOk = crtGlRender({ W, H, ey: 1, phase: 0, amt: 0, sN: 0.1, maskTile: null, warp: warp && warp.gl, curvature: look.curvature, aspect: cssW / cssH, corner: look.corner }, [[crt.frameCtx, CRT_MODE_FRAME]]);
     }
     crt.frame.style.display = frameOn && crt.frameOk ? '' : 'none';
 
@@ -3822,7 +3962,9 @@ void main() {
       button.setAttribute('aria-expanded', 'false');
       if (!crtPanel) buildCrtPanel();
       button.addEventListener('click', () => setCrtPanelOpen(crtPanel.hidden));
-      ctl.append(button, crtPanel);
+      const progress = document.createElement('span');
+      progress.className = 'delve-crt-progress'; progress.hidden = true;
+      ctl.append(button, progress, crtPanel);
     }
     if (ctl.parentElement !== bar) bar.append(ctl);
     mountCrt(wrap, video);

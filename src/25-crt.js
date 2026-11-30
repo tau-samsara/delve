@@ -22,6 +22,8 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
 [data-delve-tube-bump] > .delve-crt-cabinet .delve-crt-glow { display: none; }
 [data-delve-tube-bump] > :is(.bump-renderer, .up-next-card) { filter: brightness(var(--delve-tube-gain, 1)); }
 .delve-crt-panel[hidden] { display: none; }
+.delve-crt-progress { margin-left: 8px; font-size: 11px; opacity: 0.7; white-space: nowrap; }
+.delve-crt-progress[hidden] { display: none; }
 .delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; max-height: min(480px, calc(100vh - 120px)); overflow-y: auto; }
 @media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
 .delve-crt-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
