@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.16 - 2026-11-29
+- Fixed: Tube now covers the whole edge of the video picture, so narrow slivers of the video no longer show at the top and bottom.
+
 ## 0.43.15 - 2026-11-29
 - Changed: Tube's Crop and Crop fit are now Aspect ratio and Picture fit. Aspect ratio (Off, 4:3, 16:9, 21:9) sets the shape of the whole tube, and Off matches the video. Picture fit chooses whether the video fills the tube or fits inside it.
 

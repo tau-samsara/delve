@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.15
+// @version      0.43.16
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -3207,7 +3207,8 @@ void main() {
   function layoutCrt() {
     if (!crt) return;
     const { video, box } = crt;
-    const ew = video.offsetWidth, eh = video.offsetHeight, videoWidth = video.videoWidth, videoHeight = video.videoHeight;
+    const videoRect = video.getBoundingClientRect();
+    const ew = videoRect.width, eh = videoRect.height, videoWidth = video.videoWidth, videoHeight = video.videoHeight;
     if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.ready = false; return; }
     box.hidden = false;
     const dpr = window.devicePixelRatio || 1;
@@ -3215,13 +3216,14 @@ void main() {
     const aspect = PICTURE_CROPS.find(([key]) => key === settings.crtAspect)[2] || videoAspect;   // the tube's shape
     let w = ew, h = ew / aspect;
     if (h > eh) { h = eh; w = eh * aspect; }
-    const videoRect = video.getBoundingClientRect();
-    const snap = n => Math.round(n * dpr) / dpr;
-    const W = Math.max(1, Math.round(w * dpr));
-    let H = Math.max(1, Math.round(h * dpr));
+    // The box covers the picture's rectangle on the device pixel grid, rounded outward, so no edge of the picture is left bare.
+    const pictureLeft = videoRect.left + (ew - w) / 2, pictureTop = videoRect.top + (eh - h) / 2;
+    const leftDevice = Math.floor(pictureLeft * dpr + 0.01), topDevice = Math.floor(pictureTop * dpr + 0.01);
+    const W = Math.max(1, Math.ceil((pictureLeft + w) * dpr - 0.01) - leftDevice);
+    let H = Math.max(1, Math.ceil((pictureTop + h) * dpr - 0.01) - topDevice);
     let ey = Math.max(CRT_MIN_LINES, videoHeight);
     const pitch = Math.max(2, Math.round(H / ey));
-    ey = Math.max(CRT_MIN_LINES, Math.floor(H / pitch));
+    ey = Math.max(CRT_MIN_LINES, Math.ceil(H / pitch));
     H = ey * pitch;
     const cssW = W / dpr, cssH = H / dpr;
     // Where the video goes in the tube: filled (the video's overflow is cut) or fitted (bars). Fractions of the video and of the canvas.
@@ -3230,8 +3232,8 @@ void main() {
     const fill = settings.crtFit === 'fill';
     crt.source = fill ? { x: wide ? (1 - ratio) / 2 : 0, y: wide ? 0 : (1 - ratio) / 2, w: wide ? ratio : 1, h: wide ? 1 : ratio } : { x: 0, y: 0, w: 1, h: 1 };
     crt.target = fill ? { x: 0, y: 0, w: 1, h: 1 } : { x: wide ? 0 : (1 - ratio) / 2, y: wide ? (1 - ratio) / 2 : 0, w: wide ? 1 : ratio, h: wide ? ratio : 1 };
-    const left = snap(videoRect.left + (ew - w) / 2), top = snap(videoRect.top + (eh - cssH) / 2);
-    Object.assign(box.style, { left: video.offsetLeft + (left - videoRect.left) + 'px', top: video.offsetTop + (top - videoRect.top) + 'px', width: cssW + 'px', height: cssH + 'px' });
+    const parent = box.offsetParent || document.body, parentRect = parent.getBoundingClientRect();
+    Object.assign(box.style, { left: leftDevice / dpr - parentRect.left - parent.clientLeft + 'px', top: topDevice / dpr - parentRect.top - parent.clientTop + 'px', width: cssW + 'px', height: cssH + 'px' });
 
     applyCrtPicture();
     const look = crtLook();
