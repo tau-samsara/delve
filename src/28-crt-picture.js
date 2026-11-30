@@ -28,7 +28,7 @@
       video, wrap, box, tube, canvas, lines, maskMap, vignette, frame, small, pic,
       ctx: context(canvas), linesCtx: context(lines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic),
       mesh: null, meshKey: '', mapsKey: '', frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
-      snow: false, cover: false, text: false, looping: false, loopHandle: 0, snowAt: 0, tickAt: 0, lastWidth: 0, lastHeight: 0,
+      snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0,
       textKey: '', textImage: null, captionKey: '', captionImage: null, memo: null, lingering: false, hadPicture: false, pictureAt: 0, deviceWidth: 0, deviceHeight: 0,
     };
     video.after(box);
@@ -45,11 +45,12 @@
   }
   function unmountCrt() {
     if (!crt) return;
-    const { video, wrap, box, observer, events, frameHandle, loopHandle, staticObserver } = crt;
+    const { video, wrap, box, observer, events, frameHandle, loopHandle, renderTimer, staticObserver } = crt;
     crt = null;
     observer.disconnect();
     staticObserver.disconnect();
     cancelAnimationFrame(loopHandle);
+    clearTimeout(renderTimer);
     ['snow', 'text', 'subs', 'bump'].forEach(name => wrap.removeAttribute('data-delve-tube-' + name));
     wrap.style.removeProperty('--delve-tube-gain');
     events.forEach(type => video.removeEventListener(type, requestCrtLayout));
@@ -64,11 +65,18 @@
   }
   function scheduleCrtFrame() {
     const { video } = crt;
-    const onFrame = () => { if (!crt || crt.video !== video) return; renderCrt(); scheduleCrtFrame(); };
+    const onFrame = (now = performance.now()) => { if (!crt || crt.video !== video) return; noteCrtFrame(now); renderCrt(); scheduleCrtFrame(); };
     if (video.requestVideoFrameCallback) { crt.frameHandle = video.requestVideoFrameCallback(onFrame); return; }
     let lastTime = -1;
     const poll = () => { if (!crt || crt.video !== video) return; if (video.currentTime !== lastTime) { lastTime = video.currentTime; onFrame(); } else crt.frameHandle = requestAnimationFrame(poll); };
     crt.frameHandle = requestAnimationFrame(poll);
+  }
+
+  // The video's frame interval, smoothed: the tube's own clocks (static, text) never tick faster than this.
+  function noteCrtFrame(now) {
+    const interval = now - crt.lastFrameAt;
+    crt.lastFrameAt = now;
+    if (interval > 8 && interval < 250) crt.frameMs = crt.frameMs * 0.9 + interval * 0.1;
   }
 
   // Tube's picture settings, put on the picture canvas the way Picture puts its own on the video (same math).
@@ -192,12 +200,22 @@
     [crt.deviceWidth, crt.deviceHeight] = [W, H];
     refreshCrtText(performance.now());
     startCrtOverlayLoop();
-    renderCrt();
+    scheduleCrtRender();
+  }
+
+  // A redraw that is not a new video frame (a layout, the static, the text) waits until a video frame's time has passed since
+  // the last draw, so the tube never redraws faster than the video.
+  function scheduleCrtRender() {
+    if (!crt || crt.renderTimer) return;
+    const wait = crt.lastRenderAt + crt.frameMs - performance.now();
+    if (wait <= 4) { renderCrt(); return; }
+    crt.renderTimer = setTimeout(() => { if (!crt) return; crt.renderTimer = 0; scheduleCrtRender(); }, wait);
   }
 
   // Per video frame: video into a picture-sized canvas, the scan lines on it, the mesh warp onto the visible canvas.
   function renderCrt() {
     if (!crt || !crt.ready || crt.cover || (crt.video.readyState < 2 && !crt.snow && !crt.text)) return;
+    crt.lastRenderAt = performance.now();
     const { video, small, smallCtx, canvas, ctx, pic, picCtx, mesh, ey, phase, lineLocked } = crt;
     smallCtx.globalCompositeOperation = 'source-over';
     smallCtx.fillStyle = '#000';
@@ -229,7 +247,7 @@
 
   // Static between channels: while the site shows its tuning static, Tube draws snow as the picture, so the scanlines, mask
   // and curve apply to it, and the site's own static (a GIF background) is hidden.
-  const CRT_SNOW_GRAINS = 240, CRT_SNOW_ROWS = 512, CRT_SNOW_TILES = 6, CRT_SNOW_INTERVAL_MS = 16;
+  const CRT_SNOW_GRAINS = 240, CRT_SNOW_ROWS = 512, CRT_SNOW_TILES = 6;
   let crtSnowTiles = null;
   function crtBuildSnow() {
     const tiles = [];
@@ -279,10 +297,10 @@
     const changed = refreshCrtText(performance.now());
     startCrtOverlayLoop();
     if (crtOverlayState() !== before) requestCrtLayout();
-    else if (changed) renderCrt();
+    else if (changed) scheduleCrtRender();
   }
   const crtOverlayState = () => [crt.snow, crt.cover, crt.text].join();
-  // While the site's text or static is up the tube redraws on its own clock (the static at 16 ms, the text at 100 ms).
+  // While the site's text or static is up the tube redraws on its own clock: the static at the video's frame rate, the text at most every 100 ms.
   function startCrtOverlayLoop() {
     if (crt.looping || !(crt.snow || crt.text || crt.lingering)) return;
     if (crt.snow) crtSnowTiles = crtSnowTiles || crtBuildSnow();
@@ -291,12 +309,13 @@
   }
   function tickCrtOverlays(now) {
     if (!crt) return;
-    if (now - crt.tickAt >= (crt.snow ? CRT_SNOW_INTERVAL_MS : 100)) {
-      crt.tickAt = now;
+    if (now >= crt.tickDue) {
+      const interval = crt.snow ? crt.frameMs : Math.max(CRT_TEXT_TICK_MS, crt.frameMs);
+      crt.tickDue = now - crt.tickDue > interval ? now + interval : crt.tickDue + interval;
       const before = crtOverlayState();
       const changed = refreshCrtText(now);
       if (crtOverlayState() !== before) requestCrtLayout();
-      else if (changed || crt.snow) renderCrt();
+      else if (changed || crt.snow) scheduleCrtRender();
     }
     if (crt.snow || crt.text || crt.lingering) crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
     else crt.looping = false;

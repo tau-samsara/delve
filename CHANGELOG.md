@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.20 - 2026-11-29
+- Changed: Tube no longer redraws faster than the video's frame rate, including the static between channels.
+
 ## 0.43.19 - 2026-11-29
 - Added: With Tube on, the channel number, channel info and tuning text are drawn on the tube in a dot-matrix font, and the site's own copies are hidden.
 - Added: With Tube on, captions are drawn on the tube.
