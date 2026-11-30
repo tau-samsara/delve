@@ -282,7 +282,7 @@ The settings are remembered.
 
 ### Tube
 
-A **TUBE** button in the player's key row opens a popup (Tube and [Picture tweaks](#picture-tweaks) cannot be on together: switching one on switches the other off) that redraws the video like an old CRT TV, on a canvas over the video. The popup is a list of groups (**Scanlines**, **Mask**, **Screen**, **Tuner**, **Glass**, **Cabinet** and **Picture**), each folded open or shut with its arrow like the groups in the Delve menu; Tube remembers which are shut (Tuner, Glass, Cabinet and Picture start shut), and the popup scrolls when the window is short. The Scanlines, Mask and Screen sliders run from 0% to 100%:
+A **TUBE** button in the player's key row opens a popup (Tube and [Picture tweaks](#picture-tweaks) cannot be on together: switching one on switches the other off) that redraws the video like an old CRT TV, on a canvas over the video. The popup has two tabs, **Presets** (empty for now) and **Advanced**, which opens first and is a list of groups (**Scanlines**, **Mask**, **Screen**, **Tuner**, **Glass**, **Cabinet** and **Picture**), each folded open or shut with its arrow like the groups in the Delve menu; Tube remembers which are shut (Tuner, Glass, Cabinet and Picture start shut), and the popup scrolls when the window is short. The Scanlines, Mask and Screen sliders run from 0% to 100%:
 
 - **Scanlines**: how dark the gaps between the picture's lines are
 - **Beam width**: how much of each line is lit (narrow lines show the gaps most)

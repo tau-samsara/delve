@@ -26,6 +26,9 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
 .delve-crt-progress[hidden] { display: none; }
 .delve-crt-ctl .delve-crt-panel { width: 320px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; max-height: min(480px, calc(100vh - 120px)); overflow-y: auto; }
 @media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
+.delve-crt-panel .delve-crt-tabs { margin: 0 0 8px; }
+.delve-crt-panel .delve-crt-tabs button { flex: 1; }
+.delve-crt-panel .delve-crt-empty { margin: 0; font-size: 11px; opacity: 0.7; }
 .delve-crt-panel .delve-group-head { margin: 8px 0 6px; font-size: 12px; }
 .delve-crt-panel .delve-group-head:first-child { margin-top: 0; }
 .delve-crt-panel .delve-group-body { margin-bottom: 4px; }
@@ -49,8 +52,10 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_DEFAULT_FRAME_MS = 1000 / 30, CRT_TEXT_TICK_MS = 100;   // until the video's own frame rate is seen
   const CRT_MODE_LINES = 0, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
   const crtClamp = (value, low, high) => Math.min(high, Math.max(low, value));
+  const CRT_TABS = [['presets', 'Presets'], ['advanced', 'Advanced']];
   const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_PICTURE_SLIDERS);
   let crt = null;
   let crtPanel = null;
+  let crtTab = 'advanced';   // not saved: the popup opens on Advanced while Presets is empty
   let crtLayoutQueued = false;
 

@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.36
+// @version      0.43.37
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2905,6 +2905,9 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
 .delve-crt-progress[hidden] { display: none; }
 .delve-crt-ctl .delve-crt-panel { width: 320px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; max-height: min(480px, calc(100vh - 120px)); overflow-y: auto; }
 @media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
+.delve-crt-panel .delve-crt-tabs { margin: 0 0 8px; }
+.delve-crt-panel .delve-crt-tabs button { flex: 1; }
+.delve-crt-panel .delve-crt-empty { margin: 0; font-size: 11px; opacity: 0.7; }
 .delve-crt-panel .delve-group-head { margin: 8px 0 6px; font-size: 12px; }
 .delve-crt-panel .delve-group-head:first-child { margin-top: 0; }
 .delve-crt-panel .delve-group-body { margin-bottom: 4px; }
@@ -2928,9 +2931,11 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_DEFAULT_FRAME_MS = 1000 / 30, CRT_TEXT_TICK_MS = 100;   // until the video's own frame rate is seen
   const CRT_MODE_LINES = 0, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
   const crtClamp = (value, low, high) => Math.min(high, Math.max(low, value));
+  const CRT_TABS = [['presets', 'Presets'], ['advanced', 'Advanced']];
   const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_PICTURE_SLIDERS);
   let crt = null;
   let crtPanel = null;
+  let crtTab = 'advanced';   // not saved: the popup opens on Advanced while Presets is empty
   let crtLayoutQueued = false;
 
   // Sphere seen from a distance: maps a point of the screen (-0.5..0.5 each way) to the point of the flat picture shown there.
@@ -3919,8 +3924,20 @@ void main() {
     if (crt) layoutCrt();
   }
 
+  function setCrtTab(tab) {
+    crtTab = tab;
+    syncCrtPanel();
+    keepPanelInWindow(crtPanel);
+  }
+
   function syncCrtPanel() {
     if (!crtPanel) return;
+    crtPanel.querySelectorAll('[data-crt-tab]').forEach(button => {
+      const on = button.dataset.crtTab === crtTab;
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
+    });
+    crtPanel.querySelectorAll('[data-crt-section]').forEach(section => { section.hidden = section.dataset.crtSection !== crtTab; });
     CRT_PANEL_SLIDERS.forEach(([key, , range]) => {
       const slider = crtPanel.querySelector('input[data-crt="' + key + '"]');
       slider.value = settings[key];
@@ -3988,6 +4005,20 @@ void main() {
       row.append(label, seg);
       body.append(row);
     };
+    const tabs = document.createElement('div');
+    tabs.className = 'delve-seg delve-crt-tabs';
+    CRT_TABS.forEach(([tab, text]) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = text; button.dataset.crtTab = tab;
+      button.addEventListener('click', () => setCrtTab(tab));
+      tabs.append(button);
+    });
+    const presets = document.createElement('div');
+    presets.dataset.crtSection = 'presets';
+    presets.innerHTML = '<p class="delve-crt-empty">No presets yet.</p>';
+    const advanced = document.createElement('div');
+    advanced.dataset.crtSection = 'advanced';
+    crtPanel.append(tabs, presets, advanced);
     CRT_GROUPS.forEach(([group, name]) => {
       const heading = document.createElement('button');
       heading.type = 'button';
@@ -4004,7 +4035,7 @@ void main() {
       body.className = 'delve-group-body';
       body.dataset.group = group;
       crtGroupRows(group).forEach(row => { if (typeof row === 'string') addSlider(body, row); else addChoice(body, ...row); });
-      crtPanel.append(heading, body);
+      advanced.append(heading, body);
     });
     syncCrtPanel();
   }

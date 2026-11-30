@@ -4,8 +4,20 @@
     if (crt) layoutCrt();
   }
 
+  function setCrtTab(tab) {
+    crtTab = tab;
+    syncCrtPanel();
+    keepPanelInWindow(crtPanel);
+  }
+
   function syncCrtPanel() {
     if (!crtPanel) return;
+    crtPanel.querySelectorAll('[data-crt-tab]').forEach(button => {
+      const on = button.dataset.crtTab === crtTab;
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
+    });
+    crtPanel.querySelectorAll('[data-crt-section]').forEach(section => { section.hidden = section.dataset.crtSection !== crtTab; });
     CRT_PANEL_SLIDERS.forEach(([key, , range]) => {
       const slider = crtPanel.querySelector('input[data-crt="' + key + '"]');
       slider.value = settings[key];
@@ -73,6 +85,20 @@
       row.append(label, seg);
       body.append(row);
     };
+    const tabs = document.createElement('div');
+    tabs.className = 'delve-seg delve-crt-tabs';
+    CRT_TABS.forEach(([tab, text]) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = text; button.dataset.crtTab = tab;
+      button.addEventListener('click', () => setCrtTab(tab));
+      tabs.append(button);
+    });
+    const presets = document.createElement('div');
+    presets.dataset.crtSection = 'presets';
+    presets.innerHTML = '<p class="delve-crt-empty">No presets yet.</p>';
+    const advanced = document.createElement('div');
+    advanced.dataset.crtSection = 'advanced';
+    crtPanel.append(tabs, presets, advanced);
     CRT_GROUPS.forEach(([group, name]) => {
       const heading = document.createElement('button');
       heading.type = 'button';
@@ -89,7 +115,7 @@
       body.className = 'delve-group-body';
       body.dataset.group = group;
       crtGroupRows(group).forEach(row => { if (typeof row === 'string') addSlider(body, row); else addChoice(body, ...row); });
-      crtPanel.append(heading, body);
+      advanced.append(heading, body);
     });
     syncCrtPanel();
   }
