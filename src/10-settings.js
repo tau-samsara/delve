@@ -101,10 +101,13 @@
     crtAspect: 'off',     // CRT_ASPECTS: the tube's shape; off follows the video
     crtDeflection: '90',  // CRT_DEFLECTIONS: how wide the beam sweeps; a wider angle bends the picture more
     crtMaskType: 'grille', // CRT_MASK_TYPES
-    crtClosed: ['tuner', 'glass', 'cabinet', 'picture'],   // CRT_GROUPS: the groups of the TUBE panel that are folded shut
+    crtClosed: ['signal', 'tuner', 'glass', 'cabinet', 'picture'],   // CRT_GROUPS: the groups of the TUBE panel that are folded shut
     crtLineBend: 'on',    // CRT_BEND_CHOICES: scanlines follow the screen's curve (off: they stay straight)
     crtMaskBend: 'on',    // the mask follows the curve
-    crtTuner: 'tv',       // CRT_TUNERS: snow between channels, or a VCR's blue screen, tracking noise and text
+    crtSignal: 'rgb',     // CRT_SIGNALS: how clean the signal reaching the tube is; RGB is untouched
+    crtGhost: 0,          // percent, CRT_SIGNAL_SLIDERS: a faint second image
+    crtGhostOffset: 6,    // pixels to the right of the picture, CRT_SIGNAL_SLIDERS
+    crtTuner: 'tv',      // CRT_TUNERS: snow between channels, or a VCR's blue screen, tracking noise and text
     crtFit: 'fill',       // PICTURE_CROP_FITS: the picture fills the tube or fits inside it
     volumePopup: false,   // volume slider popup on the guide's mute button
     autoSpelunkOn: false, // AUTO button beside SPELUNK: tunes a random channel on a timer
@@ -144,10 +147,12 @@
   const CRT_TINTS = [['grey', 'Smoked grey', '#7c7c7c'], ['green', 'Green', '#7fae8c'], ['bronze', 'Bronze', '#b38d5e'], ['blue', 'Blue', '#7b95bd']];
   const CRT_CABINET_CHOICES = [['off', 'Off'], ['on', 'On']];
   const CRT_CABINET_SLIDERS = [['crtBezel', 'Bezel', { min: 2, max: 15, step: 0.5 }], ['crtFace', 'Flat face', { min: 10, max: 90, step: 5 }], ['crtSlopeRadius', 'Corner radius', { min: 0, max: 100, step: 5 }], ['crtSlopeThickness', 'Top and bottom thickness', { min: 20, max: 100, step: 5 }], ['crtFrameGlow', 'Frame glow', { min: 0, max: 100, step: 5 }], ['crtGlowSpecular', 'Glow specularity', { min: 0, max: 100, step: 5 }], ['crtGlowRate', 'Glow update rate', { min: 5, max: 60, step: 5, unit: ' fps' }]];
-  const CRT_GROUPS = [['scanlines', 'Scanlines'], ['mask', 'Mask'], ['screen', 'Screen'], ['tuner', 'Tuner'], ['glass', 'Glass'], ['cabinet', 'Cabinet'], ['picture', 'Picture']];
+  const CRT_GROUPS = [['scanlines', 'Scanlines'], ['mask', 'Mask'], ['screen', 'Screen'], ['signal', 'Signal'], ['tuner', 'Tuner'], ['glass', 'Glass'], ['cabinet', 'Cabinet'], ['picture', 'Picture']];
   const CRT_BEND_CHOICES = [['on', 'On'], ['off', 'Off']];
   const CRT_DEFLECTIONS = [['70', '70°'], ['90', '90°'], ['110', '110°']];
   const CRT_TUNERS = [['tv', 'TV'], ['vcr', 'VCR']];
+  const CRT_SIGNAL_SLIDERS = [['crtGhost', 'Ghost strength', { min: 0, max: 50, step: 1 }], ['crtGhostOffset', 'Ghost offset', { min: 1, max: 20, step: 1, unit: ' px' }]];
+  const CRT_SIGNALS = [['rgb', 'RGB'], ['svideo', 'S-Video'], ['composite', 'Composite'], ['rf', 'RF']];
   const CRT_ASPECTS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['5:4', '5:4', 5 / 4], ['16:9', '16:9', 16 / 9]];
   // Tube's picture settings: the saved name of each part of the look.
   const CRT_PICTURE_KEYS = { brightness: 'crtBrightness', contrast: 'crtContrast', gamma: 'crtGamma', saturation: 'crtSaturation', hue: 'crtHue', whitePoint: 'crtWhitePoint', dim: 'crtDim', zoom: 'crtZoom', width: 'crtWidth', height: 'crtHeight', alignX: 'crtAlignX', alignY: 'crtAlignY' };
@@ -217,6 +222,9 @@
         CRT_SLIDERS.forEach(([key, , range]) => {
           if (Number.isInteger(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
         });
+        CRT_SIGNAL_SLIDERS.forEach(([key, , range]) => {
+          if (Number.isInteger(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
+        });
         CRT_PICTURE_SLIDERS.forEach(([key, , range]) => {
           if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
         });
@@ -229,6 +237,7 @@
         if (CRT_BEND_CHOICES.some(([key]) => key === parsed.crtMaskBend)) out.crtMaskBend = parsed.crtMaskBend;
         if (CRT_DEFLECTIONS.some(([key]) => key === parsed.crtDeflection)) out.crtDeflection = parsed.crtDeflection;
         if (CRT_TUNERS.some(([key]) => key === parsed.crtTuner)) out.crtTuner = parsed.crtTuner;
+        if (CRT_SIGNALS.some(([key]) => key === parsed.crtSignal)) out.crtSignal = parsed.crtSignal;
         if (WATERMARK_CORNERS.some(([key]) => key === parsed.watermarkCorner)) out.watermarkCorner = parsed.watermarkCorner;
         if (WATERMARK_LOGOS.some(([key]) => key === parsed.watermarkLogo)) out.watermarkLogo = parsed.watermarkLogo;
         if (Object.prototype.hasOwnProperty.call(SORTS, parsed.sort)) out.sort = parsed.sort;

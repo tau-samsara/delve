@@ -23,6 +23,7 @@
     if (crt.snow && crtVcr()) { smallCtx.fillStyle = CRT_VCR_BLUE; smallCtx.fillRect(0, 0, small.width, small.height); }
     else if (crt.snow) crtDrawSnow(smallCtx, small);
     else smallCtx.drawImage(video, source.x * videoWidth, source.y * videoHeight, source.w * videoWidth, source.h * videoHeight, target.x * small.width, target.y * small.height, target.w * small.width, target.h * small.height);
+    if (!crt.snow) crtApplySignal();
     const W = canvas.width, H = canvas.height;
     const flat = mesh ? picCtx : ctx;
     flat.globalCompositeOperation = 'source-over';

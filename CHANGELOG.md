@@ -2,6 +2,10 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.38 - 2026-11-30
+- Added: Tube has a Signal group with a Type choice: RGB (unchanged), S-Video, Composite and RF. S-Video softens the colour sideways; Composite does that more and adds a rainbow shimmer on colour edges; RF adds faint snow as well.
+- Added: Ghost strength and Ghost offset in the Signal group lay a faint second copy of the picture to the right of it. Ghosting is off by default.
+
 ## 0.43.37 - 2026-11-30
 - Added: The TUBE popup has two tabs, Presets and Advanced. Advanced holds the groups as before and opens first; Presets is empty for now.
 
