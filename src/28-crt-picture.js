@@ -55,6 +55,10 @@
     };
     video.after(box);
     box.before(crt.cabinet.face, crt.cabinet.backing);
+    crt.progress = document.createElement('span');
+    crt.progress.className = 'delve-crt-progress';
+    crt.progress.hidden = true;
+    wrap.append(crt.progress);
     box.after(crt.glass.border, crt.cabinet.element);
     crt.unbindTransport = crtBindTransport();
     crt.unwatchPixelRatio = crtWatchPixelRatio();
@@ -74,6 +78,7 @@
     const { video, wrap, box, cabinet, glass, observer, events, frameHandle, loopHandle, renderTimer, staticObserver } = crt;
     crt.unbindTransport();
     crtSoftStop();
+    crt.progress.remove();
     if (crt.unwatchPixelRatio) crt.unwatchPixelRatio();
     crtClearCover(crt.sizedCover || []);
     const watermark = box.querySelector('.delve-wm-picture');

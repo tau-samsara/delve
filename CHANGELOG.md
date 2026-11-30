@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.33 - 2026-11-30
+- Changed: The "Drawing" readout now sits at the top left of the video player (inside the monitor when the Cabinet is on) instead of beside the TUBE button.
+
 ## 0.43.32 - 2026-11-30
 - Changed: In browsers with WebGL turned off, Tube's scanlines, mask and frame are now drawn in the background, so playback keeps its frame rate while a slider moves.
 - Added: A small "Drawing 42%" readout appears beside the TUBE button while those layers are being drawn.

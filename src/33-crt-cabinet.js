@@ -124,6 +124,7 @@
     if (settings.crtCabinet !== 'on' || !(half >= 1)) {
       cabinet.element.hidden = cabinet.backing.hidden = cabinet.face.hidden = true; cabinet.glowOn = false; cabinet.key = ''; box.style.clipPath = crt.glass.clip;
       crt.wrap.style.removeProperty('clip-path');
+      crt.progress.style.left = crt.progress.style.top = '';
       return;
     }
     cabinet.element.hidden = cabinet.backing.hidden = cabinet.face.hidden = false;
@@ -175,6 +176,8 @@
     // A pixel larger than the cut, so the smoothed edge of the cut never shows what is behind the face.
     cabinet.face.style.clipPath = "path('" + crtRoundedRectangle(faceX0 - 1, faceY0 - 1, faceX1 + 1, faceY1 + 1, 0) + "')";
     const shiftX = left - offset + wrapX, shiftY = top - offset + wrapY;
+    // The progress readout sits at the monitor's top left.
+    crt.progress.style.left = faceX0 + shiftX + 8 + 'px'; crt.progress.style.top = faceY0 + shiftY + 8 + 'px';
     crt.wrap.style.clipPath = "path('" + crtRoundedRectangle(faceX0 + shiftX, faceY0 + shiftY, faceX1 + shiftX, faceY1 + shiftY, 0) + "')";
     const inner = crtClosedPath(slopePoints, offset, offset);
     box.style.clipPath = "path('" + crtClosedPath(edgePoints, 0, 0) + "')";

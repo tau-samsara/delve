@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.32
+// @version      0.43.33
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2883,7 +2883,7 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
 [data-delve-tube-bump] > .delve-crt-cabinet .delve-crt-glow { display: none; }
 [data-delve-tube-bump] > :is(.bump-renderer, .up-next-card) { filter: brightness(var(--delve-tube-gain, 1)); }
 .delve-crt-panel[hidden] { display: none; }
-.delve-crt-progress { margin-left: 8px; font-size: 11px; opacity: 0.7; white-space: nowrap; }
+.delve-crt-progress { position: absolute; left: 8px; top: 8px; z-index: 30; padding: 2px 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.6); color: #ddd; font: 11px/1.4 system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
 .delve-crt-progress[hidden] { display: none; }
 .delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; max-height: min(480px, calc(100vh - 120px)); overflow-y: auto; }
 @media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
@@ -3495,6 +3495,10 @@ void main() {
     };
     video.after(box);
     box.before(crt.cabinet.face, crt.cabinet.backing);
+    crt.progress = document.createElement('span');
+    crt.progress.className = 'delve-crt-progress';
+    crt.progress.hidden = true;
+    wrap.append(crt.progress);
     box.after(crt.glass.border, crt.cabinet.element);
     crt.unbindTransport = crtBindTransport();
     crt.unwatchPixelRatio = crtWatchPixelRatio();
@@ -3514,6 +3518,7 @@ void main() {
     const { video, wrap, box, cabinet, glass, observer, events, frameHandle, loopHandle, renderTimer, staticObserver } = crt;
     crt.unbindTransport();
     crtSoftStop();
+    crt.progress.remove();
     if (crt.unwatchPixelRatio) crt.unwatchPixelRatio();
     crtClearCover(crt.sizedCover || []);
     const watermark = box.querySelector('.delve-wm-picture');
@@ -3962,9 +3967,7 @@ void main() {
       button.setAttribute('aria-expanded', 'false');
       if (!crtPanel) buildCrtPanel();
       button.addEventListener('click', () => setCrtPanelOpen(crtPanel.hidden));
-      const progress = document.createElement('span');
-      progress.className = 'delve-crt-progress'; progress.hidden = true;
-      ctl.append(button, progress, crtPanel);
+      ctl.append(button, crtPanel);
     }
     if (ctl.parentElement !== bar) bar.append(ctl);
     mountCrt(wrap, video);
@@ -4602,6 +4605,7 @@ void main() {
     if (settings.crtCabinet !== 'on' || !(half >= 1)) {
       cabinet.element.hidden = cabinet.backing.hidden = cabinet.face.hidden = true; cabinet.glowOn = false; cabinet.key = ''; box.style.clipPath = crt.glass.clip;
       crt.wrap.style.removeProperty('clip-path');
+      crt.progress.style.left = crt.progress.style.top = '';
       return;
     }
     cabinet.element.hidden = cabinet.backing.hidden = cabinet.face.hidden = false;
@@ -4653,6 +4657,8 @@ void main() {
     // A pixel larger than the cut, so the smoothed edge of the cut never shows what is behind the face.
     cabinet.face.style.clipPath = "path('" + crtRoundedRectangle(faceX0 - 1, faceY0 - 1, faceX1 + 1, faceY1 + 1, 0) + "')";
     const shiftX = left - offset + wrapX, shiftY = top - offset + wrapY;
+    // The progress readout sits at the monitor's top left.
+    crt.progress.style.left = faceX0 + shiftX + 8 + 'px'; crt.progress.style.top = faceY0 + shiftY + 8 + 'px';
     crt.wrap.style.clipPath = "path('" + crtRoundedRectangle(faceX0 + shiftX, faceY0 + shiftY, faceX1 + shiftX, faceY1 + shiftY, 0) + "')";
     const inner = crtClosedPath(slopePoints, offset, offset);
     box.style.clipPath = "path('" + crtClosedPath(edgePoints, 0, 0) + "')";
