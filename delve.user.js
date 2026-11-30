@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.39
+// @version      0.43.40
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -152,6 +152,7 @@
     crtAspect: 'off',     // CRT_ASPECTS: the tube's shape; off follows the video
     crtDeflection: '90',  // CRT_DEFLECTIONS: how wide the beam sweeps; a wider angle bends the picture more
     crtMaskType: 'grille', // CRT_MASK_TYPES
+    crtPhosphor: 'colour', // CRT_PHOSPHORS: a single-colour tube shows the picture in that colour and has no mask
     crtClosed: ['signal', 'tuner', 'glass', 'cabinet', 'picture'],   // CRT_GROUPS: the groups of the TUBE panel that are folded shut
     crtLineBend: 'on',    // CRT_BEND_CHOICES: scanlines follow the screen's curve (off: they stay straight)
     crtMaskBend: 'on',    // the mask follows the curve
@@ -194,7 +195,8 @@
   const PICTURE_CROP_FITS = [['fill', 'Fill'], ['fit', 'Fit']];
   const PICTURE_CROPS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['16:9', '16:9', 16 / 9], ['21:9', '21:9', 21 / 9]];
   const CRT_MASK_TYPES = [['grille', 'Grille'], ['shadow', 'Shadow'], ['slot', 'Slot']];
-  const CRT_GLASS_SLIDERS = [['crtDiffusion', 'Diffusion', CRT_RANGE], ['crtHalation', 'Halation', CRT_RANGE], ['crtGlassThickness', 'Glass thickness', { min: 0, max: 5, step: 0.1 }], ['crtTint', 'Tint', CRT_RANGE], ['crtScratches', 'Scratches', CRT_RANGE], ['crtScratchCount', 'Scratch count', CRT_RANGE]];
+  const CRT_PHOSPHORS = [['colour', 'Colour'], ['green', 'Green P1'], ['amber', 'Amber P3'], ['white', 'White P4']];
+  const CRT_GLASS_SLIDERS =[['crtDiffusion', 'Diffusion', CRT_RANGE], ['crtHalation', 'Halation', CRT_RANGE], ['crtGlassThickness', 'Glass thickness', { min: 0, max: 5, step: 0.1 }], ['crtTint', 'Tint', CRT_RANGE], ['crtScratches', 'Scratches', CRT_RANGE], ['crtScratchCount', 'Scratch count', CRT_RANGE]];
   const CRT_TINTS = [['grey', 'Smoked grey', '#7c7c7c'], ['green', 'Green', '#7fae8c'], ['bronze', 'Bronze', '#b38d5e'], ['blue', 'Blue', '#7b95bd']];
   const CRT_CABINET_CHOICES = [['off', 'Off'], ['on', 'On']];
   const CRT_CABINET_SLIDERS = [['crtBezel', 'Bezel', { min: 2, max: 15, step: 0.5 }], ['crtFace', 'Flat face', { min: 10, max: 90, step: 5 }], ['crtSlopeRadius', 'Corner radius', { min: 0, max: 100, step: 5 }], ['crtSlopeThickness', 'Top and bottom thickness', { min: 20, max: 100, step: 5 }], ['crtFrameGlow', 'Frame glow', { min: 0, max: 100, step: 5 }], ['crtGlowSpecular', 'Glow specularity', { min: 0, max: 100, step: 5 }], ['crtGlowRate', 'Glow update rate', { min: 5, max: 60, step: 5, unit: ' fps' }]];
@@ -283,6 +285,7 @@
         else if (parsed.crtAspect === '21:9') out.crtAspect = '16:9';   // 21:9 was replaced by 5:4
         if (PICTURE_CROP_FITS.some(([key]) => key === parsed.crtFit)) out.crtFit = parsed.crtFit;
         if (CRT_MASK_TYPES.some(([key]) => key === parsed.crtMaskType)) out.crtMaskType = parsed.crtMaskType;
+        if (CRT_PHOSPHORS.some(([key]) => key === parsed.crtPhosphor)) out.crtPhosphor = parsed.crtPhosphor;
         if (Array.isArray(parsed.crtClosed)) out.crtClosed = CRT_GROUPS.map(g => g[0]).filter(key => parsed.crtClosed.includes(key));
         if (CRT_BEND_CHOICES.some(([key]) => key === parsed.crtLineBend)) out.crtLineBend = parsed.crtLineBend;
         if (CRT_BEND_CHOICES.some(([key]) => key === parsed.crtMaskBend)) out.crtMaskBend = parsed.crtMaskBend;
@@ -3485,7 +3488,7 @@ void main() {
   function crtLook() {
     const percent = key => settings[key] / 100;
     const sN = 0.1 + percent('crtBeam') * 0.35;
-    return { amt: percent('crtScan'), sN, sW: sN + percent('crtBloom') * Math.max(0, 0.4 - sN), maskStrength: percent('crtMask'), curvature: percent('crtCurve'), corner: percent('crtCorner') * 0.15, vignette: percent('crtVignette') };
+    return { amt: percent('crtScan'), sN, sW: sN + percent('crtBloom') * Math.max(0, 0.4 - sN), maskStrength: settings.crtPhosphor === 'colour' ? percent('crtMask') : 0, curvature: percent('crtCurve'), corner: percent('crtCorner') * 0.15, vignette: percent('crtVignette') };
   }
 
   function makeCrtLayer(parent, tag, multiply) {
@@ -3630,16 +3633,29 @@ void main() {
 
   // CSS has no gamma or white point filter functions, so they are one SVG filter the picture's filter chain points at
   // (v3's: per-channel gains for the white point, then a curve with exponent 2^(2 x gamma)).
-  function crtLevelsFilterRef(gamma, kelvin) {
+  function crtFilterSvg() {
     let svg = document.getElementById('delve-crt-levels');
     if (!svg) {
       const holder = document.createElement('div');
       holder.innerHTML = '<svg id="delve-crt-levels" width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="delve-crt-filter" color-interpolation-filters="sRGB">'
         + '<feComponentTransfer id="delve-crt-white"><feFuncR type="linear"/><feFuncG type="linear"/><feFuncB type="linear"/></feComponentTransfer>'
-        + '<feComponentTransfer id="delve-crt-curve"><feFuncR type="gamma"/><feFuncG type="gamma"/><feFuncB type="gamma"/></feComponentTransfer></filter></svg>';
+        + '<feComponentTransfer id="delve-crt-curve"><feFuncR type="gamma"/><feFuncG type="gamma"/><feFuncB type="gamma"/></feComponentTransfer></filter>'
+        + '<filter id="delve-crt-phosphor-filter" color-interpolation-filters="sRGB"><feComponentTransfer id="delve-crt-phosphor"><feFuncR type="linear"/><feFuncG type="linear"/><feFuncB type="linear"/></feComponentTransfer></filter></svg>';
       svg = holder.firstChild;
       document.body.append(svg);
     }
+    return svg;
+  }
+
+  // Red, green and blue gains of a single-colour tube's phosphor (v3's).
+  const CRT_PHOSPHOR_GAINS = { green: [0.25, 1, 0.35], amber: [1, 0.68, 0.1], white: [0.92, 0.96, 1] };
+  function crtPhosphorFilterRef(phosphor) {
+    crtFilterSvg().querySelectorAll('#delve-crt-phosphor > *').forEach((gain, index) => gain.setAttribute('slope', CRT_PHOSPHOR_GAINS[phosphor][index]));
+    return 'url(#delve-crt-phosphor-filter)';
+  }
+
+  function crtLevelsFilterRef(gamma, kelvin) {
+    const svg = crtFilterSvg();
     const gains = crtWhitePointGains(kelvin);
     svg.querySelectorAll('#delve-crt-white > *').forEach((gain, index) => gain.setAttribute('slope', gains[index].toFixed(4)));
     const exponent = Math.pow(2, 2 * gamma / 100).toFixed(4);
@@ -3652,7 +3668,9 @@ void main() {
     const keys = CRT_PICTURE_KEYS, style = canvas.style;
     const [brightness, contrast, saturation, dim, gamma, whitePoint, hue] = [settings[keys.brightness], settings[keys.contrast], settings[keys.saturation], settings[keys.dim], settings[keys.gamma], settings[keys.whitePoint], settings[keys.hue]];
     const levelsRef = gamma === 0 && whitePoint === CRT_NEUTRAL_WHITE_POINT ? '' : ' ' + crtLevelsFilterRef(gamma, whitePoint);
-    style.filter = brightness === 100 && contrast === 100 && saturation === 100 && dim === 0 && hue === 0 && !levelsRef ? '' : `brightness(${brightness}%) contrast(${contrast}%)${levelsRef} saturate(${saturation}%) hue-rotate(${hue}deg) brightness(${100 - dim}%)`;
+    const mono = settings.crtPhosphor !== 'colour';
+    const colouring = mono ? `saturate(0) ${crtPhosphorFilterRef(settings.crtPhosphor)}` : `saturate(${saturation}%) hue-rotate(${hue}deg)`;
+    style.filter = !mono && brightness === 100 && contrast === 100 && saturation === 100 && dim === 0 && hue === 0 && !levelsRef ? '' : `brightness(${brightness}%) contrast(${contrast}%)${levelsRef} ${colouring} brightness(${100 - dim}%)`;
     const scaleX = settings[keys.zoom] * settings[keys.width] / 10000;
     const scaleY = settings[keys.zoom] * settings[keys.height] / 10000;
     style.scale = scaleX === 1 && scaleY === 1 ? '' : scaleX + ' ' + scaleY;
@@ -4031,7 +4049,7 @@ void main() {
     const pictureSliders = CRT_PICTURE_SLIDERS.map(([key]) => key);
     return {
       scanlines: ['crtScan', 'crtBeam', 'crtBloom', 'crtFringe', ['crtLineBend', 'Follow curve', CRT_BEND_CHOICES]],
-      mask: ['crtMask', ['crtMaskType', 'Type', CRT_MASK_TYPES], ['crtMaskBend', 'Follow curve', CRT_BEND_CHOICES]],
+      mask: [['crtPhosphor', 'Phosphor', CRT_PHOSPHORS], 'crtMask',['crtMaskType', 'Type', CRT_MASK_TYPES], ['crtMaskBend', 'Follow curve', CRT_BEND_CHOICES]],
       screen: ['crtCurve', ['crtDeflection', 'Deflection angle', CRT_DEFLECTIONS], 'crtCorner', 'crtVignette'],
       signal: [['crtSignal', 'Type', CRT_SIGNALS], 'crtGhost', 'crtGhostOffset'],
       tuner: [['crtTuner', 'Type', CRT_TUNERS]],

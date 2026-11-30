@@ -289,6 +289,7 @@ A **TUBE** button in the player's key row opens a popup (Tube and [Picture tweak
 - **Bloom** (off by default): bright areas swell and glow into the gaps around them, and the lit part of each line widens; it needs Scanlines above 0
 - **Colour fringing** (off by default): the red and blue parts of the picture drift apart toward the edges, as on a tube whose colours are out of line; 100% is about 3 px at the edge
 - **Mask**: how strongly the tube's screen pattern shows
+- **Phosphor**: Colour (the default) or a single-colour tube, Green P1, Amber P3 or White P4; the picture is shown in that one colour and the mask is switched off (Mask, Saturation and Tint then have no effect)
 - **Mask type**: the pattern, Grille (stripes, the default), Shadow (a staggered grid of dots) or Slot (stripes broken by slots)
 - **Scanlines follow curve** and **Mask follows curve** (both On by default): Off keeps the scanlines, or the mask, straight while the picture is still bowed by Curvature
 - **Curvature**: bows the picture, and the scanlines with it

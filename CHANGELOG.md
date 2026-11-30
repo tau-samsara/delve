@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.40 - 2026-11-30
+- Added: Tube has a Phosphor choice at the top of the Mask group: Colour (the default), Green P1, Amber P3 or White P4. A single-colour tube shows the picture in that one colour and has no mask.
+
 ## 0.43.39 - 2026-11-30
 - Added: Tube has a Bloom slider in the Scanlines group. Bright areas swell and glow into the gaps around them, and the lit part of each line widens. It needs Scanlines above 0 and is off by default.
 - Added: Tube has a Colour fringing slider in the Scanlines group. The red and blue parts of the picture drift apart toward the edges, as on a tube whose colours are out of line. It is off by default.

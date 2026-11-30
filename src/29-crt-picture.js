@@ -2,7 +2,7 @@
   function crtLook() {
     const percent = key => settings[key] / 100;
     const sN = 0.1 + percent('crtBeam') * 0.35;
-    return { amt: percent('crtScan'), sN, sW: sN + percent('crtBloom') * Math.max(0, 0.4 - sN), maskStrength: percent('crtMask'), curvature: percent('crtCurve'), corner: percent('crtCorner') * 0.15, vignette: percent('crtVignette') };
+    return { amt: percent('crtScan'), sN, sW: sN + percent('crtBloom') * Math.max(0, 0.4 - sN), maskStrength: settings.crtPhosphor === 'colour' ? percent('crtMask') : 0, curvature: percent('crtCurve'), corner: percent('crtCorner') * 0.15, vignette: percent('crtVignette') };
   }
 
   function makeCrtLayer(parent, tag, multiply) {
@@ -147,16 +147,29 @@
 
   // CSS has no gamma or white point filter functions, so they are one SVG filter the picture's filter chain points at
   // (v3's: per-channel gains for the white point, then a curve with exponent 2^(2 x gamma)).
-  function crtLevelsFilterRef(gamma, kelvin) {
+  function crtFilterSvg() {
     let svg = document.getElementById('delve-crt-levels');
     if (!svg) {
       const holder = document.createElement('div');
       holder.innerHTML = '<svg id="delve-crt-levels" width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="delve-crt-filter" color-interpolation-filters="sRGB">'
         + '<feComponentTransfer id="delve-crt-white"><feFuncR type="linear"/><feFuncG type="linear"/><feFuncB type="linear"/></feComponentTransfer>'
-        + '<feComponentTransfer id="delve-crt-curve"><feFuncR type="gamma"/><feFuncG type="gamma"/><feFuncB type="gamma"/></feComponentTransfer></filter></svg>';
+        + '<feComponentTransfer id="delve-crt-curve"><feFuncR type="gamma"/><feFuncG type="gamma"/><feFuncB type="gamma"/></feComponentTransfer></filter>'
+        + '<filter id="delve-crt-phosphor-filter" color-interpolation-filters="sRGB"><feComponentTransfer id="delve-crt-phosphor"><feFuncR type="linear"/><feFuncG type="linear"/><feFuncB type="linear"/></feComponentTransfer></filter></svg>';
       svg = holder.firstChild;
       document.body.append(svg);
     }
+    return svg;
+  }
+
+  // Red, green and blue gains of a single-colour tube's phosphor (v3's).
+  const CRT_PHOSPHOR_GAINS = { green: [0.25, 1, 0.35], amber: [1, 0.68, 0.1], white: [0.92, 0.96, 1] };
+  function crtPhosphorFilterRef(phosphor) {
+    crtFilterSvg().querySelectorAll('#delve-crt-phosphor > *').forEach((gain, index) => gain.setAttribute('slope', CRT_PHOSPHOR_GAINS[phosphor][index]));
+    return 'url(#delve-crt-phosphor-filter)';
+  }
+
+  function crtLevelsFilterRef(gamma, kelvin) {
+    const svg = crtFilterSvg();
     const gains = crtWhitePointGains(kelvin);
     svg.querySelectorAll('#delve-crt-white > *').forEach((gain, index) => gain.setAttribute('slope', gains[index].toFixed(4)));
     const exponent = Math.pow(2, 2 * gamma / 100).toFixed(4);
@@ -169,7 +182,9 @@
     const keys = CRT_PICTURE_KEYS, style = canvas.style;
     const [brightness, contrast, saturation, dim, gamma, whitePoint, hue] = [settings[keys.brightness], settings[keys.contrast], settings[keys.saturation], settings[keys.dim], settings[keys.gamma], settings[keys.whitePoint], settings[keys.hue]];
     const levelsRef = gamma === 0 && whitePoint === CRT_NEUTRAL_WHITE_POINT ? '' : ' ' + crtLevelsFilterRef(gamma, whitePoint);
-    style.filter = brightness === 100 && contrast === 100 && saturation === 100 && dim === 0 && hue === 0 && !levelsRef ? '' : `brightness(${brightness}%) contrast(${contrast}%)${levelsRef} saturate(${saturation}%) hue-rotate(${hue}deg) brightness(${100 - dim}%)`;
+    const mono = settings.crtPhosphor !== 'colour';
+    const colouring = mono ? `saturate(0) ${crtPhosphorFilterRef(settings.crtPhosphor)}` : `saturate(${saturation}%) hue-rotate(${hue}deg)`;
+    style.filter = !mono && brightness === 100 && contrast === 100 && saturation === 100 && dim === 0 && hue === 0 && !levelsRef ? '' : `brightness(${brightness}%) contrast(${contrast}%)${levelsRef} ${colouring} brightness(${100 - dim}%)`;
     const scaleX = settings[keys.zoom] * settings[keys.width] / 10000;
     const scaleY = settings[keys.zoom] * settings[keys.height] / 10000;
     style.scale = scaleX === 1 && scaleY === 1 ? '' : scaleX + ' ' + scaleY;
