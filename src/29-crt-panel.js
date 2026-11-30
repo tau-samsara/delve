@@ -63,7 +63,8 @@
       label.append(name, value);
       (CRT_SLIDERS.some(([lookKey]) => lookKey === key) ? sections.look : CRT_GLASS_SLIDERS.some(([glassKey]) => glassKey === key) ? sections.glass : CRT_CABINET_SLIDERS.some(([cabinetKey]) => cabinetKey === key) ? sections.cabinet : sections.picture).append(label, slider);
       if (key === 'crtTint') addChoiceRow(sections.glass, 'crtTintColor', 'Tint colour', CRT_TINTS);
-      if (key === 'crtMask') addChoiceRow(sections.look, 'crtMaskType', 'Mask type', CRT_MASK_TYPES);
+      if (key === 'crtBeam') addChoiceRow(sections.look, 'crtLineBend', 'Scanlines follow curve', CRT_BEND_CHOICES);
+      if (key === 'crtMask') { addChoiceRow(sections.look, 'crtMaskType', 'Mask type', CRT_MASK_TYPES); addChoiceRow(sections.look, 'crtMaskBend', 'Mask follows curve', CRT_BEND_CHOICES); }
     });
     addChoiceRow(sections.look, 'crtTuner', 'Tuner', CRT_TUNERS);
     [['crtAspect', 'Aspect ratio', CRT_ASPECTS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => addChoiceRow(sections.picture, setting, name, choices));

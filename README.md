@@ -288,6 +288,7 @@ A **TUBE** button in the player's key row opens a popup (Tube and [Picture tweak
 - **Beam width**: how much of each line is lit (narrow lines show the gaps most)
 - **Mask**: how strongly the tube's screen pattern shows
 - **Mask type**: the pattern, Grille (stripes, the default), Shadow (a staggered grid of dots) or Slot (stripes broken by slots)
+- **Scanlines follow curve** and **Mask follows curve** (both On by default): Off keeps the scanlines, or the mask, straight while the picture is still bowed by Curvature
 - **Curvature**: bows the picture, and the scanlines with it
 - **Corners**: rounds the picture's corners
 - **Vignette**: darkens toward the corners

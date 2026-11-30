@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.33
+// @version      0.43.34
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -146,6 +146,8 @@
     crtAlignY: 0,
     crtAspect: 'off',     // CRT_ASPECTS: the tube's shape; off follows the video
     crtMaskType: 'grille', // CRT_MASK_TYPES
+    crtLineBend: 'on',    // CRT_BEND_CHOICES: scanlines follow the screen's curve (off: they stay straight)
+    crtMaskBend: 'on',    // the mask follows the curve
     crtTuner: 'tv',       // CRT_TUNERS: snow between channels, or a VCR's blue screen, tracking noise and text
     crtFit: 'fill',       // PICTURE_CROP_FITS: the picture fills the tube or fits inside it
     volumePopup: false,   // volume slider popup on the guide's mute button
@@ -186,6 +188,7 @@
   const CRT_TINTS = [['grey', 'Smoked grey', '#7c7c7c'], ['green', 'Green', '#7fae8c'], ['bronze', 'Bronze', '#b38d5e'], ['blue', 'Blue', '#7b95bd']];
   const CRT_CABINET_CHOICES = [['off', 'Off'], ['on', 'On']];
   const CRT_CABINET_SLIDERS = [['crtBezel', 'Bezel', { min: 2, max: 15, step: 0.5 }], ['crtFace', 'Flat face', { min: 10, max: 90, step: 5 }], ['crtSlopeRadius', 'Corner radius', { min: 0, max: 100, step: 5 }], ['crtSlopeThickness', 'Top and bottom thickness', { min: 20, max: 100, step: 5 }], ['crtFrameGlow', 'Frame glow', { min: 0, max: 100, step: 5 }], ['crtGlowSpecular', 'Glow specularity', { min: 0, max: 100, step: 5 }], ['crtGlowRate', 'Glow update rate', { min: 5, max: 60, step: 5, unit: ' fps' }]];
+  const CRT_BEND_CHOICES = [['on', 'On'], ['off', 'Off']];
   const CRT_TUNERS = [['tv', 'TV'], ['vcr', 'VCR']];
   const CRT_ASPECTS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['5:4', '5:4', 5 / 4], ['16:9', '16:9', 16 / 9]];
   // Tube's picture settings: the saved name of each part of the look.
@@ -259,6 +262,8 @@
         else if (parsed.crtAspect === '21:9') out.crtAspect = '16:9';   // 21:9 was replaced by 5:4
         if (PICTURE_CROP_FITS.some(([key]) => key === parsed.crtFit)) out.crtFit = parsed.crtFit;
         if (CRT_MASK_TYPES.some(([key]) => key === parsed.crtMaskType)) out.crtMaskType = parsed.crtMaskType;
+        if (CRT_BEND_CHOICES.some(([key]) => key === parsed.crtLineBend)) out.crtLineBend = parsed.crtLineBend;
+        if (CRT_BEND_CHOICES.some(([key]) => key === parsed.crtMaskBend)) out.crtMaskBend = parsed.crtMaskBend;
         if (CRT_TUNERS.some(([key]) => key === parsed.crtTuner)) out.crtTuner = parsed.crtTuner;
         if (WATERMARK_CORNERS.some(([key]) => key === parsed.watermarkCorner)) out.watermarkCorner = parsed.watermarkCorner;
         if (WATERMARK_LOGOS.some(([key]) => key === parsed.watermarkLogo)) out.watermarkLogo = parsed.watermarkLogo;
@@ -3030,7 +3035,7 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_FRAGMENT = `
 precision highp float;
 uniform vec2 uRes;
-uniform float uEy, uPhase, uAmt, uSN, uMode, uMaskMode, uMaskOn;
+uniform float uEy, uPhase, uAmt, uSN, uMode, uMaskMode, uMaskOn, uLineBend;
 uniform int uWarp;
 uniform float uR, uD, uL, uRW, uRH, uSX0, uSY0, uCorner, uRAsp;
 uniform sampler2D uMask;
@@ -3074,7 +3079,7 @@ void main() {
   } else {
     cov = clamp((0.5 - abs(s.x)) * uRes.x + 0.5, 0.0, 1.0) * clamp((0.5 - abs(s.y)) * uRes.y + 0.5, 0.0, 1.0);
   }
-  float f = fract((s.y + 0.5) * uEy + uPhase);
+  float f = fract(((uLineBend > 0.5 ? s.y : c.y) + 0.5) * uEy + uPhase);
   float v = 1.0 - uAmt * (1.0 - profile(f, uSN, uEy / uRes.y));
   if (uMode > 2.5) v = 1.0;
   if (uMode > 3.5) cov = 1.0;
@@ -3087,7 +3092,7 @@ void main() {
   }
   gl_FragColor = vec4(col, 1.0);
 }`;
-  const CRT_UNIFORMS = ['uRes', 'uEy', 'uPhase', 'uAmt', 'uSN', 'uMode', 'uMask', 'uMaskSize', 'uMaskOn', 'uWarp', 'uMaskMode', 'uR', 'uD', 'uL', 'uRW', 'uRH', 'uSX0', 'uSY0', 'uCorner', 'uRAsp'];
+  const CRT_UNIFORMS = ['uRes', 'uEy', 'uPhase', 'uAmt', 'uSN', 'uMode', 'uMask', 'uMaskSize', 'uMaskOn', 'uWarp', 'uMaskMode', 'uLineBend', 'uR', 'uD', 'uL', 'uRW', 'uRH', 'uSX0', 'uSY0', 'uCorner', 'uRAsp'];
   const crtGl = { canvas: null, gl: null, uniforms: null, maskTexture: null, maskTile: null, broken: false };
 
   function crtGlInit() {
@@ -3154,7 +3159,8 @@ void main() {
       gl.uniform1f(uniforms.uAmt, p.amt);
       gl.uniform1f(uniforms.uSN, p.sN);
       gl.uniform1i(uniforms.uWarp, p.warp ? 2 : 0);
-      gl.uniform1f(uniforms.uMaskMode, p.warp ? 1 : 0);
+      gl.uniform1f(uniforms.uMaskMode, p.warp && p.maskBend ? 1 : 0);
+      gl.uniform1f(uniforms.uLineBend, p.lineBend ? 1 : 0);
       if (p.warp) {
         const w = p.warp;
         gl.uniform1f(uniforms.uR, w.R); gl.uniform1f(uniforms.uD, w.D); gl.uniform1f(uniforms.uL, w.L);
@@ -3196,7 +3202,7 @@ void main() {
         crtSoft.flights.set(id, { ctx, p, mode, progress: 0 });
         const { maskInfo } = p;
         try {
-          worker.postMessage({ id, mode, p: { W: p.W, H: p.H, ey: p.ey, phase: p.phase, amt: p.amt, sN: p.sN, corner: p.corner, curvature: p.curvature, aspect: p.aspect, maskInfo: maskInfo && { data: maskInfo.data, width: maskInfo.width, height: maskInfo.height } } });
+          worker.postMessage({ id, mode, p: { W: p.W, H: p.H, ey: p.ey, phase: p.phase, amt: p.amt, sN: p.sN, corner: p.corner, curvature: p.curvature, aspect: p.aspect, lineBend: p.lineBend, maskBend: p.maskBend, maskInfo: maskInfo && { data: maskInfo.data, width: maskInfo.width, height: maskInfo.height } } });
         } catch (error) { crtSoft.flights.delete(id); crtSoftLocal(p, ctx, mode); }
       } else crtSoftLocal(p, ctx, mode);
     }
@@ -3406,7 +3412,7 @@ void main() {
           } else { sx = (x + 0.5) / W - 0.5; sy = (y + 0.5) / H - 0.5; }
           if (mask) {
             const { data, width, height } = mask;
-            if (!warp) {
+            if (!warp || !p.maskBend) {
               const cell = ((y % height) * width + (x % width)) * 4;
               out[at] = data[cell]; out[at + 1] = data[cell + 1]; out[at + 2] = data[cell + 2];
               continue;
@@ -3428,7 +3434,7 @@ void main() {
           } else coverage = crtClamp((0.5 - Math.abs(sx)) * W + 0.5, 0, 1) * crtClamp((0.5 - Math.abs(sy)) * H + 0.5, 0, 1);
           let level = coverage;
           if (mode < CRT_MODE_FRAME) {
-            const f = (sy + 0.5) * p.ey + p.phase;
+            const f = ((p.lineBend ? sy : (y + 0.5) / H - 0.5) + 0.5) * p.ey + p.phase;
             level *= 1 - p.amt * (1 - profile[Math.round((f - Math.floor(f)) * CRT_SOFT_TABLE)]);
           }
           out[at] = out[at + 1] = out[at + 2] = level * 255;
@@ -3660,15 +3666,15 @@ void main() {
     const maskOn = look.maskStrength > 0;
     const mask = maskOn ? crtMaskTile(settings.crtMaskType, look.maskStrength) : null;
     const wantLines = look.amt > 0 || !!warp;
-    const mapsKey = [W, H, ey, phase, look.amt, look.sN, look.maskStrength, settings.crtMaskType, look.curvature].join();
+    const mapsKey = [W, H, ey, phase, look.amt, look.sN, look.maskStrength, settings.crtMaskType, look.curvature, settings.crtLineBend, settings.crtMaskBend].join();
     if (mapsKey !== crt.mapsKey) {
       crt.mapsKey = mapsKey;
       const targets = [];
       // Each layer is drawn again only when what it is made from changed.
       const want = (on, element, ctx, mode, key) => { if (!on || crt.layerKeys[mode] === key) return; crt.layerKeys[mode] = key; crtSizeLayer(element, W, H); targets.push([ctx, mode]); };
-      want(wantLines, crt.lines, crt.linesCtx, CRT_MODE_LINES, [W, H, ey, phase, look.amt, look.sN, look.curvature].join());
-      want(maskOn, crt.maskMap, crt.maskCtx, CRT_MODE_MASK, [W, H, settings.crtMaskType, look.maskStrength, look.curvature].join());
-      const params = { W, H, ey, phase, amt: look.amt, sN: look.sN, maskTile: mask && mask.tile, maskInfo: mask, warp: warp && warp.gl, curvature: look.curvature, aspect: cssW / cssH, corner: 0 };
+      want(wantLines, crt.lines, crt.linesCtx, CRT_MODE_LINES, [W, H, ey, phase, look.amt, look.sN, look.curvature, settings.crtLineBend].join());
+      want(maskOn, crt.maskMap, crt.maskCtx, CRT_MODE_MASK, [W, H, settings.crtMaskType, look.maskStrength, look.curvature, settings.crtMaskBend].join());
+      const params = { W, H, ey, phase, amt: look.amt, sN: look.sN, maskTile: mask && mask.tile, maskInfo: mask, warp: warp && warp.gl, curvature: look.curvature, aspect: cssW / cssH, lineBend: settings.crtLineBend === 'on', maskBend: settings.crtMaskBend === 'on', corner: 0 };
       crt.mapsOk = targets.length ? crtGlRender(params, targets) : true;
       crt.gain = (wantLines || maskOn) && crt.mapsOk ? 1 / (mask ? mask.average : 1) / Math.sqrt(crtBeamResponse(params) || 1) : 1;
     }
@@ -3916,7 +3922,8 @@ void main() {
       label.append(name, value);
       (CRT_SLIDERS.some(([lookKey]) => lookKey === key) ? sections.look : CRT_GLASS_SLIDERS.some(([glassKey]) => glassKey === key) ? sections.glass : CRT_CABINET_SLIDERS.some(([cabinetKey]) => cabinetKey === key) ? sections.cabinet : sections.picture).append(label, slider);
       if (key === 'crtTint') addChoiceRow(sections.glass, 'crtTintColor', 'Tint colour', CRT_TINTS);
-      if (key === 'crtMask') addChoiceRow(sections.look, 'crtMaskType', 'Mask type', CRT_MASK_TYPES);
+      if (key === 'crtBeam') addChoiceRow(sections.look, 'crtLineBend', 'Scanlines follow curve', CRT_BEND_CHOICES);
+      if (key === 'crtMask') { addChoiceRow(sections.look, 'crtMaskType', 'Mask type', CRT_MASK_TYPES); addChoiceRow(sections.look, 'crtMaskBend', 'Mask follows curve', CRT_BEND_CHOICES); }
     });
     addChoiceRow(sections.look, 'crtTuner', 'Tuner', CRT_TUNERS);
     [['crtAspect', 'Aspect ratio', CRT_ASPECTS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => addChoiceRow(sections.picture, setting, name, choices));

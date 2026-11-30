@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.34 - 2026-11-30
+- Added: Tube has two switches in the Look tab, Scanlines follow curve and Mask follows curve. Both are On by default; Off keeps the scanlines, or the mask, straight while the picture stays curved.
+
 ## 0.43.33 - 2026-11-30
 - Changed: The "Drawing" readout now sits at the top left of the video player (inside the monitor when the Cabinet is on) instead of beside the TUBE button.
 

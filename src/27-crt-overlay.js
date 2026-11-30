@@ -3,7 +3,7 @@
   const CRT_FRAGMENT = `
 precision highp float;
 uniform vec2 uRes;
-uniform float uEy, uPhase, uAmt, uSN, uMode, uMaskMode, uMaskOn;
+uniform float uEy, uPhase, uAmt, uSN, uMode, uMaskMode, uMaskOn, uLineBend;
 uniform int uWarp;
 uniform float uR, uD, uL, uRW, uRH, uSX0, uSY0, uCorner, uRAsp;
 uniform sampler2D uMask;
@@ -47,7 +47,7 @@ void main() {
   } else {
     cov = clamp((0.5 - abs(s.x)) * uRes.x + 0.5, 0.0, 1.0) * clamp((0.5 - abs(s.y)) * uRes.y + 0.5, 0.0, 1.0);
   }
-  float f = fract((s.y + 0.5) * uEy + uPhase);
+  float f = fract(((uLineBend > 0.5 ? s.y : c.y) + 0.5) * uEy + uPhase);
   float v = 1.0 - uAmt * (1.0 - profile(f, uSN, uEy / uRes.y));
   if (uMode > 2.5) v = 1.0;
   if (uMode > 3.5) cov = 1.0;
@@ -60,7 +60,7 @@ void main() {
   }
   gl_FragColor = vec4(col, 1.0);
 }`;
-  const CRT_UNIFORMS = ['uRes', 'uEy', 'uPhase', 'uAmt', 'uSN', 'uMode', 'uMask', 'uMaskSize', 'uMaskOn', 'uWarp', 'uMaskMode', 'uR', 'uD', 'uL', 'uRW', 'uRH', 'uSX0', 'uSY0', 'uCorner', 'uRAsp'];
+  const CRT_UNIFORMS = ['uRes', 'uEy', 'uPhase', 'uAmt', 'uSN', 'uMode', 'uMask', 'uMaskSize', 'uMaskOn', 'uWarp', 'uMaskMode', 'uLineBend', 'uR', 'uD', 'uL', 'uRW', 'uRH', 'uSX0', 'uSY0', 'uCorner', 'uRAsp'];
   const crtGl = { canvas: null, gl: null, uniforms: null, maskTexture: null, maskTile: null, broken: false };
 
   function crtGlInit() {
@@ -127,7 +127,8 @@ void main() {
       gl.uniform1f(uniforms.uAmt, p.amt);
       gl.uniform1f(uniforms.uSN, p.sN);
       gl.uniform1i(uniforms.uWarp, p.warp ? 2 : 0);
-      gl.uniform1f(uniforms.uMaskMode, p.warp ? 1 : 0);
+      gl.uniform1f(uniforms.uMaskMode, p.warp && p.maskBend ? 1 : 0);
+      gl.uniform1f(uniforms.uLineBend, p.lineBend ? 1 : 0);
       if (p.warp) {
         const w = p.warp;
         gl.uniform1f(uniforms.uR, w.R); gl.uniform1f(uniforms.uD, w.D); gl.uniform1f(uniforms.uL, w.L);
@@ -169,7 +170,7 @@ void main() {
         crtSoft.flights.set(id, { ctx, p, mode, progress: 0 });
         const { maskInfo } = p;
         try {
-          worker.postMessage({ id, mode, p: { W: p.W, H: p.H, ey: p.ey, phase: p.phase, amt: p.amt, sN: p.sN, corner: p.corner, curvature: p.curvature, aspect: p.aspect, maskInfo: maskInfo && { data: maskInfo.data, width: maskInfo.width, height: maskInfo.height } } });
+          worker.postMessage({ id, mode, p: { W: p.W, H: p.H, ey: p.ey, phase: p.phase, amt: p.amt, sN: p.sN, corner: p.corner, curvature: p.curvature, aspect: p.aspect, lineBend: p.lineBend, maskBend: p.maskBend, maskInfo: maskInfo && { data: maskInfo.data, width: maskInfo.width, height: maskInfo.height } } });
         } catch (error) { crtSoft.flights.delete(id); crtSoftLocal(p, ctx, mode); }
       } else crtSoftLocal(p, ctx, mode);
     }
@@ -379,7 +380,7 @@ void main() {
           } else { sx = (x + 0.5) / W - 0.5; sy = (y + 0.5) / H - 0.5; }
           if (mask) {
             const { data, width, height } = mask;
-            if (!warp) {
+            if (!warp || !p.maskBend) {
               const cell = ((y % height) * width + (x % width)) * 4;
               out[at] = data[cell]; out[at + 1] = data[cell + 1]; out[at + 2] = data[cell + 2];
               continue;
@@ -401,7 +402,7 @@ void main() {
           } else coverage = crtClamp((0.5 - Math.abs(sx)) * W + 0.5, 0, 1) * crtClamp((0.5 - Math.abs(sy)) * H + 0.5, 0, 1);
           let level = coverage;
           if (mode < CRT_MODE_FRAME) {
-            const f = (sy + 0.5) * p.ey + p.phase;
+            const f = ((p.lineBend ? sy : (y + 0.5) / H - 0.5) + 0.5) * p.ey + p.phase;
             level *= 1 - p.amt * (1 - profile[Math.round((f - Math.floor(f)) * CRT_SOFT_TABLE)]);
           }
           out[at] = out[at + 1] = out[at + 2] = level * 255;
