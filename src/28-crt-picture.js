@@ -28,7 +28,8 @@
       video, wrap, box, tube, canvas, lines, maskMap, vignette, frame, small, pic,
       ctx: context(canvas), linesCtx: context(lines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic),
       mesh: null, meshKey: '', mapsKey: '', frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
-      snow: false, cover: false, snowHandle: 0, snowAt: 0, lastWidth: 0, lastHeight: 0,
+      snow: false, cover: false, text: false, looping: false, loopHandle: 0, snowAt: 0, tickAt: 0, lastWidth: 0, lastHeight: 0,
+      textKey: '', textImage: null, captionKey: '', captionImage: null, memo: null, lingering: false, hadPicture: false, pictureAt: 0, deviceWidth: 0, deviceHeight: 0,
     };
     video.after(box);
     root.setAttribute('data-delve-tube', '');
@@ -37,20 +38,19 @@
     crt.events = ['loadedmetadata', 'loadeddata', 'resize', 'emptied'];
     crt.events.forEach(type => video.addEventListener(type, requestCrtLayout));
     crt.staticObserver = new MutationObserver(updateCrtOverlays);
-    crt.staticObserver.observe(wrap, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    crt.staticObserver.observe(wrap, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
     scheduleCrtFrame();
     requestCrtLayout();
     updateCrtOverlays();
   }
   function unmountCrt() {
     if (!crt) return;
-    const { video, wrap, box, observer, events, frameHandle, snowHandle, staticObserver } = crt;
+    const { video, wrap, box, observer, events, frameHandle, loopHandle, staticObserver } = crt;
     crt = null;
     observer.disconnect();
     staticObserver.disconnect();
-    cancelAnimationFrame(snowHandle);
-    wrap.removeAttribute('data-delve-tube-snow');
-    wrap.removeAttribute('data-delve-tube-bump');
+    cancelAnimationFrame(loopHandle);
+    ['snow', 'text', 'subs', 'bump'].forEach(name => wrap.removeAttribute('data-delve-tube-' + name));
     wrap.style.removeProperty('--delve-tube-gain');
     events.forEach(type => video.removeEventListener(type, requestCrtLayout));
     if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(frameHandle); else cancelAnimationFrame(frameHandle);
@@ -110,7 +110,7 @@
     const ew = videoRect.width, eh = videoRect.height;
     if (video.videoWidth) { crt.lastWidth = video.videoWidth; crt.lastHeight = video.videoHeight; }
     // While the picture is unknown (a channel change), the static is drawn at the last picture's size.
-    const standIn = crt.snow || crt.cover;
+    const standIn = crt.snow || crt.cover || crt.text;
     const videoWidth = video.videoWidth || (standIn ? crt.lastWidth || 640 : 0), videoHeight = video.videoHeight || (standIn ? crt.lastHeight || 480 : 0);
     if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.ready = false; return; }
     box.hidden = false;
@@ -189,12 +189,15 @@
     }
     crt.ready = true;
     crt.wrap.style.setProperty('--delve-tube-gain', crt.gain);
+    [crt.deviceWidth, crt.deviceHeight] = [W, H];
+    refreshCrtText(performance.now());
+    startCrtOverlayLoop();
     renderCrt();
   }
 
   // Per video frame: video into a picture-sized canvas, the scan lines on it, the mesh warp onto the visible canvas.
   function renderCrt() {
-    if (!crt || !crt.ready || crt.cover || (crt.video.readyState < 2 && !crt.snow)) return;
+    if (!crt || !crt.ready || crt.cover || (crt.video.readyState < 2 && !crt.snow && !crt.text)) return;
     const { video, small, smallCtx, canvas, ctx, pic, picCtx, mesh, ey, phase, lineLocked } = crt;
     smallCtx.globalCompositeOperation = 'source-over';
     smallCtx.fillStyle = '#000';
@@ -212,7 +215,10 @@
     flat.imageSmoothingEnabled = true;
     flat.imageSmoothingQuality = 'low';
     const lineHeight = H / ey;
-    flat.drawImage(small, 0, lineLocked ? -phase * lineHeight : 0, W, lineLocked ? H + lineHeight : H);
+    const offset = lineLocked ? -phase * lineHeight : 0, drawnHeight = lineLocked ? H + lineHeight : H;
+    flat.drawImage(small, 0, offset, W, drawnHeight);
+    if (crt.textImage) flat.drawImage(crt.textImage, 0, offset, W, drawnHeight);
+    if (crt.captionImage) flat.drawImage(crt.captionImage, 0, offset, W, drawnHeight);
     if (mesh) {
       ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = '#000';
@@ -261,27 +267,37 @@
     context.globalCompositeOperation = 'source-over';
     if (offset > 0) context.drawImage(tile, 0, 0, CRT_SNOW_GRAINS, offset, 0, (CRT_SNOW_ROWS - offset) * rowHeight, target.width, offset * rowHeight);
   }
-  // Bumps (and the ad hold, which uses the same element) are page elements over the video, so they cannot be drawn into the
-  // tube. While one shows, the tube covers the whole player: the picture is hidden and the scanlines, mask, vignette and
-  // frame are multiplied over the bump itself (see the CSS), which is lifted by the brightness gain.
+  // Bumps (and the ad hold, which uses the same element) and the up-next card are page elements over the video, so they cannot be
+  // drawn into the tube. While one shows, the tube covers the whole player: the picture is hidden and the scanlines, mask,
+  // vignette and frame are multiplied over the element itself (see the CSS), which is lifted by the brightness gain.
   function updateCrtOverlays() {
     if (!crt) return;
-    const snow = !!crt.wrap.querySelector(':scope > .channel-switch-overlay.channel-switch--static');
-    const cover = !!crt.wrap.querySelector(':scope > .bump-renderer');
-    if (snow === crt.snow && cover === crt.cover) return;
-    const snowStarts = snow && !crt.snow;
-    crt.snow = snow;
+    const cover = !!crt.wrap.querySelector(':scope > .bump-renderer, :scope > .up-next-card');
+    const before = crtOverlayState();
     crt.cover = cover;
-    crt.wrap.toggleAttribute('data-delve-tube-snow', snow);
     crt.wrap.toggleAttribute('data-delve-tube-bump', cover);
-    if (snowStarts) {
-      crtSnowTiles = crtSnowTiles || crtBuildSnow();
-      crt.snowHandle = requestAnimationFrame(tickCrtStatic);
-    }
-    requestCrtLayout();
+    const changed = refreshCrtText(performance.now());
+    startCrtOverlayLoop();
+    if (crtOverlayState() !== before) requestCrtLayout();
+    else if (changed) renderCrt();
   }
-  function tickCrtStatic(now) {
-    if (!crt || !crt.snow) return;
-    if (now - crt.snowAt >= CRT_SNOW_INTERVAL_MS) { crt.snowAt = now; renderCrt(); }
-    crt.snowHandle = requestAnimationFrame(tickCrtStatic);
+  const crtOverlayState = () => [crt.snow, crt.cover, crt.text].join();
+  // While the site's text or static is up the tube redraws on its own clock (the static at 16 ms, the text at 100 ms).
+  function startCrtOverlayLoop() {
+    if (crt.looping || !(crt.snow || crt.text || crt.lingering)) return;
+    if (crt.snow) crtSnowTiles = crtSnowTiles || crtBuildSnow();
+    crt.looping = true;
+    crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
+  }
+  function tickCrtOverlays(now) {
+    if (!crt) return;
+    if (now - crt.tickAt >= (crt.snow ? CRT_SNOW_INTERVAL_MS : 100)) {
+      crt.tickAt = now;
+      const before = crtOverlayState();
+      const changed = refreshCrtText(now);
+      if (crtOverlayState() !== before) requestCrtLayout();
+      else if (changed || crt.snow) renderCrt();
+    }
+    if (crt.snow || crt.text || crt.lingering) crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
+    else crt.looping = false;
   }

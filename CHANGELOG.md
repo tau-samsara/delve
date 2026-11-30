@@ -2,6 +2,11 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.19 - 2026-11-29
+- Added: With Tube on, the channel number, channel info and tuning text are drawn on the tube in a dot-matrix font, and the site's own copies are hidden.
+- Added: With Tube on, captions are drawn on the tube.
+- Changed: With Tube on, the tuning screen and the no-signal screen show Tube's static with text instead of the site's screens. The up-next card is covered by the Tube overlay.
+
 ## 0.43.18 - 2026-11-29
 - Added: With Tube on, the static between channels is drawn inside the tube, so the scanlines, mask and curve apply to it.
 - Added: Tube now covers bumps and ad breaks with its scanlines, mask, vignette and frame.

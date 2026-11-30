@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.18
+// @version      0.43.19
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2836,11 +2836,13 @@ html[data-delve-pan] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
 .delve-crt div { isolation: isolate; background: #000; }
 .delve-crt .delve-crt-multiply { mix-blend-mode: multiply; }
 html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:fullscreen) { opacity: 0; }
-[data-delve-tube-snow] > .channel-switch-overlay { background: none !important; }
+[data-delve-tube-text] > :is(.tuning-slate:not(.standby-slate), .channel-switch-overlay, .channel-overlay, .dial-display, .no-signal) { visibility: hidden !important; }
+[data-delve-tube-text] .tuning-slate-retune { visibility: visible !important; }
+[data-delve-tube-subs] > .subtitles { opacity: 0 !important; }
 [data-delve-tube-bump] > .delve-crt, [data-delve-tube-bump] > .delve-crt div { isolation: auto; background: none; filter: none !important; }
 [data-delve-tube-bump] > .delve-crt canvas:not(.delve-crt-multiply) { display: none; }
 [data-delve-tube-bump] > .delve-crt .delve-crt-multiply { z-index: 20; }
-[data-delve-tube-bump] > .bump-renderer { filter: brightness(var(--delve-tube-gain, 1)); }
+[data-delve-tube-bump] > :is(.bump-renderer, .up-next-card) { filter: brightness(var(--delve-tube-gain, 1)); }
 .delve-crt-panel[hidden] { display: none; }
 .delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; max-height: min(480px, calc(100vh - 120px)); overflow-y: auto; }
 @media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
@@ -3145,7 +3147,8 @@ void main() {
       video, wrap, box, tube, canvas, lines, maskMap, vignette, frame, small, pic,
       ctx: context(canvas), linesCtx: context(lines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic),
       mesh: null, meshKey: '', mapsKey: '', frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
-      snow: false, cover: false, snowHandle: 0, snowAt: 0, lastWidth: 0, lastHeight: 0,
+      snow: false, cover: false, text: false, looping: false, loopHandle: 0, snowAt: 0, tickAt: 0, lastWidth: 0, lastHeight: 0,
+      textKey: '', textImage: null, captionKey: '', captionImage: null, memo: null, lingering: false, hadPicture: false, pictureAt: 0, deviceWidth: 0, deviceHeight: 0,
     };
     video.after(box);
     root.setAttribute('data-delve-tube', '');
@@ -3154,20 +3157,19 @@ void main() {
     crt.events = ['loadedmetadata', 'loadeddata', 'resize', 'emptied'];
     crt.events.forEach(type => video.addEventListener(type, requestCrtLayout));
     crt.staticObserver = new MutationObserver(updateCrtOverlays);
-    crt.staticObserver.observe(wrap, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    crt.staticObserver.observe(wrap, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
     scheduleCrtFrame();
     requestCrtLayout();
     updateCrtOverlays();
   }
   function unmountCrt() {
     if (!crt) return;
-    const { video, wrap, box, observer, events, frameHandle, snowHandle, staticObserver } = crt;
+    const { video, wrap, box, observer, events, frameHandle, loopHandle, staticObserver } = crt;
     crt = null;
     observer.disconnect();
     staticObserver.disconnect();
-    cancelAnimationFrame(snowHandle);
-    wrap.removeAttribute('data-delve-tube-snow');
-    wrap.removeAttribute('data-delve-tube-bump');
+    cancelAnimationFrame(loopHandle);
+    ['snow', 'text', 'subs', 'bump'].forEach(name => wrap.removeAttribute('data-delve-tube-' + name));
     wrap.style.removeProperty('--delve-tube-gain');
     events.forEach(type => video.removeEventListener(type, requestCrtLayout));
     if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(frameHandle); else cancelAnimationFrame(frameHandle);
@@ -3227,7 +3229,7 @@ void main() {
     const ew = videoRect.width, eh = videoRect.height;
     if (video.videoWidth) { crt.lastWidth = video.videoWidth; crt.lastHeight = video.videoHeight; }
     // While the picture is unknown (a channel change), the static is drawn at the last picture's size.
-    const standIn = crt.snow || crt.cover;
+    const standIn = crt.snow || crt.cover || crt.text;
     const videoWidth = video.videoWidth || (standIn ? crt.lastWidth || 640 : 0), videoHeight = video.videoHeight || (standIn ? crt.lastHeight || 480 : 0);
     if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.ready = false; return; }
     box.hidden = false;
@@ -3306,12 +3308,15 @@ void main() {
     }
     crt.ready = true;
     crt.wrap.style.setProperty('--delve-tube-gain', crt.gain);
+    [crt.deviceWidth, crt.deviceHeight] = [W, H];
+    refreshCrtText(performance.now());
+    startCrtOverlayLoop();
     renderCrt();
   }
 
   // Per video frame: video into a picture-sized canvas, the scan lines on it, the mesh warp onto the visible canvas.
   function renderCrt() {
-    if (!crt || !crt.ready || crt.cover || (crt.video.readyState < 2 && !crt.snow)) return;
+    if (!crt || !crt.ready || crt.cover || (crt.video.readyState < 2 && !crt.snow && !crt.text)) return;
     const { video, small, smallCtx, canvas, ctx, pic, picCtx, mesh, ey, phase, lineLocked } = crt;
     smallCtx.globalCompositeOperation = 'source-over';
     smallCtx.fillStyle = '#000';
@@ -3329,7 +3334,10 @@ void main() {
     flat.imageSmoothingEnabled = true;
     flat.imageSmoothingQuality = 'low';
     const lineHeight = H / ey;
-    flat.drawImage(small, 0, lineLocked ? -phase * lineHeight : 0, W, lineLocked ? H + lineHeight : H);
+    const offset = lineLocked ? -phase * lineHeight : 0, drawnHeight = lineLocked ? H + lineHeight : H;
+    flat.drawImage(small, 0, offset, W, drawnHeight);
+    if (crt.textImage) flat.drawImage(crt.textImage, 0, offset, W, drawnHeight);
+    if (crt.captionImage) flat.drawImage(crt.captionImage, 0, offset, W, drawnHeight);
     if (mesh) {
       ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = '#000';
@@ -3378,29 +3386,39 @@ void main() {
     context.globalCompositeOperation = 'source-over';
     if (offset > 0) context.drawImage(tile, 0, 0, CRT_SNOW_GRAINS, offset, 0, (CRT_SNOW_ROWS - offset) * rowHeight, target.width, offset * rowHeight);
   }
-  // Bumps (and the ad hold, which uses the same element) are page elements over the video, so they cannot be drawn into the
-  // tube. While one shows, the tube covers the whole player: the picture is hidden and the scanlines, mask, vignette and
-  // frame are multiplied over the bump itself (see the CSS), which is lifted by the brightness gain.
+  // Bumps (and the ad hold, which uses the same element) and the up-next card are page elements over the video, so they cannot be
+  // drawn into the tube. While one shows, the tube covers the whole player: the picture is hidden and the scanlines, mask,
+  // vignette and frame are multiplied over the element itself (see the CSS), which is lifted by the brightness gain.
   function updateCrtOverlays() {
     if (!crt) return;
-    const snow = !!crt.wrap.querySelector(':scope > .channel-switch-overlay.channel-switch--static');
-    const cover = !!crt.wrap.querySelector(':scope > .bump-renderer');
-    if (snow === crt.snow && cover === crt.cover) return;
-    const snowStarts = snow && !crt.snow;
-    crt.snow = snow;
+    const cover = !!crt.wrap.querySelector(':scope > .bump-renderer, :scope > .up-next-card');
+    const before = crtOverlayState();
     crt.cover = cover;
-    crt.wrap.toggleAttribute('data-delve-tube-snow', snow);
     crt.wrap.toggleAttribute('data-delve-tube-bump', cover);
-    if (snowStarts) {
-      crtSnowTiles = crtSnowTiles || crtBuildSnow();
-      crt.snowHandle = requestAnimationFrame(tickCrtStatic);
-    }
-    requestCrtLayout();
+    const changed = refreshCrtText(performance.now());
+    startCrtOverlayLoop();
+    if (crtOverlayState() !== before) requestCrtLayout();
+    else if (changed) renderCrt();
   }
-  function tickCrtStatic(now) {
-    if (!crt || !crt.snow) return;
-    if (now - crt.snowAt >= CRT_SNOW_INTERVAL_MS) { crt.snowAt = now; renderCrt(); }
-    crt.snowHandle = requestAnimationFrame(tickCrtStatic);
+  const crtOverlayState = () => [crt.snow, crt.cover, crt.text].join();
+  // While the site's text or static is up the tube redraws on its own clock (the static at 16 ms, the text at 100 ms).
+  function startCrtOverlayLoop() {
+    if (crt.looping || !(crt.snow || crt.text || crt.lingering)) return;
+    if (crt.snow) crtSnowTiles = crtSnowTiles || crtBuildSnow();
+    crt.looping = true;
+    crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
+  }
+  function tickCrtOverlays(now) {
+    if (!crt) return;
+    if (now - crt.tickAt >= (crt.snow ? CRT_SNOW_INTERVAL_MS : 100)) {
+      crt.tickAt = now;
+      const before = crtOverlayState();
+      const changed = refreshCrtText(now);
+      if (crtOverlayState() !== before) requestCrtLayout();
+      else if (changed || crt.snow) renderCrt();
+    }
+    if (crt.snow || crt.text || crt.lingering) crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
+    else crt.looping = false;
   }
   function applyCrt() {
     syncCrtPanel();
@@ -3519,6 +3537,263 @@ void main() {
     mountCrt(wrap, video);
   }
 
+  // ---------------------------------------------------------------------------
+  // Tube text (from v3): the site's channel and tuning text and its captions are drawn on the picture in a dot-matrix font,
+  // so the scanlines, mask and curve apply to them, and the site's own elements are hidden while they are drawn.
+  // ---------------------------------------------------------------------------
+  const CRT_FONT_SRC = {
+    '0': '.###. #...# #..## #.#.# ##..# #...# .###.', '1': '..#.. .##.. ..#.. ..#.. ..#.. ..#.. .###.',
+    '2': '.###. #...# ....# ...#. ..#.. .#... #####', '3': '##### ...#. ..#.. ...#. ....# #...# .###.',
+    '4': '...#. ..##. .#.#. #..#. ##### ...#. ...#.', '5': '##### #.... ####. ....# ....# #...# .###.',
+    '6': '..##. .#... #.... ####. #...# #...# .###.', '7': '##### ....# ...#. ..#.. .#... .#... .#...',
+    '8': '.###. #...# #...# .###. #...# #...# .###.', '9': '.###. #...# #...# .#### ....# ...#. .##..',
+    'A': '.###. #...# #...# ##### #...# #...# #...#', 'B': '####. #...# #...# ####. #...# #...# ####.',
+    'C': '.###. #...# #.... #.... #.... #...# .###.', 'D': '###.. #..#. #...# #...# #...# #..#. ###..',
+    'E': '##### #.... #.... ####. #.... #.... #####', 'F': '##### #.... #.... ####. #.... #.... #....',
+    'G': '.###. #...# #.... #.### #...# #...# .####', 'H': '#...# #...# #...# ##### #...# #...# #...#',
+    'I': '.###. ..#.. ..#.. ..#.. ..#.. ..#.. .###.', 'J': '..### ...#. ...#. ...#. ...#. #..#. .##..',
+    'K': '#...# #..#. #.#.. ##... #.#.. #..#. #...#', 'L': '#.... #.... #.... #.... #.... #.... #####',
+    'M': '#...# ##.## #.#.# #.#.# #...# #...# #...#', 'N': '#...# #...# ##..# #.#.# #..## #...# #...#',
+    'O': '.###. #...# #...# #...# #...# #...# .###.', 'P': '####. #...# #...# ####. #.... #.... #....',
+    'Q': '.###. #...# #...# #...# #.#.# #..#. .##.#', 'R': '####. #...# #...# ####. #.#.. #..#. #...#',
+    'S': '.#### #.... #.... .###. ....# ....# ####.', 'T': '##### ..#.. ..#.. ..#.. ..#.. ..#.. ..#..',
+    'U': '#...# #...# #...# #...# #...# #...# .###.', 'V': '#...# #...# #...# #...# #...# .#.#. ..#..',
+    'W': '#...# #...# #...# #.#.# #.#.# #.#.# .#.#.', 'X': '#...# #...# .#.#. ..#.. .#.#. #...# #...#',
+    'Y': '#...# #...# .#.#. ..#.. ..#.. ..#.. ..#..', 'Z': '##### ....# ...#. ..#.. .#... #.... #####',
+    '.': '..... ..... ..... ..... ..... .##.. .##..', ',': '..... ..... ..... ..... .##.. ..#.. .#...',
+    ':': '..... .##.. .##.. ..... .##.. .##.. .....', ';': '..... .##.. .##.. ..... .##.. ..#.. .#...',
+    '-': '..... ..... ..... ##### ..... ..... .....', '·': '..... ..... ..... .##.. .##.. ..... .....',
+    '/': '..... ....# ...#. ..#.. .#... #.... .....', '!': '..#.. ..#.. ..#.. ..#.. ..#.. ..... ..#..',
+    '?': '.###. #...# ....# ...#. ..#.. ..... ..#..', "'": '..#.. ..#.. .#... ..... ..... ..... .....',
+    '"': '.#.#. .#.#. ..... ..... ..... ..... .....', '(': '...#. ..#.. .#... .#... .#... ..#.. ...#.',
+    ')': '.#... ..#.. ...#. ...#. ...#. ..#.. .#...', '&': '.##.. #..#. #.#.. .#... #.#.# #..#. .##.#',
+    '+': '..... ..#.. ..#.. ##### ..#.. ..#.. .....', '#': '.#.#. .#.#. ##### .#.#. ##### .#.#. .#.#.',
+    '%': '##... ##..# ...#. ..#.. .#... #..## ...##', '=': '..... ..... ##### ..... ##### ..... .....',
+    '*': '..... ..#.. #.#.# .###. #.#.# ..#.. .....', '_': '..... ..... ..... ..... ..... ..... #####',
+    '@': '.###. #...# ....# .##.# #.#.# #.#.# .###.', '$': '..#.. .#### #.#.. .###. ..#.# ####. ..#..',
+  };
+  const CRT_FONT = Object.fromEntries(Object.entries(CRT_FONT_SRC).map(([character, rows]) => [character, rows.split(' ').map(row => [...row].map(dot => dot === '#'))]));
+  const CRT_LINGER_MS = 2000;   // the channel number and info stay this long after the picture arrives
+  const CRT_CAPTION_FONT = '"Star4000", "Space Mono", "Courier New", monospace';
+  const CRT_OSD_GREEN = '#4dff58', CRT_OSD_WHITE = '#f2f2f2';
+  const crtCanvas = (width, height) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    return [canvas, canvas.getContext('2d')];
+  };
+  const crtOsdText = value => String(value || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()
+    .replace(/[•∙]/g, '·').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-')
+    .replace(/[^ 0-9A-Z.,:;\-·/!?'"()&+#%=*_@$]/g, ' ').replace(/\s+/g, ' ').trim();
+
+  // What the site shows over the video, as text: the centre lines, the channel number (corner) and the info lines.
+  function crtReadOverlays(wrap) {
+    const overlays = { snow: false, centre: [], corner: '', cornerSub: '', info: [], dots: false, present: false };
+    const text = element => (element ? crtOsdText(element.textContent) : '');
+    const slate = wrap.querySelector(':scope > .tuning-slate:not(.standby-slate)');
+    if (slate) {
+      overlays.snow = true;
+      const sub = slate.querySelector('.tuning-slate-sub');
+      const wait = slate.querySelector('.tuning-slate-wait');
+      overlays.centre.push(text(slate.querySelector('.tuning-slate-title')));
+      if (sub) {
+        overlays.centre.push(crtOsdText(sub.firstChild && sub.firstChild.nodeType === 3 ? sub.firstChild.textContent : sub.textContent.replace(/\.+$/, '')));
+        overlays.dots = true;
+      }
+      overlays.centre.push(text(slate.querySelector('.tuning-slate-notice')));
+      if (wait) overlays.centre.push('', text(wait.querySelector('.tuning-slate-wait-note')), text(wait.querySelector('.tuning-slate-wait-time')));
+      const channel = slate.querySelector('.tuning-slate-ch');
+      if (channel && channel.classList.contains('unavailable-slate-next')) overlays.centre.push('', text(channel));
+      else if (channel) {
+        const match = /^CH\s*(\S+)\s*(?:·\s*)?(.*)$/.exec(text(channel));
+        if (match) { overlays.corner = 'CH ' + match[1]; overlays.info.push(match[2]); } else overlays.info.push(text(channel));
+      }
+    }
+    const noSignal = wrap.querySelector(':scope > .no-signal');
+    if (noSignal) {
+      overlays.snow = true;
+      overlays.centre = [text(noSignal)];
+      overlays.dots = false;
+    }
+    const channelSwitch = wrap.querySelector(':scope > .channel-switch-overlay');
+    if (channelSwitch) {
+      if (/channel-switch--(static|roll)/.test(channelSwitch.className)) overlays.snow = true;
+      const match = /^CH\s*(\S+)\s*(.*)$/.exec(text(channelSwitch.querySelector('.channel-switch-num')));
+      if (match) { overlays.corner = 'CH ' + match[1]; overlays.cornerSub = match[2]; }
+    }
+    const dial = wrap.querySelector(':scope > .dial-display');
+    if (dial) { overlays.corner = text(dial); overlays.cornerSub = ''; }
+    const info = wrap.querySelector(':scope > .channel-overlay');
+    if (info && !info.classList.contains('channel-overlay--fading')) {
+      const number = text(info.querySelector('.channel-overlay-num'));
+      if (!overlays.corner && number) overlays.corner = number;
+      overlays.info = [text(info.querySelector('.channel-overlay-name')), text(info.querySelector('.channel-overlay-title'))];
+    }
+    overlays.present = !!(slate || noSignal || channelSwitch || dial || info);
+    overlays.centre = overlays.centre.filter((line, index, lines) => line || (index > 0 && lines[index - 1]));
+    const bare = overlays.corner.replace(/^CH\s*/, '');
+    overlays.info = overlays.info.filter(line => line && line !== overlays.corner && line !== overlays.cornerSub && line !== bare && line !== 'CH ' + bare);
+    return overlays;
+  }
+  // The corner and info are kept for a while after the picture arrives, when the site has already taken them down.
+  function crtEffectiveOverlays(now) {
+    const overlays = crtReadOverlays(crt.wrap);
+    crt.lingering = false;
+    if (overlays.corner || overlays.info.length) {
+      crt.memo = { corner: overlays.corner, cornerSub: overlays.cornerSub, info: overlays.info };
+      return overlays;
+    }
+    if (crt.memo && crt.hadPicture && now < crt.pictureAt + CRT_LINGER_MS) {
+      crt.lingering = true;
+      return Object.assign({}, overlays, crt.memo);
+    }
+    crt.memo = null;
+    return overlays;
+  }
+
+  // The text as an image the size of the small canvas: black dot outlines, a soft glow, then the dots.
+  function crtBuildOsd(overlays, { width, height, lines, deviceWidth, deviceHeight, dots }) {
+    const [canvas, context] = crtCanvas(width, height);
+    const lineHeight = height / lines;
+    const dotLines = Math.max(1, lines / 160);
+    const face = { font: CRT_FONT, columns: 5, rows: 7, advance: 6, pitch: 9 };
+    const dotWidthFor = scale => scale * dotLines * (deviceHeight / lines) * 1.15 * (width / deviceWidth);
+    const runs = [];
+    const write = (text, line, scale, colour, align, anchorX) => {
+      const dotWidth = dotWidthFor(scale), dotHeight = dotLines * scale;
+      const textWidth = text.length * face.advance * dotWidth - dotWidth;
+      let x = align === 'centre' ? (width - textWidth) / 2 : align === 'right' ? anchorX - textWidth : anchorX;
+      for (const character of text) {
+        const glyph = face.font[character];
+        if (glyph) for (let row = 0; row < face.rows; row++) for (let column = 0; column < face.columns; column++) if (glyph[row][column]) runs.push([x + column * dotWidth, line + row * dotHeight, dotWidth, dotHeight, colour]);
+        x += face.advance * dotWidth;
+      }
+    };
+    const fit = scale => Math.max(4, Math.floor((width * 0.86) / (face.advance * dotWidthFor(scale))));
+    const wrapText = (text, limit) => {
+      const out = [];
+      let current = '';
+      for (const word of text.split(' ')) {
+        if (current && (current + ' ' + word).length > limit) { out.push(current); current = ''; }
+        current = current ? current + ' ' + word : word.slice(0, limit);
+      }
+      if (current) out.push(current);
+      return out;
+    };
+    const rowLines = scale => face.pitch * dotLines * scale;
+
+    if (overlays.centre.length) {
+      const blocks = [];
+      overlays.centre.forEach((text, index) => {
+        const scale = index === 0 && text.length <= fit(2) ? 2 : 1;
+        const withDots = index === 1 && overlays.dots;
+        const parts = text ? wrapText(text, fit(scale)) : [''];
+        parts.forEach((part, partIndex) => {
+          blocks.push([withDots && partIndex === parts.length - 1 ? ' '.repeat(4) + part + '.'.repeat(dots) + ' '.repeat(4 - dots) : part, scale]);
+        });
+      });
+      const total = blocks.reduce((sum, [, scale]) => sum + rowLines(scale), 0);
+      let line = Math.round((lines - total) / 2);
+      for (const [text, scale] of blocks) { write(text, line, scale, CRT_OSD_WHITE, 'centre'); line += rowLines(scale); }
+    }
+    const top = Math.round(lines * 0.09), right = width * 0.9;
+    if (overlays.corner) {
+      write(overlays.corner.slice(0, fit(2)), top, 2, CRT_OSD_GREEN, 'right', right);
+      if (overlays.cornerSub) write(overlays.cornerSub.slice(0, fit(1)), top + rowLines(2), 1, CRT_OSD_GREEN, 'right', right);
+    }
+    if (overlays.info.length) {
+      let line = Math.round(lines * 0.91) - overlays.info.length * rowLines(1);
+      overlays.info.forEach((text, index) => { write(text.slice(0, fit(1)), line, 1, index === 0 ? CRT_OSD_GREEN : CRT_OSD_WHITE, 'left', width * 0.1); line += rowLines(1); });
+    }
+    if (!runs.length) return null;
+
+    const rectangle = (run, growX, growY) => {
+      const rectTop = Math.round((run[1] - growY) * lineHeight);
+      const rectBottom = Math.round((run[1] + run[3] + growY) * lineHeight);
+      return [run[0] - growX * run[2], rectTop, run[2] * (1 + 2 * growX), Math.max(1, rectBottom - rectTop)];
+    };
+    context.fillStyle = '#000';
+    for (const run of runs) context.fillRect(...rectangle(run, 0.75, Math.max(1, dotLines * 0.75)));
+    const [glow, glowContext] = crtCanvas(Math.max(1, Math.round(width / 4)), Math.max(1, Math.round(height / 4)));
+    glowContext.scale(glow.width / width, glow.height / height);
+    for (const run of runs) { glowContext.fillStyle = run[4]; glowContext.fillRect(...rectangle(run, 0, 0)); }
+    context.globalAlpha = 0.45;
+    context.imageSmoothingEnabled = true;
+    context.drawImage(glow, 0, 0, width, height);
+    context.globalAlpha = 1;
+    for (const run of runs) { context.fillStyle = run[4]; context.fillRect(...rectangle(run, 0, 0)); }
+    return canvas;
+  }
+
+  function crtCaptionLines() {
+    const element = crt.wrap.querySelector('.subtitles');
+    if (!element || !element.checkVisibility()) return [];
+    const spans = element.querySelectorAll('.subtitle-line');
+    const source = spans.length ? [...spans].map(span => span.textContent) : [element.textContent];
+    return source.map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  }
+  function crtBuildCaptions(lines, width, height) {
+    const [canvas, context] = crtCanvas(width, height);
+    const size = Math.max(8, Math.round(width * 0.035));
+    context.font = size + 'px ' + CRT_CAPTION_FONT;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    const maxWidth = width * 0.8;
+    const rows = [];
+    for (const line of lines) {
+      let current = '';
+      for (const word of line.split(' ')) {
+        const next = current ? current + ' ' + word : word;
+        if (current && context.measureText(next).width > maxWidth) { rows.push(current); current = word; } else current = next;
+      }
+      if (current) rows.push(current);
+    }
+    const rowHeight = Math.round(size * 1.2), padding = size * 0.5, shadow = Math.max(1, Math.round(size / 32));
+    let y = Math.round(height * 0.9) - rows.length * rowHeight;
+    for (const row of rows) {
+      const boxWidth = Math.min(width, context.measureText(row).width + 2 * padding);
+      context.fillStyle = 'rgba(0, 0, 0, 0.78)';
+      context.fillRect(Math.round((width - boxWidth) / 2), y, Math.round(boxWidth), rowHeight);
+      context.fillStyle = '#000';
+      context.fillText(row, width / 2 + shadow, y + rowHeight / 2 + shadow);
+      context.fillStyle = '#fff';
+      context.fillText(row, width / 2, y + rowHeight / 2);
+      y += rowHeight;
+    }
+    return canvas;
+  }
+
+  // Reads the site's overlays and captions into crt (the snow, text and caption state and their images). True when an image changed.
+  function refreshCrtText(now) {
+    const { video, wrap } = crt;
+    const ready = video.readyState >= 2 && video.videoWidth > 0;
+    if (ready && !crt.hadPicture) crt.pictureAt = now;
+    crt.hadPicture = ready;
+    const overlays = crtEffectiveOverlays(now);
+    const hasText = overlays.centre.length > 0 || !!overlays.corner || overlays.info.length > 0;
+    const captions = ready && !overlays.snow && !crt.cover ? crtCaptionLines() : [];
+    crt.snow = overlays.snow;
+    crt.text = hasText;
+    wrap.toggleAttribute('data-delve-tube-snow', overlays.snow);
+    wrap.toggleAttribute('data-delve-tube-text', overlays.present && !crt.cover);
+    wrap.toggleAttribute('data-delve-tube-subs', captions.length > 0);
+    if (!crt.ready) return false;
+    const { small, canvas } = crt;
+    const dots = hasText && overlays.dots ? Math.floor(now / 350) % 5 : 0;
+    const textKey = hasText ? [overlays.centre.join('/'), overlays.corner, overlays.cornerSub, overlays.info.join('/'), dots, small.width + 'x' + small.height, crt.ey, crt.deviceWidth + 'x' + crt.deviceHeight].join('|') : '';
+    const captionKey = captions.length ? [captions.join('\n'), canvas.width + 'x' + canvas.height, document.fonts.check('16px "Star4000"')].join('|') : '';
+    let changed = false;
+    if (textKey !== crt.textKey) {
+      crt.textKey = textKey;
+      crt.textImage = hasText ? crtBuildOsd(overlays, { width: small.width, height: small.height, lines: crt.ey, deviceWidth: crt.deviceWidth, deviceHeight: crt.deviceHeight, dots }) : null;
+      changed = true;
+    }
+    if (captionKey !== crt.captionKey) {
+      crt.captionKey = captionKey;
+      crt.captionImage = captions.length ? crtBuildCaptions(captions, canvas.width, canvas.height) : null;
+      changed = true;
+    }
+    return changed;
+  }
   // ---------------------------------------------------------------------------
   // Theater mode. Watch and channel mode: the video fills the window with nothing else on the page. Not saved; stays on when
   // the channel changes; ends when the watch view is left or the feature is switched off.
