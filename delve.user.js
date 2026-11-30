@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.51
+// @version      0.43.52
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -605,7 +605,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     if (!s) {
       s = document.createElement('style');
       s.id = STYLE_ID;
-      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + WATCHERS_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + HIDE_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + allPaletteCss() + MINIMAL_CSS;
+      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + WATCHERS_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + HIDE_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + allPaletteCss() + MINIMAL_CSS;
       (document.head || root).appendChild(s);
     }
   }
@@ -1551,6 +1551,26 @@ html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
     }).join('\n');
   }
 
+  // ---------------------------------------------------------------------------
+  // Key row icons: the player buttons Delve adds (THEATER, PICTURE, AUDIO, TUBE, WATERMARK) show an icon, with the name in the tooltip.
+  // ---------------------------------------------------------------------------
+  const KEY_ICON_CSS = `
+.stage-volume-bar .delve-key-icon { display: inline-flex; align-items: center; justify-content: center; }
+.delve-key-icon svg { display: block; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+`;
+  const KEY_ICONS = {
+    theater: '<rect x="1.5" y="3" width="13" height="10" rx="1"/><rect x="4.5" y="6" width="7" height="4" fill="currentColor"/>',
+    picture: '<circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11a5.5 5.5 0 0 0 0-11z" fill="currentColor"/>',
+    audio: '<path d="M4 2.5v11M8 2.5v11M12 2.5v11"/><rect x="2.5" y="9" width="3" height="2" fill="currentColor"/><rect x="6.5" y="4" width="3" height="2" fill="currentColor"/><rect x="10.5" y="7" width="3" height="2" fill="currentColor"/>',
+    tube: '<rect x="2" y="2.5" width="12" height="9" rx="3"/><path d="M5.5 14h5"/>',
+    watermark: '<path d="M8 2s-4.5 4.6-4.5 8a4.5 4.5 0 0 0 9 0C12.5 6.6 8 2 8 2z"/><path d="M6 10.5a2.2 2.2 0 0 0 2 2" />',
+  };
+  function setKeyIcon(button, icon, name, tip) {
+    button.classList.add('delve-key-icon');
+    button.setAttribute('aria-label', name);
+    button.title = tip;
+    button.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true">' + KEY_ICONS[icon] + '</svg>';
+  }
   // ---------------------------------------------------------------------------
   // Guide mute button, volume memory and the volume slider popup. (The Now line and playhead went with the Extended guide.)
   // ---------------------------------------------------------------------------
@@ -3044,8 +3064,8 @@ void main() {
       ctl = document.createElement('span');
       ctl.className = 'subtitle-ctl delve-crt-ctl';
       const button = document.createElement('button');
-      button.id = 'delve-crt'; button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = 'TUBE';
-      button.title = 'CRT look: scanlines, mask, curvature, corners, vignette, the tuner, the glass, the cabinet, and the picture settings';
+      button.id = 'delve-crt'; button.type = 'button'; button.className = 'popup-toggle-btn';;
+      setKeyIcon(button, 'tube', 'Tube', 'Tube: CRT look, with scanlines, mask, curvature, corners, vignette, the tuner, the glass, the cabinet, and the picture settings');
       button.setAttribute('aria-expanded', 'false');
       if (!crtPanel) buildCrtPanel();
       button.addEventListener('click', () => setCrtPanelOpen(crtPanel.hidden));
@@ -4233,8 +4253,8 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       ctl = document.createElement('span');
       ctl.className = 'subtitle-ctl delve-picture-ctl';
       const button = document.createElement('button');
-      button.id = 'delve-picture'; button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = 'PICTURE';
-      button.title = 'Brightness, contrast, saturation, dim, zoom, alignment and crop';
+      button.id = 'delve-picture'; button.type = 'button'; button.className = 'popup-toggle-btn';;
+      setKeyIcon(button, 'picture', 'Picture', 'Picture tweaks: brightness, contrast, saturation, dim, zoom, alignment and crop');
       button.setAttribute('aria-expanded', 'false');
       if (!picturePanel) buildPicturePanel();
       button.addEventListener('click', () => setPicturePanelOpen(picturePanel.hidden));
@@ -4961,8 +4981,8 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       ctl = document.createElement('span');
       ctl.className = 'subtitle-ctl delve-audio-ctl';
       const button = document.createElement('button');
-      button.id = 'delve-audio'; button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = 'AUDIO';
-      button.title = 'Audio tweaks';
+      button.id = 'delve-audio'; button.type = 'button'; button.className = 'popup-toggle-btn';;
+      setKeyIcon(button, 'audio', 'Audio', 'Audio tweaks');
       button.setAttribute('aria-expanded', 'false');
       if (!audioPanel) buildAudioPanel();
       button.addEventListener('click', () => setAudioPanelOpen(audioPanel.hidden));
@@ -5434,8 +5454,8 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
       ctl = document.createElement('span');
       ctl.className = 'subtitle-ctl delve-watermark-ctl';
       const button = document.createElement('button');
-      button.id = 'delve-watermark'; button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = 'WATERMARK';
-      button.title = 'Channel logo over the picture';
+      button.id = 'delve-watermark'; button.type = 'button'; button.className = 'popup-toggle-btn';;
+      setKeyIcon(button, 'watermark', 'Watermark', 'Watermark: the channel logo over the picture');
       button.setAttribute('aria-expanded', 'false');
       if (!watermarkPanel) buildWatermarkPanel();
       button.addEventListener('click', () => setWatermarkPanelOpen(watermarkPanel.hidden));
@@ -5471,8 +5491,8 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
       let enter = document.getElementById('delve-theater');
       if (!enter) {
         enter = document.createElement('button');
-        enter.id = 'delve-theater'; enter.type = 'button'; enter.className = 'popup-toggle-btn'; enter.textContent = 'THEATER';
-        enter.title = 'Theater mode: the video fills the window';
+        enter.id = 'delve-theater'; enter.type = 'button'; enter.className = 'popup-toggle-btn';;
+        setKeyIcon(enter, 'theater', 'Theater', 'Theater mode: the video fills the window');
         enter.addEventListener('click', () => setTheater(true));
       }
       if (enter.parentElement !== bar) bar.append(enter);

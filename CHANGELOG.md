@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.52 - 2026-11-30
+- Changed: The THEATER, PICTURE, AUDIO, TUBE and WATERMARK buttons in the player's key row are now icons; hover one to see its name.
+
 ## 0.43.51 - 2026-11-30
 - Changed: Theater mode is black whatever the color palette: the key row's buttons and popups, the EXIT THEATER button and the page behind the player no longer take the palette's colors.
 

@@ -234,8 +234,8 @@
       ctl = document.createElement('span');
       ctl.className = 'subtitle-ctl delve-watermark-ctl';
       const button = document.createElement('button');
-      button.id = 'delve-watermark'; button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = 'WATERMARK';
-      button.title = 'Channel logo over the picture';
+      button.id = 'delve-watermark'; button.type = 'button'; button.className = 'popup-toggle-btn';;
+      setKeyIcon(button, 'watermark', 'Watermark', 'Watermark: the channel logo over the picture');
       button.setAttribute('aria-expanded', 'false');
       if (!watermarkPanel) buildWatermarkPanel();
       button.addEventListener('click', () => setWatermarkPanelOpen(watermarkPanel.hidden));
@@ -271,8 +271,8 @@
       let enter = document.getElementById('delve-theater');
       if (!enter) {
         enter = document.createElement('button');
-        enter.id = 'delve-theater'; enter.type = 'button'; enter.className = 'popup-toggle-btn'; enter.textContent = 'THEATER';
-        enter.title = 'Theater mode: the video fills the window';
+        enter.id = 'delve-theater'; enter.type = 'button'; enter.className = 'popup-toggle-btn';;
+        setKeyIcon(enter, 'theater', 'Theater', 'Theater mode: the video fills the window');
         enter.addEventListener('click', () => setTheater(true));
       }
       if (enter.parentElement !== bar) bar.append(enter);

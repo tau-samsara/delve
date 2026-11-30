@@ -149,8 +149,8 @@
       ctl = document.createElement('span');
       ctl.className = 'subtitle-ctl delve-crt-ctl';
       const button = document.createElement('button');
-      button.id = 'delve-crt'; button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = 'TUBE';
-      button.title = 'CRT look: scanlines, mask, curvature, corners, vignette, the tuner, the glass, the cabinet, and the picture settings';
+      button.id = 'delve-crt'; button.type = 'button'; button.className = 'popup-toggle-btn';;
+      setKeyIcon(button, 'tube', 'Tube', 'Tube: CRT look, with scanlines, mask, curvature, corners, vignette, the tuner, the glass, the cabinet, and the picture settings');
       button.setAttribute('aria-expanded', 'false');
       if (!crtPanel) buildCrtPanel();
       button.addEventListener('click', () => setCrtPanelOpen(crtPanel.hidden));

@@ -164,6 +164,8 @@ Tapes are stored by Delve in your browser, apart from the settings, so **Reset a
 
 ## Player
 
+The buttons these player features add (THEATER, PICTURE, AUDIO, TUBE, WATERMARK) are icons in the key row; hover one for its name.
+
 ### Theater mode
 
 A **THEATER** button in the player's key row, in watch and channel mode. The video fills the whole window on black, with no header, guide or footer; the player's key row sits over the bottom of the picture, so PICTURE and the other buttons still work.

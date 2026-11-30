@@ -136,8 +136,8 @@
       ctl = document.createElement('span');
       ctl.className = 'subtitle-ctl delve-audio-ctl';
       const button = document.createElement('button');
-      button.id = 'delve-audio'; button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = 'AUDIO';
-      button.title = 'Audio tweaks';
+      button.id = 'delve-audio'; button.type = 'button'; button.className = 'popup-toggle-btn';;
+      setKeyIcon(button, 'audio', 'Audio', 'Audio tweaks');
       button.setAttribute('aria-expanded', 'false');
       if (!audioPanel) buildAudioPanel();
       button.addEventListener('click', () => setAudioPanelOpen(audioPanel.hidden));

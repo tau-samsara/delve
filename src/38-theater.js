@@ -128,8 +128,8 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       ctl = document.createElement('span');
       ctl.className = 'subtitle-ctl delve-picture-ctl';
       const button = document.createElement('button');
-      button.id = 'delve-picture'; button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = 'PICTURE';
-      button.title = 'Brightness, contrast, saturation, dim, zoom, alignment and crop';
+      button.id = 'delve-picture'; button.type = 'button'; button.className = 'popup-toggle-btn';;
+      setKeyIcon(button, 'picture', 'Picture', 'Picture tweaks: brightness, contrast, saturation, dim, zoom, alignment and crop');
       button.setAttribute('aria-expanded', 'false');
       if (!picturePanel) buildPicturePanel();
       button.addEventListener('click', () => setPicturePanelOpen(picturePanel.hidden));
