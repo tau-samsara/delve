@@ -47,7 +47,7 @@ Every feature has an On/Off switch and is **off by default**.
 | Layout | [View type](#view-type) |
 | Theme | [Skin](#skin) · [Palette](#palette) · [Mode](#mode) |
 | Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [Search](#search) · [Extended guide](#extended-guide) · [24-hour clock](#24-hour-clock) · [Tag tooltips](#tag-tooltips) · [Watcher count](#watcher-count) · [Tape stack](#tape-stack) |
-| Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Hide options](#hide-options) · [Watermark](#watermark) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) |
+| Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Hide options](#hide-options) · [Watermark](#watermark) · [Tube](#tube) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) |
 
 Two things work without a switch: [volume and mute](#volume-and-mute) and [updates](#updates).
 
@@ -205,7 +205,7 @@ A **THEATER** button in the player's key row, in watch and channel mode. The vid
 
 ### Picture tweaks
 
-A **PICTURE** button in the player's key row, in watch and channel mode, opens a panel. The video changes as you drag, in every view. Click elsewhere to close. The settings are remembered.
+A **PICTURE** button in the player's key row, in watch and channel mode, opens a panel. Picture tweaks and [Tube](#tube) cannot be on together: switching one on switches the other off. The video changes as you drag, in every view. Click elsewhere to close. The settings are remembered.
 
 | Control | Range |
 |---|---|
@@ -280,6 +280,19 @@ The settings are remembered.
 
 ![The WATERMARK popup, with the logo at the top left of the picture](images/watermark-popup.png)
 
+### Tube
+
+A **TUBE** button in the player's key row opens a popup (Tube and [Picture tweaks](#picture-tweaks) cannot be on together: switching one on switches the other off; Tube will get its own picture settings later) that redraws the video like an old CRT TV, on a canvas over the video. Every slider runs from 0% to 100%:
+
+- **Scanlines**: how dark the gaps between the picture's lines are
+- **Beam width**: how much of each line is lit (narrow lines show the gaps most)
+- **Mask**: the red, green and blue stripes of the tube's screen
+- **Curvature**: bows the picture, and the scanlines with it
+- **Corners**: rounds the picture's corners
+- **Vignette**: darkens toward the corners
+
+Picture tweaks (brightness, contrast, saturation, zoom, alignment, crop) apply to the CRT picture too. If the browser cannot run the scanline and mask layers, the curved picture is still drawn and the console says so. The settings are remembered.
+
 ### Volume slider
 
 In the guide's compact player the site shows no volume slider. With this on, hovering the mute button opens a small volume slider above it, and it closes when the pointer leaves. Moving the slider changes the volume only; it does not mute or unmute.
@@ -306,7 +319,7 @@ About once an hour Delve reads the version number of the published script on Git
 
 ## Your settings
 
-Everything is saved by Tampermonkey, in your browser, and kept between visits: view type, video side, favorites, the favorites-only toggle, hidden channels, sort, window size, volume, mute, the audio settings (boost, leveling and its target, Bumps match tape, night mode, hiss reduction, Mono and its choice, sync), the picture settings, the Hide choice, the watermark settings, the auto spelunk interval and its All channels / Favorites choice, and the feature switches. Your saved tapes and the stack are stored separately. None of it is sent anywhere.
+Everything is saved by Tampermonkey, in your browser, and kept between visits: view type, video side, favorites, the favorites-only toggle, hidden channels, sort, window size, volume, mute, the audio settings (boost, leveling and its target, Bumps match tape, night mode, hiss reduction, Mono and its choice, sync), the picture settings, the Hide choice, the watermark settings, the Tube settings, the auto spelunk interval and its All channels / Favorites choice, and the feature switches. Your saved tapes and the stack are stored separately. None of it is sent anywhere.
 
 ## Troubleshooting
 

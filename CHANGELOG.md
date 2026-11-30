@@ -2,6 +2,10 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.12 - 2026-11-29
+- Added: A Tube switch in the Delve menu (off by default) puts a TUBE button on the video controls. It gives the video a CRT television look with sliders for Scanlines, Beam width, Mask, Curvature, Corners and Vignette.
+- Changed: Tube and Picture tweaks cannot be on at the same time; switching one on turns the other off.
+
 ## 0.43.11 - 2026-11-29
 - Changed: The Dark palette is now called Graphite.
 - Added: A light version of Graphite: warm bone paper with graphite text and a deep brass highlight. Mode Light shows it, Dark shows the existing near-black and gold look, and Auto follows your system setting.

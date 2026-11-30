@@ -1,0 +1,27 @@
+  // ---------------------------------------------------------------------------
+  // CRT (lite): ported from the CRT v3 script (docs/reference/raw/spelunkr-crt-v3.user.js) with a reduced effect set.
+  // The video is drawn onto a 2D canvas (the site's stream is cross-origin, so WebGL cannot read it), bent by a mesh of
+  // tiles for the curvature, and covered by layers made once by a WebGL pass: scanlines, aperture-grille mask, and the curved
+  // frame with its rounded corners. The vignette is a CSS gradient. The video stays underneath, untouched.
+  // ---------------------------------------------------------------------------
+  const CRT_CSS = `
+.delve-crt { position: absolute; pointer-events: none; overflow: hidden; isolation: isolate; background: #000; }
+.delve-crt div, .delve-crt canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.delve-crt div { isolation: isolate; }
+.delve-crt .delve-crt-multiply { mix-blend-mode: multiply; }
+.delve-crt-panel[hidden] { display: none; }
+.delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; }
+@media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
+.delve-crt-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
+:root .delve-crt-panel .delve-slider.player-volume-slider { display: block; flex: none; width: 100%; max-width: none; margin: 0 0 4px; box-sizing: border-box; }
+`;
+  const CRT_VIEW_DISTANCE = 2.5;
+  const CRT_DEFLECTION_DEGREES = 90;
+  const CRT_PICTURE_SCALE = 1.5;   // canvas rows per scan line
+  const CRT_MIN_LINES = 16;
+  const CRT_MODE_LINES = 0, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
+  const crtClamp = (value, low, high) => Math.min(high, Math.max(low, value));
+  let crt = null;
+  let crtPanel = null;
+  let crtLayoutQueued = false;
+

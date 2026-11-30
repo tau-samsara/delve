@@ -1,0 +1,164 @@
+  // Settings in v3's own units: beam 0-1, beam width 0.1-0.45, mask 0-1, curvature 0-1, corners 0-0.15, vignette 0-1.
+  function crtLook() {
+    const percent = key => settings[key] / 100;
+    return { amt: percent('crtScan'), sN: 0.1 + percent('crtBeam') * 0.35, maskStrength: percent('crtMask'), curvature: percent('crtCurve'), corner: percent('crtCorner') * 0.15, vignette: percent('crtVignette') };
+  }
+
+  function makeCrtLayer(parent, tag, multiply) {
+    const element = document.createElement(tag);
+    if (multiply) element.className = 'delve-crt-multiply';
+    parent.append(element);
+    return element;
+  }
+  function mountCrt(wrap, video) {
+    if (crt && crt.video === video && crt.box.isConnected) return;
+    unmountCrt();
+    const box = document.createElement('div');
+    box.className = 'delve-crt';
+    const tube = makeCrtLayer(box, 'div');
+    const group = makeCrtLayer(tube, 'div');
+    const canvas = makeCrtLayer(group, 'canvas');
+    const lines = makeCrtLayer(group, 'canvas', true);
+    const maskMap = makeCrtLayer(tube, 'canvas', true);
+    const vignette = makeCrtLayer(tube, 'div', true);
+    const frame = makeCrtLayer(tube, 'canvas', true);
+    const context = element => element.getContext('2d');
+    const [small, pic] = [document.createElement('canvas'), document.createElement('canvas')];
+    crt = {
+      video, wrap, box, tube, canvas, lines, maskMap, vignette, frame, small, pic,
+      ctx: context(canvas), linesCtx: context(lines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic),
+      mesh: null, meshKey: '', mapsKey: '', frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
+    };
+    video.after(box);
+    crt.observer = new ResizeObserver(requestCrtLayout);
+    crt.observer.observe(video);
+    crt.events = ['loadedmetadata', 'loadeddata', 'resize', 'emptied'];
+    crt.events.forEach(type => video.addEventListener(type, requestCrtLayout));
+    scheduleCrtFrame();
+    requestCrtLayout();
+  }
+  function unmountCrt() {
+    if (!crt) return;
+    const { video, box, observer, events, frameHandle } = crt;
+    crt = null;
+    observer.disconnect();
+    events.forEach(type => video.removeEventListener(type, requestCrtLayout));
+    if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(frameHandle); else cancelAnimationFrame(frameHandle);
+    box.remove();
+  }
+  function requestCrtLayout() {
+    if (crtLayoutQueued) return;
+    crtLayoutQueued = true;
+    requestAnimationFrame(() => { crtLayoutQueued = false; layoutCrt(); });
+  }
+  function scheduleCrtFrame() {
+    const { video } = crt;
+    const onFrame = () => { if (!crt || crt.video !== video) return; renderCrt(); scheduleCrtFrame(); };
+    if (video.requestVideoFrameCallback) { crt.frameHandle = video.requestVideoFrameCallback(onFrame); return; }
+    let lastTime = -1;
+    const poll = () => { if (!crt || crt.video !== video) return; if (video.currentTime !== lastTime) { lastTime = video.currentTime; onFrame(); } else crt.frameHandle = requestAnimationFrame(poll); };
+    crt.frameHandle = requestAnimationFrame(poll);
+  }
+
+  // Sizes the box over the video's picture, the canvases and the overlay images.
+  function layoutCrt() {
+    if (!crt) return;
+    const { video, box } = crt;
+    const ew = video.offsetWidth, eh = video.offsetHeight, videoWidth = video.videoWidth, videoHeight = video.videoHeight;
+    if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.ready = false; return; }
+    box.hidden = false;
+    const dpr = window.devicePixelRatio || 1;
+    const aspect = videoWidth / videoHeight;
+    let w = ew, h = ew / aspect;
+    if (h > eh) { h = eh; w = eh * aspect; }
+    const videoRect = video.getBoundingClientRect();
+    const snap = n => Math.round(n * dpr) / dpr;
+    const W = Math.max(1, Math.round(w * dpr));
+    let H = Math.max(1, Math.round(h * dpr));
+    let ey = Math.max(CRT_MIN_LINES, videoHeight);
+    const pitch = Math.max(2, Math.round(H / ey));
+    ey = Math.max(CRT_MIN_LINES, Math.floor(H / pitch));
+    H = ey * pitch;
+    const cssW = W / dpr, cssH = H / dpr;
+    const left = snap(videoRect.left + (ew - w) / 2), top = snap(videoRect.top + (eh - cssH) / 2);
+    Object.assign(box.style, { left: video.offsetLeft + (left - videoRect.left) + 'px', top: video.offsetTop + (top - videoRect.top) + 'px', width: cssW + 'px', height: cssH + 'px' });
+
+    const look = crtLook();
+    const warp = crtSphereWarp(look.curvature, cssW / cssH, CRT_DEFLECTION_DEGREES);
+    const picRows = Math.max(ey, Math.min(H, videoHeight));
+    const PH = crtClamp(Math.round(picRows * CRT_PICTURE_SCALE), 1, H), PW = Math.max(1, Math.round(PH * W / H));
+    const { canvas, pic, small } = crt;
+    if (canvas.width !== PW || canvas.height !== PH) { canvas.width = PW; canvas.height = PH; }
+    if (pic.width !== PW || pic.height !== PH) { pic.width = PW; pic.height = PH; }
+    if (small.width !== PW || small.height !== picRows) { small.width = PW; small.height = picRows; }
+    const meshKey = [PW, PH, look.curvature, cssW, cssH].join();
+    if (meshKey !== crt.meshKey) { crt.meshKey = meshKey; crt.mesh = warp ? crtBuildMesh(PW, PH, warp) : null; }
+    const phase = pitch % 2 === 0 ? 0.5 / pitch : 0;
+    Object.assign(crt, { ey, phase, lineLocked: picRows === ey });
+
+    const maskOn = look.maskStrength > 0;
+    const mask = maskOn ? crtMaskTile(look.maskStrength) : null;
+    const wantLines = look.amt > 0 || !!warp;
+    const mapsKey = [W, H, ey, phase, look.amt, look.sN, look.maskStrength, look.curvature].join();
+    if (mapsKey !== crt.mapsKey) {
+      crt.mapsKey = mapsKey;
+      const targets = [];
+      const want = (on, element, ctx, mode) => { if (!on) return; element.width = W; element.height = H; targets.push([ctx, mode]); };
+      want(wantLines, crt.lines, crt.linesCtx, CRT_MODE_LINES);
+      want(maskOn, crt.maskMap, crt.maskCtx, CRT_MODE_MASK);
+      const params = { W, H, ey, phase, amt: look.amt, sN: look.sN, maskTile: mask && mask.tile, warp: warp && warp.gl, corner: 0 };
+      crt.mapsOk = targets.length ? crtGlRender(params, targets) : true;
+      crt.gain = (wantLines || maskOn) && crt.mapsOk ? 1 / (mask ? mask.average : 1) / Math.sqrt(crtBeamResponse(params) || 1) : 1;
+    }
+    crt.lines.style.display = wantLines && crt.mapsOk ? '' : 'none';
+    crt.maskMap.style.display = maskOn && crt.mapsOk ? '' : 'none';
+    const filter = crt.gain === 1 ? '' : 'brightness(' + crt.gain.toFixed(3) + ')';
+    if (crt.tube.style.filter !== filter) crt.tube.style.filter = filter;
+
+    const frameOn = !!warp || look.corner > 0;
+    const frameKey = [W, H, look.curvature, look.corner].join();
+    if (frameOn && frameKey !== crt.frameKey) {
+      crt.frameKey = frameKey;
+      crt.frame.width = W; crt.frame.height = H;
+      crt.frameOk = crtGlRender({ W, H, ey: 1, phase: 0, amt: 0, sN: 0.1, maskTile: null, warp: warp && warp.gl, corner: look.corner }, [[crt.frameCtx, CRT_MODE_FRAME]]);
+    }
+    crt.frame.style.display = frameOn && crt.frameOk ? '' : 'none';
+
+    const vignetteKey = look.vignette.toFixed(3);
+    if (vignetteKey !== crt.vignetteKey) {
+      crt.vignetteKey = vignetteKey;
+      const grey = amount => { const level = Math.round(255 * (1 - Math.min(amount, 1))); return 'rgb(' + level + ',' + level + ',' + level + ')'; };
+      crt.vignette.style.display = look.vignette > 0 ? '' : 'none';
+      crt.vignette.style.background = 'radial-gradient(ellipse farthest-corner at 50% 50%, #fff 0%, #fff 30%, ' + grey(look.vignette * 0.18) + ' 55%, ' + grey(look.vignette * 0.5) + ' 80%, ' + grey(look.vignette * 0.8) + ' 100%)';
+    }
+    crt.ready = true;
+    renderCrt();
+  }
+
+  // Per video frame: video into a picture-sized canvas, the scan lines on it, the mesh warp onto the visible canvas.
+  function renderCrt() {
+    if (!crt || !crt.ready || crt.video.readyState < 2) return;
+    const { video, small, smallCtx, canvas, ctx, pic, picCtx, mesh, ey, phase, lineLocked } = crt;
+    smallCtx.globalCompositeOperation = 'source-over';
+    smallCtx.fillStyle = '#000';
+    smallCtx.fillRect(0, 0, small.width, small.height);
+    smallCtx.imageSmoothingEnabled = true;
+    smallCtx.imageSmoothingQuality = small.height < video.videoHeight ? 'high' : 'low';
+    smallCtx.drawImage(video, 0, 0, small.width, small.height);
+    const W = canvas.width, H = canvas.height;
+    const flat = mesh ? picCtx : ctx;
+    flat.globalCompositeOperation = 'source-over';
+    flat.fillStyle = '#000';
+    flat.fillRect(0, 0, W, H);
+    flat.imageSmoothingEnabled = true;
+    flat.imageSmoothingQuality = 'low';
+    const lineHeight = H / ey;
+    flat.drawImage(small, 0, lineLocked ? -phase * lineHeight : 0, W, lineLocked ? H + lineHeight : H);
+    if (mesh) {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, W, H);
+      crtDrawMesh(ctx, pic, mesh);
+    }
+  }
+

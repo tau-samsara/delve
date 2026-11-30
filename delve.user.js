@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.11
+// @version      0.43.12
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -113,6 +113,13 @@
     watermarkOpacity: 10, // percent, WATERMARK_SLIDERS
     watermarkCorner: 'bottom-right',   // WATERMARK_CORNERS
     watermarkLogo: 'original',         // WATERMARK_LOGOS
+    crtOn: false,         // TUBE button: CRT look with scanlines, mask, curvature, corners and vignette over the video
+    crtScan: 80,          // percent, CRT_SLIDERS
+    crtBeam: 46,          // percent, CRT_SLIDERS
+    crtMask: 50,          // percent, CRT_SLIDERS
+    crtCurve: 15,         // percent, CRT_SLIDERS
+    crtCorner: 33,        // percent, CRT_SLIDERS
+    crtVignette: 30,      // percent, CRT_SLIDERS
     volumePopup: false,   // volume slider popup on the guide's mute button
     autoSpelunkOn: false, // AUTO button beside SPELUNK: tunes a random channel on a timer
     autoSpelunkSeconds: 0,   // AUTO_SPELUNK_INTERVALS; 0 is off
@@ -120,11 +127,13 @@
     tapesOn: false,       // tape stack: Check out tape on program cards, a TAPES tab, and a TAPES channel
   };
   const DRAWER_GROUPS = [['layout', 'Layout'], ['theme', 'Theme'], ['guide', 'Guide'], ['player', 'Player']];
-  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['searchOn', 'Search', 'guide'], ['extended', 'Extended guide', 'guide'], ['clock24', '24-hour clock', 'guide'], ['tagTips', 'Tag tooltips', 'guide'], ['watchers', 'Watcher count', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['hideOn', 'Hide options', 'player'], ['watermarkOn', 'Watermark', 'player'], ['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player']];
+  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['searchOn', 'Search', 'guide'], ['extended', 'Extended guide', 'guide'], ['clock24', '24-hour clock', 'guide'], ['tagTips', 'Tag tooltips', 'guide'], ['watchers', 'Watcher count', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['hideOn', 'Hide options', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player']];
   const AUTO_SPELUNK_INTERVALS = [[0, 'Off'], [15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min']];
   const WATERMARK_SLIDERS = [['watermarkSize', 'Size', { min: 4, max: 20, step: 1 }], ['watermarkOpacity', 'Opacity', { min: 1, max: 20, step: 1 }]];
   const WATERMARK_CORNERS = [['top-left', '↖', 'Top left'], ['top-right', '↗', 'Top right'], ['bottom-left', '↙', 'Bottom left'], ['bottom-right', '↘', 'Bottom right']];
   const WATERMARK_LOGOS = [['original', 'Original'], ['contrast', 'B&W']];
+  const CRT_RANGE = { min: 0, max: 100, step: 1 };
+  const CRT_SLIDERS = [['crtScan', 'Scanlines', CRT_RANGE], ['crtBeam', 'Beam width', CRT_RANGE], ['crtMask', 'Mask', CRT_RANGE], ['crtCurve', 'Curvature', CRT_RANGE], ['crtCorner', 'Corners', CRT_RANGE], ['crtVignette', 'Vignette', CRT_RANGE]];
   const HIDE_MODES = [['off', 'Off'], ['both', 'Both'], ['comments', 'Comments'], ['reactions', 'Reactions']];
   const BOOST_RANGE = { min: 100, max: 300, step: 5 };
   const SYNC_RANGE = { min: -1000, max: 1000, step: 10 };   // ms
@@ -169,6 +178,7 @@
         if (typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 1) out.volume = parsed.volume;
         if (typeof parsed.muted === 'boolean') out.muted = parsed.muted;
         FEATURES.forEach(f => { if (typeof parsed[f[0]] === 'boolean') out[f[0]] = parsed[f[0]]; });
+        if (out.pictureOn && out.crtOn) out.crtOn = false;   // never both: Picture tweaks and Tube
         PICTURE_SLIDERS.forEach(([key, , range]) => {
           const v = parsed[key];
           if (Number.isFinite(v) && v >= range.min && v <= range.max) out[key] = v;
@@ -193,6 +203,9 @@
         WATERMARK_SLIDERS.forEach(([key, , range]) => {
           if (Number.isInteger(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
         });
+        CRT_SLIDERS.forEach(([key, , range]) => {
+          if (Number.isInteger(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
+        });
         if (WATERMARK_CORNERS.some(([key]) => key === parsed.watermarkCorner)) out.watermarkCorner = parsed.watermarkCorner;
         if (WATERMARK_LOGOS.some(([key]) => key === parsed.watermarkLogo)) out.watermarkLogo = parsed.watermarkLogo;
         if (Object.prototype.hasOwnProperty.call(SORTS, parsed.sort)) out.sort = parsed.sort;
@@ -208,6 +221,9 @@
 
   let settings = load();
   function setSettings(patch) {
+    // Picture tweaks and Tube cannot both be on: the one switched on turns the other off
+    if (patch.crtOn) patch = Object.assign({}, patch, { pictureOn: false });
+    else if (patch.pictureOn) patch = Object.assign({}, patch, { crtOn: false });
     settings = Object.assign({}, settings, patch);
     save(settings);
     applyLayout();
@@ -215,6 +231,7 @@
     applyAudio();
     applyHide();
     applyWatermark();
+    applyCrt();
     applyPalette();
     applySkin();
     syncDrawer();
@@ -532,7 +549,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     if (!s) {
       s = document.createElement('style');
       s.id = STYLE_ID;
-      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + SEARCH_CSS + CHANGELOG_CSS + NOW_CSS + WIDE_CSS + THEATER_CSS + WATCHERS_CSS + PICTURE_CSS + AUDIO_CSS + HIDE_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + allPaletteCss() + MINIMAL_CSS;
+      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + SEARCH_CSS + CHANGELOG_CSS + NOW_CSS + WIDE_CSS + THEATER_CSS + WATCHERS_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + HIDE_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + allPaletteCss() + MINIMAL_CSS;
       (document.head || root).appendChild(s);
     }
   }
@@ -2787,6 +2804,522 @@ html[data-delve-pan] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
   const WATCHERS_CSS = `
 #delve-watchers { display: inline-flex !important; order: 7; margin-left: var(--space-2); }
 `;
+
+  // ---------------------------------------------------------------------------
+  // CRT (lite): ported from the CRT v3 script (docs/reference/raw/spelunkr-crt-v3.user.js) with a reduced effect set.
+  // The video is drawn onto a 2D canvas (the site's stream is cross-origin, so WebGL cannot read it), bent by a mesh of
+  // tiles for the curvature, and covered by layers made once by a WebGL pass: scanlines, aperture-grille mask, and the curved
+  // frame with its rounded corners. The vignette is a CSS gradient. The video stays underneath, untouched.
+  // ---------------------------------------------------------------------------
+  const CRT_CSS = `
+.delve-crt { position: absolute; pointer-events: none; overflow: hidden; isolation: isolate; background: #000; }
+.delve-crt div, .delve-crt canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.delve-crt div { isolation: isolate; }
+.delve-crt .delve-crt-multiply { mix-blend-mode: multiply; }
+.delve-crt-panel[hidden] { display: none; }
+.delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; }
+@media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
+.delve-crt-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
+:root .delve-crt-panel .delve-slider.player-volume-slider { display: block; flex: none; width: 100%; max-width: none; margin: 0 0 4px; box-sizing: border-box; }
+`;
+  const CRT_VIEW_DISTANCE = 2.5;
+  const CRT_DEFLECTION_DEGREES = 90;
+  const CRT_PICTURE_SCALE = 1.5;   // canvas rows per scan line
+  const CRT_MIN_LINES = 16;
+  const CRT_MODE_LINES = 0, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
+  const crtClamp = (value, low, high) => Math.min(high, Math.max(low, value));
+  let crt = null;
+  let crtPanel = null;
+  let crtLayoutQueued = false;
+
+  // Sphere seen from a distance: maps a point of the screen (-0.5..0.5 each way) to the point of the flat picture shown there.
+  function crtSphereWarp(curvature, aspect, angle) {
+    if (!(curvature > 0)) return null;
+    const R = 1 / curvature, D = CRT_VIEW_DISTANCE, L = 0.5 / Math.tan(angle * Math.PI / 360);
+    const diagonal = Math.hypot(aspect, 1), w = aspect / diagonal, h = 1 / diagonal;
+    const forward = (u, v) => {
+      const a = u * u + v * v + L * L, b = (R - L) * L, c = L * L - 2 * R * L;
+      const t = (-b + Math.sqrt(b * b - a * c)) / a;
+      const k = D / (D - L * (t - 1));
+      return [u * t * k, v * t * k];
+    };
+    const sx0 = forward(w / 2, 0)[0], sy0 = forward(0, h / 2)[1];
+    const warp = (cx, cy) => {
+      const dx = 2 * cx * sx0, dy = 2 * cy * sy0;
+      const a = dx * dx + dy * dy + D * D, b = D * (D + R), c = D * D + 2 * D * R;
+      const disc = b * b - a * c;
+      if (disc < 0) return [cx * 4, cy * 4];
+      const t = c / (b + Math.sqrt(disc));
+      const k = L - D * (t - 1);
+      if (k <= 1e-6) return [cx * 4, cy * 4];
+      return [dx * t * L / k / w, dy * t * L / k / h];
+    };
+    warp.gl = { R, D, L, w, h, sx0, sy0 };
+    return warp;
+  }
+
+  // The picture cut into tiles, each drawn with the affine transform that best matches the warp there.
+  function crtBuildMesh(width, height, warp) {
+    const curvature = 1 / warp.gl.R;
+    const cell = crtClamp(96 * Math.sqrt(0.6 / (2.2 * curvature)), Math.sqrt(width * height / 1200), 96);
+    const nx = Math.max(2, Math.ceil(width / cell)), ny = Math.max(2, Math.ceil(height / cell));
+    const stride = nx + 1;
+    const nodeX = new Float32Array(stride * (ny + 1)), nodeY = new Float32Array(stride * (ny + 1));
+    for (let j = 0; j <= ny; j++) {
+      for (let i = 0; i <= nx; i++) {
+        const [sx, sy] = warp(i / nx - 0.5, j / ny - 0.5);
+        nodeX[j * stride + i] = (sx + 0.5) * width;
+        nodeY[j * stride + i] = (sy + 0.5) * height;
+      }
+    }
+    const tiles = [];
+    for (let j = 0; j < ny; j++) {
+      for (let i = 0; i < nx; i++) {
+        const p00 = j * stride + i, p10 = p00 + 1, p01 = p00 + stride, p11 = p01 + 1;
+        const sxs = [nodeX[p00], nodeX[p10], nodeX[p01], nodeX[p11]], sys = [nodeY[p00], nodeY[p10], nodeY[p01], nodeY[p11]];
+        const sx0 = Math.max(0, Math.min(...sxs) - 1), sx1 = Math.min(width, Math.max(...sxs) + 1);
+        const sy0 = Math.max(0, Math.min(...sys) - 1), sy1 = Math.min(height, Math.max(...sys) + 1);
+        if (sx1 - sx0 < 0.5 || sy1 - sy0 < 0.5) continue;
+        const ux = (nodeX[p10] - nodeX[p00] + nodeX[p11] - nodeX[p01]) / 2, uy = (nodeY[p10] - nodeY[p00] + nodeY[p11] - nodeY[p01]) / 2;
+        const vx = (nodeX[p01] - nodeX[p00] + nodeX[p11] - nodeX[p10]) / 2, vy = (nodeY[p01] - nodeY[p00] + nodeY[p11] - nodeY[p10]) / 2;
+        const centerX = (sxs[0] + sxs[1] + sxs[2] + sxs[3]) / 4, centerY = (sys[0] + sys[1] + sys[2] + sys[3]) / 4;
+        const det = ux * vy - vx * uy;
+        if (Math.abs(det) < 1e-9) continue;
+        const tileW = width / nx, tileH = height / ny, destX = (i + 0.5) * tileW, destY = (j + 0.5) * tileH;
+        const a = tileW * vy / det, c = -tileW * vx / det, b = -tileH * uy / det, d = tileH * ux / det;
+        tiles.push([a, b, c, d, destX - (a * centerX + c * centerY), destY - (b * centerX + d * centerY), sx0, sy0, sx1 - sx0, sy1 - sy0]);
+      }
+    }
+    return tiles;
+  }
+  function crtDrawMesh(ctx, source, tiles) {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'low';
+    for (const t of tiles) {
+      ctx.setTransform(t[0], t[1], t[2], t[3], t[4], t[5]);
+      ctx.drawImage(source, t[6], t[7], t[8], t[9], t[6], t[7], t[8], t[9]);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  // One RGB stripe per 3 pixels; the dark parts are 1 - strength. average is the mean light that gets through.
+  function crtMaskTile(strength) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 3; canvas.height = 1;
+    const ctx = canvas.getContext('2d');
+    const image = ctx.createImageData(3, 1);
+    const dark = Math.round((1 - strength) * 255);
+    for (let x = 0; x < 3; x++) {
+      for (let channel = 0; channel < 3; channel++) image.data[x * 4 + channel] = channel === x ? 255 : dark;
+      image.data[x * 4 + 3] = 255;
+    }
+    ctx.putImageData(image, 0, 0);
+    return { tile: canvas, average: (1 + 2 * (1 - strength)) / 3 };
+  }
+
+  // Mean brightness the scanlines leave, so the picture can be lifted back (the gain).
+  function crtBeamResponse({ H, ey, phase, amt, sN }) {
+    const span = ey / H;
+    const gauss = (d, s) => Math.exp(-(d * d) / (2 * s * s));
+    const profile = f => {
+      let sum = 0;
+      for (let tap = 0; tap < 4; tap++) {
+        const d = f + ((tap + 0.5) / 4 - 0.5) * span - 0.5;
+        sum += gauss(d, sN) + gauss(d - 1, sN) + gauss(d + 1, sN);
+      }
+      return Math.min(1, sum / 4);
+    };
+    let total = 0;
+    for (let y = 0; y < H; y++) {
+      const t = (y + 0.5) / H * ey + phase;
+      total += 1 - amt * (1 - profile(t - Math.floor(t)));
+    }
+    return total / H;
+  }
+
+  // The WebGL pass: scanline light, mask and curved frame as images at screen resolution. Drawn once per change, not per frame.
+  const CRT_VERTEX = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }';
+  const CRT_FRAGMENT = `
+precision highp float;
+uniform vec2 uRes;
+uniform float uEy, uPhase, uAmt, uSN, uMode, uMaskMode, uMaskOn;
+uniform int uWarp;
+uniform float uR, uD, uL, uRW, uRH, uSX0, uSY0, uCorner, uRAsp;
+uniform sampler2D uMask;
+uniform vec2 uMaskSize;
+float gauss(float d, float s) { return exp(-(d * d) / (2.0 * s * s)); }
+float profile(float f, float s, float win) {
+  float sum = 0.0;
+  for (int k = 0; k < 4; k++) {
+    float d = f + ((float(k) + 0.5) / 4.0 - 0.5) * win - 0.5;
+    sum += gauss(d, s) + gauss(d - 1.0, s) + gauss(d + 1.0, s);
+  }
+  return min(1.0, sum / 4.0);
+}
+vec3 maskAt(vec2 p) { return texture2D(uMask, (mod(p, uMaskSize) + 0.5) / uMaskSize).rgb; }
+vec3 smoothAt(vec2 mp) {
+  vec2 m0 = floor(mp), fr = mp - m0;
+  vec3 top = mix(maskAt(m0), maskAt(m0 + vec2(1.0, 0.0)), fr.x);
+  vec3 bot = mix(maskAt(m0 + vec2(0.0, 1.0)), maskAt(m0 + vec2(1.0, 1.0)), fr.x);
+  return mix(top, bot, fr.y);
+}
+vec2 warp(vec2 c) {
+  if (uWarp != 2) return c;
+  float dx = 2.0 * c.x * uSX0, dy = 2.0 * c.y * uSY0;
+  float a = dx * dx + dy * dy + uD * uD, b = uD * (uD + uR), cc = uD * uD + 2.0 * uD * uR;
+  float disc = b * b - a * cc;
+  if (disc < 0.0) return c * 4.0;
+  float t = cc / (b + sqrt(disc));
+  float k = uL - uD * (t - 1.0);
+  if (k <= 1e-6) return c * 4.0;
+  return vec2(dx * t * uL / k / uRW, dy * t * uL / k / uRH);
+}
+void main() {
+  vec2 pix = vec2(gl_FragCoord.x - 0.5, uRes.y - gl_FragCoord.y - 0.5);
+  vec2 c = (pix + 0.5) / uRes - 0.5;
+  vec2 s = warp(c);
+  float cov;
+  if (uCorner > 0.0) {
+    vec2 q = vec2(abs(s.x) * uRAsp - (0.5 * uRAsp - uCorner), abs(s.y) - (0.5 - uCorner));
+    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uCorner;
+    cov = clamp(0.5 - d * uRes.y, 0.0, 1.0);
+  } else {
+    cov = clamp((0.5 - abs(s.x)) * uRes.x + 0.5, 0.0, 1.0) * clamp((0.5 - abs(s.y)) * uRes.y + 0.5, 0.0, 1.0);
+  }
+  float f = fract((s.y + 0.5) * uEy + uPhase);
+  float v = 1.0 - uAmt * (1.0 - profile(f, uSN, uEy / uRes.y));
+  if (uMode > 2.5) v = 1.0;
+  if (uMode > 3.5) cov = 1.0;
+  vec3 col = vec3(v * cov);
+  if (uMaskOn > 0.5) {
+    if (uWarp == 2 && uMaskMode > 0.5) {
+      vec2 bend = vec2(s.x - warp(vec2(c.x, 0.0)).x, s.y - warp(vec2(0.0, c.y)).y) * uRes;
+      col *= smoothAt(pix + bend);
+    } else col *= maskAt(pix);
+  }
+  gl_FragColor = vec4(col, 1.0);
+}`;
+  const CRT_UNIFORMS = ['uRes', 'uEy', 'uPhase', 'uAmt', 'uSN', 'uMode', 'uMask', 'uMaskSize', 'uMaskOn', 'uWarp', 'uMaskMode', 'uR', 'uD', 'uL', 'uRW', 'uRH', 'uSX0', 'uSY0', 'uCorner', 'uRAsp'];
+  const crtGl = { canvas: null, gl: null, uniforms: null, maskTexture: null, maskTile: null, broken: false };
+
+  function crtGlInit() {
+    if (crtGl.gl) return true;
+    if (crtGl.broken) return false;
+    try {
+      const canvas = document.createElement('canvas');
+      const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, preserveDrawingBuffer: true });
+      if (!gl) throw new Error('no WebGL');
+      const precision = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+      if (!precision || precision.precision < 16) throw new Error('no highp float in fragment shaders');
+      const compile = (type, source) => {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+        return shader;
+      };
+      const program = gl.createProgram();
+      gl.attachShader(program, compile(gl.VERTEX_SHADER, CRT_VERTEX));
+      gl.attachShader(program, compile(gl.FRAGMENT_SHADER, CRT_FRAGMENT));
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+      gl.useProgram(program);
+      const uniforms = {};
+      CRT_UNIFORMS.forEach(name => { uniforms[name] = gl.getUniformLocation(program, name); });
+      const texture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]
+        .forEach(([name, value]) => gl.texParameteri(gl.TEXTURE_2D, name, value));
+      gl.uniform1i(uniforms.uMask, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const position = gl.getAttribLocation(program, 'p');
+      gl.enableVertexAttribArray(position);
+      gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+      canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); crtGlFail('context lost'); });
+      Object.assign(crtGl, { canvas, gl, uniforms, maskTexture: texture });
+      return true;
+    } catch (error) { crtGlFail(error.message || error); return false; }
+  }
+  function crtGlFail(reason) {
+    if (!crtGl.broken) console.warn('[delve] CRT scanlines, mask and frame unavailable, drawing the picture without them:', reason);
+    crtGl.broken = true;
+    crtGl.gl = null;
+    requestCrtLayout();
+  }
+  // targets: [context, mode] pairs; each is drawn by the shader and copied into the 2D context.
+  function crtGlRender(p, targets) {
+    if (!crtGlInit()) return false;
+    const { canvas, gl, uniforms } = crtGl;
+    try {
+      if (canvas.width !== p.W || canvas.height !== p.H) { canvas.width = p.W; canvas.height = p.H; }
+      gl.viewport(0, 0, p.W, p.H);
+      gl.uniform2f(uniforms.uRes, p.W, p.H);
+      gl.uniform1f(uniforms.uEy, p.ey);
+      gl.uniform1f(uniforms.uPhase, p.phase);
+      gl.uniform1f(uniforms.uAmt, p.amt);
+      gl.uniform1f(uniforms.uSN, p.sN);
+      gl.uniform1i(uniforms.uWarp, p.warp ? 2 : 0);
+      gl.uniform1f(uniforms.uMaskMode, p.warp ? 1 : 0);
+      if (p.warp) {
+        const w = p.warp;
+        gl.uniform1f(uniforms.uR, w.R); gl.uniform1f(uniforms.uD, w.D); gl.uniform1f(uniforms.uL, w.L);
+        gl.uniform1f(uniforms.uRW, w.w); gl.uniform1f(uniforms.uRH, w.h); gl.uniform1f(uniforms.uSX0, w.sx0); gl.uniform1f(uniforms.uSY0, w.sy0);
+      }
+      gl.uniform1f(uniforms.uCorner, p.corner);
+      gl.uniform1f(uniforms.uRAsp, p.W / p.H);
+      if (p.maskTile) {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, crtGl.maskTexture);
+        if (crtGl.maskTile !== p.maskTile) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, p.maskTile); crtGl.maskTile = p.maskTile; }
+        gl.uniform2f(uniforms.uMaskSize, p.maskTile.width, p.maskTile.height);
+      }
+      for (const [ctx, mode] of targets) {
+        gl.uniform1f(uniforms.uMode, mode);
+        gl.uniform1f(uniforms.uMaskOn, p.maskTile && mode === CRT_MODE_MASK ? 1 : 0);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        ctx.globalCompositeOperation = 'copy';
+        ctx.drawImage(canvas, 0, 0);
+      }
+      return !gl.isContextLost();
+    } catch (error) { crtGlFail(error.message || error); return false; }
+  }
+
+  // Settings in v3's own units: beam 0-1, beam width 0.1-0.45, mask 0-1, curvature 0-1, corners 0-0.15, vignette 0-1.
+  function crtLook() {
+    const percent = key => settings[key] / 100;
+    return { amt: percent('crtScan'), sN: 0.1 + percent('crtBeam') * 0.35, maskStrength: percent('crtMask'), curvature: percent('crtCurve'), corner: percent('crtCorner') * 0.15, vignette: percent('crtVignette') };
+  }
+
+  function makeCrtLayer(parent, tag, multiply) {
+    const element = document.createElement(tag);
+    if (multiply) element.className = 'delve-crt-multiply';
+    parent.append(element);
+    return element;
+  }
+  function mountCrt(wrap, video) {
+    if (crt && crt.video === video && crt.box.isConnected) return;
+    unmountCrt();
+    const box = document.createElement('div');
+    box.className = 'delve-crt';
+    const tube = makeCrtLayer(box, 'div');
+    const group = makeCrtLayer(tube, 'div');
+    const canvas = makeCrtLayer(group, 'canvas');
+    const lines = makeCrtLayer(group, 'canvas', true);
+    const maskMap = makeCrtLayer(tube, 'canvas', true);
+    const vignette = makeCrtLayer(tube, 'div', true);
+    const frame = makeCrtLayer(tube, 'canvas', true);
+    const context = element => element.getContext('2d');
+    const [small, pic] = [document.createElement('canvas'), document.createElement('canvas')];
+    crt = {
+      video, wrap, box, tube, canvas, lines, maskMap, vignette, frame, small, pic,
+      ctx: context(canvas), linesCtx: context(lines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic),
+      mesh: null, meshKey: '', mapsKey: '', frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
+    };
+    video.after(box);
+    crt.observer = new ResizeObserver(requestCrtLayout);
+    crt.observer.observe(video);
+    crt.events = ['loadedmetadata', 'loadeddata', 'resize', 'emptied'];
+    crt.events.forEach(type => video.addEventListener(type, requestCrtLayout));
+    scheduleCrtFrame();
+    requestCrtLayout();
+  }
+  function unmountCrt() {
+    if (!crt) return;
+    const { video, box, observer, events, frameHandle } = crt;
+    crt = null;
+    observer.disconnect();
+    events.forEach(type => video.removeEventListener(type, requestCrtLayout));
+    if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(frameHandle); else cancelAnimationFrame(frameHandle);
+    box.remove();
+  }
+  function requestCrtLayout() {
+    if (crtLayoutQueued) return;
+    crtLayoutQueued = true;
+    requestAnimationFrame(() => { crtLayoutQueued = false; layoutCrt(); });
+  }
+  function scheduleCrtFrame() {
+    const { video } = crt;
+    const onFrame = () => { if (!crt || crt.video !== video) return; renderCrt(); scheduleCrtFrame(); };
+    if (video.requestVideoFrameCallback) { crt.frameHandle = video.requestVideoFrameCallback(onFrame); return; }
+    let lastTime = -1;
+    const poll = () => { if (!crt || crt.video !== video) return; if (video.currentTime !== lastTime) { lastTime = video.currentTime; onFrame(); } else crt.frameHandle = requestAnimationFrame(poll); };
+    crt.frameHandle = requestAnimationFrame(poll);
+  }
+
+  // Sizes the box over the video's picture, the canvases and the overlay images.
+  function layoutCrt() {
+    if (!crt) return;
+    const { video, box } = crt;
+    const ew = video.offsetWidth, eh = video.offsetHeight, videoWidth = video.videoWidth, videoHeight = video.videoHeight;
+    if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.ready = false; return; }
+    box.hidden = false;
+    const dpr = window.devicePixelRatio || 1;
+    const aspect = videoWidth / videoHeight;
+    let w = ew, h = ew / aspect;
+    if (h > eh) { h = eh; w = eh * aspect; }
+    const videoRect = video.getBoundingClientRect();
+    const snap = n => Math.round(n * dpr) / dpr;
+    const W = Math.max(1, Math.round(w * dpr));
+    let H = Math.max(1, Math.round(h * dpr));
+    let ey = Math.max(CRT_MIN_LINES, videoHeight);
+    const pitch = Math.max(2, Math.round(H / ey));
+    ey = Math.max(CRT_MIN_LINES, Math.floor(H / pitch));
+    H = ey * pitch;
+    const cssW = W / dpr, cssH = H / dpr;
+    const left = snap(videoRect.left + (ew - w) / 2), top = snap(videoRect.top + (eh - cssH) / 2);
+    Object.assign(box.style, { left: video.offsetLeft + (left - videoRect.left) + 'px', top: video.offsetTop + (top - videoRect.top) + 'px', width: cssW + 'px', height: cssH + 'px' });
+
+    const look = crtLook();
+    const warp = crtSphereWarp(look.curvature, cssW / cssH, CRT_DEFLECTION_DEGREES);
+    const picRows = Math.max(ey, Math.min(H, videoHeight));
+    const PH = crtClamp(Math.round(picRows * CRT_PICTURE_SCALE), 1, H), PW = Math.max(1, Math.round(PH * W / H));
+    const { canvas, pic, small } = crt;
+    if (canvas.width !== PW || canvas.height !== PH) { canvas.width = PW; canvas.height = PH; }
+    if (pic.width !== PW || pic.height !== PH) { pic.width = PW; pic.height = PH; }
+    if (small.width !== PW || small.height !== picRows) { small.width = PW; small.height = picRows; }
+    const meshKey = [PW, PH, look.curvature, cssW, cssH].join();
+    if (meshKey !== crt.meshKey) { crt.meshKey = meshKey; crt.mesh = warp ? crtBuildMesh(PW, PH, warp) : null; }
+    const phase = pitch % 2 === 0 ? 0.5 / pitch : 0;
+    Object.assign(crt, { ey, phase, lineLocked: picRows === ey });
+
+    const maskOn = look.maskStrength > 0;
+    const mask = maskOn ? crtMaskTile(look.maskStrength) : null;
+    const wantLines = look.amt > 0 || !!warp;
+    const mapsKey = [W, H, ey, phase, look.amt, look.sN, look.maskStrength, look.curvature].join();
+    if (mapsKey !== crt.mapsKey) {
+      crt.mapsKey = mapsKey;
+      const targets = [];
+      const want = (on, element, ctx, mode) => { if (!on) return; element.width = W; element.height = H; targets.push([ctx, mode]); };
+      want(wantLines, crt.lines, crt.linesCtx, CRT_MODE_LINES);
+      want(maskOn, crt.maskMap, crt.maskCtx, CRT_MODE_MASK);
+      const params = { W, H, ey, phase, amt: look.amt, sN: look.sN, maskTile: mask && mask.tile, warp: warp && warp.gl, corner: 0 };
+      crt.mapsOk = targets.length ? crtGlRender(params, targets) : true;
+      crt.gain = (wantLines || maskOn) && crt.mapsOk ? 1 / (mask ? mask.average : 1) / Math.sqrt(crtBeamResponse(params) || 1) : 1;
+    }
+    crt.lines.style.display = wantLines && crt.mapsOk ? '' : 'none';
+    crt.maskMap.style.display = maskOn && crt.mapsOk ? '' : 'none';
+    const filter = crt.gain === 1 ? '' : 'brightness(' + crt.gain.toFixed(3) + ')';
+    if (crt.tube.style.filter !== filter) crt.tube.style.filter = filter;
+
+    const frameOn = !!warp || look.corner > 0;
+    const frameKey = [W, H, look.curvature, look.corner].join();
+    if (frameOn && frameKey !== crt.frameKey) {
+      crt.frameKey = frameKey;
+      crt.frame.width = W; crt.frame.height = H;
+      crt.frameOk = crtGlRender({ W, H, ey: 1, phase: 0, amt: 0, sN: 0.1, maskTile: null, warp: warp && warp.gl, corner: look.corner }, [[crt.frameCtx, CRT_MODE_FRAME]]);
+    }
+    crt.frame.style.display = frameOn && crt.frameOk ? '' : 'none';
+
+    const vignetteKey = look.vignette.toFixed(3);
+    if (vignetteKey !== crt.vignetteKey) {
+      crt.vignetteKey = vignetteKey;
+      const grey = amount => { const level = Math.round(255 * (1 - Math.min(amount, 1))); return 'rgb(' + level + ',' + level + ',' + level + ')'; };
+      crt.vignette.style.display = look.vignette > 0 ? '' : 'none';
+      crt.vignette.style.background = 'radial-gradient(ellipse farthest-corner at 50% 50%, #fff 0%, #fff 30%, ' + grey(look.vignette * 0.18) + ' 55%, ' + grey(look.vignette * 0.5) + ' 80%, ' + grey(look.vignette * 0.8) + ' 100%)';
+    }
+    crt.ready = true;
+    renderCrt();
+  }
+
+  // Per video frame: video into a picture-sized canvas, the scan lines on it, the mesh warp onto the visible canvas.
+  function renderCrt() {
+    if (!crt || !crt.ready || crt.video.readyState < 2) return;
+    const { video, small, smallCtx, canvas, ctx, pic, picCtx, mesh, ey, phase, lineLocked } = crt;
+    smallCtx.globalCompositeOperation = 'source-over';
+    smallCtx.fillStyle = '#000';
+    smallCtx.fillRect(0, 0, small.width, small.height);
+    smallCtx.imageSmoothingEnabled = true;
+    smallCtx.imageSmoothingQuality = small.height < video.videoHeight ? 'high' : 'low';
+    smallCtx.drawImage(video, 0, 0, small.width, small.height);
+    const W = canvas.width, H = canvas.height;
+    const flat = mesh ? picCtx : ctx;
+    flat.globalCompositeOperation = 'source-over';
+    flat.fillStyle = '#000';
+    flat.fillRect(0, 0, W, H);
+    flat.imageSmoothingEnabled = true;
+    flat.imageSmoothingQuality = 'low';
+    const lineHeight = H / ey;
+    flat.drawImage(small, 0, lineLocked ? -phase * lineHeight : 0, W, lineLocked ? H + lineHeight : H);
+    if (mesh) {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, W, H);
+      crtDrawMesh(ctx, pic, mesh);
+    }
+  }
+
+  function applyCrt() {
+    syncCrtPanel();
+    ensureCrt();
+    if (crt) layoutCrt();
+  }
+
+  function syncCrtPanel() {
+    if (!crtPanel) return;
+    CRT_SLIDERS.forEach(([key, , range]) => {
+      const slider = crtPanel.querySelector('input[data-crt="' + key + '"]');
+      slider.value = settings[key];
+      slider.style.setProperty('--volume-pct', (settings[key] - range.min) / (range.max - range.min) * 100 + '%');
+      crtPanel.querySelector('[data-crt-value="' + key + '"]').textContent = settings[key] + '%';
+    });
+  }
+  function buildCrtPanel() {
+    crtPanel = document.createElement('div');
+    crtPanel.className = 'cc-panel delve-crt-panel';
+    crtPanel.hidden = true;
+    CRT_SLIDERS.forEach(([key, name, range]) => {
+      const label = document.createElement('label');
+      label.className = 'cc-panel-head';
+      const value = document.createElement('span');
+      value.dataset.crtValue = key;
+      const slider = document.createElement('input');
+      slider.type = 'range'; slider.className = 'player-volume-slider delve-slider'; slider.dataset.crt = key;
+      slider.min = range.min; slider.max = range.max; slider.step = range.step;
+      slider.addEventListener('input', () => setSettings({ [key]: Number(slider.value) }));
+      label.append(name, value);
+      crtPanel.append(label, slider);
+    });
+    syncCrtPanel();
+  }
+  function setCrtPanelOpen(open) {
+    if (!crtPanel) return;
+    crtPanel.hidden = !open;
+    if (open) keepPanelInWindow(crtPanel);
+    crtPanel.parentElement.classList.toggle('subtitle-ctl--open', open);
+    crtPanel.parentElement.querySelector('#delve-crt').setAttribute('aria-expanded', open);
+  }
+  document.addEventListener('mousedown', event => {
+    if (crtPanel && !crtPanel.hidden && !event.target.closest('.delve-crt-ctl')) setCrtPanelOpen(false);
+  }, true);
+
+  function ensureCrt() {
+    const stage = document.querySelector('.app--watch .stage--watch');
+    const wrap = stage && stage.querySelector('.stage-video-wrap');
+    const video = wrap && wrap.querySelector('video');
+    const bar = stage && stage.querySelector('.stage-volume-bar');
+    if (!settings.crtOn || !video || !bar) {
+      if (settings.crtOn && stage) warnMissing(video ? '.stage-volume-bar' : '.stage-video-wrap video', 'Tube');
+      setCrtPanelOpen(false);
+      document.querySelector('.delve-crt-ctl')?.remove();
+      unmountCrt();
+      return;
+    }
+    let ctl = document.querySelector('.delve-crt-ctl');
+    if (!ctl) {
+      ctl = document.createElement('span');
+      ctl.className = 'subtitle-ctl delve-crt-ctl';
+      const button = document.createElement('button');
+      button.id = 'delve-crt'; button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = 'TUBE';
+      button.title = 'CRT look: scanlines, mask, curvature, corners and vignette';
+      button.setAttribute('aria-expanded', 'false');
+      if (!crtPanel) buildCrtPanel();
+      button.addEventListener('click', () => setCrtPanelOpen(crtPanel.hidden));
+      ctl.append(button, crtPanel);
+    }
+    if (ctl.parentElement !== bar) bar.append(ctl);
+    mountCrt(wrap, video);
+  }
 
   // ---------------------------------------------------------------------------
   // Theater mode. Watch and channel mode: the video fills the window with nothing else on the page. Not saved; stays on when
@@ -5719,6 +6252,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
       ensureHide();
       ensureAutoSpelunk();
       ensureWatermark();
+      ensureCrt();
       ensureClock24();
       ensureTagTips();
       ensureWatchers();

@@ -177,6 +177,7 @@
       ensureHide();
       ensureAutoSpelunk();
       ensureWatermark();
+      ensureCrt();
       ensureClock24();
       ensureTagTips();
       ensureWatchers();
