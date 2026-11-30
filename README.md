@@ -291,7 +291,7 @@ A **TUBE** button in the player's key row opens a popup (Tube and [Picture tweak
 - **Corners**: rounds the picture's corners
 - **Vignette**: darkens toward the corners
 
-Below them are Tube's own picture settings, the same controls and ranges as [Picture tweaks](#picture-tweaks) (Brightness, Contrast, Saturation, Dim, Zoom, Width, Height, Left / right, Up / down, Crop and Crop fit), kept separately so that Picture's values are not changed. They move, scale and crop only the picture; the scanlines, mask, vignette and frame stay in place. The panel scrolls when the window is short. If the browser cannot run the scanline and mask layers, the curved picture is still drawn and the console says so. The settings are remembered.
+Below them are Tube's own picture settings, the same controls and ranges as [Picture tweaks](#picture-tweaks) (Brightness, Contrast, Saturation, Dim, Zoom, Width, Height, Left / right, Up / down), kept separately so that Picture's values are not changed. They move, scale and crop only the picture; the scanlines, mask, vignette and frame stay in place. **Aspect ratio** (Off, 4:3, 16:9, 21:9) sets the shape of the whole tube, Off matching the video, and **Picture fit** (Fill, Fit) chooses whether the video fills the tube, cutting off the overflow, or fits inside it with bars. The panel scrolls when the window is short. If the browser cannot run the scanline and mask layers, the curved picture is still drawn and the console says so. The settings are remembered.
 
 ### Volume slider
 

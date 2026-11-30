@@ -35,7 +35,7 @@
       label.append(name, value);
       crtPanel.append(label, slider);
     });
-    [['crtCrop', 'Crop', PICTURE_CROPS], ['crtCropFit', 'Crop fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => {
+    [['crtAspect', 'Aspect ratio', PICTURE_CROPS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => {
       const head = document.createElement('div');
       head.className = 'cc-panel-head';
       head.append(name);

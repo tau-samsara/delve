@@ -29,19 +29,19 @@
     if (!videoWidth || !videoHeight || !clientWidth || !clientHeight) { box.hidden = true; return; }
     const fit = Math.min(clientWidth / videoWidth, clientHeight / videoHeight);
     let scaleX = 1, scaleY = 1, shiftX = 0, shiftY = 0, crop = NO_CROP;
-    const keys = settings.pictureOn ? PICTURE_KEYS : settings.crtOn ? CRT_PICTURE_KEYS : null;
-    if (keys) {
-      crop = pictureCropGeometry(video, settings[keys.crop], settings[keys.cropFit]);
-      scaleX = settings[keys.zoom] * settings[keys.width] / 10000 * crop.cropScale;
-      scaleY = settings[keys.zoom] * settings[keys.height] / 10000 * crop.cropScale;
-      shiftX = settings[keys.alignX] / 100 * clientWidth;
-      shiftY = settings[keys.alignY] / 100 * clientHeight;
+    if (settings.pictureOn) {
+      crop = pictureCropGeometry(video);
+      scaleX = settings.pictureZoom * settings.pictureWidth / 10000 * crop.cropScale;
+      scaleY = settings.pictureZoom * settings.pictureHeight / 10000 * crop.cropScale;
+      shiftX = settings.alignX / 100 * clientWidth;
+      shiftY = settings.alignY / 100 * clientHeight;
     }
     // Visible part: the picture overlapping the crop box, mirrored by Picture's scale and shift, kept inside the frame.
     const width = Math.min(videoWidth * fit, clientWidth - 2 * crop.insetX) * scaleX;
     const height = Math.min(videoHeight * fit, clientHeight - 2 * crop.insetY) * scaleY;
-    const left = Math.max(clientWidth / 2 + shiftX - width / 2, 0), right = Math.min(clientWidth / 2 + shiftX + width / 2, clientWidth);
-    const top = Math.max(clientHeight / 2 + shiftY - height / 2, 0), bottom = Math.min(clientHeight / 2 + shiftY + height / 2, clientHeight);
+    let left = Math.max(clientWidth / 2 + shiftX - width / 2, 0), right = Math.min(clientWidth / 2 + shiftX + width / 2, clientWidth);
+    let top = Math.max(clientHeight / 2 + shiftY - height / 2, 0), bottom = Math.min(clientHeight / 2 + shiftY + height / 2, clientHeight);
+    if (settings.crtOn && !settings.pictureOn && crt && crt.target) ({ left, right, top, bottom } = crtVisiblePicture());
     if (right <= left || bottom <= top) { box.hidden = true; return; }
     box.hidden = false;
     Object.assign(box.style, { left: offsetLeft + left + 'px', top: offsetTop + top + 'px', width: right - left + 'px', height: bottom - top + 'px' });

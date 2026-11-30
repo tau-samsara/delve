@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.14
+// @version      0.43.15
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -129,8 +129,8 @@
     crtHeight: 100,
     crtAlignX: 0,
     crtAlignY: 0,
-    crtCrop: 'off',       // PICTURE_CROPS
-    crtCropFit: 'fill',   // PICTURE_CROP_FITS
+    crtAspect: 'off',     // PICTURE_CROPS: the tube's shape; off follows the video
+    crtFit: 'fill',       // PICTURE_CROP_FITS: the picture fills the tube or fits inside it
     volumePopup: false,   // volume slider popup on the guide's mute button
     autoSpelunkOn: false, // AUTO button beside SPELUNK: tunes a random channel on a timer
     autoSpelunkSeconds: 0,   // AUTO_SPELUNK_INTERVALS; 0 is off
@@ -164,9 +164,8 @@
   ];
   const PICTURE_CROP_FITS = [['fill', 'Fill'], ['fit', 'Fit']];
   const PICTURE_CROPS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['16:9', '16:9', 16 / 9], ['21:9', '21:9', 21 / 9]];
-  // Picture's and Tube's picture settings: the saved name of each part of the look.
-  const PICTURE_KEYS = { brightness: 'brightness', contrast: 'contrast', saturation: 'saturation', dim: 'dim', zoom: 'pictureZoom', width: 'pictureWidth', height: 'pictureHeight', alignX: 'alignX', alignY: 'alignY', crop: 'pictureCrop', cropFit: 'pictureCropFit' };
-  const CRT_PICTURE_KEYS = { brightness: 'crtBrightness', contrast: 'crtContrast', saturation: 'crtSaturation', dim: 'crtDim', zoom: 'crtZoom', width: 'crtWidth', height: 'crtHeight', alignX: 'crtAlignX', alignY: 'crtAlignY', crop: 'crtCrop', cropFit: 'crtCropFit' };
+  // Tube's picture settings: the saved name of each part of the look.
+  const CRT_PICTURE_KEYS = { brightness: 'crtBrightness', contrast: 'crtContrast', saturation: 'crtSaturation', dim: 'crtDim', zoom: 'crtZoom', width: 'crtWidth', height: 'crtHeight', alignX: 'crtAlignX', alignY: 'crtAlignY' };
   const CRT_PICTURE_SLIDERS = ['crtBrightness', 'crtContrast', 'crtSaturation', 'crtDim', 'crtZoom', 'crtWidth', 'crtHeight', 'crtAlignX', 'crtAlignY'].map((key, index) => [key, ...PICTURE_SLIDERS[index].slice(1)]);
   const ZOOMS = [0.5, 1, 3, 6, 12];
   const zoomText = z => z < 1 ? Math.round(z * 60) + 'm' : z + 'h';
@@ -224,8 +223,8 @@
         CRT_PICTURE_SLIDERS.forEach(([key, , range]) => {
           if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
         });
-        if (PICTURE_CROPS.some(([key]) => key === parsed.crtCrop)) out.crtCrop = parsed.crtCrop;
-        if (PICTURE_CROP_FITS.some(([key]) => key === parsed.crtCropFit)) out.crtCropFit = parsed.crtCropFit;
+        if (PICTURE_CROPS.some(([key]) => key === parsed.crtAspect)) out.crtAspect = parsed.crtAspect;
+        if (PICTURE_CROP_FITS.some(([key]) => key === parsed.crtFit)) out.crtFit = parsed.crtFit;
         if (WATERMARK_CORNERS.some(([key]) => key === parsed.watermarkCorner)) out.watermarkCorner = parsed.watermarkCorner;
         if (WATERMARK_LOGOS.some(([key]) => key === parsed.watermarkLogo)) out.watermarkLogo = parsed.watermarkLogo;
         if (Object.prototype.hasOwnProperty.call(SORTS, parsed.sort)) out.sort = parsed.sort;
@@ -3173,22 +3172,35 @@ void main() {
     crt.frameHandle = requestAnimationFrame(poll);
   }
 
-  // Tube's picture settings, put on the picture canvas the way Picture puts its own on the video (same math, same crop).
+  // Tube's picture settings, put on the picture canvas the way Picture puts its own on the video (same math).
   // The overlay layers (scanlines, mask, vignette, frame) stay where they are; only the picture moves under them.
-  function applyCrtPicture(boxWidth, boxHeight) {
+  function applyCrtPicture() {
     const { video, canvas } = crt;
     const keys = CRT_PICTURE_KEYS, style = canvas.style;
     const [brightness, contrast, saturation, dim] = [settings[keys.brightness], settings[keys.contrast], settings[keys.saturation], settings[keys.dim]];
     style.filter = brightness === 100 && contrast === 100 && saturation === 100 && dim === 0 ? '' : `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%) brightness(${100 - dim}%)`;
-    const crop = pictureCropGeometry(video, settings[keys.crop], settings[keys.cropFit]);
-    const scaleX = settings[keys.zoom] * settings[keys.width] / 10000 * crop.cropScale;
-    const scaleY = settings[keys.zoom] * settings[keys.height] / 10000 * crop.cropScale;
+    const scaleX = settings[keys.zoom] * settings[keys.width] / 10000;
+    const scaleY = settings[keys.zoom] * settings[keys.height] / 10000;
     style.scale = scaleX === 1 && scaleY === 1 ? '' : scaleX + ' ' + scaleY;
     const [shiftX, shiftY] = [settings[keys.alignX] / 100 * video.clientWidth, settings[keys.alignY] / 100 * video.clientHeight];
     style.translate = shiftX === 0 && shiftY === 0 ? '' : shiftX + 'px ' + shiftY + 'px';
-    // The crop is measured on the video element; the canvas is the picture inside it.
-    style.clipPath = crop === NO_CROP ? '' : `inset(${crop.insetY - (video.clientHeight - boxHeight) / 2}px ${crop.insetX - (video.clientWidth - boxWidth) / 2}px)`;
     placeWatermark();
+  }
+
+  // The part of the video element showing the picture, for the Watermark: the picture as Tube shapes it, kept inside the tube.
+  function crtVisiblePicture() {
+    const { video, box, target } = crt;
+    const keys = CRT_PICTURE_KEYS;
+    const boxWidth = box.offsetWidth, boxHeight = box.offsetHeight;
+    const width = boxWidth * target.w * settings[keys.zoom] * settings[keys.width] / 10000;
+    const height = boxHeight * target.h * settings[keys.zoom] * settings[keys.height] / 10000;
+    const centerX = box.offsetLeft - video.offsetLeft + boxWidth / 2 + settings[keys.alignX] / 100 * video.clientWidth;
+    const centerY = box.offsetTop - video.offsetTop + boxHeight / 2 + settings[keys.alignY] / 100 * video.clientHeight;
+    const tubeLeft = box.offsetLeft - video.offsetLeft, tubeTop = box.offsetTop - video.offsetTop;
+    return {
+      left: Math.max(centerX - width / 2, tubeLeft), right: Math.min(centerX + width / 2, tubeLeft + boxWidth),
+      top: Math.max(centerY - height / 2, tubeTop), bottom: Math.min(centerY + height / 2, tubeTop + boxHeight),
+    };
   }
 
   // Sizes the box over the video's picture, the canvases and the overlay images.
@@ -3199,7 +3211,8 @@ void main() {
     if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.ready = false; return; }
     box.hidden = false;
     const dpr = window.devicePixelRatio || 1;
-    const aspect = videoWidth / videoHeight;
+    const videoAspect = videoWidth / videoHeight;
+    const aspect = PICTURE_CROPS.find(([key]) => key === settings.crtAspect)[2] || videoAspect;   // the tube's shape
     let w = ew, h = ew / aspect;
     if (h > eh) { h = eh; w = eh * aspect; }
     const videoRect = video.getBoundingClientRect();
@@ -3211,10 +3224,16 @@ void main() {
     ey = Math.max(CRT_MIN_LINES, Math.floor(H / pitch));
     H = ey * pitch;
     const cssW = W / dpr, cssH = H / dpr;
+    // Where the video goes in the tube: filled (the video's overflow is cut) or fitted (bars). Fractions of the video and of the canvas.
+    const wide = videoAspect > cssW / cssH;
+    const ratio = wide ? cssW / cssH / videoAspect : videoAspect / (cssW / cssH);   // narrower side over wider side, below 1 unless equal
+    const fill = settings.crtFit === 'fill';
+    crt.source = fill ? { x: wide ? (1 - ratio) / 2 : 0, y: wide ? 0 : (1 - ratio) / 2, w: wide ? ratio : 1, h: wide ? 1 : ratio } : { x: 0, y: 0, w: 1, h: 1 };
+    crt.target = fill ? { x: 0, y: 0, w: 1, h: 1 } : { x: wide ? 0 : (1 - ratio) / 2, y: wide ? (1 - ratio) / 2 : 0, w: wide ? 1 : ratio, h: wide ? ratio : 1 };
     const left = snap(videoRect.left + (ew - w) / 2), top = snap(videoRect.top + (eh - cssH) / 2);
     Object.assign(box.style, { left: video.offsetLeft + (left - videoRect.left) + 'px', top: video.offsetTop + (top - videoRect.top) + 'px', width: cssW + 'px', height: cssH + 'px' });
 
-    applyCrtPicture(cssW, cssH);
+    applyCrtPicture();
     const look = crtLook();
     const warp = crtSphereWarp(look.curvature, cssW / cssH, CRT_DEFLECTION_DEGREES);
     const picRows = Math.max(ey, Math.min(H, videoHeight));
@@ -3276,7 +3295,8 @@ void main() {
     smallCtx.fillRect(0, 0, small.width, small.height);
     smallCtx.imageSmoothingEnabled = true;
     smallCtx.imageSmoothingQuality = small.height < video.videoHeight ? 'high' : 'low';
-    smallCtx.drawImage(video, 0, 0, small.width, small.height);
+    const { source, target } = crt, videoWidth = video.videoWidth, videoHeight = video.videoHeight;
+    smallCtx.drawImage(video, source.x * videoWidth, source.y * videoHeight, source.w * videoWidth, source.h * videoHeight, target.x * small.width, target.y * small.height, target.w * small.width, target.h * small.height);
     const W = canvas.width, H = canvas.height;
     const flat = mesh ? picCtx : ctx;
     flat.globalCompositeOperation = 'source-over';
@@ -3331,7 +3351,7 @@ void main() {
       label.append(name, value);
       crtPanel.append(label, slider);
     });
-    [['crtCrop', 'Crop', PICTURE_CROPS], ['crtCropFit', 'Crop fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => {
+    [['crtAspect', 'Aspect ratio', PICTURE_CROPS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => {
       const head = document.createElement('div');
       head.className = 'cc-panel-head';
       head.append(name);
@@ -4510,19 +4530,19 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
     if (!videoWidth || !videoHeight || !clientWidth || !clientHeight) { box.hidden = true; return; }
     const fit = Math.min(clientWidth / videoWidth, clientHeight / videoHeight);
     let scaleX = 1, scaleY = 1, shiftX = 0, shiftY = 0, crop = NO_CROP;
-    const keys = settings.pictureOn ? PICTURE_KEYS : settings.crtOn ? CRT_PICTURE_KEYS : null;
-    if (keys) {
-      crop = pictureCropGeometry(video, settings[keys.crop], settings[keys.cropFit]);
-      scaleX = settings[keys.zoom] * settings[keys.width] / 10000 * crop.cropScale;
-      scaleY = settings[keys.zoom] * settings[keys.height] / 10000 * crop.cropScale;
-      shiftX = settings[keys.alignX] / 100 * clientWidth;
-      shiftY = settings[keys.alignY] / 100 * clientHeight;
+    if (settings.pictureOn) {
+      crop = pictureCropGeometry(video);
+      scaleX = settings.pictureZoom * settings.pictureWidth / 10000 * crop.cropScale;
+      scaleY = settings.pictureZoom * settings.pictureHeight / 10000 * crop.cropScale;
+      shiftX = settings.alignX / 100 * clientWidth;
+      shiftY = settings.alignY / 100 * clientHeight;
     }
     // Visible part: the picture overlapping the crop box, mirrored by Picture's scale and shift, kept inside the frame.
     const width = Math.min(videoWidth * fit, clientWidth - 2 * crop.insetX) * scaleX;
     const height = Math.min(videoHeight * fit, clientHeight - 2 * crop.insetY) * scaleY;
-    const left = Math.max(clientWidth / 2 + shiftX - width / 2, 0), right = Math.min(clientWidth / 2 + shiftX + width / 2, clientWidth);
-    const top = Math.max(clientHeight / 2 + shiftY - height / 2, 0), bottom = Math.min(clientHeight / 2 + shiftY + height / 2, clientHeight);
+    let left = Math.max(clientWidth / 2 + shiftX - width / 2, 0), right = Math.min(clientWidth / 2 + shiftX + width / 2, clientWidth);
+    let top = Math.max(clientHeight / 2 + shiftY - height / 2, 0), bottom = Math.min(clientHeight / 2 + shiftY + height / 2, clientHeight);
+    if (settings.crtOn && !settings.pictureOn && crt && crt.target) ({ left, right, top, bottom } = crtVisiblePicture());
     if (right <= left || bottom <= top) { box.hidden = true; return; }
     box.hidden = false;
     Object.assign(box.style, { left: offsetLeft + left + 'px', top: offsetTop + top + 'px', width: right - left + 'px', height: bottom - top + 'px' });

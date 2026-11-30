@@ -62,22 +62,35 @@
     crt.frameHandle = requestAnimationFrame(poll);
   }
 
-  // Tube's picture settings, put on the picture canvas the way Picture puts its own on the video (same math, same crop).
+  // Tube's picture settings, put on the picture canvas the way Picture puts its own on the video (same math).
   // The overlay layers (scanlines, mask, vignette, frame) stay where they are; only the picture moves under them.
-  function applyCrtPicture(boxWidth, boxHeight) {
+  function applyCrtPicture() {
     const { video, canvas } = crt;
     const keys = CRT_PICTURE_KEYS, style = canvas.style;
     const [brightness, contrast, saturation, dim] = [settings[keys.brightness], settings[keys.contrast], settings[keys.saturation], settings[keys.dim]];
     style.filter = brightness === 100 && contrast === 100 && saturation === 100 && dim === 0 ? '' : `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%) brightness(${100 - dim}%)`;
-    const crop = pictureCropGeometry(video, settings[keys.crop], settings[keys.cropFit]);
-    const scaleX = settings[keys.zoom] * settings[keys.width] / 10000 * crop.cropScale;
-    const scaleY = settings[keys.zoom] * settings[keys.height] / 10000 * crop.cropScale;
+    const scaleX = settings[keys.zoom] * settings[keys.width] / 10000;
+    const scaleY = settings[keys.zoom] * settings[keys.height] / 10000;
     style.scale = scaleX === 1 && scaleY === 1 ? '' : scaleX + ' ' + scaleY;
     const [shiftX, shiftY] = [settings[keys.alignX] / 100 * video.clientWidth, settings[keys.alignY] / 100 * video.clientHeight];
     style.translate = shiftX === 0 && shiftY === 0 ? '' : shiftX + 'px ' + shiftY + 'px';
-    // The crop is measured on the video element; the canvas is the picture inside it.
-    style.clipPath = crop === NO_CROP ? '' : `inset(${crop.insetY - (video.clientHeight - boxHeight) / 2}px ${crop.insetX - (video.clientWidth - boxWidth) / 2}px)`;
     placeWatermark();
+  }
+
+  // The part of the video element showing the picture, for the Watermark: the picture as Tube shapes it, kept inside the tube.
+  function crtVisiblePicture() {
+    const { video, box, target } = crt;
+    const keys = CRT_PICTURE_KEYS;
+    const boxWidth = box.offsetWidth, boxHeight = box.offsetHeight;
+    const width = boxWidth * target.w * settings[keys.zoom] * settings[keys.width] / 10000;
+    const height = boxHeight * target.h * settings[keys.zoom] * settings[keys.height] / 10000;
+    const centerX = box.offsetLeft - video.offsetLeft + boxWidth / 2 + settings[keys.alignX] / 100 * video.clientWidth;
+    const centerY = box.offsetTop - video.offsetTop + boxHeight / 2 + settings[keys.alignY] / 100 * video.clientHeight;
+    const tubeLeft = box.offsetLeft - video.offsetLeft, tubeTop = box.offsetTop - video.offsetTop;
+    return {
+      left: Math.max(centerX - width / 2, tubeLeft), right: Math.min(centerX + width / 2, tubeLeft + boxWidth),
+      top: Math.max(centerY - height / 2, tubeTop), bottom: Math.min(centerY + height / 2, tubeTop + boxHeight),
+    };
   }
 
   // Sizes the box over the video's picture, the canvases and the overlay images.
@@ -88,7 +101,8 @@
     if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.ready = false; return; }
     box.hidden = false;
     const dpr = window.devicePixelRatio || 1;
-    const aspect = videoWidth / videoHeight;
+    const videoAspect = videoWidth / videoHeight;
+    const aspect = PICTURE_CROPS.find(([key]) => key === settings.crtAspect)[2] || videoAspect;   // the tube's shape
     let w = ew, h = ew / aspect;
     if (h > eh) { h = eh; w = eh * aspect; }
     const videoRect = video.getBoundingClientRect();
@@ -100,10 +114,16 @@
     ey = Math.max(CRT_MIN_LINES, Math.floor(H / pitch));
     H = ey * pitch;
     const cssW = W / dpr, cssH = H / dpr;
+    // Where the video goes in the tube: filled (the video's overflow is cut) or fitted (bars). Fractions of the video and of the canvas.
+    const wide = videoAspect > cssW / cssH;
+    const ratio = wide ? cssW / cssH / videoAspect : videoAspect / (cssW / cssH);   // narrower side over wider side, below 1 unless equal
+    const fill = settings.crtFit === 'fill';
+    crt.source = fill ? { x: wide ? (1 - ratio) / 2 : 0, y: wide ? 0 : (1 - ratio) / 2, w: wide ? ratio : 1, h: wide ? 1 : ratio } : { x: 0, y: 0, w: 1, h: 1 };
+    crt.target = fill ? { x: 0, y: 0, w: 1, h: 1 } : { x: wide ? 0 : (1 - ratio) / 2, y: wide ? (1 - ratio) / 2 : 0, w: wide ? 1 : ratio, h: wide ? ratio : 1 };
     const left = snap(videoRect.left + (ew - w) / 2), top = snap(videoRect.top + (eh - cssH) / 2);
     Object.assign(box.style, { left: video.offsetLeft + (left - videoRect.left) + 'px', top: video.offsetTop + (top - videoRect.top) + 'px', width: cssW + 'px', height: cssH + 'px' });
 
-    applyCrtPicture(cssW, cssH);
+    applyCrtPicture();
     const look = crtLook();
     const warp = crtSphereWarp(look.curvature, cssW / cssH, CRT_DEFLECTION_DEGREES);
     const picRows = Math.max(ey, Math.min(H, videoHeight));
@@ -165,7 +185,8 @@
     smallCtx.fillRect(0, 0, small.width, small.height);
     smallCtx.imageSmoothingEnabled = true;
     smallCtx.imageSmoothingQuality = small.height < video.videoHeight ? 'high' : 'low';
-    smallCtx.drawImage(video, 0, 0, small.width, small.height);
+    const { source, target } = crt, videoWidth = video.videoWidth, videoHeight = video.videoHeight;
+    smallCtx.drawImage(video, source.x * videoWidth, source.y * videoHeight, source.w * videoWidth, source.h * videoHeight, target.x * small.width, target.y * small.height, target.w * small.width, target.h * small.height);
     const W = canvas.width, H = canvas.height;
     const flat = mesh ? picCtx : ctx;
     flat.globalCompositeOperation = 'source-over';
