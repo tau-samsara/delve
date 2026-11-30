@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.13
+// @version      0.43.14
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2834,9 +2834,8 @@ html[data-delve-pan] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
   const CRT_CSS = `
 .delve-crt { position: absolute; pointer-events: none; overflow: hidden; isolation: isolate; background: #000; }
 .delve-crt div, .delve-crt canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.delve-crt div { isolation: isolate; }
+.delve-crt div { isolation: isolate; background: #000; }
 .delve-crt .delve-crt-multiply { mix-blend-mode: multiply; }
-html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap { overflow: hidden; }
 html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:fullscreen) { opacity: 0; }
 .delve-crt-panel[hidden] { display: none; }
 .delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; }
@@ -3174,10 +3173,11 @@ void main() {
     crt.frameHandle = requestAnimationFrame(poll);
   }
 
-  // Tube's picture settings, put on the box the way Picture puts its own on the video (same math, same crop).
+  // Tube's picture settings, put on the picture canvas the way Picture puts its own on the video (same math, same crop).
+  // The overlay layers (scanlines, mask, vignette, frame) stay where they are; only the picture moves under them.
   function applyCrtPicture(boxWidth, boxHeight) {
-    const { video, box } = crt;
-    const keys = CRT_PICTURE_KEYS, style = box.style;
+    const { video, canvas } = crt;
+    const keys = CRT_PICTURE_KEYS, style = canvas.style;
     const [brightness, contrast, saturation, dim] = [settings[keys.brightness], settings[keys.contrast], settings[keys.saturation], settings[keys.dim]];
     style.filter = brightness === 100 && contrast === 100 && saturation === 100 && dim === 0 ? '' : `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%) brightness(${100 - dim}%)`;
     const crop = pictureCropGeometry(video, settings[keys.crop], settings[keys.cropFit]);
@@ -3186,7 +3186,7 @@ void main() {
     style.scale = scaleX === 1 && scaleY === 1 ? '' : scaleX + ' ' + scaleY;
     const [shiftX, shiftY] = [settings[keys.alignX] / 100 * video.clientWidth, settings[keys.alignY] / 100 * video.clientHeight];
     style.translate = shiftX === 0 && shiftY === 0 ? '' : shiftX + 'px ' + shiftY + 'px';
-    // The crop is measured on the video element; the box is the picture inside it.
+    // The crop is measured on the video element; the canvas is the picture inside it.
     style.clipPath = crop === NO_CROP ? '' : `inset(${crop.insetY - (video.clientHeight - boxHeight) / 2}px ${crop.insetX - (video.clientWidth - boxWidth) / 2}px)`;
     placeWatermark();
   }

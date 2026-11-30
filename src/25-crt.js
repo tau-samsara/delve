@@ -7,9 +7,8 @@
   const CRT_CSS = `
 .delve-crt { position: absolute; pointer-events: none; overflow: hidden; isolation: isolate; background: #000; }
 .delve-crt div, .delve-crt canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.delve-crt div { isolation: isolate; }
+.delve-crt div { isolation: isolate; background: #000; }
 .delve-crt .delve-crt-multiply { mix-blend-mode: multiply; }
-html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap { overflow: hidden; }
 html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:fullscreen) { opacity: 0; }
 .delve-crt-panel[hidden] { display: none; }
 .delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; }

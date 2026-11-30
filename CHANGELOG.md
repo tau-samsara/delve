@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.14 - 2026-11-29
+- Fixed: Tube's picture settings now move, zoom, stretch and crop only the picture; the scanlines, mask, vignette and frame stay in place.
+
 ## 0.43.13 - 2026-11-29
 - Added: Tube has its own picture settings: Brightness, Contrast, Saturation, Dim, Zoom, Width, Height, Left / right, Up / down, Crop and Crop fit. They are saved separately from Picture tweaks.
 - Fixed: Restoring the saved volume could move a slider in a Delve panel instead of the site's volume slider.

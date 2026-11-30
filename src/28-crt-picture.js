@@ -62,10 +62,11 @@
     crt.frameHandle = requestAnimationFrame(poll);
   }
 
-  // Tube's picture settings, put on the box the way Picture puts its own on the video (same math, same crop).
+  // Tube's picture settings, put on the picture canvas the way Picture puts its own on the video (same math, same crop).
+  // The overlay layers (scanlines, mask, vignette, frame) stay where they are; only the picture moves under them.
   function applyCrtPicture(boxWidth, boxHeight) {
-    const { video, box } = crt;
-    const keys = CRT_PICTURE_KEYS, style = box.style;
+    const { video, canvas } = crt;
+    const keys = CRT_PICTURE_KEYS, style = canvas.style;
     const [brightness, contrast, saturation, dim] = [settings[keys.brightness], settings[keys.contrast], settings[keys.saturation], settings[keys.dim]];
     style.filter = brightness === 100 && contrast === 100 && saturation === 100 && dim === 0 ? '' : `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%) brightness(${100 - dim}%)`;
     const crop = pictureCropGeometry(video, settings[keys.crop], settings[keys.cropFit]);
@@ -74,7 +75,7 @@
     style.scale = scaleX === 1 && scaleY === 1 ? '' : scaleX + ' ' + scaleY;
     const [shiftX, shiftY] = [settings[keys.alignX] / 100 * video.clientWidth, settings[keys.alignY] / 100 * video.clientHeight];
     style.translate = shiftX === 0 && shiftY === 0 ? '' : shiftX + 'px ' + shiftY + 'px';
-    // The crop is measured on the video element; the box is the picture inside it.
+    // The crop is measured on the video element; the canvas is the picture inside it.
     style.clipPath = crop === NO_CROP ? '' : `inset(${crop.insetY - (video.clientHeight - boxHeight) / 2}px ${crop.insetX - (video.clientWidth - boxWidth) / 2}px)`;
     placeWatermark();
   }
