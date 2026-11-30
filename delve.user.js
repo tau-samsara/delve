@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.34
+// @version      0.43.35
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -146,6 +146,7 @@
     crtAlignY: 0,
     crtAspect: 'off',     // CRT_ASPECTS: the tube's shape; off follows the video
     crtMaskType: 'grille', // CRT_MASK_TYPES
+    crtClosed: ['tuner', 'glass', 'cabinet', 'picture'],   // CRT_GROUPS: the groups of the TUBE panel that are folded shut
     crtLineBend: 'on',    // CRT_BEND_CHOICES: scanlines follow the screen's curve (off: they stay straight)
     crtMaskBend: 'on',    // the mask follows the curve
     crtTuner: 'tv',       // CRT_TUNERS: snow between channels, or a VCR's blue screen, tracking noise and text
@@ -188,6 +189,7 @@
   const CRT_TINTS = [['grey', 'Smoked grey', '#7c7c7c'], ['green', 'Green', '#7fae8c'], ['bronze', 'Bronze', '#b38d5e'], ['blue', 'Blue', '#7b95bd']];
   const CRT_CABINET_CHOICES = [['off', 'Off'], ['on', 'On']];
   const CRT_CABINET_SLIDERS = [['crtBezel', 'Bezel', { min: 2, max: 15, step: 0.5 }], ['crtFace', 'Flat face', { min: 10, max: 90, step: 5 }], ['crtSlopeRadius', 'Corner radius', { min: 0, max: 100, step: 5 }], ['crtSlopeThickness', 'Top and bottom thickness', { min: 20, max: 100, step: 5 }], ['crtFrameGlow', 'Frame glow', { min: 0, max: 100, step: 5 }], ['crtGlowSpecular', 'Glow specularity', { min: 0, max: 100, step: 5 }], ['crtGlowRate', 'Glow update rate', { min: 5, max: 60, step: 5, unit: ' fps' }]];
+  const CRT_GROUPS = [['scanlines', 'Scanlines'], ['mask', 'Mask'], ['screen', 'Screen'], ['tuner', 'Tuner'], ['glass', 'Glass'], ['cabinet', 'Cabinet'], ['picture', 'Picture']];
   const CRT_BEND_CHOICES = [['on', 'On'], ['off', 'Off']];
   const CRT_TUNERS = [['tv', 'TV'], ['vcr', 'VCR']];
   const CRT_ASPECTS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['5:4', '5:4', 5 / 4], ['16:9', '16:9', 16 / 9]];
@@ -262,6 +264,7 @@
         else if (parsed.crtAspect === '21:9') out.crtAspect = '16:9';   // 21:9 was replaced by 5:4
         if (PICTURE_CROP_FITS.some(([key]) => key === parsed.crtFit)) out.crtFit = parsed.crtFit;
         if (CRT_MASK_TYPES.some(([key]) => key === parsed.crtMaskType)) out.crtMaskType = parsed.crtMaskType;
+        if (Array.isArray(parsed.crtClosed)) out.crtClosed = CRT_GROUPS.map(g => g[0]).filter(key => parsed.crtClosed.includes(key));
         if (CRT_BEND_CHOICES.some(([key]) => key === parsed.crtLineBend)) out.crtLineBend = parsed.crtLineBend;
         if (CRT_BEND_CHOICES.some(([key]) => key === parsed.crtMaskBend)) out.crtMaskBend = parsed.crtMaskBend;
         if (CRT_TUNERS.some(([key]) => key === parsed.crtTuner)) out.crtTuner = parsed.crtTuner;
@@ -2890,12 +2893,21 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
 .delve-crt-panel[hidden] { display: none; }
 .delve-crt-progress { position: absolute; left: 8px; top: 8px; z-index: 30; padding: 2px 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.6); color: #ddd; font: 11px/1.4 system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
 .delve-crt-progress[hidden] { display: none; }
-.delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; max-height: min(480px, calc(100vh - 120px)); overflow-y: auto; }
+.delve-crt-ctl .delve-crt-panel { width: 320px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; max-height: min(480px, calc(100vh - 120px)); overflow-y: auto; }
 @media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
-.delve-crt-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
-.delve-crt-panel .delve-seg { gap: 4px; margin-bottom: 8px; }
-:root .delve-crt-panel .delve-seg button { padding-left: 2px; padding-right: 2px; letter-spacing: 0; }
-:root .delve-crt-panel .delve-slider.player-volume-slider { display: block; flex: none; width: 100%; max-width: none; margin: 0 0 4px; box-sizing: border-box; }
+.delve-crt-panel .delve-group-head { margin: 8px 0 6px; font-size: 12px; }
+.delve-crt-panel .delve-group-head:first-child { margin-top: 0; }
+.delve-crt-panel .delve-group-body { margin-bottom: 4px; }
+.delve-crt-panel .delve-row { margin: 0 0 6px; gap: 8px; }
+.delve-crt-panel .delve-label { font-size: 11px; }
+.delve-crt-panel .delve-crt-stack { flex-wrap: wrap; }
+.delve-crt-panel .delve-crt-stack .delve-seg { flex: 1 0 100%; }
+.delve-crt-panel .delve-seg { flex: 0 0 auto; gap: 4px; margin: 0; }
+:root .delve-crt-panel .delve-seg button { padding: 2px 8px; min-height: 22px; font-size: 11px; line-height: 1.2; letter-spacing: 0; }
+.delve-crt-slider { display: grid; grid-template-columns: 104px 1fr 40px; gap: 6px; align-items: center; margin: 0 0 6px; font-size: 11px; color: var(--cyan, #00ccdd); letter-spacing: 0.04em; text-transform: uppercase; }
+.delve-crt-slider > :last-child { text-align: right; }
+.delve-crt-slider > :first-child { white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+:root .delve-crt-panel .delve-slider.player-volume-slider { display: block; flex: none; width: 100%; max-width: none; margin: 0; box-sizing: border-box; }
 `;
   const CRT_VIEW_DISTANCE = 2.5;
   const CRT_DEFLECTION_DEGREES = 90;
@@ -2908,10 +2920,8 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_MODE_LINES = 0, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
   const crtClamp = (value, low, high) => Math.min(high, Math.max(low, value));
   const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_PICTURE_SLIDERS);
-  const CRT_TABS = [['look', 'Look'], ['glass', 'Glass'], ['cabinet', 'Cabinet'], ['picture', 'Picture']];
   let crt = null;
   let crtPanel = null;
-  let crtTab = 'look';
   let crtLayoutQueued = false;
 
   // Sphere seen from a distance: maps a point of the screen (-0.5..0.5 each way) to the point of the flat picture shown there.
@@ -3877,69 +3887,80 @@ void main() {
       button.setAttribute('aria-pressed', String(on));
       button.classList.toggle('popup-toggle-btn--on', on);
     });
+    crtPanel.querySelectorAll('.delve-group-head').forEach(heading => {
+      const open = !settings.crtClosed.includes(heading.dataset.group);
+      heading.setAttribute('aria-expanded', String(open));
+      crtPanel.querySelector('.delve-group-body[data-group="' + heading.dataset.group + '"]').hidden = !open;
+    });
+  }
+  // What each group holds, in order: a slider's saved name, or [saved name, label, choices] for a row of choices.
+  function crtGroupRows(group) {
+    const pictureSliders = CRT_PICTURE_SLIDERS.map(([key]) => key);
+    return {
+      scanlines: ['crtScan', 'crtBeam', ['crtLineBend', 'Follow curve', CRT_BEND_CHOICES]],
+      mask: ['crtMask', ['crtMaskType', 'Type', CRT_MASK_TYPES], ['crtMaskBend', 'Follow curve', CRT_BEND_CHOICES]],
+      screen: ['crtCurve', 'crtCorner', 'crtVignette'],
+      tuner: [['crtTuner', 'Type', CRT_TUNERS]],
+      glass: ['crtDiffusion', 'crtHalation', 'crtGlassThickness', 'crtTint', ['crtTintColor', 'Tint colour', CRT_TINTS], 'crtScratches', 'crtScratchCount'],
+      cabinet: [['crtCabinet', 'Cabinet', CRT_CABINET_CHOICES]].concat(CRT_CABINET_SLIDERS.map(([key]) => key)),
+      picture: pictureSliders.concat([['crtAspect', 'Aspect ratio', CRT_ASPECTS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]]),
+    }[group];
   }
   function buildCrtPanel() {
     crtPanel = document.createElement('div');
     crtPanel.className = 'cc-panel delve-crt-panel';
     crtPanel.hidden = true;
-    const tabs = document.createElement('div');
-    tabs.className = 'delve-seg';
-    const sections = {};
-    CRT_TABS.forEach(([tab, text]) => {
-      const button = document.createElement('button');
-      button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = text; button.dataset.crtTab = tab;
-      button.addEventListener('click', () => setCrtTab(tab));
-      tabs.append(button);
-      sections[tab] = document.createElement('div');
-      sections[tab].dataset.crtSection = tab;
-    });
-    crtPanel.append(tabs, sections.look, sections.glass, sections.cabinet, sections.picture);
-    const addChoiceRow = (section, setting, name, choices) => {
-      const head = document.createElement('div');
-      head.className = 'cc-panel-head';
-      head.append(name);
-      const row = document.createElement('div');
-      row.className = 'delve-seg';
-      choices.forEach(([key, text]) => {
-        const button = document.createElement('button');
-        button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = text;
-        button.dataset.crtChoice = setting; button.dataset.crtKey = key;
-        button.addEventListener('click', () => setSettings({ [setting]: key }));
-        row.append(button);
-      });
-      section.append(head, row);
-    };
-    addChoiceRow(sections.cabinet, 'crtCabinet', 'Cabinet', CRT_CABINET_CHOICES);
-    CRT_PANEL_SLIDERS.forEach(([key, name, range]) => {
-      const label = document.createElement('label');
-      label.className = 'cc-panel-head';
+    const addSlider = (body, key) => {
+      const [, name, range] = CRT_PANEL_SLIDERS.find(([sliderKey]) => sliderKey === key);
+      const row = document.createElement('label');
+      row.className = 'delve-crt-slider';
+      const label = document.createElement('span');
+      label.textContent = name;
       const value = document.createElement('span');
       value.dataset.crtValue = key;
       const slider = document.createElement('input');
       slider.type = 'range'; slider.className = 'player-volume-slider delve-slider'; slider.dataset.crt = key;
       slider.min = range.min; slider.max = range.max; slider.step = range.step;
       slider.addEventListener('input', () => setSettings({ [key]: Number(slider.value) }));
-      label.append(name, value);
-      (CRT_SLIDERS.some(([lookKey]) => lookKey === key) ? sections.look : CRT_GLASS_SLIDERS.some(([glassKey]) => glassKey === key) ? sections.glass : CRT_CABINET_SLIDERS.some(([cabinetKey]) => cabinetKey === key) ? sections.cabinet : sections.picture).append(label, slider);
-      if (key === 'crtTint') addChoiceRow(sections.glass, 'crtTintColor', 'Tint colour', CRT_TINTS);
-      if (key === 'crtBeam') addChoiceRow(sections.look, 'crtLineBend', 'Scanlines follow curve', CRT_BEND_CHOICES);
-      if (key === 'crtMask') { addChoiceRow(sections.look, 'crtMaskType', 'Mask type', CRT_MASK_TYPES); addChoiceRow(sections.look, 'crtMaskBend', 'Mask follows curve', CRT_BEND_CHOICES); }
+      row.append(label, slider, value);
+      body.append(row);
+    };
+    const addChoice = (body, setting, name, choices) => {
+      const row = document.createElement('div');
+      row.className = 'delve-row' + (choices.length > 3 ? ' delve-crt-stack' : '');
+      const label = document.createElement('span');
+      label.className = 'delve-label'; label.textContent = name;
+      const seg = document.createElement('div');
+      seg.className = 'delve-seg';
+      choices.forEach(([key, text]) => {
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = text;
+        button.dataset.crtChoice = setting; button.dataset.crtKey = key;
+        button.addEventListener('click', () => setSettings({ [setting]: key }));
+        seg.append(button);
+      });
+      row.append(label, seg);
+      body.append(row);
+    };
+    CRT_GROUPS.forEach(([group, name]) => {
+      const heading = document.createElement('button');
+      heading.type = 'button';
+      heading.className = 'delve-group-head';
+      heading.dataset.group = group;
+      heading.textContent = name;
+      heading.insertAdjacentHTML('beforeend', GROUP_ARROW);
+      heading.addEventListener('click', () => {
+        const closed = settings.crtClosed.includes(group);
+        setSettings({ crtClosed: closed ? settings.crtClosed.filter(key => key !== group) : settings.crtClosed.concat(group) });
+        if (!crtPanel.hidden) keepPanelInWindow(crtPanel);
+      });
+      const body = document.createElement('div');
+      body.className = 'delve-group-body';
+      body.dataset.group = group;
+      crtGroupRows(group).forEach(row => { if (typeof row === 'string') addSlider(body, row); else addChoice(body, ...row); });
+      crtPanel.append(heading, body);
     });
-    addChoiceRow(sections.look, 'crtTuner', 'Tuner', CRT_TUNERS);
-    [['crtAspect', 'Aspect ratio', CRT_ASPECTS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => addChoiceRow(sections.picture, setting, name, choices));
-    setCrtTab(crtTab);
     syncCrtPanel();
-  }
-  function setCrtTab(tab) {
-    crtTab = tab;
-    if (!crtPanel) return;
-    crtPanel.querySelectorAll('[data-crt-tab]').forEach(button => {
-      const on = button.dataset.crtTab === tab;
-      button.setAttribute('aria-pressed', String(on));
-      button.classList.toggle('popup-toggle-btn--on', on);
-    });
-    crtPanel.querySelectorAll('[data-crt-section]').forEach(section => { section.hidden = section.dataset.crtSection !== tab; });
-    if (!crtPanel.hidden) keepPanelInWindow(crtPanel);
   }
   function setCrtPanelOpen(open) {
     if (!crtPanel) return;

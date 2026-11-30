@@ -24,12 +24,21 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
 .delve-crt-panel[hidden] { display: none; }
 .delve-crt-progress { position: absolute; left: 8px; top: 8px; z-index: 30; padding: 2px 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.6); color: #ddd; font: 11px/1.4 system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
 .delve-crt-progress[hidden] { display: none; }
-.delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; max-height: min(480px, calc(100vh - 120px)); overflow-y: auto; }
+.delve-crt-ctl .delve-crt-panel { width: 320px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; max-height: min(480px, calc(100vh - 120px)); overflow-y: auto; }
 @media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
-.delve-crt-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
-.delve-crt-panel .delve-seg { gap: 4px; margin-bottom: 8px; }
-:root .delve-crt-panel .delve-seg button { padding-left: 2px; padding-right: 2px; letter-spacing: 0; }
-:root .delve-crt-panel .delve-slider.player-volume-slider { display: block; flex: none; width: 100%; max-width: none; margin: 0 0 4px; box-sizing: border-box; }
+.delve-crt-panel .delve-group-head { margin: 8px 0 6px; font-size: 12px; }
+.delve-crt-panel .delve-group-head:first-child { margin-top: 0; }
+.delve-crt-panel .delve-group-body { margin-bottom: 4px; }
+.delve-crt-panel .delve-row { margin: 0 0 6px; gap: 8px; }
+.delve-crt-panel .delve-label { font-size: 11px; }
+.delve-crt-panel .delve-crt-stack { flex-wrap: wrap; }
+.delve-crt-panel .delve-crt-stack .delve-seg { flex: 1 0 100%; }
+.delve-crt-panel .delve-seg { flex: 0 0 auto; gap: 4px; margin: 0; }
+:root .delve-crt-panel .delve-seg button { padding: 2px 8px; min-height: 22px; font-size: 11px; line-height: 1.2; letter-spacing: 0; }
+.delve-crt-slider { display: grid; grid-template-columns: 104px 1fr 40px; gap: 6px; align-items: center; margin: 0 0 6px; font-size: 11px; color: var(--cyan, #00ccdd); letter-spacing: 0.04em; text-transform: uppercase; }
+.delve-crt-slider > :last-child { text-align: right; }
+.delve-crt-slider > :first-child { white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+:root .delve-crt-panel .delve-slider.player-volume-slider { display: block; flex: none; width: 100%; max-width: none; margin: 0; box-sizing: border-box; }
 `;
   const CRT_VIEW_DISTANCE = 2.5;
   const CRT_DEFLECTION_DEGREES = 90;
@@ -42,9 +51,7 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_MODE_LINES = 0, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
   const crtClamp = (value, low, high) => Math.min(high, Math.max(low, value));
   const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_PICTURE_SLIDERS);
-  const CRT_TABS = [['look', 'Look'], ['glass', 'Glass'], ['cabinet', 'Cabinet'], ['picture', 'Picture']];
   let crt = null;
   let crtPanel = null;
-  let crtTab = 'look';
   let crtLayoutQueued = false;
 

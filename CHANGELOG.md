@@ -2,6 +2,11 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.35 - 2026-11-30
+- Changed: The TUBE popup is now a list of groups (Scanlines, Mask, Screen, Tuner, Glass, Cabinet, Picture) that fold open and shut like the Delve menu, instead of four tabs. Tube remembers which are shut.
+- Changed: The TUBE popup's rows are more compact: each slider is on one line, and the On/Off and other choices sit beside their labels.
+- Fixed: The Cabinet and Picture tab labels no longer overflow their buttons.
+
 ## 0.43.34 - 2026-11-30
 - Added: Tube has two switches in the Look tab, Scanlines follow curve and Mask follows curve. Both are On by default; Off keeps the scanlines, or the mask, straight while the picture stays curved.
 
