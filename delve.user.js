@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.21
+// @version      0.43.22
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2857,6 +2857,9 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_DEFLECTION_DEGREES = 90;
   const CRT_PICTURE_SCALE = 1.5;   // canvas rows per scan line
   const CRT_MIN_LINES = 16;
+  const CRT_LINES = 480;             // visible scan lines, as on an NTSC set
+  const CRT_PIXELS_PER_LINE = 640;   // pixels drawn along each line
+  const CRT_SHARPNESS = 0.3;         // how crisply those pixels meet (v3's default)
   const CRT_DEFAULT_FRAME_MS = 1000 / 30, CRT_TEXT_TICK_MS = 100;   // until the video's own frame rate is seen
   const CRT_MODE_LINES = 0, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
   const crtClamp = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -3145,10 +3148,10 @@ void main() {
     const vignette = makeCrtLayer(tube, 'div', true);
     const frame = makeCrtLayer(tube, 'canvas', true);
     const context = element => element.getContext('2d');
-    const [small, pic] = [document.createElement('canvas'), document.createElement('canvas')];
+    const [small, pic, wide, wider] = [1, 2, 3, 4].map(() => document.createElement('canvas'));
     crt = {
       video, wrap, box, tube, canvas, lines, maskMap, vignette, frame, small, pic,
-      ctx: context(canvas), linesCtx: context(lines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic),
+      ctx: context(canvas), linesCtx: context(lines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider,
       mesh: null, meshKey: '', mapsKey: '', frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
       snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0,
       textKey: '', textImage: null, captionKey: '', captionImage: null, memo: null, lingering: false, hadPicture: false, pictureAt: 0, deviceWidth: 0, deviceHeight: 0,
@@ -3254,7 +3257,7 @@ void main() {
     const leftDevice = Math.floor(pictureLeft * dpr + 0.01), topDevice = Math.floor(pictureTop * dpr + 0.01);
     const W = Math.max(1, Math.ceil((pictureLeft + w) * dpr - 0.01) - leftDevice);
     let H = Math.max(1, Math.ceil((pictureTop + h) * dpr - 0.01) - topDevice);
-    let ey = Math.max(CRT_MIN_LINES, videoHeight);
+    let ey = CRT_LINES;
     const pitch = Math.max(2, Math.round(H / ey));
     ey = Math.max(CRT_MIN_LINES, Math.ceil(H / pitch));
     H = ey * pitch;
@@ -3271,12 +3274,19 @@ void main() {
     applyCrtPicture();
     const look = crtLook();
     const warp = crtSphereWarp(look.curvature, cssW / cssH, CRT_DEFLECTION_DEGREES);
-    const picRows = Math.max(ey, Math.min(H, videoHeight));
+    const picRows = ey;
     const PH = crtClamp(Math.round(picRows * CRT_PICTURE_SCALE), 1, H), PW = Math.max(1, Math.round(PH * W / H));
     const { canvas, pic, small } = crt;
     if (canvas.width !== PW || canvas.height !== PH) { canvas.width = PW; canvas.height = PH; }
     if (pic.width !== PW || pic.height !== PH) { pic.width = PW; pic.height = PH; }
-    if (small.width !== PW || small.height !== picRows) { small.width = PW; small.height = picRows; }
+    // Pixels per line: the picture is drawn this wide, widened by a whole factor (sharpness) without smoothing, then scaled to the canvas.
+    const lineWidth = crtClamp(CRT_PIXELS_PER_LINE, 8, PW);
+    if (small.width !== lineWidth || small.height !== picRows) { small.width = lineWidth; small.height = picRows; }
+    if (lineWidth < PW) {
+      const factor = Math.max(1, Math.round(1 + (Math.floor(PW / lineWidth) - 1) * CRT_SHARPNESS));
+      if (crt.wide.width !== lineWidth * factor || crt.wide.height !== picRows) { crt.wide.width = lineWidth * factor; crt.wide.height = picRows; }
+      if (crt.wider.width !== PW || crt.wider.height !== picRows) { crt.wider.width = PW; crt.wider.height = picRows; }
+    }
     const meshKey = [PW, PH, look.curvature, cssW, cssH].join();
     if (meshKey !== crt.meshKey) { crt.meshKey = meshKey; crt.mesh = warp ? crtBuildMesh(PW, PH, warp) : null; }
     const phase = pitch % 2 === 0 ? 0.5 / pitch : 0;
@@ -3343,7 +3353,7 @@ void main() {
     smallCtx.fillStyle = '#000';
     smallCtx.fillRect(0, 0, small.width, small.height);
     smallCtx.imageSmoothingEnabled = true;
-    smallCtx.imageSmoothingQuality = small.height < video.videoHeight ? 'high' : 'low';
+    smallCtx.imageSmoothingQuality = small.height < video.videoHeight || small.width < video.videoWidth ? 'high' : 'low';
     const { source, target } = crt, videoWidth = video.videoWidth, videoHeight = video.videoHeight;
     if (crt.snow) crtDrawSnow(smallCtx, small);
     else smallCtx.drawImage(video, source.x * videoWidth, source.y * videoHeight, source.w * videoWidth, source.h * videoHeight, target.x * small.width, target.y * small.height, target.w * small.width, target.h * small.height);
@@ -3356,7 +3366,19 @@ void main() {
     flat.imageSmoothingQuality = 'low';
     const lineHeight = H / ey;
     const offset = lineLocked ? -phase * lineHeight : 0, drawnHeight = lineLocked ? H + lineHeight : H;
-    flat.drawImage(small, 0, offset, W, drawnHeight);
+    let line = small;
+    if (small.width < W && crt.wider.width === W) {
+      const { wideCtx, widerCtx, wide, wider } = crt;
+      wideCtx.globalCompositeOperation = 'copy';
+      wideCtx.imageSmoothingEnabled = false;
+      wideCtx.drawImage(small, 0, 0, wide.width, wide.height);
+      widerCtx.globalCompositeOperation = 'copy';
+      widerCtx.imageSmoothingEnabled = true;
+      widerCtx.imageSmoothingQuality = 'low';
+      widerCtx.drawImage(wide, 0, 0, wider.width, wider.height);
+      line = wider;
+    }
+    flat.drawImage(line, 0, offset, W, drawnHeight);
     if (crt.textImage) flat.drawImage(crt.textImage, 0, offset, W, drawnHeight);
     if (crt.captionImage) flat.drawImage(crt.captionImage, 0, offset, W, drawnHeight);
     if (mesh) {
