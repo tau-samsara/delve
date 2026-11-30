@@ -29,12 +29,13 @@
     if (!videoWidth || !videoHeight || !clientWidth || !clientHeight) { box.hidden = true; return; }
     const fit = Math.min(clientWidth / videoWidth, clientHeight / videoHeight);
     let scaleX = 1, scaleY = 1, shiftX = 0, shiftY = 0, crop = NO_CROP;
-    if (settings.pictureOn) {
-      crop = pictureCropGeometry(video);
-      scaleX = settings.pictureZoom * settings.pictureWidth / 10000 * crop.cropScale;
-      scaleY = settings.pictureZoom * settings.pictureHeight / 10000 * crop.cropScale;
-      shiftX = settings.alignX / 100 * clientWidth;
-      shiftY = settings.alignY / 100 * clientHeight;
+    const keys = settings.pictureOn ? PICTURE_KEYS : settings.crtOn ? CRT_PICTURE_KEYS : null;
+    if (keys) {
+      crop = pictureCropGeometry(video, settings[keys.crop], settings[keys.cropFit]);
+      scaleX = settings[keys.zoom] * settings[keys.width] / 10000 * crop.cropScale;
+      scaleY = settings[keys.zoom] * settings[keys.height] / 10000 * crop.cropScale;
+      shiftX = settings[keys.alignX] / 100 * clientWidth;
+      shiftY = settings[keys.alignY] / 100 * clientHeight;
     }
     // Visible part: the picture overlapping the crop box, mirrored by Picture's scale and shift, kept inside the frame.
     const width = Math.min(videoWidth * fit, clientWidth - 2 * crop.insetX) * scaleX;

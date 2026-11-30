@@ -2,6 +2,10 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.13 - 2026-11-29
+- Added: Tube has its own picture settings: Brightness, Contrast, Saturation, Dim, Zoom, Width, Height, Left / right, Up / down, Crop and Crop fit. They are saved separately from Picture tweaks.
+- Fixed: Restoring the saved volume could move a slider in a Delve panel instead of the site's volume slider.
+
 ## 0.43.12 - 2026-11-29
 - Added: A Tube switch in the Delve menu (off by default) puts a TUBE button on the video controls. It gives the video a CRT television look with sliders for Scanlines, Beam width, Mask, Curvature, Corners and Vignette.
 - Changed: Tube and Picture tweaks cannot be on at the same time; switching one on turns the other off.

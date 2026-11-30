@@ -30,6 +30,7 @@
       mesh: null, meshKey: '', mapsKey: '', frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
     };
     video.after(box);
+    root.setAttribute('data-delve-tube', '');
     crt.observer = new ResizeObserver(requestCrtLayout);
     crt.observer.observe(video);
     crt.events = ['loadedmetadata', 'loadeddata', 'resize', 'emptied'];
@@ -45,6 +46,7 @@
     events.forEach(type => video.removeEventListener(type, requestCrtLayout));
     if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(frameHandle); else cancelAnimationFrame(frameHandle);
     box.remove();
+    root.removeAttribute('data-delve-tube');
   }
   function requestCrtLayout() {
     if (crtLayoutQueued) return;
@@ -58,6 +60,23 @@
     let lastTime = -1;
     const poll = () => { if (!crt || crt.video !== video) return; if (video.currentTime !== lastTime) { lastTime = video.currentTime; onFrame(); } else crt.frameHandle = requestAnimationFrame(poll); };
     crt.frameHandle = requestAnimationFrame(poll);
+  }
+
+  // Tube's picture settings, put on the box the way Picture puts its own on the video (same math, same crop).
+  function applyCrtPicture(boxWidth, boxHeight) {
+    const { video, box } = crt;
+    const keys = CRT_PICTURE_KEYS, style = box.style;
+    const [brightness, contrast, saturation, dim] = [settings[keys.brightness], settings[keys.contrast], settings[keys.saturation], settings[keys.dim]];
+    style.filter = brightness === 100 && contrast === 100 && saturation === 100 && dim === 0 ? '' : `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%) brightness(${100 - dim}%)`;
+    const crop = pictureCropGeometry(video, settings[keys.crop], settings[keys.cropFit]);
+    const scaleX = settings[keys.zoom] * settings[keys.width] / 10000 * crop.cropScale;
+    const scaleY = settings[keys.zoom] * settings[keys.height] / 10000 * crop.cropScale;
+    style.scale = scaleX === 1 && scaleY === 1 ? '' : scaleX + ' ' + scaleY;
+    const [shiftX, shiftY] = [settings[keys.alignX] / 100 * video.clientWidth, settings[keys.alignY] / 100 * video.clientHeight];
+    style.translate = shiftX === 0 && shiftY === 0 ? '' : shiftX + 'px ' + shiftY + 'px';
+    // The crop is measured on the video element; the box is the picture inside it.
+    style.clipPath = crop === NO_CROP ? '' : `inset(${crop.insetY - (video.clientHeight - boxHeight) / 2}px ${crop.insetX - (video.clientWidth - boxWidth) / 2}px)`;
+    placeWatermark();
   }
 
   // Sizes the box over the video's picture, the canvases and the overlay images.
@@ -83,6 +102,7 @@
     const left = snap(videoRect.left + (ew - w) / 2), top = snap(videoRect.top + (eh - cssH) / 2);
     Object.assign(box.style, { left: video.offsetLeft + (left - videoRect.left) + 'px', top: video.offsetTop + (top - videoRect.top) + 'px', width: cssW + 'px', height: cssH + 'px' });
 
+    applyCrtPicture(cssW, cssH);
     const look = crtLook();
     const warp = crtSphereWarp(look.curvature, cssW / cssH, CRT_DEFLECTION_DEGREES);
     const picRows = Math.max(ey, Math.min(H, videoHeight));

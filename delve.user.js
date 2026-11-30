@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.12
+// @version      0.43.13
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -120,6 +120,17 @@
     crtCurve: 15,         // percent, CRT_SLIDERS
     crtCorner: 33,        // percent, CRT_SLIDERS
     crtVignette: 30,      // percent, CRT_SLIDERS
+    crtBrightness: 100,   // Tube's own picture settings, same meaning and ranges as Picture's (CRT_PICTURE_SLIDERS)
+    crtContrast: 100,
+    crtSaturation: 100,
+    crtDim: 0,
+    crtZoom: 100,
+    crtWidth: 100,
+    crtHeight: 100,
+    crtAlignX: 0,
+    crtAlignY: 0,
+    crtCrop: 'off',       // PICTURE_CROPS
+    crtCropFit: 'fill',   // PICTURE_CROP_FITS
     volumePopup: false,   // volume slider popup on the guide's mute button
     autoSpelunkOn: false, // AUTO button beside SPELUNK: tunes a random channel on a timer
     autoSpelunkSeconds: 0,   // AUTO_SPELUNK_INTERVALS; 0 is off
@@ -153,6 +164,10 @@
   ];
   const PICTURE_CROP_FITS = [['fill', 'Fill'], ['fit', 'Fit']];
   const PICTURE_CROPS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['16:9', '16:9', 16 / 9], ['21:9', '21:9', 21 / 9]];
+  // Picture's and Tube's picture settings: the saved name of each part of the look.
+  const PICTURE_KEYS = { brightness: 'brightness', contrast: 'contrast', saturation: 'saturation', dim: 'dim', zoom: 'pictureZoom', width: 'pictureWidth', height: 'pictureHeight', alignX: 'alignX', alignY: 'alignY', crop: 'pictureCrop', cropFit: 'pictureCropFit' };
+  const CRT_PICTURE_KEYS = { brightness: 'crtBrightness', contrast: 'crtContrast', saturation: 'crtSaturation', dim: 'crtDim', zoom: 'crtZoom', width: 'crtWidth', height: 'crtHeight', alignX: 'crtAlignX', alignY: 'crtAlignY', crop: 'crtCrop', cropFit: 'crtCropFit' };
+  const CRT_PICTURE_SLIDERS = ['crtBrightness', 'crtContrast', 'crtSaturation', 'crtDim', 'crtZoom', 'crtWidth', 'crtHeight', 'crtAlignX', 'crtAlignY'].map((key, index) => [key, ...PICTURE_SLIDERS[index].slice(1)]);
   const ZOOMS = [0.5, 1, 3, 6, 12];
   const zoomText = z => z < 1 ? Math.round(z * 60) + 'm' : z + 'h';
   const SORTS = { dial: 'Channel #', name: 'Name', viewers: 'Most watched', favorites: 'Favorites first' };
@@ -206,6 +221,11 @@
         CRT_SLIDERS.forEach(([key, , range]) => {
           if (Number.isInteger(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
         });
+        CRT_PICTURE_SLIDERS.forEach(([key, , range]) => {
+          if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
+        });
+        if (PICTURE_CROPS.some(([key]) => key === parsed.crtCrop)) out.crtCrop = parsed.crtCrop;
+        if (PICTURE_CROP_FITS.some(([key]) => key === parsed.crtCropFit)) out.crtCropFit = parsed.crtCropFit;
         if (WATERMARK_CORNERS.some(([key]) => key === parsed.watermarkCorner)) out.watermarkCorner = parsed.watermarkCorner;
         if (WATERMARK_LOGOS.some(([key]) => key === parsed.watermarkLogo)) out.watermarkLogo = parsed.watermarkLogo;
         if (Object.prototype.hasOwnProperty.call(SORTS, parsed.sort)) out.sort = parsed.sort;
@@ -251,15 +271,15 @@
   // The crop box is the largest rectangle of the chosen shape that fits the video element, centered. The picture is scaled
   // to fill it (the overflow is clipped) or to fit inside it. The clip is in the element's own coordinates, before the scale.
   const NO_CROP = { cropScale: 1, insetX: 0, insetY: 0 };
-  function pictureCropGeometry(video) {
-    const aspect = PICTURE_CROPS.find(([key]) => key === settings.pictureCrop)[2];
+  function pictureCropGeometry(video, cropKey = settings.pictureCrop, fitKey = settings.pictureCropFit) {
+    const aspect = PICTURE_CROPS.find(([key]) => key === cropKey)[2];
     if (!aspect || !video || !video.videoWidth || !video.clientWidth || !video.clientHeight) return NO_CROP;
     const { clientWidth: frameWidth, clientHeight: frameHeight } = video;
     const pictureScale = Math.min(frameWidth / video.videoWidth, frameHeight / video.videoHeight);
     const pictureWidth = video.videoWidth * pictureScale, pictureHeight = video.videoHeight * pictureScale;
     const boxWidth = Math.min(frameWidth, frameHeight * aspect), boxHeight = boxWidth / aspect;
     const [widthRatio, heightRatio] = [boxWidth / pictureWidth, boxHeight / pictureHeight];
-    const cropScale = settings.pictureCropFit === 'fit' ? Math.min(widthRatio, heightRatio) : Math.max(widthRatio, heightRatio);
+    const cropScale = fitKey === 'fit' ? Math.min(widthRatio, heightRatio) : Math.max(widthRatio, heightRatio);
     return { cropScale, insetX: (frameWidth - boxWidth / cropScale) / 2, insetY: (frameHeight - boxHeight / cropScale) / 2 };
   }
   function updatePictureCrop() {
@@ -2685,7 +2705,7 @@ html[data-delve-pan] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
   let volRestored = false;
   function restoreVolume() {
     if (volRestored) return;
-    const sl = document.querySelector('.player-volume-slider');
+    const sl = document.querySelector('.player-volume-slider:not(.delve-slider)');
     if (!sl) return;
     volRestored = true;
     if (parseFloat(sl.value) === settings.volume) return;
@@ -2816,10 +2836,14 @@ html[data-delve-pan] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
 .delve-crt div, .delve-crt canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .delve-crt div { isolation: isolate; }
 .delve-crt .delve-crt-multiply { mix-blend-mode: multiply; }
+html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap { overflow: hidden; }
+html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:fullscreen) { opacity: 0; }
 .delve-crt-panel[hidden] { display: none; }
 .delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; }
 @media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
 .delve-crt-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
+.delve-crt-panel .delve-seg { gap: 4px; margin-bottom: 8px; }
+:root .delve-crt-panel .delve-seg button { padding-left: 2px; padding-right: 2px; letter-spacing: 0; }
 :root .delve-crt-panel .delve-slider.player-volume-slider { display: block; flex: none; width: 100%; max-width: none; margin: 0 0 4px; box-sizing: border-box; }
 `;
   const CRT_VIEW_DISTANCE = 2.5;
@@ -2828,6 +2852,7 @@ html[data-delve-pan] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
   const CRT_MIN_LINES = 16;
   const CRT_MODE_LINES = 0, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
   const crtClamp = (value, low, high) => Math.min(high, Math.max(low, value));
+  const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_PICTURE_SLIDERS);
   let crt = null;
   let crtPanel = null;
   let crtLayoutQueued = false;
@@ -3117,6 +3142,7 @@ void main() {
       mesh: null, meshKey: '', mapsKey: '', frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
     };
     video.after(box);
+    root.setAttribute('data-delve-tube', '');
     crt.observer = new ResizeObserver(requestCrtLayout);
     crt.observer.observe(video);
     crt.events = ['loadedmetadata', 'loadeddata', 'resize', 'emptied'];
@@ -3132,6 +3158,7 @@ void main() {
     events.forEach(type => video.removeEventListener(type, requestCrtLayout));
     if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(frameHandle); else cancelAnimationFrame(frameHandle);
     box.remove();
+    root.removeAttribute('data-delve-tube');
   }
   function requestCrtLayout() {
     if (crtLayoutQueued) return;
@@ -3145,6 +3172,23 @@ void main() {
     let lastTime = -1;
     const poll = () => { if (!crt || crt.video !== video) return; if (video.currentTime !== lastTime) { lastTime = video.currentTime; onFrame(); } else crt.frameHandle = requestAnimationFrame(poll); };
     crt.frameHandle = requestAnimationFrame(poll);
+  }
+
+  // Tube's picture settings, put on the box the way Picture puts its own on the video (same math, same crop).
+  function applyCrtPicture(boxWidth, boxHeight) {
+    const { video, box } = crt;
+    const keys = CRT_PICTURE_KEYS, style = box.style;
+    const [brightness, contrast, saturation, dim] = [settings[keys.brightness], settings[keys.contrast], settings[keys.saturation], settings[keys.dim]];
+    style.filter = brightness === 100 && contrast === 100 && saturation === 100 && dim === 0 ? '' : `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%) brightness(${100 - dim}%)`;
+    const crop = pictureCropGeometry(video, settings[keys.crop], settings[keys.cropFit]);
+    const scaleX = settings[keys.zoom] * settings[keys.width] / 10000 * crop.cropScale;
+    const scaleY = settings[keys.zoom] * settings[keys.height] / 10000 * crop.cropScale;
+    style.scale = scaleX === 1 && scaleY === 1 ? '' : scaleX + ' ' + scaleY;
+    const [shiftX, shiftY] = [settings[keys.alignX] / 100 * video.clientWidth, settings[keys.alignY] / 100 * video.clientHeight];
+    style.translate = shiftX === 0 && shiftY === 0 ? '' : shiftX + 'px ' + shiftY + 'px';
+    // The crop is measured on the video element; the box is the picture inside it.
+    style.clipPath = crop === NO_CROP ? '' : `inset(${crop.insetY - (video.clientHeight - boxHeight) / 2}px ${crop.insetX - (video.clientWidth - boxWidth) / 2}px)`;
+    placeWatermark();
   }
 
   // Sizes the box over the video's picture, the canvases and the overlay images.
@@ -3170,6 +3214,7 @@ void main() {
     const left = snap(videoRect.left + (ew - w) / 2), top = snap(videoRect.top + (eh - cssH) / 2);
     Object.assign(box.style, { left: video.offsetLeft + (left - videoRect.left) + 'px', top: video.offsetTop + (top - videoRect.top) + 'px', width: cssW + 'px', height: cssH + 'px' });
 
+    applyCrtPicture(cssW, cssH);
     const look = crtLook();
     const warp = crtSphereWarp(look.curvature, cssW / cssH, CRT_DEFLECTION_DEGREES);
     const picRows = Math.max(ey, Math.min(H, videoHeight));
@@ -3257,18 +3302,24 @@ void main() {
 
   function syncCrtPanel() {
     if (!crtPanel) return;
-    CRT_SLIDERS.forEach(([key, , range]) => {
+    CRT_PANEL_SLIDERS.forEach(([key, , range]) => {
       const slider = crtPanel.querySelector('input[data-crt="' + key + '"]');
       slider.value = settings[key];
       slider.style.setProperty('--volume-pct', (settings[key] - range.min) / (range.max - range.min) * 100 + '%');
-      crtPanel.querySelector('[data-crt-value="' + key + '"]').textContent = settings[key] + '%';
+      const sign = range.min < 0 && settings[key] > 0 ? '+' : '';
+      crtPanel.querySelector('[data-crt-value="' + key + '"]').textContent = sign + settings[key] + '%';
+    });
+    crtPanel.querySelectorAll('[data-crt-choice]').forEach(button => {
+      const on = settings[button.dataset.crtChoice] === button.dataset.crtKey;
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
     });
   }
   function buildCrtPanel() {
     crtPanel = document.createElement('div');
     crtPanel.className = 'cc-panel delve-crt-panel';
     crtPanel.hidden = true;
-    CRT_SLIDERS.forEach(([key, name, range]) => {
+    CRT_PANEL_SLIDERS.forEach(([key, name, range]) => {
       const label = document.createElement('label');
       label.className = 'cc-panel-head';
       const value = document.createElement('span');
@@ -3279,6 +3330,21 @@ void main() {
       slider.addEventListener('input', () => setSettings({ [key]: Number(slider.value) }));
       label.append(name, value);
       crtPanel.append(label, slider);
+    });
+    [['crtCrop', 'Crop', PICTURE_CROPS], ['crtCropFit', 'Crop fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => {
+      const head = document.createElement('div');
+      head.className = 'cc-panel-head';
+      head.append(name);
+      const row = document.createElement('div');
+      row.className = 'delve-seg';
+      choices.forEach(([key, text]) => {
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = text;
+        button.dataset.crtChoice = setting; button.dataset.crtKey = key;
+        button.addEventListener('click', () => setSettings({ [setting]: key }));
+        row.append(button);
+      });
+      crtPanel.append(head, row);
     });
     syncCrtPanel();
   }
@@ -3311,7 +3377,7 @@ void main() {
       ctl.className = 'subtitle-ctl delve-crt-ctl';
       const button = document.createElement('button');
       button.id = 'delve-crt'; button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = 'TUBE';
-      button.title = 'CRT look: scanlines, mask, curvature, corners and vignette';
+      button.title = 'CRT look: scanlines, mask, curvature, corners, vignette, and the picture settings';
       button.setAttribute('aria-expanded', 'false');
       if (!crtPanel) buildCrtPanel();
       button.addEventListener('click', () => setCrtPanelOpen(crtPanel.hidden));
@@ -4444,12 +4510,13 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
     if (!videoWidth || !videoHeight || !clientWidth || !clientHeight) { box.hidden = true; return; }
     const fit = Math.min(clientWidth / videoWidth, clientHeight / videoHeight);
     let scaleX = 1, scaleY = 1, shiftX = 0, shiftY = 0, crop = NO_CROP;
-    if (settings.pictureOn) {
-      crop = pictureCropGeometry(video);
-      scaleX = settings.pictureZoom * settings.pictureWidth / 10000 * crop.cropScale;
-      scaleY = settings.pictureZoom * settings.pictureHeight / 10000 * crop.cropScale;
-      shiftX = settings.alignX / 100 * clientWidth;
-      shiftY = settings.alignY / 100 * clientHeight;
+    const keys = settings.pictureOn ? PICTURE_KEYS : settings.crtOn ? CRT_PICTURE_KEYS : null;
+    if (keys) {
+      crop = pictureCropGeometry(video, settings[keys.crop], settings[keys.cropFit]);
+      scaleX = settings[keys.zoom] * settings[keys.width] / 10000 * crop.cropScale;
+      scaleY = settings[keys.zoom] * settings[keys.height] / 10000 * crop.cropScale;
+      shiftX = settings[keys.alignX] / 100 * clientWidth;
+      shiftY = settings[keys.alignY] / 100 * clientHeight;
     }
     // Visible part: the picture overlapping the crop box, mirrored by Picture's scale and shift, kept inside the frame.
     const width = Math.min(videoWidth * fit, clientWidth - 2 * crop.insetX) * scaleX;

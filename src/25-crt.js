@@ -9,10 +9,14 @@
 .delve-crt div, .delve-crt canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .delve-crt div { isolation: isolate; }
 .delve-crt .delve-crt-multiply { mix-blend-mode: multiply; }
+html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap { overflow: hidden; }
+html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:fullscreen) { opacity: 0; }
 .delve-crt-panel[hidden] { display: none; }
 .delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; }
 @media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
 .delve-crt-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
+.delve-crt-panel .delve-seg { gap: 4px; margin-bottom: 8px; }
+:root .delve-crt-panel .delve-seg button { padding-left: 2px; padding-right: 2px; letter-spacing: 0; }
 :root .delve-crt-panel .delve-slider.player-volume-slider { display: block; flex: none; width: 100%; max-width: none; margin: 0 0 4px; box-sizing: border-box; }
 `;
   const CRT_VIEW_DISTANCE = 2.5;
@@ -21,6 +25,7 @@
   const CRT_MIN_LINES = 16;
   const CRT_MODE_LINES = 0, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
   const crtClamp = (value, low, high) => Math.min(high, Math.max(low, value));
+  const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_PICTURE_SLIDERS);
   let crt = null;
   let crtPanel = null;
   let crtLayoutQueued = false;

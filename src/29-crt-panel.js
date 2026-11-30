@@ -6,18 +6,24 @@
 
   function syncCrtPanel() {
     if (!crtPanel) return;
-    CRT_SLIDERS.forEach(([key, , range]) => {
+    CRT_PANEL_SLIDERS.forEach(([key, , range]) => {
       const slider = crtPanel.querySelector('input[data-crt="' + key + '"]');
       slider.value = settings[key];
       slider.style.setProperty('--volume-pct', (settings[key] - range.min) / (range.max - range.min) * 100 + '%');
-      crtPanel.querySelector('[data-crt-value="' + key + '"]').textContent = settings[key] + '%';
+      const sign = range.min < 0 && settings[key] > 0 ? '+' : '';
+      crtPanel.querySelector('[data-crt-value="' + key + '"]').textContent = sign + settings[key] + '%';
+    });
+    crtPanel.querySelectorAll('[data-crt-choice]').forEach(button => {
+      const on = settings[button.dataset.crtChoice] === button.dataset.crtKey;
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
     });
   }
   function buildCrtPanel() {
     crtPanel = document.createElement('div');
     crtPanel.className = 'cc-panel delve-crt-panel';
     crtPanel.hidden = true;
-    CRT_SLIDERS.forEach(([key, name, range]) => {
+    CRT_PANEL_SLIDERS.forEach(([key, name, range]) => {
       const label = document.createElement('label');
       label.className = 'cc-panel-head';
       const value = document.createElement('span');
@@ -28,6 +34,21 @@
       slider.addEventListener('input', () => setSettings({ [key]: Number(slider.value) }));
       label.append(name, value);
       crtPanel.append(label, slider);
+    });
+    [['crtCrop', 'Crop', PICTURE_CROPS], ['crtCropFit', 'Crop fit', PICTURE_CROP_FITS]].forEach(([setting, name, choices]) => {
+      const head = document.createElement('div');
+      head.className = 'cc-panel-head';
+      head.append(name);
+      const row = document.createElement('div');
+      row.className = 'delve-seg';
+      choices.forEach(([key, text]) => {
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = text;
+        button.dataset.crtChoice = setting; button.dataset.crtKey = key;
+        button.addEventListener('click', () => setSettings({ [setting]: key }));
+        row.append(button);
+      });
+      crtPanel.append(head, row);
     });
     syncCrtPanel();
   }
@@ -60,7 +81,7 @@
       ctl.className = 'subtitle-ctl delve-crt-ctl';
       const button = document.createElement('button');
       button.id = 'delve-crt'; button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = 'TUBE';
-      button.title = 'CRT look: scanlines, mask, curvature, corners and vignette';
+      button.title = 'CRT look: scanlines, mask, curvature, corners, vignette, and the picture settings';
       button.setAttribute('aria-expanded', 'false');
       if (!crtPanel) buildCrtPanel();
       button.addEventListener('click', () => setCrtPanelOpen(crtPanel.hidden));

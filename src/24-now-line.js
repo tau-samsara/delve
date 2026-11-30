@@ -98,7 +98,7 @@ html[data-delve-pan] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
   let volRestored = false;
   function restoreVolume() {
     if (volRestored) return;
-    const sl = document.querySelector('.player-volume-slider');
+    const sl = document.querySelector('.player-volume-slider:not(.delve-slider)');
     if (!sl) return;
     volRestored = true;
     if (parseFloat(sl.value) === settings.volume) return;

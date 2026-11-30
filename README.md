@@ -282,7 +282,7 @@ The settings are remembered.
 
 ### Tube
 
-A **TUBE** button in the player's key row opens a popup (Tube and [Picture tweaks](#picture-tweaks) cannot be on together: switching one on switches the other off; Tube will get its own picture settings later) that redraws the video like an old CRT TV, on a canvas over the video. Every slider runs from 0% to 100%:
+A **TUBE** button in the player's key row opens a popup (Tube and [Picture tweaks](#picture-tweaks) cannot be on together: switching one on switches the other off) that redraws the video like an old CRT TV, on a canvas over the video. The first six sliders run from 0% to 100%:
 
 - **Scanlines**: how dark the gaps between the picture's lines are
 - **Beam width**: how much of each line is lit (narrow lines show the gaps most)
@@ -291,7 +291,7 @@ A **TUBE** button in the player's key row opens a popup (Tube and [Picture tweak
 - **Corners**: rounds the picture's corners
 - **Vignette**: darkens toward the corners
 
-Picture tweaks (brightness, contrast, saturation, zoom, alignment, crop) apply to the CRT picture too. If the browser cannot run the scanline and mask layers, the curved picture is still drawn and the console says so. The settings are remembered.
+Below them are Tube's own picture settings, the same controls and ranges as [Picture tweaks](#picture-tweaks) (Brightness, Contrast, Saturation, Dim, Zoom, Width, Height, Left / right, Up / down, Crop and Crop fit), kept separately so that Picture's values are not changed. The panel scrolls when the window is short. If the browser cannot run the scanline and mask layers, the curved picture is still drawn and the console says so. The settings are remembered.
 
 ### Volume slider
 
