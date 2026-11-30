@@ -284,7 +284,7 @@ The settings are remembered.
 
 A **TUBE** button in the player's key row opens a popup (Tube and [Picture tweaks](#picture-tweaks) cannot be on together: switching one on switches the other off) that redraws the video like an old CRT TV, on a canvas over the video. The popup has two tabs, **Presets** (empty for now) and **Advanced**, which opens first and is a list of groups (**Scanlines**, **Phosphor**, **Mask**, **Screen**, **Signal**, **Tuner**, **Glass**, **Cabinet** and **Picture**), each folded open or shut with its arrow like the groups in the Delve menu; Tube remembers which are shut (Phosphor, Signal, Tuner, Glass, Cabinet and Picture start shut), and the popup scrolls when the window is short. The Scanlines, Mask and Screen sliders run from 0% to 100%:
 
-While a bump or the up-next card is on screen, the tube's scanlines, mask, frame and vignette are laid over it, a bump's music line is shown as a closed caption on the tube, and the channel number and info are drawn on the tube too. Tuning shows the tube's own static.
+While a bump or the up-next card is on screen, the tube redraws it as its picture, so it bends and scans like the show; a bump's music line is shown as a closed caption on the tube. Tuning shows the tube's own static.
 
 - **Scanlines**: how dark the gaps between the picture's lines are
 - **Beam width**: how much of each line is lit (narrow lines show the gaps most)

@@ -2,6 +2,10 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.45 - 2026-11-30
+- Changed: With Tube on, bumps and the up-next card are redrawn on the tube, so they bend, scan and glow like the show instead of lying flat over it.
+- Changed: With Tube on, the channel number and info shown during a bump are drawn as normal tube text.
+
 ## 0.43.44 - 2026-11-30
 - Fixed: With Tube on, bumps and the up-next card are covered by the tube's scanlines, mask, frame and vignette again.
 - Changed: With Tube on, a bump's music line is shown as a closed caption on the tube.

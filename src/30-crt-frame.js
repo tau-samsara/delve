@@ -10,7 +10,7 @@
 
   // Per video frame: video into a picture-sized canvas, the scan lines on it, the mesh warp onto the visible canvas.
   function renderCrt() {
-    if (!crt || !crt.ready || crt.cover || (crt.video.readyState < 2 && !crt.snow && !crt.text)) return;
+    if (!crt || !crt.ready || (crt.video.readyState < 2 && !crt.snow && !crt.text && !crt.cover)) return;
     crt.lastRenderAt = performance.now();
     if (!crt.video.seeking) crt.position = crt.video.currentTime;
     const { video, small, smallCtx, canvas, ctx, pic, picCtx, mesh, ey, phase, lineLocked } = crt;
@@ -22,6 +22,7 @@
     const { source, target } = crt, videoWidth = video.videoWidth, videoHeight = video.videoHeight;
     if (crt.snow && crtVcr()) { smallCtx.fillStyle = CRT_VCR_BLUE; smallCtx.fillRect(0, 0, small.width, small.height); }
     else if (crt.snow) crtDrawSnow(smallCtx, small, crt.lastRenderAt);
+    else if (crt.cover) crtDrawBump(smallCtx, small);
     else smallCtx.drawImage(video, source.x * videoWidth, source.y * videoHeight, source.w * videoWidth, source.h * videoHeight, target.x * small.width, target.y * small.height, target.w * small.width, target.h * small.height);
     if (!crt.snow) crtApplySignal();
     const W = canvas.width, H = canvas.height;
@@ -212,9 +213,8 @@
     if (offset > 0) context.drawImage(tile, 0, 0, CRT_SNOW_GRAINS, offset, 0, (CRT_SNOW_ROWS - offset) * rowHeight, target.width, offset * rowHeight);
     crtDrawSyncBand(context, target, now);
   }
-  // Bumps (and the ad hold, which uses the same element) and the up-next card are page elements over the video, so they cannot be
-  // drawn into the tube. While one shows, the tube covers the whole player: the picture is hidden and the scanlines, mask,
-  // vignette and frame are multiplied over the element itself (see the CSS), which is lifted by the brightness gain.
+  // Bumps (and the ad hold, which uses the same element) and the up-next card are page elements over the video. While one shows
+  // (and the tuning static is not up) the tube draws it as its picture (crtDrawBump) and the page's copy is made transparent.
   const CRT_COVER_ELEMENTS = ':scope > .bump-renderer, :scope > .up-next-card';
   // The bump or card is sized to the tube's shape, so the selected aspect ratio applies to it too.
   const crtClearCover = elements => elements.forEach(element => ['inset', 'left', 'top', 'width', 'height'].forEach(property => element.style.removeProperty(property)));
@@ -241,7 +241,7 @@
   const crtOverlayState = () => [crt.snow, crt.cover, crt.text].join();
   // While the site's text or static is up the tube redraws on its own clock: the static at the video's frame rate, the text at most every 100 ms.
   function startCrtOverlayLoop() {
-    if (crt.looping || !(crt.snow || crt.text || crt.lingering || crt.locking || crt.trailUntil > performance.now())) return;
+    if (crt.looping || !(crt.snow || crt.cover || crt.text || crt.lingering || crt.locking || crt.trailUntil > performance.now())) return;
     if (crt.snow) crtSnowTiles = crtSnowTiles || crtBuildSnow();
     crt.looping = true;
     crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
@@ -250,13 +250,13 @@
     if (!crt) return;
     if (now >= crt.tickDue) {
       const trailing = crt.trailUntil > now;
-      const interval = crt.snow || crt.locking || trailing ? crt.frameMs : Math.max(CRT_TEXT_TICK_MS, crt.frameMs);
+      const interval = crt.snow || crt.cover || crt.locking || trailing ? crt.frameMs : Math.max(CRT_TEXT_TICK_MS, crt.frameMs);
       crt.tickDue = now - crt.tickDue > interval ? now + interval : crt.tickDue + interval;
       const before = crtOverlayState();
       const changed = refreshCrtText(now);
       if (crtOverlayState() !== before) requestCrtLayout();
-      else if (changed || crt.locking || (crt.snow && !crtVcr()) || (trailing && crt.video.paused)) scheduleCrtRender();
+      else if (changed || crt.locking || crt.cover || (crt.snow && !crtVcr()) || (trailing && crt.video.paused)) scheduleCrtRender();
     }
-    if (crt.snow || crt.text || crt.lingering || crt.locking || crt.trailUntil > now) crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
+    if (crt.snow || crt.cover || crt.text || crt.lingering || crt.locking || crt.trailUntil > now) crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
     else crt.looping = false;
   }

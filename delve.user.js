@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.44
+// @version      0.43.45
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2908,19 +2908,10 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
 [data-delve-tube-text] > :is(.tuning-slate:not(.standby-slate), .channel-switch-overlay, .channel-overlay, .dial-display, .no-signal) { visibility: hidden !important; }
 [data-delve-tube-text] .tuning-slate-retune { visibility: visible !important; }
 [data-delve-tube-subs] > .subtitles { opacity: 0 !important; }
-[data-delve-tube-bump] > .delve-crt, [data-delve-tube-bump] > .delve-crt div { isolation: auto; background: none; filter: none !important; }
-[data-delve-tube-bump] > .delve-crt canvas:not(.delve-crt-multiply, .delve-crt-credit) { display: none; }
-[data-delve-tube-bump] > .delve-crt { clip-path: none !important; }
-[data-delve-tube-bump] > .delve-crt .delve-crt-multiply { z-index: 20; }
-.delve-crt .delve-crt-credit { display: none; z-index: 15; }
-[data-delve-tube-bump] > .delve-crt .delve-crt-credit { display: block; }
-[data-delve-tube-credit] .bump-attribution { visibility: hidden; }
+[data-delve-tube-bump] > :is(.bump-renderer, .up-next-card) { opacity: 0; }
 [data-delve-tube-snow] > :is(.bump-renderer, .up-next-card) { visibility: hidden; }
-[data-delve-tube-bump] > .delve-crt .delve-crt-glass { display: none; }
 .delve-crt-cabinet { position: absolute; pointer-events: none; isolation: isolate; }
 .delve-crt-cabinet > * { position: absolute; left: 0; top: 0; }
-[data-delve-tube-bump] > .delve-crt-cabinet .delve-crt-glow { display: none; }
-[data-delve-tube-bump] > :is(.bump-renderer, .up-next-card) { filter: brightness(var(--delve-tube-gain, 1)); }
 .delve-crt-panel[hidden] { display: none; }
 .delve-crt-progress { position: absolute; left: 8px; top: 8px; z-index: 30; padding: 2px 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.6); color: #ddd; font: 11px/1.4 system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
 .delve-crt-progress[hidden] { display: none; }
@@ -3533,8 +3524,6 @@ void main() {
     const group = makeCrtLayer(tube, 'div');
     const canvas = makeCrtLayer(group, 'canvas');
     const lines = makeCrtLayer(group, 'canvas', true);
-    const credit = makeCrtLayer(box, 'canvas');
-    credit.className = 'delve-crt-credit';
     const bloom = makeCrtLayer(tube, 'div');
     bloom.className = 'delve-crt-glass';
     bloom.style.cssText = 'display:none;mix-blend-mode:' + CRT_ADD_BLEND;
@@ -3547,7 +3536,7 @@ void main() {
     const [small, pic, wide, wider, fringeRed, fringeBlue, trail, burn, burnInverse] = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(() => document.createElement('canvas'));
     crt = {
       glass: crtMakeGlass(tube, vignette, frame), cabinet: crtMakeCabinet(), zoom: { scaleX: 1, scaleY: 1, shiftX: 0, shiftY: 0 },
-      video, wrap, box, tube, group, canvas, lines, credit, creditKey: '', bloom, bloomPicture, bloomLines, bloomOn: false, maskMap, vignette, frame, small, pic,
+      video, wrap, box, tube, group, canvas, lines, bloom, bloomPicture, bloomLines, bloomOn: false, maskMap, vignette, frame, small, pic,
       ctx: context(canvas), linesCtx: context(lines), bloomPictureCtx: context(bloomPicture), bloomLinesCtx: context(bloomLines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider, fringeRed, fringeBlue, fringeRedCtx: context(fringeRed), fringeBlueCtx: context(fringeBlue), fringe: 0, burn, burnCtx: context(burn), burnInverse, burnInverseCtx: context(burnInverse), burnAt: 0, burnTime: -1, trail, trailCtx: context(trail), trailAt: 0, trailTime: -1, trailUntil: 0,
       mesh: null, meshKey: '', mapsKey: '', layerKeys: {}, frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
       snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0, pixelRatio: 0,
@@ -3592,7 +3581,7 @@ void main() {
     staticObserver.disconnect();
     cancelAnimationFrame(loopHandle);
     clearTimeout(renderTimer);
-    ['snow', 'text', 'subs', 'bump', 'credit'].forEach(name => wrap.removeAttribute('data-delve-tube-' + name));
+    ['snow', 'text', 'subs', 'bump'].forEach(name => wrap.removeAttribute('data-delve-tube-' + name));
     wrap.style.removeProperty('--delve-tube-gain');
     events.forEach(type => video.removeEventListener(type, requestCrtLayout));
     if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(frameHandle); else cancelAnimationFrame(frameHandle);
@@ -3844,7 +3833,7 @@ void main() {
 
   // Per video frame: video into a picture-sized canvas, the scan lines on it, the mesh warp onto the visible canvas.
   function renderCrt() {
-    if (!crt || !crt.ready || crt.cover || (crt.video.readyState < 2 && !crt.snow && !crt.text)) return;
+    if (!crt || !crt.ready || (crt.video.readyState < 2 && !crt.snow && !crt.text && !crt.cover)) return;
     crt.lastRenderAt = performance.now();
     if (!crt.video.seeking) crt.position = crt.video.currentTime;
     const { video, small, smallCtx, canvas, ctx, pic, picCtx, mesh, ey, phase, lineLocked } = crt;
@@ -3856,6 +3845,7 @@ void main() {
     const { source, target } = crt, videoWidth = video.videoWidth, videoHeight = video.videoHeight;
     if (crt.snow && crtVcr()) { smallCtx.fillStyle = CRT_VCR_BLUE; smallCtx.fillRect(0, 0, small.width, small.height); }
     else if (crt.snow) crtDrawSnow(smallCtx, small, crt.lastRenderAt);
+    else if (crt.cover) crtDrawBump(smallCtx, small);
     else smallCtx.drawImage(video, source.x * videoWidth, source.y * videoHeight, source.w * videoWidth, source.h * videoHeight, target.x * small.width, target.y * small.height, target.w * small.width, target.h * small.height);
     if (!crt.snow) crtApplySignal();
     const W = canvas.width, H = canvas.height;
@@ -4046,9 +4036,8 @@ void main() {
     if (offset > 0) context.drawImage(tile, 0, 0, CRT_SNOW_GRAINS, offset, 0, (CRT_SNOW_ROWS - offset) * rowHeight, target.width, offset * rowHeight);
     crtDrawSyncBand(context, target, now);
   }
-  // Bumps (and the ad hold, which uses the same element) and the up-next card are page elements over the video, so they cannot be
-  // drawn into the tube. While one shows, the tube covers the whole player: the picture is hidden and the scanlines, mask,
-  // vignette and frame are multiplied over the element itself (see the CSS), which is lifted by the brightness gain.
+  // Bumps (and the ad hold, which uses the same element) and the up-next card are page elements over the video. While one shows
+  // (and the tuning static is not up) the tube draws it as its picture (crtDrawBump) and the page's copy is made transparent.
   const CRT_COVER_ELEMENTS = ':scope > .bump-renderer, :scope > .up-next-card';
   // The bump or card is sized to the tube's shape, so the selected aspect ratio applies to it too.
   const crtClearCover = elements => elements.forEach(element => ['inset', 'left', 'top', 'width', 'height'].forEach(property => element.style.removeProperty(property)));
@@ -4075,7 +4064,7 @@ void main() {
   const crtOverlayState = () => [crt.snow, crt.cover, crt.text].join();
   // While the site's text or static is up the tube redraws on its own clock: the static at the video's frame rate, the text at most every 100 ms.
   function startCrtOverlayLoop() {
-    if (crt.looping || !(crt.snow || crt.text || crt.lingering || crt.locking || crt.trailUntil > performance.now())) return;
+    if (crt.looping || !(crt.snow || crt.cover || crt.text || crt.lingering || crt.locking || crt.trailUntil > performance.now())) return;
     if (crt.snow) crtSnowTiles = crtSnowTiles || crtBuildSnow();
     crt.looping = true;
     crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
@@ -4084,14 +4073,14 @@ void main() {
     if (!crt) return;
     if (now >= crt.tickDue) {
       const trailing = crt.trailUntil > now;
-      const interval = crt.snow || crt.locking || trailing ? crt.frameMs : Math.max(CRT_TEXT_TICK_MS, crt.frameMs);
+      const interval = crt.snow || crt.cover || crt.locking || trailing ? crt.frameMs : Math.max(CRT_TEXT_TICK_MS, crt.frameMs);
       crt.tickDue = now - crt.tickDue > interval ? now + interval : crt.tickDue + interval;
       const before = crtOverlayState();
       const changed = refreshCrtText(now);
       if (crtOverlayState() !== before) requestCrtLayout();
-      else if (changed || crt.locking || (crt.snow && !crtVcr()) || (trailing && crt.video.paused)) scheduleCrtRender();
+      else if (changed || crt.locking || crt.cover || (crt.snow && !crtVcr()) || (trailing && crt.video.paused)) scheduleCrtRender();
     }
-    if (crt.snow || crt.text || crt.lingering || crt.locking || crt.trailUntil > now) crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
+    if (crt.snow || crt.cover || crt.text || crt.lingering || crt.locking || crt.trailUntil > now) crt.loopHandle = requestAnimationFrame(tickCrtOverlays);
     else crt.looping = false;
   }
   function applyCrt() {
@@ -4462,22 +4451,6 @@ void main() {
     const byText = by ? by.textContent : '';
     return [element.textContent.replace(byText, ''), byText.replace(/^\s*·\s*/, '')].map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
   }
-  // While a bump covers the player the tube's picture is not drawn, so the OSD text and the credit go on their own canvas between the bump and the scanlines.
-  function crtRefreshCoverText(lines) {
-    const { canvas, credit, wrap } = crt;
-    const shown = crt.cover && crt.ready && (lines.length > 0 || !!crt.textImage);
-    wrap.toggleAttribute('data-delve-tube-credit', shown && lines.length > 0);
-    const key = shown ? [crt.textKey, lines.join('/'), canvas.width + 'x' + canvas.height, document.fonts.check('16px "Star4000"')].join('|') : '';
-    if (key === crt.creditKey) return;
-    crt.creditKey = key;
-    credit.width = canvas.width;
-    credit.height = canvas.height;
-    if (!shown) return;
-    const context = credit.getContext('2d');
-    if (crt.textImage) context.drawImage(crt.textImage, 0, 0, canvas.width, canvas.height);
-    if (lines.length) context.drawImage(crtBuildCaptions(lines, canvas.width, canvas.height), 0, 0);
-  }
-
   function crtCaptionLines() {
     const element = crt.wrap.querySelector('.subtitles');
     if (!element || !element.checkVisibility()) return [];
@@ -4531,14 +4504,14 @@ void main() {
     if (!video.seeking) crt.position = video.currentTime;
     const transport = crtVcr() ? crtTransportMode(now, ready, overlays) : '';
     const hasText = overlays.centre.length > 0 || !!overlays.corner || overlays.info.length > 0 || !!transport;
-    const captions = ready && !overlays.snow && !crt.cover ? crtCaptionLines() : [];
+    const captions = crt.cover ? crtReadCredit(wrap) : ready && !overlays.snow ? crtCaptionLines() : [];
     crt.snow = overlays.snow;
     crt.snowRolling = overlays.rolling;
     crt.text = hasText;
     wrap.toggleAttribute('data-delve-tube-snow', overlays.snow);
     wrap.toggleAttribute('data-delve-tube-text', overlays.present);
     wrap.toggleAttribute('data-delve-tube-subs', captions.length > 0);
-    if (!crt.ready) { crtRefreshCoverText([]); return false; }
+    if (!crt.ready) return false;
     const { small, canvas } = crt;
     const dots = hasText && overlays.dots ? Math.floor(now / 350) % 5 : 0;
     const textKey = hasText ? [overlays.centre.join('/'), overlays.corner, overlays.cornerSub, overlays.info.join('/'), dots, small.width + 'x' + small.height, crt.ey, crt.deviceWidth + 'x' + crt.deviceHeight, crtVcr(), transport].join('|') : '';
@@ -4554,7 +4527,6 @@ void main() {
       crt.captionImage = captions.length ? crtBuildCaptions(captions, canvas.width, canvas.height) : null;
       changed = true;
     }
-    crtRefreshCoverText(crt.cover ? crtReadCredit(wrap) : []);
     return changed;
   }
   // ---------------------------------------------------------------------------
@@ -5219,6 +5191,106 @@ void main() {
         mirrorCtx.drawImage(source, 0, 0, mirrorW, mirrorH);
         mirrorCtx.restore();
       }
+    }
+  }
+  // ---------------------------------------------------------------------------
+  // Tube bumps: a bump or the up-next card is page markup, so while one shows it is redrawn into the tube's picture from its
+  // computed styles (backgrounds, inset rings, text, video) and bends, scans and glows like the show. The page's copy is made
+  // transparent (it stays in place, so its link stays clickable).
+  // ---------------------------------------------------------------------------
+  const CRT_BUMP_SKIP = '.bump-attribution, .tuning-slate-scan';   // the credit is a caption (crtReadCredit); the scan is the site's own static
+  const CRT_BUMP_COLOUR = /rgba?\([^)]*\)/g;
+  const CRT_BUMP_SHADOW = /(rgba?\([^)]*\))\s+(-?[\d.]+)px\s+(-?[\d.]+)px\s+([\d.]+)px(?:\s+([\d.]+)px)?(\s+inset)?/g;
+
+  function crtDrawBump(context, target) {
+    const root = crt.wrap.querySelector(CRT_COVER_ELEMENTS);
+    context.fillStyle = '#000';
+    context.fillRect(0, 0, target.width, target.height);
+    const rect = root && root.getBoundingClientRect();
+    if (!rect || !rect.width || !rect.height) return;
+    context.setTransform(target.width / rect.width, 0, 0, target.height / rect.height, 0, 0);
+    crtDrawBumpElement(context, root, rect, 1, true);
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.globalAlpha = 1;
+  }
+  function crtDrawBumpElement(context, element, origin, parentAlpha, isRoot) {
+    const style = getComputedStyle(element);
+    if (style.display === 'none' || element.matches(CRT_BUMP_SKIP)) return;
+    const alpha = parentAlpha * (isRoot ? 1 : Number(style.opacity));
+    if (!(alpha > 0)) return;
+    const rect = element.getBoundingClientRect();
+    const box = [rect.left - origin.left, rect.top - origin.top, rect.width, rect.height];
+    context.globalAlpha = alpha;
+    if (style.visibility !== 'hidden') crtDrawBumpBox(context, element, style, box, alpha);
+    for (const child of element.childNodes) {
+      if (child.nodeType === 1) crtDrawBumpElement(context, child, origin, alpha, false);
+      else if (child.nodeType === 3 && style.visibility !== 'hidden') crtDrawBumpText(context, child, style, origin, alpha);
+    }
+  }
+  function crtDrawBumpBox(context, element, style, [x, y, width, height], alpha) {
+    context.globalAlpha = alpha;
+    context.fillStyle = style.backgroundColor;
+    if (style.backgroundColor !== 'rgba(0, 0, 0, 0)') context.fillRect(x, y, width, height);
+    const colours = style.backgroundImage.startsWith('linear-gradient') ? style.backgroundImage.match(CRT_BUMP_COLOUR) : null;
+    if (colours && colours.length > 1) {
+      const horizontal = /to (left|right)|\b(90|270)deg/.test(style.backgroundImage);
+      const gradient = horizontal ? context.createLinearGradient(x, 0, x + width, 0) : context.createLinearGradient(0, y, 0, y + height);
+      colours.forEach((colour, index) => gradient.addColorStop(index / (colours.length - 1), colour));
+      context.fillStyle = gradient;
+      context.fillRect(x, y, width, height);
+    }
+    const rings = [...style.boxShadow.matchAll(CRT_BUMP_SHADOW)].filter(match => match[6] && !Number(match[4]));
+    for (const [, colour, , , , spread] of rings.reverse()) {
+      const inset = Number(spread) || 0;
+      context.fillStyle = colour;
+      context.beginPath();
+      context.rect(x, y, width, height);
+      context.rect(x + inset, y + inset, width - 2 * inset, height - 2 * inset);
+      context.fill('evenodd');
+    }
+    if (element.tagName === 'VIDEO' && element.readyState >= 2 && element.videoWidth) {
+      const cover = style.objectFit === 'cover';
+      const fit = Math[cover ? 'max' : 'min'](width / element.videoWidth, height / element.videoHeight);
+      const drawnWidth = element.videoWidth * fit, drawnHeight = element.videoHeight * fit;
+      context.save();
+      context.beginPath();
+      context.rect(x, y, width, height);
+      context.clip();
+      context.drawImage(element, x + (width - drawnWidth) / 2, y + (height - drawnHeight) / 2, drawnWidth, drawnHeight);
+      context.restore();
+    }
+  }
+  // Each line of the text node as the browser wrapped it, drawn with the element's font, colour and text shadows.
+  function crtDrawBumpText(context, node, style, origin, alpha) {
+    const text = node.textContent;
+    if (!text.trim()) return;
+    const transform = style.textTransform === 'uppercase' ? value => value.toUpperCase() : style.textTransform === 'lowercase' ? value => value.toLowerCase() : value => value;
+    const range = document.createRange();
+    const lines = [];
+    for (let index = 0; index < text.length; index++) {
+      range.setStart(node, index);
+      range.setEnd(node, index + 1);
+      const rect = range.getClientRects()[0];
+      if (!rect) continue;
+      const line = lines[lines.length - 1];
+      if (line && Math.abs(rect.top - line.top) < rect.height / 2) line.text += text[index];
+      else lines.push({ text: text[index], left: rect.left, top: rect.top, height: rect.height });
+    }
+    context.globalAlpha = alpha;
+    context.font = [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(' ');
+    context.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing;
+    context.textBaseline = 'middle';
+    context.textAlign = 'left';
+    const shadows = [...style.textShadow.matchAll(CRT_BUMP_SHADOW)].reverse();   // the first shadow is on top
+    for (const { text: value, left, top, height } of lines) {
+      const x = left - origin.left, y = top - origin.top + height / 2;
+      const shown = transform(value.replace(/\s+$/, ''));
+      for (const [, colour, offsetX, offsetY] of shadows) {
+        context.fillStyle = colour;
+        context.fillText(shown, x + Number(offsetX), y + Number(offsetY));
+      }
+      context.fillStyle = style.color;
+      context.fillText(shown, x, y);
     }
   }
   // ---------------------------------------------------------------------------
