@@ -228,7 +228,7 @@
   }
   function updateCrtOverlays() {
     if (!crt) return;
-    const cover = !!crt.wrap.querySelector(CRT_COVER_ELEMENTS);
+    const cover = !!crt.wrap.querySelector(CRT_COVER_ELEMENTS) && !crtReadOverlays(crt.wrap).snow;   // the tuning static is drawn by the tube, over the bump
     const before = crtOverlayState();
     crt.cover = cover;
     crtFitCover();

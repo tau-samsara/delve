@@ -196,6 +196,30 @@
     return canvas;
   }
 
+  // The music credit a bump shows (the site's .bump-attribution), as caption lines: the song, then who made the bump.
+  function crtReadCredit(wrap) {
+    const element = wrap.querySelector(':scope > .bump-renderer .bump-attribution');
+    if (!element) return [];
+    const by = element.querySelector('.bump-attribution-by');
+    const byText = by ? by.textContent : '';
+    return [element.textContent.replace(byText, ''), byText.replace(/^\s*·\s*/, '')].map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  }
+  // While a bump covers the player the tube's picture is not drawn, so the OSD text and the credit go on their own canvas between the bump and the scanlines.
+  function crtRefreshCoverText(lines) {
+    const { canvas, credit, wrap } = crt;
+    const shown = crt.cover && crt.ready && (lines.length > 0 || !!crt.textImage);
+    wrap.toggleAttribute('data-delve-tube-credit', shown && lines.length > 0);
+    const key = shown ? [crt.textKey, lines.join('/'), canvas.width + 'x' + canvas.height, document.fonts.check('16px "Star4000"')].join('|') : '';
+    if (key === crt.creditKey) return;
+    crt.creditKey = key;
+    credit.width = canvas.width;
+    credit.height = canvas.height;
+    if (!shown) return;
+    const context = credit.getContext('2d');
+    if (crt.textImage) context.drawImage(crt.textImage, 0, 0, canvas.width, canvas.height);
+    if (lines.length) context.drawImage(crtBuildCaptions(lines, canvas.width, canvas.height), 0, 0);
+  }
+
   function crtCaptionLines() {
     const element = crt.wrap.querySelector('.subtitles');
     if (!element || !element.checkVisibility()) return [];
@@ -254,9 +278,9 @@
     crt.snowRolling = overlays.rolling;
     crt.text = hasText;
     wrap.toggleAttribute('data-delve-tube-snow', overlays.snow);
-    wrap.toggleAttribute('data-delve-tube-text', overlays.present && !crt.cover);
+    wrap.toggleAttribute('data-delve-tube-text', overlays.present);
     wrap.toggleAttribute('data-delve-tube-subs', captions.length > 0);
-    if (!crt.ready) return false;
+    if (!crt.ready) { crtRefreshCoverText([]); return false; }
     const { small, canvas } = crt;
     const dots = hasText && overlays.dots ? Math.floor(now / 350) % 5 : 0;
     const textKey = hasText ? [overlays.centre.join('/'), overlays.corner, overlays.cornerSub, overlays.info.join('/'), dots, small.width + 'x' + small.height, crt.ey, crt.deviceWidth + 'x' + crt.deviceHeight, crtVcr(), transport].join('|') : '';
@@ -272,5 +296,6 @@
       crt.captionImage = captions.length ? crtBuildCaptions(captions, canvas.width, canvas.height) : null;
       changed = true;
     }
+    crtRefreshCoverText(crt.cover ? crtReadCredit(wrap) : []);
     return changed;
   }

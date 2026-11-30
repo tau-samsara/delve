@@ -40,6 +40,8 @@
     const group = makeCrtLayer(tube, 'div');
     const canvas = makeCrtLayer(group, 'canvas');
     const lines = makeCrtLayer(group, 'canvas', true);
+    const credit = makeCrtLayer(box, 'canvas');
+    credit.className = 'delve-crt-credit';
     const bloom = makeCrtLayer(tube, 'div');
     bloom.className = 'delve-crt-glass';
     bloom.style.cssText = 'display:none;mix-blend-mode:' + CRT_ADD_BLEND;
@@ -52,7 +54,7 @@
     const [small, pic, wide, wider, fringeRed, fringeBlue, trail, burn, burnInverse] = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(() => document.createElement('canvas'));
     crt = {
       glass: crtMakeGlass(tube, vignette, frame), cabinet: crtMakeCabinet(), zoom: { scaleX: 1, scaleY: 1, shiftX: 0, shiftY: 0 },
-      video, wrap, box, tube, group, canvas, lines, bloom, bloomPicture, bloomLines, bloomOn: false, maskMap, vignette, frame, small, pic,
+      video, wrap, box, tube, group, canvas, lines, credit, creditKey: '', bloom, bloomPicture, bloomLines, bloomOn: false, maskMap, vignette, frame, small, pic,
       ctx: context(canvas), linesCtx: context(lines), bloomPictureCtx: context(bloomPicture), bloomLinesCtx: context(bloomLines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider, fringeRed, fringeBlue, fringeRedCtx: context(fringeRed), fringeBlueCtx: context(fringeBlue), fringe: 0, burn, burnCtx: context(burn), burnInverse, burnInverseCtx: context(burnInverse), burnAt: 0, burnTime: -1, trail, trailCtx: context(trail), trailAt: 0, trailTime: -1, trailUntil: 0,
       mesh: null, meshKey: '', mapsKey: '', layerKeys: {}, frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
       snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0, pixelRatio: 0,
@@ -97,7 +99,7 @@
     staticObserver.disconnect();
     cancelAnimationFrame(loopHandle);
     clearTimeout(renderTimer);
-    ['snow', 'text', 'subs', 'bump'].forEach(name => wrap.removeAttribute('data-delve-tube-' + name));
+    ['snow', 'text', 'subs', 'bump', 'credit'].forEach(name => wrap.removeAttribute('data-delve-tube-' + name));
     wrap.style.removeProperty('--delve-tube-gain');
     events.forEach(type => video.removeEventListener(type, requestCrtLayout));
     if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(frameHandle); else cancelAnimationFrame(frameHandle);

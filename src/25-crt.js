@@ -14,8 +14,13 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
 [data-delve-tube-text] .tuning-slate-retune { visibility: visible !important; }
 [data-delve-tube-subs] > .subtitles { opacity: 0 !important; }
 [data-delve-tube-bump] > .delve-crt, [data-delve-tube-bump] > .delve-crt div { isolation: auto; background: none; filter: none !important; }
-[data-delve-tube-bump] > .delve-crt canvas:not(.delve-crt-multiply) { display: none; }
+[data-delve-tube-bump] > .delve-crt canvas:not(.delve-crt-multiply, .delve-crt-credit) { display: none; }
+[data-delve-tube-bump] > .delve-crt { clip-path: none !important; }
 [data-delve-tube-bump] > .delve-crt .delve-crt-multiply { z-index: 20; }
+.delve-crt .delve-crt-credit { display: none; z-index: 15; }
+[data-delve-tube-bump] > .delve-crt .delve-crt-credit { display: block; }
+[data-delve-tube-credit] .bump-attribution { visibility: hidden; }
+[data-delve-tube-snow] > :is(.bump-renderer, .up-next-card) { visibility: hidden; }
 [data-delve-tube-bump] > .delve-crt .delve-crt-glass { display: none; }
 .delve-crt-cabinet { position: absolute; pointer-events: none; isolation: isolate; }
 .delve-crt-cabinet > * { position: absolute; left: 0; top: 0; }

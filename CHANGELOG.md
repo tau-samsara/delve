@@ -2,6 +2,12 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.44 - 2026-11-30
+- Fixed: With Tube on, bumps and the up-next card are covered by the tube's scanlines, mask, frame and vignette again.
+- Changed: With Tube on, a bump's music line is shown as a closed caption on the tube.
+- Fixed: With Tube on, the channel number and channel info on a bump are drawn on the tube instead of being cut off by its frame.
+- Fixed: With Tube on, tuning to a channel that is playing a bump now shows the tube's own static instead of the flat bump.
+
 ## 0.43.43 - 2026-11-30
 - Added: With Tube's TV tuner, a channel change now ends with the picture rolling up past a black bar and settling, as on a real TV.
 - Added: With Tube's TV tuner, a dark band drifts down through the snow between channels.
