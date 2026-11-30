@@ -1,0 +1,116 @@
+  // ---------------------------------------------------------------------------
+  // Tube glass (from v3's Glass page): tint, scratches, diffusion and halation. Tint and scratches are layers made once;
+  // diffusion and halation are blurred copies of the picture, redrawn with each picture. Curvature, corners and vignette are
+  // in the Look tab. v3's glass thickness is left out: it only shows with the room lighting, which Tube does not have.
+  // ---------------------------------------------------------------------------
+  const CRT_ADD_BLEND = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('mix-blend-mode', 'plus-lighter') ? 'plus-lighter' : 'screen';
+
+  // Fine hairlines, the same each time for one count, mostly running one way.
+  function crtScratchPaths(count) {
+    let seed = 12345;
+    const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const lines = Math.round(10 + count * 70);
+    let paths = '';
+    for (let line = 0; line < lines; line++) {
+      const centreX = random() * 100, centreY = random() * 100;
+      const length = random() < 0.18 ? 25 + random() * 45 : 3 + random() * 14;
+      const angle = (random() < 0.6 ? 25 + (random() - 0.5) * 50 : random() * 180) * Math.PI / 180;
+      const dx = Math.cos(angle) * length / 2, dy = Math.sin(angle) * length / 2;
+      const bend = (random() - 0.5) * length * 0.25;
+      const opacity = (0.15 + random() * 0.45).toFixed(2);
+      paths += '<path d="M' + (centreX - dx).toFixed(2) + ' ' + (centreY - dy).toFixed(2) + 'Q' + (centreX - dy * bend / length * 2).toFixed(2) + ' ' + (centreY + dx * bend / length * 2).toFixed(2) + ' ' + (centreX + dx).toFixed(2) + ' ' + (centreY + dy).toFixed(2) + '" stroke-opacity="' + opacity + '"/>';
+    }
+    return paths;
+  }
+
+  // The glass layers inside the tube: the picture copies sit under the vignette, the tint and scratches over it and under the frame.
+  function crtMakeGlass(tube, vignette, frame) {
+    const layer = (tag, blend, before) => {
+      const element = document.createElement(tag);
+      element.className = 'delve-crt-glass';
+      element.style.display = 'none';
+      if (blend) element.style.mixBlendMode = blend;
+      tube.insertBefore(element, before);
+      return element;
+    };
+    const copy = () => document.createElement('canvas');
+    const glass = {
+      diffusion: layer('canvas', '', vignette), halo: layer('canvas', CRT_ADD_BLEND, vignette), halo2: layer('canvas', CRT_ADD_BLEND, vignette),
+      tint: layer('div', 'multiply', frame), scratchDark: layer('div', 'multiply', frame), scratchLight: layer('div', 'screen', frame),
+      quarter: copy(), fortyEighth: copy(), scratchKey: -1, diffusionOn: false, halationOn: false,
+    };
+    ['diffusion', 'halo', 'halo2', 'quarter', 'fortyEighth'].forEach(name => { glass[name + 'Ctx'] = glass[name].getContext('2d'); });
+    return glass;
+  }
+
+  // Run with each layout: which layers show, their strength, and the sizes of the copies.
+  function crtApplyGlass(width, height) {
+    const { glass, canvas } = crt;
+    const amount = key => settings[key] / 100;
+    const diffusion = amount('crtDiffusion'), halation = amount('crtHalation'), tint = amount('crtTint'), scratches = amount('crtScratches');
+    glass.diffusionOn = diffusion > 0;
+    glass.halationOn = halation > 0;
+    const fit = (element, divisor) => {
+      const copyWidth = Math.max(1, Math.round(width / divisor)), copyHeight = Math.max(1, Math.round(height / divisor));
+      if (element.width !== copyWidth || element.height !== copyHeight) { element.width = copyWidth; element.height = copyHeight; }
+    };
+    const copiesOn = glass.diffusionOn || glass.halationOn;
+    glass.diffusion.style.display = glass.diffusionOn ? '' : 'none';
+    glass.halo.style.display = glass.halo2.style.display = glass.halationOn ? '' : 'none';
+    if (copiesOn) {
+      fit(glass.quarter, 4); fit(glass.diffusion, 16);
+      // The copies are not darkened by the scanlines and mask, so the tube's brightness gain is taken off them.
+      const filter = [canvas.style.filter, crt.gain === 1 ? '' : 'brightness(' + (1 / crt.gain).toFixed(3) + ')'].filter(Boolean).join(' ');
+      // Each copy is tiny, so it is blurred by about the size of one of its pixels to hide the blocks when it is stretched.
+      [glass.diffusion, glass.halo, glass.halo2].forEach(element => {
+        const blur = 'blur(' + (crt.box.clientWidth / element.width * 0.7).toFixed(1) + 'px)';
+        element.style.filter = filter ? filter + ' ' + blur : blur;
+        element.style.scale = canvas.style.scale; element.style.translate = canvas.style.translate;
+      });
+      glass.diffusion.style.opacity = (diffusion * 0.5).toFixed(3);
+      if (glass.halationOn) {
+        fit(glass.fortyEighth, 48); fit(glass.halo, 16); fit(glass.halo2, 48);
+        glass.halo.style.opacity = (halation * 0.2).toFixed(3);
+        glass.halo2.style.opacity = (halation * 0.3).toFixed(3);
+      }
+    }
+    glass.tint.style.display = tint > 0 ? '' : 'none';
+    if (tint > 0) {
+      glass.tint.style.background = CRT_TINTS.find(([key]) => key === settings.crtTintColor)[2];
+      glass.tint.style.opacity = tint.toFixed(3);
+    }
+    glass.scratchDark.style.display = glass.scratchLight.style.display = scratches > 0 ? '' : 'none';
+    if (scratches > 0) {
+      const count = amount('crtScratchCount');
+      if (count !== glass.scratchKey) {
+        glass.scratchKey = count;
+        const svg = stroke => '<svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" style="position:absolute;left:0;top:0" fill="none" stroke="' + stroke + '" stroke-width="0.5" stroke-linecap="round">' + crtScratchPaths(count).replace(/<path /g, '<path vector-effect="non-scaling-stroke" ') + '</svg>';
+        glass.scratchLight.innerHTML = svg('#fff');
+        glass.scratchDark.innerHTML = svg('#9a9a9a');
+      }
+      glass.scratchLight.style.opacity = (scratches * 0.18).toFixed(3);
+      glass.scratchDark.style.opacity = (scratches * 0.28).toFixed(3);
+    }
+  }
+
+  // Run with each picture: the picture shrunk in steps, the small copies are the blur; halation squares them to favour the bright parts.
+  function crtRenderGlass() {
+    const { glass, canvas } = crt;
+    if (!glass.diffusionOn && !glass.halationOn) return;
+    const step = (context, target, source) => {
+      context.globalCompositeOperation = 'copy';
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = 'low';
+      context.drawImage(source, 0, 0, target.width, target.height);
+    };
+    step(glass.quarterCtx, glass.quarter, canvas);
+    step(glass.diffusionCtx, glass.diffusion, glass.quarter);
+    if (!glass.halationOn) return;
+    step(glass.fortyEighthCtx, glass.fortyEighth, glass.diffusion);
+    [[glass.haloCtx, glass.halo, glass.diffusion], [glass.halo2Ctx, glass.halo2, glass.fortyEighth]].forEach(([context, target, source]) => {
+      step(context, target, source);
+      context.globalCompositeOperation = 'multiply';
+      context.drawImage(source, 0, 0, target.width, target.height);
+      context.globalCompositeOperation = 'source-over';
+    });
+  }

@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.27 - 2026-11-29
+- Added: Tube has a Glass tab with Diffusion, Halation, Tint (Smoked grey, Green, Bronze or Blue) and Scratches with a Scratch count. All are off until raised.
+
 ## 0.43.26 - 2026-11-29
 - Added: Tube has a Tuner choice, TV or VCR. The VCR shows a blue screen between channels, tears the picture with tracking noise for a second when a channel arrives, and draws its own status line (PLAY, PAUSE, FF, RW) and channel number at the top left.
 

@@ -25,6 +25,7 @@
     const context = element => element.getContext('2d');
     const [small, pic, wide, wider] = [1, 2, 3, 4].map(() => document.createElement('canvas'));
     crt = {
+      glass: crtMakeGlass(tube, vignette, frame),
       video, wrap, box, tube, group, canvas, lines, maskMap, vignette, frame, small, pic,
       ctx: context(canvas), linesCtx: context(lines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider,
       mesh: null, meshKey: '', mapsKey: '', frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
@@ -207,6 +208,7 @@
       crt.vignette.style.display = look.vignette > 0 ? '' : 'none';
       crt.vignette.style.background = 'radial-gradient(ellipse farthest-corner at 50% 50%, #fff 0%, #fff 30%, ' + grey(look.vignette * 0.18) + ' 55%, ' + grey(look.vignette * 0.5) + ' 80%, ' + grey(look.vignette * 0.8) + ' 100%)';
     }
+    crtApplyGlass(PW, PH);
     crt.ready = true;
     crt.wrap.style.setProperty('--delve-tube-gain', crt.gain);
     [crt.deviceWidth, crt.deviceHeight] = [W, H];
@@ -270,6 +272,7 @@
       ctx.fillRect(0, 0, W, H);
       crtDrawMesh(ctx, pic, mesh);
     }
+    crtRenderGlass();
   }
 
   // Static between channels: while the site shows its tuning static, Tube draws snow as the picture, so the scanlines, mask

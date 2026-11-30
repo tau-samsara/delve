@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.26
+// @version      0.43.27
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -120,6 +120,12 @@
     crtCurve: 15,         // percent, CRT_SLIDERS
     crtCorner: 33,        // percent, CRT_SLIDERS
     crtVignette: 30,      // percent, CRT_SLIDERS
+    crtDiffusion: 0,      // percent, CRT_GLASS_SLIDERS: the glass effects
+    crtHalation: 0,
+    crtTint: 0,
+    crtTintColor: 'grey', // CRT_TINTS
+    crtScratches: 0,
+    crtScratchCount: 50,
     crtBrightness: 100,   // Tube's own picture settings, same meaning and ranges as Picture's (CRT_PICTURE_SLIDERS)
     crtContrast: 100,
     crtSaturation: 100,
@@ -167,6 +173,8 @@
   const PICTURE_CROP_FITS = [['fill', 'Fill'], ['fit', 'Fit']];
   const PICTURE_CROPS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['16:9', '16:9', 16 / 9], ['21:9', '21:9', 21 / 9]];
   const CRT_MASK_TYPES = [['grille', 'Grille'], ['shadow', 'Shadow'], ['slot', 'Slot']];
+  const CRT_GLASS_SLIDERS = [['crtDiffusion', 'Diffusion', CRT_RANGE], ['crtHalation', 'Halation', CRT_RANGE], ['crtTint', 'Tint', CRT_RANGE], ['crtScratches', 'Scratches', CRT_RANGE], ['crtScratchCount', 'Scratch count', CRT_RANGE]];
+  const CRT_TINTS = [['grey', 'Smoked grey', '#7c7c7c'], ['green', 'Green', '#7fae8c'], ['bronze', 'Bronze', '#b38d5e'], ['blue', 'Blue', '#7b95bd']];
   const CRT_TUNERS = [['tv', 'TV'], ['vcr', 'VCR']];
   const CRT_ASPECTS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['5:4', '5:4', 5 / 4], ['16:9', '16:9', 16 / 9]];
   // Tube's picture settings: the saved name of each part of the look.
@@ -220,6 +228,10 @@
         // 0.34.0 and 0.34.1 allowed 10-100; a saved value above the new maximum becomes the maximum
         if (Number.isInteger(parsed.watermarkOpacity) && parsed.watermarkOpacity > 20 && parsed.watermarkOpacity <= 100) parsed.watermarkOpacity = 20;
         WATERMARK_SLIDERS.forEach(([key, , range]) => {
+          if (Number.isInteger(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
+        });
+        if (CRT_TINTS.some(([key]) => key === parsed.crtTintColor)) out.crtTintColor = parsed.crtTintColor;
+        CRT_GLASS_SLIDERS.forEach(([key, , range]) => {
           if (Number.isInteger(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
         });
         CRT_SLIDERS.forEach(([key, , range]) => {
@@ -2850,6 +2862,7 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
 [data-delve-tube-bump] > .delve-crt, [data-delve-tube-bump] > .delve-crt div { isolation: auto; background: none; filter: none !important; }
 [data-delve-tube-bump] > .delve-crt canvas:not(.delve-crt-multiply) { display: none; }
 [data-delve-tube-bump] > .delve-crt .delve-crt-multiply { z-index: 20; }
+[data-delve-tube-bump] > .delve-crt .delve-crt-glass { display: none; }
 [data-delve-tube-bump] > :is(.bump-renderer, .up-next-card) { filter: brightness(var(--delve-tube-gain, 1)); }
 .delve-crt-panel[hidden] { display: none; }
 .delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; max-height: min(480px, calc(100vh - 120px)); overflow-y: auto; }
@@ -2869,8 +2882,8 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_DEFAULT_FRAME_MS = 1000 / 30, CRT_TEXT_TICK_MS = 100;   // until the video's own frame rate is seen
   const CRT_MODE_LINES = 0, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
   const crtClamp = (value, low, high) => Math.min(high, Math.max(low, value));
-  const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_PICTURE_SLIDERS);
-  const CRT_TABS = [['look', 'Look'], ['picture', 'Picture']];
+  const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_GLASS_SLIDERS, CRT_PICTURE_SLIDERS);
+  const CRT_TABS = [['look', 'Look'], ['glass', 'Glass'], ['picture', 'Picture']];
   let crt = null;
   let crtPanel = null;
   let crtTab = 'look';
@@ -3167,6 +3180,7 @@ void main() {
     const context = element => element.getContext('2d');
     const [small, pic, wide, wider] = [1, 2, 3, 4].map(() => document.createElement('canvas'));
     crt = {
+      glass: crtMakeGlass(tube, vignette, frame),
       video, wrap, box, tube, group, canvas, lines, maskMap, vignette, frame, small, pic,
       ctx: context(canvas), linesCtx: context(lines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider,
       mesh: null, meshKey: '', mapsKey: '', frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
@@ -3349,6 +3363,7 @@ void main() {
       crt.vignette.style.display = look.vignette > 0 ? '' : 'none';
       crt.vignette.style.background = 'radial-gradient(ellipse farthest-corner at 50% 50%, #fff 0%, #fff 30%, ' + grey(look.vignette * 0.18) + ' 55%, ' + grey(look.vignette * 0.5) + ' 80%, ' + grey(look.vignette * 0.8) + ' 100%)';
     }
+    crtApplyGlass(PW, PH);
     crt.ready = true;
     crt.wrap.style.setProperty('--delve-tube-gain', crt.gain);
     [crt.deviceWidth, crt.deviceHeight] = [W, H];
@@ -3412,6 +3427,7 @@ void main() {
       ctx.fillRect(0, 0, W, H);
       crtDrawMesh(ctx, pic, mesh);
     }
+    crtRenderGlass();
   }
 
   // Static between channels: while the site shows its tuning static, Tube draws snow as the picture, so the scanlines, mask
@@ -3525,7 +3541,7 @@ void main() {
       sections[tab] = document.createElement('div');
       sections[tab].dataset.crtSection = tab;
     });
-    crtPanel.append(tabs, sections.look, sections.picture);
+    crtPanel.append(tabs, sections.look, sections.glass, sections.picture);
     const addChoiceRow = (section, setting, name, choices) => {
       const head = document.createElement('div');
       head.className = 'cc-panel-head';
@@ -3551,7 +3567,8 @@ void main() {
       slider.min = range.min; slider.max = range.max; slider.step = range.step;
       slider.addEventListener('input', () => setSettings({ [key]: Number(slider.value) }));
       label.append(name, value);
-      (CRT_SLIDERS.some(([lookKey]) => lookKey === key) ? sections.look : sections.picture).append(label, slider);
+      (CRT_SLIDERS.some(([lookKey]) => lookKey === key) ? sections.look : CRT_GLASS_SLIDERS.some(([glassKey]) => glassKey === key) ? sections.glass : sections.picture).append(label, slider);
+      if (key === 'crtTint') addChoiceRow(sections.glass, 'crtTintColor', 'Tint colour', CRT_TINTS);
       if (key === 'crtMask') addChoiceRow(sections.look, 'crtMaskType', 'Mask type', CRT_MASK_TYPES);
     });
     addChoiceRow(sections.look, 'crtTuner', 'Tuner', CRT_TUNERS);
@@ -3599,7 +3616,7 @@ void main() {
       ctl.className = 'subtitle-ctl delve-crt-ctl';
       const button = document.createElement('button');
       button.id = 'delve-crt'; button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = 'TUBE';
-      button.title = 'CRT look: scanlines, mask, curvature, corners, vignette, the tuner, and the picture settings';
+      button.title = 'CRT look: scanlines, mask, curvature, corners, vignette, the tuner, the glass, and the picture settings';
       button.setAttribute('aria-expanded', 'false');
       if (!crtPanel) buildCrtPanel();
       button.addEventListener('click', () => setCrtPanelOpen(crtPanel.hidden));
@@ -3971,6 +3988,122 @@ void main() {
     context.globalAlpha = Math.min(1, 0.15 + amplitude * 0.7);
     context.drawImage(tile, 0, 40, CRT_SNOW_GRAINS, 8, 0, top + ((bandY + height * 0.45) % height), width, bandHeight * 0.4);
     context.globalAlpha = 1;
+  }
+  // ---------------------------------------------------------------------------
+  // Tube glass (from v3's Glass page): tint, scratches, diffusion and halation. Tint and scratches are layers made once;
+  // diffusion and halation are blurred copies of the picture, redrawn with each picture. Curvature, corners and vignette are
+  // in the Look tab. v3's glass thickness is left out: it only shows with the room lighting, which Tube does not have.
+  // ---------------------------------------------------------------------------
+  const CRT_ADD_BLEND = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('mix-blend-mode', 'plus-lighter') ? 'plus-lighter' : 'screen';
+
+  // Fine hairlines, the same each time for one count, mostly running one way.
+  function crtScratchPaths(count) {
+    let seed = 12345;
+    const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const lines = Math.round(10 + count * 70);
+    let paths = '';
+    for (let line = 0; line < lines; line++) {
+      const centreX = random() * 100, centreY = random() * 100;
+      const length = random() < 0.18 ? 25 + random() * 45 : 3 + random() * 14;
+      const angle = (random() < 0.6 ? 25 + (random() - 0.5) * 50 : random() * 180) * Math.PI / 180;
+      const dx = Math.cos(angle) * length / 2, dy = Math.sin(angle) * length / 2;
+      const bend = (random() - 0.5) * length * 0.25;
+      const opacity = (0.15 + random() * 0.45).toFixed(2);
+      paths += '<path d="M' + (centreX - dx).toFixed(2) + ' ' + (centreY - dy).toFixed(2) + 'Q' + (centreX - dy * bend / length * 2).toFixed(2) + ' ' + (centreY + dx * bend / length * 2).toFixed(2) + ' ' + (centreX + dx).toFixed(2) + ' ' + (centreY + dy).toFixed(2) + '" stroke-opacity="' + opacity + '"/>';
+    }
+    return paths;
+  }
+
+  // The glass layers inside the tube: the picture copies sit under the vignette, the tint and scratches over it and under the frame.
+  function crtMakeGlass(tube, vignette, frame) {
+    const layer = (tag, blend, before) => {
+      const element = document.createElement(tag);
+      element.className = 'delve-crt-glass';
+      element.style.display = 'none';
+      if (blend) element.style.mixBlendMode = blend;
+      tube.insertBefore(element, before);
+      return element;
+    };
+    const copy = () => document.createElement('canvas');
+    const glass = {
+      diffusion: layer('canvas', '', vignette), halo: layer('canvas', CRT_ADD_BLEND, vignette), halo2: layer('canvas', CRT_ADD_BLEND, vignette),
+      tint: layer('div', 'multiply', frame), scratchDark: layer('div', 'multiply', frame), scratchLight: layer('div', 'screen', frame),
+      quarter: copy(), fortyEighth: copy(), scratchKey: -1, diffusionOn: false, halationOn: false,
+    };
+    ['diffusion', 'halo', 'halo2', 'quarter', 'fortyEighth'].forEach(name => { glass[name + 'Ctx'] = glass[name].getContext('2d'); });
+    return glass;
+  }
+
+  // Run with each layout: which layers show, their strength, and the sizes of the copies.
+  function crtApplyGlass(width, height) {
+    const { glass, canvas } = crt;
+    const amount = key => settings[key] / 100;
+    const diffusion = amount('crtDiffusion'), halation = amount('crtHalation'), tint = amount('crtTint'), scratches = amount('crtScratches');
+    glass.diffusionOn = diffusion > 0;
+    glass.halationOn = halation > 0;
+    const fit = (element, divisor) => {
+      const copyWidth = Math.max(1, Math.round(width / divisor)), copyHeight = Math.max(1, Math.round(height / divisor));
+      if (element.width !== copyWidth || element.height !== copyHeight) { element.width = copyWidth; element.height = copyHeight; }
+    };
+    const copiesOn = glass.diffusionOn || glass.halationOn;
+    glass.diffusion.style.display = glass.diffusionOn ? '' : 'none';
+    glass.halo.style.display = glass.halo2.style.display = glass.halationOn ? '' : 'none';
+    if (copiesOn) {
+      fit(glass.quarter, 4); fit(glass.diffusion, 16);
+      // The copies are not darkened by the scanlines and mask, so the tube's brightness gain is taken off them.
+      const filter = [canvas.style.filter, crt.gain === 1 ? '' : 'brightness(' + (1 / crt.gain).toFixed(3) + ')'].filter(Boolean).join(' ');
+      // Each copy is tiny, so it is blurred by about the size of one of its pixels to hide the blocks when it is stretched.
+      [glass.diffusion, glass.halo, glass.halo2].forEach(element => {
+        const blur = 'blur(' + (crt.box.clientWidth / element.width * 0.7).toFixed(1) + 'px)';
+        element.style.filter = filter ? filter + ' ' + blur : blur;
+        element.style.scale = canvas.style.scale; element.style.translate = canvas.style.translate;
+      });
+      glass.diffusion.style.opacity = (diffusion * 0.5).toFixed(3);
+      if (glass.halationOn) {
+        fit(glass.fortyEighth, 48); fit(glass.halo, 16); fit(glass.halo2, 48);
+        glass.halo.style.opacity = (halation * 0.2).toFixed(3);
+        glass.halo2.style.opacity = (halation * 0.3).toFixed(3);
+      }
+    }
+    glass.tint.style.display = tint > 0 ? '' : 'none';
+    if (tint > 0) {
+      glass.tint.style.background = CRT_TINTS.find(([key]) => key === settings.crtTintColor)[2];
+      glass.tint.style.opacity = tint.toFixed(3);
+    }
+    glass.scratchDark.style.display = glass.scratchLight.style.display = scratches > 0 ? '' : 'none';
+    if (scratches > 0) {
+      const count = amount('crtScratchCount');
+      if (count !== glass.scratchKey) {
+        glass.scratchKey = count;
+        const svg = stroke => '<svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" style="position:absolute;left:0;top:0" fill="none" stroke="' + stroke + '" stroke-width="0.5" stroke-linecap="round">' + crtScratchPaths(count).replace(/<path /g, '<path vector-effect="non-scaling-stroke" ') + '</svg>';
+        glass.scratchLight.innerHTML = svg('#fff');
+        glass.scratchDark.innerHTML = svg('#9a9a9a');
+      }
+      glass.scratchLight.style.opacity = (scratches * 0.18).toFixed(3);
+      glass.scratchDark.style.opacity = (scratches * 0.28).toFixed(3);
+    }
+  }
+
+  // Run with each picture: the picture shrunk in steps, the small copies are the blur; halation squares them to favour the bright parts.
+  function crtRenderGlass() {
+    const { glass, canvas } = crt;
+    if (!glass.diffusionOn && !glass.halationOn) return;
+    const step = (context, target, source) => {
+      context.globalCompositeOperation = 'copy';
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = 'low';
+      context.drawImage(source, 0, 0, target.width, target.height);
+    };
+    step(glass.quarterCtx, glass.quarter, canvas);
+    step(glass.diffusionCtx, glass.diffusion, glass.quarter);
+    if (!glass.halationOn) return;
+    step(glass.fortyEighthCtx, glass.fortyEighth, glass.diffusion);
+    [[glass.haloCtx, glass.halo, glass.diffusion], [glass.halo2Ctx, glass.halo2, glass.fortyEighth]].forEach(([context, target, source]) => {
+      step(context, target, source);
+      context.globalCompositeOperation = 'multiply';
+      context.drawImage(source, 0, 0, target.width, target.height);
+      context.globalCompositeOperation = 'source-over';
+    });
   }
   // ---------------------------------------------------------------------------
   // Theater mode. Watch and channel mode: the video fills the window with nothing else on the page. Not saved; stays on when

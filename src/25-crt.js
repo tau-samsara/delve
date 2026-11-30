@@ -16,6 +16,7 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
 [data-delve-tube-bump] > .delve-crt, [data-delve-tube-bump] > .delve-crt div { isolation: auto; background: none; filter: none !important; }
 [data-delve-tube-bump] > .delve-crt canvas:not(.delve-crt-multiply) { display: none; }
 [data-delve-tube-bump] > .delve-crt .delve-crt-multiply { z-index: 20; }
+[data-delve-tube-bump] > .delve-crt .delve-crt-glass { display: none; }
 [data-delve-tube-bump] > :is(.bump-renderer, .up-next-card) { filter: brightness(var(--delve-tube-gain, 1)); }
 .delve-crt-panel[hidden] { display: none; }
 .delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; max-height: min(480px, calc(100vh - 120px)); overflow-y: auto; }
@@ -35,8 +36,8 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_DEFAULT_FRAME_MS = 1000 / 30, CRT_TEXT_TICK_MS = 100;   // until the video's own frame rate is seen
   const CRT_MODE_LINES = 0, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
   const crtClamp = (value, low, high) => Math.min(high, Math.max(low, value));
-  const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_PICTURE_SLIDERS);
-  const CRT_TABS = [['look', 'Look'], ['picture', 'Picture']];
+  const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_GLASS_SLIDERS, CRT_PICTURE_SLIDERS);
+  const CRT_TABS = [['look', 'Look'], ['glass', 'Glass'], ['picture', 'Picture']];
   let crt = null;
   let crtPanel = null;
   let crtTab = 'look';
