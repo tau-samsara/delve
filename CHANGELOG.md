@@ -2,6 +2,10 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.18 - 2026-11-29
+- Added: With Tube on, the static between channels is drawn inside the tube, so the scanlines, mask and curve apply to it.
+- Added: Tube now covers bumps and ad breaks with its scanlines, mask, vignette and frame.
+
 ## 0.43.17 - 2026-11-29
 - Changed: The Tube popup is split into two tabs, Look and Picture, and scrolls when the window is short.
 

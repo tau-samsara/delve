@@ -10,6 +10,11 @@
 .delve-crt div { isolation: isolate; background: #000; }
 .delve-crt .delve-crt-multiply { mix-blend-mode: multiply; }
 html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:fullscreen) { opacity: 0; }
+[data-delve-tube-snow] > .channel-switch-overlay { background: none !important; }
+[data-delve-tube-bump] > .delve-crt, [data-delve-tube-bump] > .delve-crt div { isolation: auto; background: none; filter: none !important; }
+[data-delve-tube-bump] > .delve-crt canvas:not(.delve-crt-multiply) { display: none; }
+[data-delve-tube-bump] > .delve-crt .delve-crt-multiply { z-index: 20; }
+[data-delve-tube-bump] > .bump-renderer { filter: brightness(var(--delve-tube-gain, 1)); }
 .delve-crt-panel[hidden] { display: none; }
 .delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; max-height: min(480px, calc(100vh - 120px)); overflow-y: auto; }
 @media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }

@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.17
+// @version      0.43.18
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2836,6 +2836,11 @@ html[data-delve-pan] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
 .delve-crt div { isolation: isolate; background: #000; }
 .delve-crt .delve-crt-multiply { mix-blend-mode: multiply; }
 html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:fullscreen) { opacity: 0; }
+[data-delve-tube-snow] > .channel-switch-overlay { background: none !important; }
+[data-delve-tube-bump] > .delve-crt, [data-delve-tube-bump] > .delve-crt div { isolation: auto; background: none; filter: none !important; }
+[data-delve-tube-bump] > .delve-crt canvas:not(.delve-crt-multiply) { display: none; }
+[data-delve-tube-bump] > .delve-crt .delve-crt-multiply { z-index: 20; }
+[data-delve-tube-bump] > .bump-renderer { filter: brightness(var(--delve-tube-gain, 1)); }
 .delve-crt-panel[hidden] { display: none; }
 .delve-crt-ctl .delve-crt-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; max-height: min(480px, calc(100vh - 120px)); overflow-y: auto; }
 @media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
@@ -3140,6 +3145,7 @@ void main() {
       video, wrap, box, tube, canvas, lines, maskMap, vignette, frame, small, pic,
       ctx: context(canvas), linesCtx: context(lines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic),
       mesh: null, meshKey: '', mapsKey: '', frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
+      snow: false, cover: false, snowHandle: 0, snowAt: 0, lastWidth: 0, lastHeight: 0,
     };
     video.after(box);
     root.setAttribute('data-delve-tube', '');
@@ -3147,14 +3153,22 @@ void main() {
     crt.observer.observe(video);
     crt.events = ['loadedmetadata', 'loadeddata', 'resize', 'emptied'];
     crt.events.forEach(type => video.addEventListener(type, requestCrtLayout));
+    crt.staticObserver = new MutationObserver(updateCrtOverlays);
+    crt.staticObserver.observe(wrap, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     scheduleCrtFrame();
     requestCrtLayout();
+    updateCrtOverlays();
   }
   function unmountCrt() {
     if (!crt) return;
-    const { video, box, observer, events, frameHandle } = crt;
+    const { video, wrap, box, observer, events, frameHandle, snowHandle, staticObserver } = crt;
     crt = null;
     observer.disconnect();
+    staticObserver.disconnect();
+    cancelAnimationFrame(snowHandle);
+    wrap.removeAttribute('data-delve-tube-snow');
+    wrap.removeAttribute('data-delve-tube-bump');
+    wrap.style.removeProperty('--delve-tube-gain');
     events.forEach(type => video.removeEventListener(type, requestCrtLayout));
     if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(frameHandle); else cancelAnimationFrame(frameHandle);
     box.remove();
@@ -3210,12 +3224,16 @@ void main() {
     if (!crt) return;
     const { video, box } = crt;
     const videoRect = video.getBoundingClientRect();
-    const ew = videoRect.width, eh = videoRect.height, videoWidth = video.videoWidth, videoHeight = video.videoHeight;
+    const ew = videoRect.width, eh = videoRect.height;
+    if (video.videoWidth) { crt.lastWidth = video.videoWidth; crt.lastHeight = video.videoHeight; }
+    // While the picture is unknown (a channel change), the static is drawn at the last picture's size.
+    const standIn = crt.snow || crt.cover;
+    const videoWidth = video.videoWidth || (standIn ? crt.lastWidth || 640 : 0), videoHeight = video.videoHeight || (standIn ? crt.lastHeight || 480 : 0);
     if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.ready = false; return; }
     box.hidden = false;
     const dpr = window.devicePixelRatio || 1;
     const videoAspect = videoWidth / videoHeight;
-    const aspect = PICTURE_CROPS.find(([key]) => key === settings.crtAspect)[2] || videoAspect;   // the tube's shape
+    const aspect = crt.cover ? ew / eh : PICTURE_CROPS.find(([key]) => key === settings.crtAspect)[2] || videoAspect;   // the tube's shape; over a bump it is the whole player
     let w = ew, h = ew / aspect;
     if (h > eh) { h = eh; w = eh * aspect; }
     // The box covers the picture's rectangle on the device pixel grid, rounded outward, so no edge of the picture is left bare.
@@ -3287,12 +3305,13 @@ void main() {
       crt.vignette.style.background = 'radial-gradient(ellipse farthest-corner at 50% 50%, #fff 0%, #fff 30%, ' + grey(look.vignette * 0.18) + ' 55%, ' + grey(look.vignette * 0.5) + ' 80%, ' + grey(look.vignette * 0.8) + ' 100%)';
     }
     crt.ready = true;
+    crt.wrap.style.setProperty('--delve-tube-gain', crt.gain);
     renderCrt();
   }
 
   // Per video frame: video into a picture-sized canvas, the scan lines on it, the mesh warp onto the visible canvas.
   function renderCrt() {
-    if (!crt || !crt.ready || crt.video.readyState < 2) return;
+    if (!crt || !crt.ready || crt.cover || (crt.video.readyState < 2 && !crt.snow)) return;
     const { video, small, smallCtx, canvas, ctx, pic, picCtx, mesh, ey, phase, lineLocked } = crt;
     smallCtx.globalCompositeOperation = 'source-over';
     smallCtx.fillStyle = '#000';
@@ -3300,7 +3319,8 @@ void main() {
     smallCtx.imageSmoothingEnabled = true;
     smallCtx.imageSmoothingQuality = small.height < video.videoHeight ? 'high' : 'low';
     const { source, target } = crt, videoWidth = video.videoWidth, videoHeight = video.videoHeight;
-    smallCtx.drawImage(video, source.x * videoWidth, source.y * videoHeight, source.w * videoWidth, source.h * videoHeight, target.x * small.width, target.y * small.height, target.w * small.width, target.h * small.height);
+    if (crt.snow) crtDrawSnow(smallCtx, small);
+    else smallCtx.drawImage(video, source.x * videoWidth, source.y * videoHeight, source.w * videoWidth, source.h * videoHeight, target.x * small.width, target.y * small.height, target.w * small.width, target.h * small.height);
     const W = canvas.width, H = canvas.height;
     const flat = mesh ? picCtx : ctx;
     flat.globalCompositeOperation = 'source-over';
@@ -3318,6 +3338,70 @@ void main() {
     }
   }
 
+  // Static between channels: while the site shows its tuning static, Tube draws snow as the picture, so the scanlines, mask
+  // and curve apply to it, and the site's own static (a GIF background) is hidden.
+  const CRT_SNOW_GRAINS = 240, CRT_SNOW_ROWS = 512, CRT_SNOW_TILES = 6, CRT_SNOW_INTERVAL_MS = 16;
+  let crtSnowTiles = null;
+  function crtBuildSnow() {
+    const tiles = [];
+    for (let tile = 0; tile < CRT_SNOW_TILES; tile++) {
+      const canvas = document.createElement('canvas');
+      canvas.width = CRT_SNOW_GRAINS; canvas.height = CRT_SNOW_ROWS;
+      const context = canvas.getContext('2d');
+      const image = context.createImageData(CRT_SNOW_GRAINS, CRT_SNOW_ROWS);
+      for (let y = 0; y < CRT_SNOW_ROWS; y++) {
+        const gain = 0.8 + Math.random() * 0.35;
+        const streak = Math.random() < 0.04;
+        const streakStart = Math.random() * CRT_SNOW_GRAINS, streakEnd = streakStart + 20 + Math.random() * 90;
+        for (let x = 0; x < CRT_SNOW_GRAINS; x++) {
+          let level = (Math.random() + Math.random() + Math.random()) / 3;
+          level = Math.max(0, (level - 0.25) * 1.6) * gain;
+          if (streak && x > streakStart && x < streakEnd) level = level * 0.5 + 0.45;
+          const offset = (y * CRT_SNOW_GRAINS + x) * 4;
+          image.data[offset] = image.data[offset + 1] = image.data[offset + 2] = level * 200;
+          image.data[offset + 3] = 255;
+        }
+      }
+      context.putImageData(image, 0, 0);
+      tiles.push(canvas);
+    }
+    return tiles;
+  }
+  function crtDrawSnow(context, target) {
+    const tile = crtSnowTiles[Math.floor(Math.random() * CRT_SNOW_TILES)];
+    const offset = Math.floor(Math.random() * CRT_SNOW_ROWS);
+    const rowHeight = target.height / CRT_SNOW_ROWS;
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'low';
+    context.globalCompositeOperation = 'copy';
+    context.drawImage(tile, 0, offset, CRT_SNOW_GRAINS, CRT_SNOW_ROWS - offset, 0, 0, target.width, (CRT_SNOW_ROWS - offset) * rowHeight);
+    context.globalCompositeOperation = 'source-over';
+    if (offset > 0) context.drawImage(tile, 0, 0, CRT_SNOW_GRAINS, offset, 0, (CRT_SNOW_ROWS - offset) * rowHeight, target.width, offset * rowHeight);
+  }
+  // Bumps (and the ad hold, which uses the same element) are page elements over the video, so they cannot be drawn into the
+  // tube. While one shows, the tube covers the whole player: the picture is hidden and the scanlines, mask, vignette and
+  // frame are multiplied over the bump itself (see the CSS), which is lifted by the brightness gain.
+  function updateCrtOverlays() {
+    if (!crt) return;
+    const snow = !!crt.wrap.querySelector(':scope > .channel-switch-overlay.channel-switch--static');
+    const cover = !!crt.wrap.querySelector(':scope > .bump-renderer');
+    if (snow === crt.snow && cover === crt.cover) return;
+    const snowStarts = snow && !crt.snow;
+    crt.snow = snow;
+    crt.cover = cover;
+    crt.wrap.toggleAttribute('data-delve-tube-snow', snow);
+    crt.wrap.toggleAttribute('data-delve-tube-bump', cover);
+    if (snowStarts) {
+      crtSnowTiles = crtSnowTiles || crtBuildSnow();
+      crt.snowHandle = requestAnimationFrame(tickCrtStatic);
+    }
+    requestCrtLayout();
+  }
+  function tickCrtStatic(now) {
+    if (!crt || !crt.snow) return;
+    if (now - crt.snowAt >= CRT_SNOW_INTERVAL_MS) { crt.snowAt = now; renderCrt(); }
+    crt.snowHandle = requestAnimationFrame(tickCrtStatic);
+  }
   function applyCrt() {
     syncCrtPanel();
     ensureCrt();
