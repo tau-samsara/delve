@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.25 - 2026-11-29
+- Changed: With Tube on, the Watermark is drawn under the tube's scanlines, mask, vignette and frame, so the tube covers it like the rest of the picture.
+
 ## 0.43.24 - 2026-11-29
 - Fixed: The letters Tube draws for the channel number, channel info and tuning text no longer show thin gaps between their dots.
 

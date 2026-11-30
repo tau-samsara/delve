@@ -25,7 +25,7 @@
     const context = element => element.getContext('2d');
     const [small, pic, wide, wider] = [1, 2, 3, 4].map(() => document.createElement('canvas'));
     crt = {
-      video, wrap, box, tube, canvas, lines, maskMap, vignette, frame, small, pic,
+      video, wrap, box, tube, group, canvas, lines, maskMap, vignette, frame, small, pic,
       ctx: context(canvas), linesCtx: context(lines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider,
       mesh: null, meshKey: '', mapsKey: '', frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
       snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0,
@@ -46,6 +46,8 @@
   function unmountCrt() {
     if (!crt) return;
     const { video, wrap, box, observer, events, frameHandle, loopHandle, renderTimer, staticObserver } = crt;
+    const watermark = box.querySelector('.delve-wm-picture');
+    if (watermark) wrap.append(watermark);
     crt = null;
     observer.disconnect();
     staticObserver.disconnect();

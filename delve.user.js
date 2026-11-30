@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.24
+// @version      0.43.25
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2837,8 +2837,8 @@ html[data-delve-pan] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
   // ---------------------------------------------------------------------------
   const CRT_CSS = `
 .delve-crt { position: absolute; pointer-events: none; overflow: hidden; isolation: isolate; background: #000; }
-.delve-crt div, .delve-crt canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.delve-crt div { isolation: isolate; background: #000; }
+.delve-crt > div, .delve-crt > div > div, .delve-crt canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.delve-crt > div, .delve-crt > div > div { isolation: isolate; background: #000; }
 .delve-crt .delve-crt-multiply { mix-blend-mode: multiply; }
 html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:fullscreen) { opacity: 0; }
 [data-delve-tube-text] > :is(.tuning-slate:not(.standby-slate), .channel-switch-overlay, .channel-overlay, .dial-display, .no-signal) { visibility: hidden !important; }
@@ -3164,7 +3164,7 @@ void main() {
     const context = element => element.getContext('2d');
     const [small, pic, wide, wider] = [1, 2, 3, 4].map(() => document.createElement('canvas'));
     crt = {
-      video, wrap, box, tube, canvas, lines, maskMap, vignette, frame, small, pic,
+      video, wrap, box, tube, group, canvas, lines, maskMap, vignette, frame, small, pic,
       ctx: context(canvas), linesCtx: context(lines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider,
       mesh: null, meshKey: '', mapsKey: '', frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
       snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0,
@@ -3185,6 +3185,8 @@ void main() {
   function unmountCrt() {
     if (!crt) return;
     const { video, wrap, box, observer, events, frameHandle, loopHandle, renderTimer, staticObserver } = crt;
+    const watermark = box.querySelector('.delve-wm-picture');
+    if (watermark) wrap.append(watermark);
     crt = null;
     observer.disconnect();
     staticObserver.disconnect();
@@ -4972,7 +4974,7 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
   let watermarkPanel = null;
   function placeWatermark() {
     const box = document.querySelector('.delve-wm-picture');
-    const video = box && box.parentElement.querySelector('video');
+    const video = box && document.querySelector('.app--watch .stage--watch .stage-video-wrap video');
     if (!video) return;
     const { videoWidth, videoHeight, offsetLeft, offsetTop, clientWidth, clientHeight } = video;
     if (!videoWidth || !videoHeight || !clientWidth || !clientHeight) { box.hidden = true; return; }
@@ -4990,10 +4992,16 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
     const height = Math.min(videoHeight * fit, clientHeight - 2 * crop.insetY) * scaleY;
     let left = Math.max(clientWidth / 2 + shiftX - width / 2, 0), right = Math.min(clientWidth / 2 + shiftX + width / 2, clientWidth);
     let top = Math.max(clientHeight / 2 + shiftY - height / 2, 0), bottom = Math.min(clientHeight / 2 + shiftY + height / 2, clientHeight);
-    if (settings.crtOn && !settings.pictureOn && crt && crt.target) ({ left, right, top, bottom } = crtVisiblePicture());
+    const onTube = settings.crtOn && !settings.pictureOn && crt && crt.target;
+    if (onTube) ({ left, right, top, bottom } = crtVisiblePicture());
     if (right <= left || bottom <= top) { box.hidden = true; return; }
     box.hidden = false;
-    Object.assign(box.style, { left: offsetLeft + left + 'px', top: offsetTop + top + 'px', width: right - left + 'px', height: bottom - top + 'px' });
+    // On the tube the mark sits in the picture group, under the scanlines and mask, so the tube covers it; offsets are then the tube's own.
+    const inTube = onTube && !crt.cover;
+    const parent = inTube ? crt.group : video.parentElement;
+    if (box.parentElement !== parent) inTube ? parent.insertBefore(box, crt.lines) : parent.append(box);
+    const originLeft = inTube ? crt.box.offsetLeft - offsetLeft : 0, originTop = inTube ? crt.box.offsetTop - offsetTop : 0;
+    Object.assign(box.style, { left: left - originLeft + (inTube ? 0 : offsetLeft) + 'px', top: top - originTop + (inTube ? 0 : offsetTop) + 'px', width: right - left + 'px', height: bottom - top + 'px' });
     box.style.setProperty('--delve-wm-size', Math.round((bottom - top) * settings.watermarkSize / 100) + 'px');
     box.style.setProperty('--delve-wm-opacity', settings.watermarkOpacity / 100);
   }
@@ -5035,7 +5043,7 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
       box.firstChild.className = 'delve-wm-mark';
       watermarkLogoMarkup = '';
     }
-    if (box.parentElement !== wrap) wrap.append(box);
+    if (!wrap.contains(box)) wrap.append(box);
     box.dataset.corner = settings.watermarkCorner;
     box.dataset.logo = settings.watermarkLogo;
     const logoKey = settings.watermarkLogo + logo.outerHTML;

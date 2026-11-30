@@ -23,7 +23,7 @@
   let watermarkPanel = null;
   function placeWatermark() {
     const box = document.querySelector('.delve-wm-picture');
-    const video = box && box.parentElement.querySelector('video');
+    const video = box && document.querySelector('.app--watch .stage--watch .stage-video-wrap video');
     if (!video) return;
     const { videoWidth, videoHeight, offsetLeft, offsetTop, clientWidth, clientHeight } = video;
     if (!videoWidth || !videoHeight || !clientWidth || !clientHeight) { box.hidden = true; return; }
@@ -41,10 +41,16 @@
     const height = Math.min(videoHeight * fit, clientHeight - 2 * crop.insetY) * scaleY;
     let left = Math.max(clientWidth / 2 + shiftX - width / 2, 0), right = Math.min(clientWidth / 2 + shiftX + width / 2, clientWidth);
     let top = Math.max(clientHeight / 2 + shiftY - height / 2, 0), bottom = Math.min(clientHeight / 2 + shiftY + height / 2, clientHeight);
-    if (settings.crtOn && !settings.pictureOn && crt && crt.target) ({ left, right, top, bottom } = crtVisiblePicture());
+    const onTube = settings.crtOn && !settings.pictureOn && crt && crt.target;
+    if (onTube) ({ left, right, top, bottom } = crtVisiblePicture());
     if (right <= left || bottom <= top) { box.hidden = true; return; }
     box.hidden = false;
-    Object.assign(box.style, { left: offsetLeft + left + 'px', top: offsetTop + top + 'px', width: right - left + 'px', height: bottom - top + 'px' });
+    // On the tube the mark sits in the picture group, under the scanlines and mask, so the tube covers it; offsets are then the tube's own.
+    const inTube = onTube && !crt.cover;
+    const parent = inTube ? crt.group : video.parentElement;
+    if (box.parentElement !== parent) inTube ? parent.insertBefore(box, crt.lines) : parent.append(box);
+    const originLeft = inTube ? crt.box.offsetLeft - offsetLeft : 0, originTop = inTube ? crt.box.offsetTop - offsetTop : 0;
+    Object.assign(box.style, { left: left - originLeft + (inTube ? 0 : offsetLeft) + 'px', top: top - originTop + (inTube ? 0 : offsetTop) + 'px', width: right - left + 'px', height: bottom - top + 'px' });
     box.style.setProperty('--delve-wm-size', Math.round((bottom - top) * settings.watermarkSize / 100) + 'px');
     box.style.setProperty('--delve-wm-opacity', settings.watermarkOpacity / 100);
   }
@@ -86,7 +92,7 @@
       box.firstChild.className = 'delve-wm-mark';
       watermarkLogoMarkup = '';
     }
-    if (box.parentElement !== wrap) wrap.append(box);
+    if (!wrap.contains(box)) wrap.append(box);
     box.dataset.corner = settings.watermarkCorner;
     box.dataset.logo = settings.watermarkLogo;
     const logoKey = settings.watermarkLogo + logo.outerHTML;
