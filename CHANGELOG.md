@@ -4,6 +4,12 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.43.89] - 2026-12-01
+
+### Changed
+
+- The Gruvbox palette is renamed Driftwood and its colors are less brown, a muted warm gray with cream in the light version. A saved Gruvbox choice carries over.
+
 ## [0.43.88] - 2026-12-01
 
 ### Changed
@@ -22,7 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - A Theme section in the Delve menu, below Layout, with Skin, Palette and Mode.
-- Palette recolors the site's default look and Delve's own panels on every page: Blue (Default, the site's own colors), Teal, Pink, Graphite, Coastal, Stormy Morning, Matinee, Lichen and Gruvbox. Channel logos, the Schedule page's channel number badges and the pictures in Updates keep their own colors.
+- Palette recolors the site's default look and Delve's own panels on every page: Blue (Default, the site's own colors), Teal, Pink, Graphite, Coastal, Stormy Morning, Matinee, Lichen and Driftwood. Channel logos, the Schedule page's channel number badges and the pictures in Updates keep their own colors.
 - Mode (Auto, Light or Dark) picks the light or dark version of a palette; Auto follows your system setting. Every palette except Blue has both.
 - Skin. Minimalist restyles the site with a plain sans-serif, flat fills, 1 px borders and cards that touch with their edges lined up, hides the small channel logos in the guide, and takes its colors from the Palette. Classic (Default) is the site's own look.
 - Tube (Player group, off by default) puts a TUBE button on the video controls that redraws the video like an old CRT TV. Tube and Picture tweaks cannot be on at the same time.

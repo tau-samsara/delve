@@ -12,7 +12,7 @@
     'stormy-morning': { dark: 'stormy-morning', light: 'stormy-morning-light' },
     matinee: { dark: 'matinee', light: 'matinee-light' },
     lichen: { dark: 'lichen', light: 'lichen-light' },
-    gruvbox: { dark: 'gruvbox', light: 'gruvbox-light' },
+    driftwood: { dark: 'driftwood', light: 'driftwood-light' },
   };
   const darkScheme = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   const systemMode = () => (darkScheme && !darkScheme.matches ? 'light' : 'dark');   // no preference known: the site's own look is dark

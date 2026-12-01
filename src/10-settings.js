@@ -5,7 +5,7 @@
   const STORAGE_KEY = 'settings';
   const LAYOUTS = ['default', 'wide', 'split', 'adaptive'];
   const SIDES = ['left', 'right'];
-  const PALETTES = [['site', 'Blue (Default)'], ['teal', 'Teal'], ['pink', 'Pink'], ['dark', 'Graphite'], ['coastal', 'Coastal'], ['stormy-morning', 'Stormy Morning'], ['matinee', 'Matinee'], ['lichen', 'Lichen'], ['gruvbox', 'Gruvbox']];
+  const PALETTES = [['site', 'Blue (Default)'], ['teal', 'Teal'], ['pink', 'Pink'], ['dark', 'Graphite'], ['coastal', 'Coastal'], ['stormy-morning', 'Stormy Morning'], ['matinee', 'Matinee'], ['lichen', 'Lichen'], ['driftwood', 'Driftwood']];
   const SKINS = [['classic', 'Classic (Default)'], ['minimal', 'Minimalist']];
   const MODES = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']];
   const DEFAULTS = {
@@ -233,6 +233,7 @@
       if (parsed && typeof parsed === 'object') {
         if (LAYOUTS.indexOf(parsed.layout) !== -1) out.layout = parsed.layout;
         if (SIDES.indexOf(parsed.splitSide) !== -1) out.splitSide = parsed.splitSide;
+        if (parsed.palette === 'gruvbox') parsed.palette = 'driftwood';   // Driftwood was first called Gruvbox
         if (PALETTES.some(([key]) => key === parsed.palette)) out.palette = parsed.palette;
         else if (parsed.tealOn === true) out.palette = 'teal';   // 'tealOn' was the first form of the Teal palette
         if (SKINS.some(([key]) => key === parsed.skin)) out.skin = parsed.skin;
