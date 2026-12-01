@@ -123,16 +123,22 @@
 
   // The glare's fade spans few levels over many pixels, so it is drawn with up to half a level of noise (dithering) to hide the steps.
   // A layer box of boxW by boxH css pixels; the spot is an ellipse at (centerX, centerY) in it, under an even veil.
-  let crtGlareDither = null;
   function crtDrawGlare(boxW, boxH, pixelScale, centerX, centerY, radiusX, radiusY, glare, haze, settling) {
     const { lighting } = crt, canvas = lighting.glare.firstElementChild;
     const width = Math.round(boxW * pixelScale), height = Math.round(boxH * pixelScale);
     const key = [width, height, centerX.toFixed(1), centerY.toFixed(1), radiusX.toFixed(1), radiusY.toFixed(1), glare, haze].join();
     if (key === lighting.glareKey || (settling && lighting.glareKey)) return;
     lighting.glareKey = key;
-    if (!crtGlareDither) crtGlareDither = Float32Array.from({ length: 64 * 64 }, () => Math.random() - 0.5);
-    canvas.width = width; canvas.height = height;
-    const context = canvas.getContext('2d'), image = context.createImageData(width, height), pixels = image.data;
+    crtDrawInBackground('glare', [width, height, boxW, boxH, centerX, centerY, radiusX, radiusY, glare, haze], pixels => {
+      if (crt.lighting !== lighting || lighting.glareKey !== key) return;
+      canvas.width = width; canvas.height = height;
+      canvas.getContext('2d').putImageData(new ImageData(pixels, width, height), 0, 0);
+    });
+  }
+  // Runs in a worker where it can (42-crt-background.js).
+  function crtGlarePixels(width, height, boxW, boxH, centerX, centerY, radiusX, radiusY, glare, haze, memory) {
+    if (!memory.glareDither) memory.glareDither = Float32Array.from({ length: 64 * 64 }, () => Math.random() - 0.5);
+    const dither = memory.glareDither, pixels = new Uint8ClampedArray(width * height * 4);
     const peak = glare * CRT_GLARE_PEAK, edge = glare * CRT_GLARE_EDGE, veil = haze * CRT_GLARE_HAZE;
     const scaleX = width / boxW, scaleY = height / boxH;
     for (let y = 0; y < height; y++) {
@@ -142,10 +148,10 @@
         const spot = distance >= 1 ? 0 : distance < 0.45 ? peak + (edge - peak) * distance / 0.45 : edge * (1 - distance) / 0.55;
         const pixel = (y * width + x) * 4;
         pixels[pixel] = pixels[pixel + 1] = pixels[pixel + 2] = 255;
-        pixels[pixel + 3] = (spot + veil - spot * veil) * 255 + crtGlareDither[ditherRow + (x & 63)];
+        pixels[pixel + 3] = (spot + veil - spot * veil) * 255 + dither[ditherRow + (x & 63)];
       }
     }
-    context.putImageData(image, 0, 0);
+    return pixels;
   }
 
   // The blemishes that follow the light: [layer, saved amount, share showing in a dark room, dimming, scatters light].

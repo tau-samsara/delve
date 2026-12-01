@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.86 - 2026-12-01
+- Fixed: Switching Theater mode or fullscreen with Tube on no longer freezes the video for a moment. The dust, smudges, glare and reflection are redrawn in the background, and the old ones stretch to the new size until then.
+
 ## 0.43.85 - 2026-12-01
 - Added: A Gruvbox option in the Palette drop-down: warm brown and cream with blue highlights, with a dark version and a light version for Mode Light.
 

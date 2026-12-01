@@ -91,6 +91,7 @@
     const { video, wrap, box, cabinet, glass, observer, events, frameHandle, loopHandle, renderTimer, staticObserver } = crt;
     crt.unbindTransport();
     crtSoftStop();
+    crtBackgroundStop();
     crt.progress.remove();
     if (crt.unwatchPixelRatio) crt.unwatchPixelRatio();
     crtClearCover(crt.sizedCover || []);

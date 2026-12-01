@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.85
+// @version      0.43.86
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2505,6 +2505,7 @@ void main() {
     const { video, wrap, box, cabinet, glass, observer, events, frameHandle, loopHandle, renderTimer, staticObserver } = crt;
     crt.unbindTransport();
     crtSoftStop();
+    crtBackgroundStop();
     crt.progress.remove();
     if (crt.unwatchPixelRatio) crt.unwatchPixelRatio();
     crtClearCover(crt.sizedCover || []);
@@ -4087,7 +4088,7 @@ void main() {
   const crtSeededRandom = seed => { let state = seed >>> 0; return () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; }; };
   const crtBell = random => (random() + random() + random() - 1.5) / 1.5;   // -1 to 1, mostly near 0
 
-  // Run with each layout, after the ring is placed, with the tube's size in device pixels and in css pixels. While the size is still changing (settling) the drawn dust stretches.
+  // Run with each layout, after the ring is placed, with the tube's size in device pixels and in css pixels. The old dust stretches while the size is still changing (settling) and until the new one is drawn.
   function crtApplyDust(width, height, cssW, settling) {
     const { glass } = crt, { dust, ring } = glass, amount = settings.crtDust / 100;
     const copies = [glass.dustDark, glass.dustShadow, glass.dustCast, crt.lighting.reflection.mask];
@@ -4098,11 +4099,21 @@ void main() {
     const drawKey = [width, height, margin, amount].join();
     if (glass.dustKey === drawKey || (settling && glass.dustKey)) return;
     glass.dustKey = drawKey;
-    dust.width = width + 2 * margin; dust.height = height + 2 * margin;
-    crtDrawDust(dust.getContext('2d'), dust.width, dust.height, amount, crtSeededRandom(7919), margin);
-    dust.style.filter = 'blur(0.4px)';
-    // Drawn over itself so the thin film still dims and casts a shadow you can see.
-    copies.forEach((copy, index) => { copy.width = dust.width; copy.height = dust.height; for (let pass = 0; pass < 2 + index; pass++) copy.getContext('2d').drawImage(dust, 0, 0); });
+    crtDrawInBackground('dust', [width + 2 * margin, height + 2 * margin, amount, margin], image => {
+      if (crt.glass !== glass || glass.dustKey !== drawKey) return;
+      dust.width = image.width; dust.height = image.height;
+      dust.getContext('2d').drawImage(image, 0, 0);
+      if (image.close) image.close();
+      dust.style.filter = 'blur(0.4px)';
+      // Drawn over itself so the thin film still dims and casts a shadow you can see.
+      copies.forEach((copy, index) => { copy.width = dust.width; copy.height = dust.height; for (let pass = 0; pass < 2 + index; pass++) copy.getContext('2d').drawImage(dust, 0, 0); });
+    });
+  }
+  // The whole dust film, seeded so the same marks come each time. Runs in a worker where it can (42-crt-background.js).
+  function crtDustImage(width, height, amount, inset) {
+    const canvas = crtNewCanvas(width, height);
+    crtDrawDust(canvas.getContext('2d'), width, height, amount, crtSeededRandom(7919), inset);
+    return canvas;
   }
   const crtCurve = (context, x, y, angle, length, bend) => {
     const cos = Math.cos(angle), sin = Math.sin(angle);
@@ -4115,13 +4126,11 @@ void main() {
   const CRT_DUST_FILM = '172,156,136', CRT_DUST_PALE = '206,190,166';
   // Soft blotchy noise: a few random cells stretched smooth over the canvas, alpha 0 to 1.
   function crtDustNoise(width, height, cellsAcross, cellsDown, random) {
-    const cells = document.createElement('canvas');
-    cells.width = cellsAcross; cells.height = cellsDown;
+    const cells = crtNewCanvas(cellsAcross, cellsDown);
     const cellContext = cells.getContext('2d'), image = cellContext.createImageData(cellsAcross, cellsDown);
     for (let at = 0; at < image.data.length; at += 4) image.data[at + 3] = 255 * random();
     cellContext.putImageData(image, 0, 0);
-    const noise = document.createElement('canvas');
-    noise.width = width; noise.height = height;
+    const noise = crtNewCanvas(width, height);
     const noiseContext = noise.getContext('2d');
     noiseContext.imageSmoothingEnabled = true;
     noiseContext.imageSmoothingQuality = 'high';
@@ -4142,8 +4151,7 @@ void main() {
   // with a hard line against the frame, thinning inward in drifts of crumbs, a little heavier along the bottom and in the corners.
   function crtCakeDustAtEdges(context, width, height, amount, random, inset) {
     const unit = height / 720, reach = (18 + 22 * amount) * unit + inset, strength = 0.55 + 0.45 * amount;
-    const caked = document.createElement('canvas');
-    caked.width = width; caked.height = height;
+    const caked = crtNewCanvas(width, height);
     const cake = caked.getContext('2d');
     const edges = [[0, 0, 1, 0, 1], [width, 0, -1, 0, 1], [0, 0, 0, 1, 0.8], [0, height, 0, -1, 1.3]];
     edges.forEach(([x, y, inX, inY, weight]) => {
@@ -4188,8 +4196,7 @@ void main() {
   // then a few specks and fibers. Its brightness follows the lighting (39-crt-lighting.js).
   function crtDrawDust(context, width, height, amount, random, inset) {
     const unit = height / 720;
-    const grain = document.createElement('canvas');
-    grain.width = Math.ceil(width / 2); grain.height = Math.ceil(height / 2);
+    const grain = crtNewCanvas(Math.ceil(width / 2), Math.ceil(height / 2));
     const grainContext = grain.getContext('2d'), image = grainContext.createImageData(grain.width, grain.height);
     for (let at = 0; at < image.data.length; at += 4) {
       [image.data[at], image.data[at + 1], image.data[at + 2]] = CRT_DUST_FILM.split(',');
@@ -4197,8 +4204,7 @@ void main() {
     }
     grainContext.putImageData(image, 0, 0);
     // A thin even film, mottled thicker and thinner, with the grain on top.
-    const mottle = crtDustNoise(width, height, 24, 14, random), film = document.createElement('canvas');
-    film.width = width; film.height = height;
+    const mottle = crtDustNoise(width, height, 24, 14, random), film = crtNewCanvas(width, height);
     const filmContext = film.getContext('2d');
     filmContext.fillStyle = 'rgba(' + CRT_DUST_FILM + ',0.22)';
     filmContext.fillRect(0, 0, width, height);
@@ -4805,16 +4811,22 @@ void main() {
 
   // The glare's fade spans few levels over many pixels, so it is drawn with up to half a level of noise (dithering) to hide the steps.
   // A layer box of boxW by boxH css pixels; the spot is an ellipse at (centerX, centerY) in it, under an even veil.
-  let crtGlareDither = null;
   function crtDrawGlare(boxW, boxH, pixelScale, centerX, centerY, radiusX, radiusY, glare, haze, settling) {
     const { lighting } = crt, canvas = lighting.glare.firstElementChild;
     const width = Math.round(boxW * pixelScale), height = Math.round(boxH * pixelScale);
     const key = [width, height, centerX.toFixed(1), centerY.toFixed(1), radiusX.toFixed(1), radiusY.toFixed(1), glare, haze].join();
     if (key === lighting.glareKey || (settling && lighting.glareKey)) return;
     lighting.glareKey = key;
-    if (!crtGlareDither) crtGlareDither = Float32Array.from({ length: 64 * 64 }, () => Math.random() - 0.5);
-    canvas.width = width; canvas.height = height;
-    const context = canvas.getContext('2d'), image = context.createImageData(width, height), pixels = image.data;
+    crtDrawInBackground('glare', [width, height, boxW, boxH, centerX, centerY, radiusX, radiusY, glare, haze], pixels => {
+      if (crt.lighting !== lighting || lighting.glareKey !== key) return;
+      canvas.width = width; canvas.height = height;
+      canvas.getContext('2d').putImageData(new ImageData(pixels, width, height), 0, 0);
+    });
+  }
+  // Runs in a worker where it can (42-crt-background.js).
+  function crtGlarePixels(width, height, boxW, boxH, centerX, centerY, radiusX, radiusY, glare, haze, memory) {
+    if (!memory.glareDither) memory.glareDither = Float32Array.from({ length: 64 * 64 }, () => Math.random() - 0.5);
+    const dither = memory.glareDither, pixels = new Uint8ClampedArray(width * height * 4);
     const peak = glare * CRT_GLARE_PEAK, edge = glare * CRT_GLARE_EDGE, veil = haze * CRT_GLARE_HAZE;
     const scaleX = width / boxW, scaleY = height / boxH;
     for (let y = 0; y < height; y++) {
@@ -4824,10 +4836,10 @@ void main() {
         const spot = distance >= 1 ? 0 : distance < 0.45 ? peak + (edge - peak) * distance / 0.45 : edge * (1 - distance) / 0.55;
         const pixel = (y * width + x) * 4;
         pixels[pixel] = pixels[pixel + 1] = pixels[pixel + 2] = 255;
-        pixels[pixel + 3] = (spot + veil - spot * veil) * 255 + crtGlareDither[ditherRow + (x & 63)];
+        pixels[pixel + 3] = (spot + veil - spot * veil) * 255 + dither[ditherRow + (x & 63)];
       }
     }
-    context.putImageData(image, 0, 0);
+    return pixels;
   }
 
   // The blemishes that follow the light: [layer, saved amount, share showing in a dark room, dimming, scatters light].
@@ -4961,6 +4973,10 @@ void main() {
     },
   };
 
+  // The warp map for a curvature, shape and deflection; runs in a worker where it can (42-crt-background.js).
+  function crtWarpMap(curvature, aspect, deflection, cssW, cssH, margin) {
+    return crtDisplacementMap(crtSphereWarp(curvature, aspect, deflection), cssW, cssH, margin);
+  }
   // For each point of the screen, how far the flat picture point shown there lies from it, as a small 24-bit BMP (red: sideways, green: down; 128 is
   // no shift) that the displacement filter reads. Built by hand: reading a canvas back is blocked by some browsers. scale is the shift the full range stands for.
   // The map covers the picture and margin more on every side (the glass's ring), where the warp goes on past the picture's edge.
@@ -5059,12 +5075,14 @@ void main() {
     Object.assign(content.style, ring ? { left: margin + 'px', top: margin + 'px', width: cssW + 'px', height: cssH + 'px' } : { left: '0px', top: '0px', width: '100%', height: '100%' });
     const warpKey = warp ? [cssW, cssH, margin, warp.gl.R, warp.gl.L].join() : '';
     if (warp && warpKey !== reflection.warpKey) {
-      const { url, scale } = crtDisplacementMap(warp, cssW, cssH, margin);
-      const { map, displace, filter } = reflection;
-      map.setAttribute('href', url);
-      [['x', -margin], ['y', -margin], ['width', cssW + 2 * margin], ['height', cssH + 2 * margin]].forEach(([name, value]) => map.setAttribute(name, value));
-      [['x', -margin / cssW], ['y', -margin / cssH], ['width', 1 + 2 * margin / cssW], ['height', 1 + 2 * margin / cssH]].forEach(([name, value]) => filter.setAttribute(name, value));
-      displace.setAttribute('scale', scale.toFixed(2));
+      crtDrawInBackground('warp', [crtLook().curvature, cssW / cssH, Number(settings.crtDeflection), cssW, cssH, margin], ({ url, scale }) => {
+        if (crt.lighting.reflection !== reflection || reflection.warpKey !== warpKey) return;
+        const { map, displace, filter } = reflection;
+        map.setAttribute('href', url);
+        [['x', -margin], ['y', -margin], ['width', cssW + 2 * margin], ['height', cssH + 2 * margin]].forEach(([name, value]) => map.setAttribute(name, value));
+        [['x', -margin / cssW], ['y', -margin / cssH], ['width', 1 + 2 * margin / cssW], ['height', 1 + 2 * margin / cssH]].forEach(([name, value]) => filter.setAttribute(name, value));
+        displace.setAttribute('scale', scale.toFixed(2));
+      });
     }
     reflection.warpKey = warpKey;
     mask.style.opacity = (0.4 + 0.6 * amount('crtDust')).toFixed(3);
@@ -5085,7 +5103,7 @@ void main() {
     canvas.style.display = 'none';
     canvas.style.mixBlendMode = 'screen';
     tube.insertBefore(canvas, before);
-    return { canvas, film: null, width: 0, height: 0, drawKey: '', lightKey: '' };
+    return { canvas, width: 0, height: 0, inset: 0, drawKey: '', lightKey: '' };
   }
 
   // Seeded lattice noise: a value from 0 to 1 at each whole point, smoothed between them.
@@ -5102,18 +5120,17 @@ void main() {
     return upper + (lower - upper) * sy;
   }
 
-  // Run with each layout, after the dust, with the same sizes. Builds the film; crtLightSmudges shades it.
+  // Run with each layout, after the dust, with the same sizes. Notes the film's size; crtLightSmudges has it drawn and lit.
   function crtApplySmudges(width, height, cssW, settling) {
     const { glass } = crt, smudges = glass.smudges, amount = settings.crtSmudges / 100;
     smudges.canvas.style.display = amount > 0 ? '' : 'none';
-    if (!(amount > 0)) { smudges.drawKey = ''; smudges.film = null; return; }
+    if (!(amount > 0)) { smudges.drawKey = ''; crtBackground.memory.smudgeFilm = null; return; }
     const margin = glass.ring ? Math.round(glass.ring.margin * width / cssW) : 0;
     const drawKey = [width, height, margin].join();
     if (smudges.drawKey === drawKey || (settling && smudges.drawKey)) return;
     smudges.drawKey = drawKey;
     smudges.lightKey = '';
-    smudges.width = width + 2 * margin; smudges.height = height + 2 * margin;
-    smudges.film = crtSmudgeFilm(smudges.width, smudges.height, margin);
+    smudges.width = width + 2 * margin; smudges.height = height + 2 * margin; smudges.inset = margin;
   }
 
   // The film's thickness at each pixel at full Smudges, about 0 to 1.
@@ -5157,33 +5174,147 @@ void main() {
   // Run from the lighting with each layout: the film's own sheen plus the slopes that face the light, as bright as the room is lit.
   // lit and glareMask are the dust's (crtApplyLighting).
   function crtLightSmudges(angle, lit, glareMask) {
-    const smudges = crt.glass.smudges, { canvas, film, width, height } = smudges;
-    if (!film) return;
+    const smudges = crt.glass.smudges, { canvas, width, height, inset } = smudges;
+    if (!smudges.drawKey) return;
     const lightKey = smudges.drawKey + ',' + settings.crtLightAngle;
     if (lightKey !== smudges.lightKey) {
       smudges.lightKey = lightKey;
-      canvas.width = width; canvas.height = height;
-      const context = canvas.getContext('2d'), image = context.createImageData(width, height), pixels = image.data;
-      // Light travels along (towardX, towardY): a slope rising that way faces the light.
-      const towardX = Math.cos(angle), towardY = Math.sin(angle);
-      for (let y = 1; y < height - 1; y++) {
-        for (let x = 1; x < width - 1; x++) {
-          const at = y * width + x, thickness = film[at];
-          if (thickness < 0.004) continue;
-          const facing = (film[at + 1] - film[at - 1]) * towardX + (film[at + width] - film[at - width]) * towardY;
-          const shine = crtClamp(thickness * 0.9 + Math.max(0, facing) * 1.6, 0, 1);
-          const pixel = at * 4;
-          [pixels[pixel], pixels[pixel + 1], pixels[pixel + 2]] = CRT_SMUDGE_SHEEN;
-          pixels[pixel + 3] = 255 * shine;
-        }
-      }
-      context.putImageData(image, 0, 0);
-      canvas.style.filter = 'blur(0.35px)';
+      crtDrawInBackground('smudges', [width, height, inset, angle], pixels => {
+        if (crt.glass.smudges !== smudges || smudges.lightKey !== lightKey) return;
+        canvas.width = width; canvas.height = height;
+        canvas.getContext('2d').putImageData(new ImageData(pixels, width, height), 0, 0);
+        canvas.style.filter = 'blur(0.35px)';
+      });
     }
     // Oil does not glow: almost nothing shows in a dark room.
     const amount = settings.crtSmudges / 100, strength = (0.5 + 0.5 * amount) * crtSmudgeThickness(amount) / CRT_SMUDGE_FULL;
     canvas.style.opacity = (strength * (0.06 + 0.94 * lit)).toFixed(3);
     canvas.style.maskImage = canvas.style.webkitMaskImage = glareMask;
+  }
+
+  // The film (kept in memory for its size) lit from angle: its own sheen plus the slopes that face the light. Runs in a worker where it can.
+  function crtSmudgePixels(width, height, inset, angle, memory) {
+    const filmKey = [width, height, inset].join();
+    if (memory.smudgeKey !== filmKey || !memory.smudgeFilm) { memory.smudgeKey = filmKey; memory.smudgeFilm = crtSmudgeFilm(width, height, inset); }
+    return crtSmudgeSheen(memory.smudgeFilm, width, height, angle);
+  }
+  function crtSmudgeSheen(film, width, height, angle) {
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    // Light travels along (towardX, towardY): a slope rising that way faces the light.
+    const towardX = Math.cos(angle), towardY = Math.sin(angle);
+    for (let y = 1; y < height - 1; y++) {
+      for (let x = 1; x < width - 1; x++) {
+        const at = y * width + x, thickness = film[at];
+        if (thickness < 0.004) continue;
+        const facing = (film[at + 1] - film[at - 1]) * towardX + (film[at + width] - film[at - width]) * towardY;
+        const shine = crtClamp(thickness * 0.9 + Math.max(0, facing) * 1.6, 0, 1);
+        const pixel = at * 4;
+        [pixels[pixel], pixels[pixel + 1], pixels[pixel + 2]] = CRT_SMUDGE_SHEEN;
+        pixels[pixel + 3] = 255 * shine;
+      }
+    }
+    return pixels;
+  }
+  // ---------------------------------------------------------------------------
+  // Tube background drawing: the size-bound layers that are slow to draw (the dust, the smudges' sheen, the glare and the reflection's
+  // warp map) are drawn in Web Workers, one per layer, so a size change (theater, fullscreen) does not stall the video. Until a layer's
+  // new drawing comes back, its old one stretches to the new size. Without workers (the page's security policy) they are drawn on the page.
+  // ---------------------------------------------------------------------------
+  const crtBackground = { workers: {}, urls: [], broken: false, busy: {}, waiting: {}, memory: {} };
+
+  // A canvas on the page, or an offscreen one in a worker.
+  function crtNewCanvas(width, height) {
+    if (typeof document === 'undefined') return new OffscreenCanvas(width, height);
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    return canvas;
+  }
+
+  // Runs on the page or in a worker. memory keeps what a later job of the same kind can reuse.
+  function crtBackgroundJob(kind, args, memory) {
+    if (kind === 'dust') return crtDustImage(...args);
+    if (kind === 'smudges') return crtSmudgePixels(...args, memory);
+    if (kind === 'glare') return crtGlarePixels(...args, memory);
+    return crtWarpMap(...args);
+  }
+
+  // Asks for a layer's drawing; done(result) runs with it when it is ready. One job per kind is in flight at a time;
+  // while it runs, only the latest request waits. done checks that the drawing is still the one wanted.
+  function crtDrawInBackground(kind, args, done) {
+    const worker = crtBackgroundWorker(kind);
+    if (!worker) { done(crtBackgroundJob(kind, args, crtBackground.memory)); return; }
+    const request = { args, done };
+    if (crtBackground.busy[kind]) crtBackground.waiting[kind] = request;
+    else crtBackgroundSend(kind, request);
+  }
+  function crtBackgroundSend(kind, request) {
+    crtBackground.busy[kind] = request;
+    try { crtBackground.workers[kind].postMessage({ kind, args: request.args }); } catch (error) { crtBackgroundFailed(); }
+  }
+  function crtBackgroundMessage(event) {
+    const { kind, result } = event.data, finished = crtBackground.busy[kind], next = crtBackground.waiting[kind];
+    crtBackground.busy[kind] = crtBackground.waiting[kind] = null;
+    if (next) crtBackgroundSend(kind, next);
+    if (finished && crt) finished.done(result);
+  }
+
+  // The worker's source is made from this script's own functions, so it cannot drift from the page's drawing.
+  function crtBackgroundSource() {
+    const constants = { CRT_VIEW_DISTANCE, CRT_DUST_FILM, CRT_DUST_PALE, CRT_SMUDGE_FULL, CRT_SMUDGE_HAZES, CRT_SMUDGE_MASK, CRT_SMUDGE_SHEEN, CRT_GLARE_PEAK, CRT_GLARE_EDGE, CRT_GLARE_HAZE };
+    const arrows = { crtClamp, crtSeededRandom, crtBell, crtCurve, crtSmudgeHash, crtSmudgeBlotch };
+    return [
+      ...Object.entries(constants).map(([name, value]) => 'const ' + name + ' = ' + JSON.stringify(value)),
+      ...Object.entries(arrows).map(([name, arrow]) => 'const ' + name + ' = ' + arrow),
+      crtNewCanvas, crtBackgroundJob, crtSphereWarp, crtDisplacementMap, crtWarpMap,
+      crtDustNoise, crtDustGrain, crtCakeDustAtEdges, crtDrawDust, crtDustImage,
+      crtSmudgeNoise, crtSmudgeHaze, crtSmudgeFilm, crtSmudgeSheen, crtSmudgePixels, crtGlarePixels,
+      crtBackgroundWorkerMain, 'crtBackgroundWorkerMain()',
+    ].join(';\n');
+  }
+  function crtBackgroundWorkerMain() {
+    const memory = {};
+    self.onmessage = event => {
+      const { kind, args } = event.data, transfer = [];
+      let result = crtBackgroundJob(kind, args, memory);
+      if (typeof OffscreenCanvas !== 'undefined' && result instanceof OffscreenCanvas) result = result.transferToImageBitmap();
+      if (typeof ImageBitmap !== 'undefined' && result instanceof ImageBitmap) transfer.push(result);
+      if (result instanceof Uint8ClampedArray) transfer.push(result.buffer);
+      self.postMessage({ kind, result }, transfer);
+    };
+  }
+
+  // The dust is drawn with canvas paths, so its worker needs an offscreen 2D canvas.
+  function crtBackgroundWorker(kind) {
+    if (crtBackground.broken || typeof Worker === 'undefined') return null;
+    if (kind === 'dust' && !crtBackground.offscreen) {
+      try { crtBackground.offscreen = typeof OffscreenCanvas !== 'undefined' && !!new OffscreenCanvas(1, 1).getContext('2d') ? 'yes' : 'no'; } catch (error) { crtBackground.offscreen = 'no'; }
+    }
+    if (kind === 'dust' && crtBackground.offscreen !== 'yes') return null;
+    if (!crtBackground.workers[kind]) {
+      try {
+        const url = URL.createObjectURL(new Blob([crtBackgroundSource()], { type: 'text/javascript' }));
+        const worker = new Worker(url);
+        worker.onmessage = crtBackgroundMessage;
+        worker.onerror = event => { event.preventDefault(); crtBackgroundFailed(); };
+        crtBackground.workers[kind] = worker;
+        crtBackground.urls.push(url);
+      } catch (error) { crtBackground.broken = true; return null; }
+    }
+    return crtBackground.workers[kind];
+  }
+  // A worker that cannot start or fails: what it had is drawn on the page instead, and so is everything after.
+  function crtBackgroundFailed() {
+    if (crtBackground.broken) return;
+    const lost = Object.keys(crtBackground.busy).map(kind => [kind, crtBackground.waiting[kind] || crtBackground.busy[kind]]).filter(([, request]) => request);
+    crtBackgroundStop();
+    crtBackground.broken = true;
+    if (crt) lost.forEach(([kind, { args, done }]) => done(crtBackgroundJob(kind, args, crtBackground.memory)));
+  }
+  // Tube turned off: the workers and what they were doing are dropped.
+  function crtBackgroundStop() {
+    Object.values(crtBackground.workers).forEach(worker => worker.terminate());
+    crtBackground.urls.forEach(url => URL.revokeObjectURL(url));
+    Object.assign(crtBackground, { workers: {}, urls: [], busy: {}, waiting: {}, memory: {} });
   }
   // ---------------------------------------------------------------------------
   // Theater mode. Watch and channel mode: the video fills the window with nothing else on the page. Not saved; stays on when

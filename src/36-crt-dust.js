@@ -7,7 +7,7 @@
   const crtSeededRandom = seed => { let state = seed >>> 0; return () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; }; };
   const crtBell = random => (random() + random() + random() - 1.5) / 1.5;   // -1 to 1, mostly near 0
 
-  // Run with each layout, after the ring is placed, with the tube's size in device pixels and in css pixels. While the size is still changing (settling) the drawn dust stretches.
+  // Run with each layout, after the ring is placed, with the tube's size in device pixels and in css pixels. The old dust stretches while the size is still changing (settling) and until the new one is drawn.
   function crtApplyDust(width, height, cssW, settling) {
     const { glass } = crt, { dust, ring } = glass, amount = settings.crtDust / 100;
     const copies = [glass.dustDark, glass.dustShadow, glass.dustCast, crt.lighting.reflection.mask];
@@ -18,11 +18,21 @@
     const drawKey = [width, height, margin, amount].join();
     if (glass.dustKey === drawKey || (settling && glass.dustKey)) return;
     glass.dustKey = drawKey;
-    dust.width = width + 2 * margin; dust.height = height + 2 * margin;
-    crtDrawDust(dust.getContext('2d'), dust.width, dust.height, amount, crtSeededRandom(7919), margin);
-    dust.style.filter = 'blur(0.4px)';
-    // Drawn over itself so the thin film still dims and casts a shadow you can see.
-    copies.forEach((copy, index) => { copy.width = dust.width; copy.height = dust.height; for (let pass = 0; pass < 2 + index; pass++) copy.getContext('2d').drawImage(dust, 0, 0); });
+    crtDrawInBackground('dust', [width + 2 * margin, height + 2 * margin, amount, margin], image => {
+      if (crt.glass !== glass || glass.dustKey !== drawKey) return;
+      dust.width = image.width; dust.height = image.height;
+      dust.getContext('2d').drawImage(image, 0, 0);
+      if (image.close) image.close();
+      dust.style.filter = 'blur(0.4px)';
+      // Drawn over itself so the thin film still dims and casts a shadow you can see.
+      copies.forEach((copy, index) => { copy.width = dust.width; copy.height = dust.height; for (let pass = 0; pass < 2 + index; pass++) copy.getContext('2d').drawImage(dust, 0, 0); });
+    });
+  }
+  // The whole dust film, seeded so the same marks come each time. Runs in a worker where it can (42-crt-background.js).
+  function crtDustImage(width, height, amount, inset) {
+    const canvas = crtNewCanvas(width, height);
+    crtDrawDust(canvas.getContext('2d'), width, height, amount, crtSeededRandom(7919), inset);
+    return canvas;
   }
   const crtCurve = (context, x, y, angle, length, bend) => {
     const cos = Math.cos(angle), sin = Math.sin(angle);
@@ -35,13 +45,11 @@
   const CRT_DUST_FILM = '172,156,136', CRT_DUST_PALE = '206,190,166';
   // Soft blotchy noise: a few random cells stretched smooth over the canvas, alpha 0 to 1.
   function crtDustNoise(width, height, cellsAcross, cellsDown, random) {
-    const cells = document.createElement('canvas');
-    cells.width = cellsAcross; cells.height = cellsDown;
+    const cells = crtNewCanvas(cellsAcross, cellsDown);
     const cellContext = cells.getContext('2d'), image = cellContext.createImageData(cellsAcross, cellsDown);
     for (let at = 0; at < image.data.length; at += 4) image.data[at + 3] = 255 * random();
     cellContext.putImageData(image, 0, 0);
-    const noise = document.createElement('canvas');
-    noise.width = width; noise.height = height;
+    const noise = crtNewCanvas(width, height);
     const noiseContext = noise.getContext('2d');
     noiseContext.imageSmoothingEnabled = true;
     noiseContext.imageSmoothingQuality = 'high';
@@ -62,8 +70,7 @@
   // with a hard line against the frame, thinning inward in drifts of crumbs, a little heavier along the bottom and in the corners.
   function crtCakeDustAtEdges(context, width, height, amount, random, inset) {
     const unit = height / 720, reach = (18 + 22 * amount) * unit + inset, strength = 0.55 + 0.45 * amount;
-    const caked = document.createElement('canvas');
-    caked.width = width; caked.height = height;
+    const caked = crtNewCanvas(width, height);
     const cake = caked.getContext('2d');
     const edges = [[0, 0, 1, 0, 1], [width, 0, -1, 0, 1], [0, 0, 0, 1, 0.8], [0, height, 0, -1, 1.3]];
     edges.forEach(([x, y, inX, inY, weight]) => {
@@ -108,8 +115,7 @@
   // then a few specks and fibers. Its brightness follows the lighting (39-crt-lighting.js).
   function crtDrawDust(context, width, height, amount, random, inset) {
     const unit = height / 720;
-    const grain = document.createElement('canvas');
-    grain.width = Math.ceil(width / 2); grain.height = Math.ceil(height / 2);
+    const grain = crtNewCanvas(Math.ceil(width / 2), Math.ceil(height / 2));
     const grainContext = grain.getContext('2d'), image = grainContext.createImageData(grain.width, grain.height);
     for (let at = 0; at < image.data.length; at += 4) {
       [image.data[at], image.data[at + 1], image.data[at + 2]] = CRT_DUST_FILM.split(',');
@@ -117,8 +123,7 @@
     }
     grainContext.putImageData(image, 0, 0);
     // A thin even film, mottled thicker and thinner, with the grain on top.
-    const mottle = crtDustNoise(width, height, 24, 14, random), film = document.createElement('canvas');
-    film.width = width; film.height = height;
+    const mottle = crtDustNoise(width, height, 24, 14, random), film = crtNewCanvas(width, height);
     const filmContext = film.getContext('2d');
     filmContext.fillStyle = 'rgba(' + CRT_DUST_FILM + ',0.22)';
     filmContext.fillRect(0, 0, width, height);

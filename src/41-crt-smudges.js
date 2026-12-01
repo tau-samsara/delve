@@ -13,7 +13,7 @@
     canvas.style.display = 'none';
     canvas.style.mixBlendMode = 'screen';
     tube.insertBefore(canvas, before);
-    return { canvas, film: null, width: 0, height: 0, drawKey: '', lightKey: '' };
+    return { canvas, width: 0, height: 0, inset: 0, drawKey: '', lightKey: '' };
   }
 
   // Seeded lattice noise: a value from 0 to 1 at each whole point, smoothed between them.
@@ -30,18 +30,17 @@
     return upper + (lower - upper) * sy;
   }
 
-  // Run with each layout, after the dust, with the same sizes. Builds the film; crtLightSmudges shades it.
+  // Run with each layout, after the dust, with the same sizes. Notes the film's size; crtLightSmudges has it drawn and lit.
   function crtApplySmudges(width, height, cssW, settling) {
     const { glass } = crt, smudges = glass.smudges, amount = settings.crtSmudges / 100;
     smudges.canvas.style.display = amount > 0 ? '' : 'none';
-    if (!(amount > 0)) { smudges.drawKey = ''; smudges.film = null; return; }
+    if (!(amount > 0)) { smudges.drawKey = ''; crtBackground.memory.smudgeFilm = null; return; }
     const margin = glass.ring ? Math.round(glass.ring.margin * width / cssW) : 0;
     const drawKey = [width, height, margin].join();
     if (smudges.drawKey === drawKey || (settling && smudges.drawKey)) return;
     smudges.drawKey = drawKey;
     smudges.lightKey = '';
-    smudges.width = width + 2 * margin; smudges.height = height + 2 * margin;
-    smudges.film = crtSmudgeFilm(smudges.width, smudges.height, margin);
+    smudges.width = width + 2 * margin; smudges.height = height + 2 * margin; smudges.inset = margin;
   }
 
   // The film's thickness at each pixel at full Smudges, about 0 to 1.
@@ -85,31 +84,44 @@
   // Run from the lighting with each layout: the film's own sheen plus the slopes that face the light, as bright as the room is lit.
   // lit and glareMask are the dust's (crtApplyLighting).
   function crtLightSmudges(angle, lit, glareMask) {
-    const smudges = crt.glass.smudges, { canvas, film, width, height } = smudges;
-    if (!film) return;
+    const smudges = crt.glass.smudges, { canvas, width, height, inset } = smudges;
+    if (!smudges.drawKey) return;
     const lightKey = smudges.drawKey + ',' + settings.crtLightAngle;
     if (lightKey !== smudges.lightKey) {
       smudges.lightKey = lightKey;
-      canvas.width = width; canvas.height = height;
-      const context = canvas.getContext('2d'), image = context.createImageData(width, height), pixels = image.data;
-      // Light travels along (towardX, towardY): a slope rising that way faces the light.
-      const towardX = Math.cos(angle), towardY = Math.sin(angle);
-      for (let y = 1; y < height - 1; y++) {
-        for (let x = 1; x < width - 1; x++) {
-          const at = y * width + x, thickness = film[at];
-          if (thickness < 0.004) continue;
-          const facing = (film[at + 1] - film[at - 1]) * towardX + (film[at + width] - film[at - width]) * towardY;
-          const shine = crtClamp(thickness * 0.9 + Math.max(0, facing) * 1.6, 0, 1);
-          const pixel = at * 4;
-          [pixels[pixel], pixels[pixel + 1], pixels[pixel + 2]] = CRT_SMUDGE_SHEEN;
-          pixels[pixel + 3] = 255 * shine;
-        }
-      }
-      context.putImageData(image, 0, 0);
-      canvas.style.filter = 'blur(0.35px)';
+      crtDrawInBackground('smudges', [width, height, inset, angle], pixels => {
+        if (crt.glass.smudges !== smudges || smudges.lightKey !== lightKey) return;
+        canvas.width = width; canvas.height = height;
+        canvas.getContext('2d').putImageData(new ImageData(pixels, width, height), 0, 0);
+        canvas.style.filter = 'blur(0.35px)';
+      });
     }
     // Oil does not glow: almost nothing shows in a dark room.
     const amount = settings.crtSmudges / 100, strength = (0.5 + 0.5 * amount) * crtSmudgeThickness(amount) / CRT_SMUDGE_FULL;
     canvas.style.opacity = (strength * (0.06 + 0.94 * lit)).toFixed(3);
     canvas.style.maskImage = canvas.style.webkitMaskImage = glareMask;
+  }
+
+  // The film (kept in memory for its size) lit from angle: its own sheen plus the slopes that face the light. Runs in a worker where it can.
+  function crtSmudgePixels(width, height, inset, angle, memory) {
+    const filmKey = [width, height, inset].join();
+    if (memory.smudgeKey !== filmKey || !memory.smudgeFilm) { memory.smudgeKey = filmKey; memory.smudgeFilm = crtSmudgeFilm(width, height, inset); }
+    return crtSmudgeSheen(memory.smudgeFilm, width, height, angle);
+  }
+  function crtSmudgeSheen(film, width, height, angle) {
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    // Light travels along (towardX, towardY): a slope rising that way faces the light.
+    const towardX = Math.cos(angle), towardY = Math.sin(angle);
+    for (let y = 1; y < height - 1; y++) {
+      for (let x = 1; x < width - 1; x++) {
+        const at = y * width + x, thickness = film[at];
+        if (thickness < 0.004) continue;
+        const facing = (film[at + 1] - film[at - 1]) * towardX + (film[at + width] - film[at - width]) * towardY;
+        const shine = crtClamp(thickness * 0.9 + Math.max(0, facing) * 1.6, 0, 1);
+        const pixel = at * 4;
+        [pixels[pixel], pixels[pixel + 1], pixels[pixel + 2]] = CRT_SMUDGE_SHEEN;
+        pixels[pixel + 3] = 255 * shine;
+      }
+    }
+    return pixels;
   }

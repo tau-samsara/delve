@@ -86,6 +86,10 @@
     },
   };
 
+  // The warp map for a curvature, shape and deflection; runs in a worker where it can (42-crt-background.js).
+  function crtWarpMap(curvature, aspect, deflection, cssW, cssH, margin) {
+    return crtDisplacementMap(crtSphereWarp(curvature, aspect, deflection), cssW, cssH, margin);
+  }
   // For each point of the screen, how far the flat picture point shown there lies from it, as a small 24-bit BMP (red: sideways, green: down; 128 is
   // no shift) that the displacement filter reads. Built by hand: reading a canvas back is blocked by some browsers. scale is the shift the full range stands for.
   // The map covers the picture and margin more on every side (the glass's ring), where the warp goes on past the picture's edge.
@@ -184,12 +188,14 @@
     Object.assign(content.style, ring ? { left: margin + 'px', top: margin + 'px', width: cssW + 'px', height: cssH + 'px' } : { left: '0px', top: '0px', width: '100%', height: '100%' });
     const warpKey = warp ? [cssW, cssH, margin, warp.gl.R, warp.gl.L].join() : '';
     if (warp && warpKey !== reflection.warpKey) {
-      const { url, scale } = crtDisplacementMap(warp, cssW, cssH, margin);
-      const { map, displace, filter } = reflection;
-      map.setAttribute('href', url);
-      [['x', -margin], ['y', -margin], ['width', cssW + 2 * margin], ['height', cssH + 2 * margin]].forEach(([name, value]) => map.setAttribute(name, value));
-      [['x', -margin / cssW], ['y', -margin / cssH], ['width', 1 + 2 * margin / cssW], ['height', 1 + 2 * margin / cssH]].forEach(([name, value]) => filter.setAttribute(name, value));
-      displace.setAttribute('scale', scale.toFixed(2));
+      crtDrawInBackground('warp', [crtLook().curvature, cssW / cssH, Number(settings.crtDeflection), cssW, cssH, margin], ({ url, scale }) => {
+        if (crt.lighting.reflection !== reflection || reflection.warpKey !== warpKey) return;
+        const { map, displace, filter } = reflection;
+        map.setAttribute('href', url);
+        [['x', -margin], ['y', -margin], ['width', cssW + 2 * margin], ['height', cssH + 2 * margin]].forEach(([name, value]) => map.setAttribute(name, value));
+        [['x', -margin / cssW], ['y', -margin / cssH], ['width', 1 + 2 * margin / cssW], ['height', 1 + 2 * margin / cssH]].forEach(([name, value]) => filter.setAttribute(name, value));
+        displace.setAttribute('scale', scale.toFixed(2));
+      });
     }
     reflection.warpKey = warpKey;
     mask.style.opacity = (0.4 + 0.6 * amount('crtDust')).toFixed(3);
