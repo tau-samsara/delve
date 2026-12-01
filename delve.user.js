@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.67
+// @version      0.43.68
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -172,6 +172,8 @@
     crtDeflection: '90',  // CRT_DEFLECTIONS: how wide the beam sweeps; a wider angle bends the picture more
     crtMaskType: 'grille', // CRT_MASK_TYPES
     crtPhosphor: 'color', // CRT_PHOSPHORS: a single-color tube shows the picture in that color and has no mask
+    crtScreenSize: 50,    // percent, the Basic tab's Screen size slider (0 small, 100 large); it sets the sliders in CRT_COMBOS
+    crtAmbientLight: 50,  // percent, the Basic tab's Ambient lighting slider (0 dark, 100 bright; 50 neutral)
     crtClosed: ['phosphor', 'signal', 'tuner', 'glass', 'cabinet', 'lighting', 'reflection', 'picture'],   // CRT_GROUPS: the groups of the TUBE panel that are folded shut
     crtLineBend: 'on',    // CRT_BEND_CHOICES: scanlines follow the screen's curve (off: they stay straight)
     crtMaskBend: 'on',    // the mask follows the curve
@@ -243,7 +245,7 @@
   CRT_PICTURE_SLIDERS.splice(4, 0, ['crtHue', 'Tint', { min: -45, max: 45, step: 1, unit: '°' }]);   // Tube only: rotates the colors toward green or magenta (crtTint is the glass's)
   CRT_PICTURE_SLIDERS.splice(5, 0, ['crtWhitePoint', 'White point', { min: 4000, max: 12000, step: 100, unit: ' K' }]);   // Tube only, after Saturation
   // The saved values that make up a Tube look: everything but the on switch, the folded groups and the presets themselves.
-  const CRT_LOOK_KEYS = Object.keys(DEFAULTS).filter(key => key.startsWith('crt') && !['crtOn', 'crtClosed', 'crtPresets', 'crtPresetApply'].includes(key));
+  const CRT_LOOK_KEYS = Object.keys(DEFAULTS).filter(key => key.startsWith('crt') && !['crtOn', 'crtScreenSize', 'crtAmbientLight', 'crtClosed', 'crtPresets', 'crtPresetApply'].includes(key));
   const CRT_PRESET_PARTS = [['both', 'Both'], ['cabinet', 'Cabinet'], ['screen', 'Screen']];
   const CRT_PRESET_NAME_MAX = 30;
   const CRT_LOOK_CHOICES = { crtTintColor: CRT_TINTS, crtCabinet: CRT_CABINET_CHOICES, crtAspect: CRT_ASPECTS, crtFit: PICTURE_CROP_FITS, crtMaskType: CRT_MASK_TYPES, crtPhosphor: CRT_PHOSPHORS, crtLineBend: CRT_BEND_CHOICES, crtMaskBend: CRT_BEND_CHOICES, crtDeflection: CRT_DEFLECTIONS, crtTuner: CRT_TUNERS, crtSignal: CRT_SIGNALS, crtReflectionShape: CRT_REFLECTION_SHAPES, crtReflectionFrom: CRT_REFLECTION_FROMS };
@@ -340,6 +342,8 @@
         if (PICTURE_CROP_FITS.some(([key]) => key === parsed.crtFit)) out.crtFit = parsed.crtFit;
         if (CRT_MASK_TYPES.some(([key]) => key === parsed.crtMaskType)) out.crtMaskType = parsed.crtMaskType;
         if (CRT_PHOSPHORS.some(([key]) => key === parsed.crtPhosphor)) out.crtPhosphor = parsed.crtPhosphor;
+        if (Number.isInteger(parsed.crtAmbientLight) && parsed.crtAmbientLight >= 0 && parsed.crtAmbientLight <= 100) out.crtAmbientLight = parsed.crtAmbientLight;
+        if (Number.isInteger(parsed.crtScreenSize) && parsed.crtScreenSize >= 0 && parsed.crtScreenSize <= 100) out.crtScreenSize = parsed.crtScreenSize;
         if (Array.isArray(parsed.crtClosed)) out.crtClosed = CRT_GROUPS.map(g => g[0]).filter(key => parsed.crtClosed.includes(key));
         if (CRT_BEND_CHOICES.some(([key]) => key === parsed.crtLineBend)) out.crtLineBend = parsed.crtLineBend;
         if (CRT_BEND_CHOICES.some(([key]) => key === parsed.crtMaskBend)) out.crtMaskBend = parsed.crtMaskBend;
@@ -1854,7 +1858,10 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_DEFAULT_FRAME_MS = 1000 / 30, CRT_TEXT_TICK_MS = 100;   // until the video's own frame rate is seen
   const CRT_MODE_LINES = 0, CRT_MODE_BLOOM = 1, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
   const crtClamp = (value, low, high) => Math.min(high, Math.max(low, value));
-  const CRT_TABS = [['presets', 'Presets'], ['advanced', 'Advanced']];
+  const CRT_TABS = [['basic', 'Basic'], ['presets', 'Presets'], ['advanced', 'Advanced']];
+  // Basic tab's combo sliders: each is [saved name, label, label at 0, label at 100, sliders set at 0, sliders set at 100, sliders shifted by their travel over the whole slider], and sets and shifts those sliders.
+  const CRT_COMBOS = [['crtScreenSize', 'Screen size', 'Small', 'Large', [['crtCurve', 40], ['crtCorner', 60], ['crtGlassThickness', 4], ['crtTint', 0]], [['crtCurve', 15], ['crtCorner', 10], ['crtGlassThickness', 1], ['crtTint', 40]], []],
+    ['crtAmbientLight', 'Ambient lighting', 'Dark', 'Bright', [['crtAmbient', 0], ['crtGlare', 0], ['crtGlareHaze', 0], ['crtGlareSize', 30], ['crtFrameGlow', 60], ['crtShadowSharp', 0], ['crtShadowLength', 5]], [['crtAmbient', 15], ['crtGlare', 40], ['crtGlareHaze', 40], ['crtGlareSize', 50], ['crtFrameGlow', 15], ['crtShadowSharp', 60], ['crtShadowLength', 100]], [['crtDiffusion', 40], ['crtHalation', 20], ['crtTint', 20], ['crtBrightness', -20], ['crtSaturation', -40], ['crtDim', -20]]]];
   const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_SIGNAL_SLIDERS, CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_LIGHTING_SLIDERS, CRT_PICTURE_SLIDERS);
   let crt = null;
   let crtPanel = null;
@@ -3022,6 +3029,11 @@ void main() {
       button.classList.toggle('popup-toggle-btn--on', on);
     });
     crtPanel.querySelectorAll('[data-crt-section]').forEach(section => { section.hidden = section.dataset.crtSection !== crtTab; });
+    CRT_COMBOS.forEach(([key]) => {
+      const slider = crtPanel.querySelector('input[data-crt-combo="' + key + '"]');
+      slider.value = settings[key];
+      slider.style.setProperty('--volume-pct', settings[key] + '%');
+    });
     CRT_PANEL_SLIDERS.forEach(([key, , range]) => {
       const slider = crtPanel.querySelector('input[data-crt="' + key + '"]');
       slider.value = settings[key];
@@ -3160,6 +3172,38 @@ void main() {
       button.addEventListener('click', () => setCrtTab(tab));
       tabs.append(button);
     });
+    const basic = document.createElement('div');
+    basic.dataset.crtSection = 'basic';
+    CRT_COMBOS.forEach(([key, name, lowLabel, highLabel, atLow, atHigh, shifts]) => {
+      const heading = document.createElement('p');
+      heading.className = 'delve-crt-subhead'; heading.textContent = name;
+      const row = document.createElement('label');
+      row.className = 'delve-crt-slider';
+      const low = document.createElement('span');
+      low.textContent = lowLabel;
+      const high = document.createElement('span');
+      high.textContent = highLabel;
+      const slider = document.createElement('input');
+      slider.type = 'range'; slider.className = 'player-volume-slider delve-slider'; slider.dataset.crtCombo = key;
+      slider.min = 0; slider.max = 100; slider.step = 1;
+      slider.addEventListener('input', () => {
+        const along = Number(slider.value) / 100;
+        const before = settings[key];
+        const changes = { [key]: Number(slider.value) };
+        atLow.forEach(([target, from], index) => {
+          const step = CRT_PANEL_SLIDERS.find(([sliderKey]) => sliderKey === target)[2].step;
+          changes[target] = Math.round((from + (atHigh[index][1] - from) * along) / step) * step;
+        });
+        shifts.forEach(([target, travel]) => {
+          const [, , range] = CRT_PANEL_SLIDERS.find(([sliderKey]) => sliderKey === target);
+          const shifted = settings[target] + Math.round(travel * along) - Math.round(travel * before / 100);   // rounded at both ends so small moves add up
+          changes[target] = crtClamp(shifted, range.min, range.max);
+        });
+        setSettings(changes);
+      });
+      row.append(low, slider, high);
+      basic.append(heading, row);
+    });
     const presets = document.createElement('div');
     presets.dataset.crtSection = 'presets';
     const saveRow = document.createElement('div');
@@ -3191,7 +3235,7 @@ void main() {
     presets.append(saveRow, presetList);
     const advanced = document.createElement('div');
     advanced.dataset.crtSection = 'advanced';
-    crtPanel.append(tabs, presets, advanced);
+    crtPanel.append(tabs, basic, presets, advanced);
     CRT_GROUPS.forEach(([group, name]) => {
       const heading = document.createElement('button');
       heading.type = 'button';

@@ -2,6 +2,10 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.68 - 2026-12-01
+- Added: A Basic tab in the Tube menu with two combo sliders, each moving several Advanced sliders at once. Screen size (Small to Large) sets Curve, Corners, Glass thickness and Tint.
+- Added: Ambient lighting (Dark to Bright) sets Ambient, both Veiling glare sliders, the glare size, Frame glow and the shadow sharpness and length, and shifts your Diffusion, Halation, Tint, Brightness, Saturation and Dim by the amount you slide.
+
 ## 0.43.67 - 2026-12-01
 - Changed: The Tube Brightness and Contrast sliders now start at 0% instead of 50%, for a wider range of control.
 

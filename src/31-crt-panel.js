@@ -18,6 +18,11 @@
       button.classList.toggle('popup-toggle-btn--on', on);
     });
     crtPanel.querySelectorAll('[data-crt-section]').forEach(section => { section.hidden = section.dataset.crtSection !== crtTab; });
+    CRT_COMBOS.forEach(([key]) => {
+      const slider = crtPanel.querySelector('input[data-crt-combo="' + key + '"]');
+      slider.value = settings[key];
+      slider.style.setProperty('--volume-pct', settings[key] + '%');
+    });
     CRT_PANEL_SLIDERS.forEach(([key, , range]) => {
       const slider = crtPanel.querySelector('input[data-crt="' + key + '"]');
       slider.value = settings[key];
@@ -156,6 +161,38 @@
       button.addEventListener('click', () => setCrtTab(tab));
       tabs.append(button);
     });
+    const basic = document.createElement('div');
+    basic.dataset.crtSection = 'basic';
+    CRT_COMBOS.forEach(([key, name, lowLabel, highLabel, atLow, atHigh, shifts]) => {
+      const heading = document.createElement('p');
+      heading.className = 'delve-crt-subhead'; heading.textContent = name;
+      const row = document.createElement('label');
+      row.className = 'delve-crt-slider';
+      const low = document.createElement('span');
+      low.textContent = lowLabel;
+      const high = document.createElement('span');
+      high.textContent = highLabel;
+      const slider = document.createElement('input');
+      slider.type = 'range'; slider.className = 'player-volume-slider delve-slider'; slider.dataset.crtCombo = key;
+      slider.min = 0; slider.max = 100; slider.step = 1;
+      slider.addEventListener('input', () => {
+        const along = Number(slider.value) / 100;
+        const before = settings[key];
+        const changes = { [key]: Number(slider.value) };
+        atLow.forEach(([target, from], index) => {
+          const step = CRT_PANEL_SLIDERS.find(([sliderKey]) => sliderKey === target)[2].step;
+          changes[target] = Math.round((from + (atHigh[index][1] - from) * along) / step) * step;
+        });
+        shifts.forEach(([target, travel]) => {
+          const [, , range] = CRT_PANEL_SLIDERS.find(([sliderKey]) => sliderKey === target);
+          const shifted = settings[target] + Math.round(travel * along) - Math.round(travel * before / 100);   // rounded at both ends so small moves add up
+          changes[target] = crtClamp(shifted, range.min, range.max);
+        });
+        setSettings(changes);
+      });
+      row.append(low, slider, high);
+      basic.append(heading, row);
+    });
     const presets = document.createElement('div');
     presets.dataset.crtSection = 'presets';
     const saveRow = document.createElement('div');
@@ -187,7 +224,7 @@
     presets.append(saveRow, presetList);
     const advanced = document.createElement('div');
     advanced.dataset.crtSection = 'advanced';
-    crtPanel.append(tabs, presets, advanced);
+    crtPanel.append(tabs, basic, presets, advanced);
     CRT_GROUPS.forEach(([group, name]) => {
       const heading = document.createElement('button');
       heading.type = 'button';

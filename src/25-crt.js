@@ -57,7 +57,10 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_DEFAULT_FRAME_MS = 1000 / 30, CRT_TEXT_TICK_MS = 100;   // until the video's own frame rate is seen
   const CRT_MODE_LINES = 0, CRT_MODE_BLOOM = 1, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
   const crtClamp = (value, low, high) => Math.min(high, Math.max(low, value));
-  const CRT_TABS = [['presets', 'Presets'], ['advanced', 'Advanced']];
+  const CRT_TABS = [['basic', 'Basic'], ['presets', 'Presets'], ['advanced', 'Advanced']];
+  // Basic tab's combo sliders: each is [saved name, label, label at 0, label at 100, sliders set at 0, sliders set at 100, sliders shifted by their travel over the whole slider], and sets and shifts those sliders.
+  const CRT_COMBOS = [['crtScreenSize', 'Screen size', 'Small', 'Large', [['crtCurve', 40], ['crtCorner', 60], ['crtGlassThickness', 4], ['crtTint', 0]], [['crtCurve', 15], ['crtCorner', 10], ['crtGlassThickness', 1], ['crtTint', 40]], []],
+    ['crtAmbientLight', 'Ambient lighting', 'Dark', 'Bright', [['crtAmbient', 0], ['crtGlare', 0], ['crtGlareHaze', 0], ['crtGlareSize', 30], ['crtFrameGlow', 60], ['crtShadowSharp', 0], ['crtShadowLength', 5]], [['crtAmbient', 15], ['crtGlare', 40], ['crtGlareHaze', 40], ['crtGlareSize', 50], ['crtFrameGlow', 15], ['crtShadowSharp', 60], ['crtShadowLength', 100]], [['crtDiffusion', 40], ['crtHalation', 20], ['crtTint', 20], ['crtBrightness', -20], ['crtSaturation', -40], ['crtDim', -20]]]];
   const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_SIGNAL_SLIDERS, CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_LIGHTING_SLIDERS, CRT_PICTURE_SLIDERS);
   let crt = null;
   let crtPanel = null;
