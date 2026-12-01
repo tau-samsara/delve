@@ -117,7 +117,7 @@
   }
 
   // Run with each layout. Shows or hides the cabinet and, when its shape changed, redraws the slope; returns nothing.
-  function crtApplyCabinet(cssW, cssH, left, top, monitorWidth, curvature, warp, wrapX, wrapY) {
+  function crtApplyCabinet(cssW, cssH, left, top, monitorWidth, fitSpace, heightBound, curvature, warp, wrapX, wrapY) {
     const { cabinet, box, canvas } = crt;
     const half = settings.crtBezel / 200 * monitorWidth;
     if (settings.crtCabinet !== 'on' || !(half >= 1)) {
@@ -127,8 +127,8 @@
       return;
     }
     cabinet.element.hidden = cabinet.backing.hidden = cabinet.face.hidden = false;
-    const key = [cssW, cssH, left, top, half, settings.crtFace, settings.crtSlopeThickness, settings.crtSlopeRadius, settings.crtGlassThickness, settings.crtLightAngle, curvature, warp && warp.gl.L, wrapX, wrapY].join();
-    if (key !== cabinet.key) { cabinet.key = key; crtDrawCabinet(cssW, cssH, left, top, half, warp, wrapX, wrapY); }
+    const key = [cssW, cssH, left, top, half, settings.crtFace, settings.crtSlopeThickness, settings.crtSlopeRadius, settings.crtGlassThickness, settings.crtLightAngle, curvature, fitSpace, heightBound, warp && warp.gl.L, wrapX, wrapY].join();
+    if (key !== cabinet.key) { cabinet.key = key; crtDrawCabinet(cssW, cssH, left, top, half, fitSpace, heightBound, warp, wrapX, wrapY); }
     box.style.clipPath = crt.glass.clip || cabinet.edgeClip;
     const glowAmount = settings.crtFrameGlow / 100, specular = settings.crtGlowSpecular / 100;
     const picture = canvas.style.filter ? canvas.style.filter + ' ' : '';
@@ -142,7 +142,7 @@
     cabinet.glowAt = 0;
   }
 
-  function crtDrawCabinet(cssW, cssH, left, top, half, warp, wrapX, wrapY) {
+  function crtDrawCabinet(cssW, cssH, left, top, half, fitSpace, heightBound, warp, wrapX, wrapY) {
     const { cabinet, box } = crt;
     const { parts, slope, glow, glowCanvas, mirror, source, fans } = cabinet;
     const face = settings.crtFace / 100, thickness = settings.crtSlopeThickness / 100, radius = settings.crtSlopeRadius / 100;
@@ -171,8 +171,12 @@
     const x0 = offset - depth - ring, y0 = offset - depthVertical - ring, x1 = offset + cssW + depth + ring, y1 = offset + cssH + depthVertical + ring;
     const outer = crtRoundedRectangle(x0, y0, x1, y1, round ? corner : 0);
     // The monitor's whole outline: the slope and the flat face beyond it. The face is drawn under the tube, and the player is cut to it.
-    const faceInset = 2 * ring + 2 * half;
-    const faceX0 = offset - faceInset, faceY0 = offset - faceInset, faceX1 = offset + cssW + faceInset, faceY1 = offset + cssH + faceInset;
+    // The face is as wide on every side; the picture is rounded up to whole pixels and lines, so its width is what is left of the space the monitor fits (the video's height or width).
+    const nominalFace = 2 * ring + 2 * half - ring - depth;
+    const fitFace = heightBound ? (fitSpace - cssH) / 2 - ring - depthVertical : (fitSpace - cssW) / 2 - ring - depth;
+    const flatFace = crtClamp(fitFace, 0, 2 * nominalFace + 4);
+    const faceInsetX = ring + depth + flatFace, faceInsetY = ring + depthVertical + flatFace;
+    const faceX0 = offset - faceInsetX, faceY0 = offset - faceInsetY, faceX1 = offset + cssW + faceInsetX, faceY1 = offset + cssH + faceInsetY;
     // A pixel larger than the cut, so the smoothed edge of the cut never shows what is behind the face.
     cabinet.face.style.clipPath = "path('" + crtRoundedRectangle(faceX0 - 1, faceY0 - 1, faceX1 + 1, faceY1 + 1, 0) + "')";
     const shiftX = left - offset + wrapX, shiftY = top - offset + wrapY;

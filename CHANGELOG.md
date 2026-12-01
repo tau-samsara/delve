@@ -2,6 +2,11 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.73 - 2026-12-01
+- Fixed: With the Cabinet on, the monitor now fills the video's height exactly instead of running a few pixels past it.
+- Fixed: The cabinet's flat face is now the same width on all four sides, also when Top and bottom thickness is below 100%.
+- Changed: A lower Top and bottom thickness now makes the monitor shorter, so the picture can grow to fill the video.
+
 ## 0.43.72 - 2026-12-01
 - Changed: With Glass thickness on, the Vignette also shades the picture's edge, deeper with a thicker glass and a higher Vignette, so the picture looks recessed behind the glass. With no Glass thickness the Vignette is unchanged.
 

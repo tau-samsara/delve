@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.72
+// @version      0.43.73
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2646,7 +2646,11 @@ void main() {
     // The glass's ring (a share of the picture's width on each side) has to fit inside the bezel too.
     const glassShare = settings.crtGlassThickness / 100;
     const ringedShape = (1 / aspect + 2 * glassShare) / (1 + 2 * glassShare);
-    const monitorWidth = Math.min(ew, eh / ((1 - 2 * bezelShare) * ringedShape + 2 * bezelShare));
+    // The bezel is as deep at the top and bottom as the slope's thickness makes it, so the monitor is taller or shorter than the picture alone makes it by that.
+    const bezelDepthShare = bezelShare === 0 ? 0 : 2 * bezelShare * (1 - (1 - settings.crtSlopeThickness / 100) * (1 - settings.crtFace / 100));
+    const monitorShape = (1 - 2 * bezelShare) * ringedShape + bezelDepthShare;
+    const heightBound = eh / monitorShape < ew;
+    const monitorWidth = heightBound ? eh / monitorShape : ew;
     const w = monitorWidth * (1 - 2 * bezelShare) / (1 + 2 * glassShare), h = w / aspect;
     // The box covers the picture's rectangle on the device pixel grid, rounded outward, so no edge of the picture is left bare.
     const pictureLeft = videoRect.left + (ew - w) / 2, pictureTop = videoRect.top + (eh - h) / 2;
@@ -2746,7 +2750,7 @@ void main() {
     crtApplyGlassBorder(cssW, cssH, look.corner, look.curvature, warp);
     crtApplyDust(W, H, cssW);
     const wrapRect = crt.wrap.getBoundingClientRect();
-    crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);
+    crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, heightBound ? eh : ew, heightBound, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);
     crtApplyLighting(cssW, cssH, mask ? mask.average : 1);
     crt.ready = true;
     crt.wrap.style.setProperty('--delve-tube-gain', crt.gain);
@@ -4327,7 +4331,7 @@ void main() {
   }
 
   // Run with each layout. Shows or hides the cabinet and, when its shape changed, redraws the slope; returns nothing.
-  function crtApplyCabinet(cssW, cssH, left, top, monitorWidth, curvature, warp, wrapX, wrapY) {
+  function crtApplyCabinet(cssW, cssH, left, top, monitorWidth, fitSpace, heightBound, curvature, warp, wrapX, wrapY) {
     const { cabinet, box, canvas } = crt;
     const half = settings.crtBezel / 200 * monitorWidth;
     if (settings.crtCabinet !== 'on' || !(half >= 1)) {
@@ -4337,8 +4341,8 @@ void main() {
       return;
     }
     cabinet.element.hidden = cabinet.backing.hidden = cabinet.face.hidden = false;
-    const key = [cssW, cssH, left, top, half, settings.crtFace, settings.crtSlopeThickness, settings.crtSlopeRadius, settings.crtGlassThickness, settings.crtLightAngle, curvature, warp && warp.gl.L, wrapX, wrapY].join();
-    if (key !== cabinet.key) { cabinet.key = key; crtDrawCabinet(cssW, cssH, left, top, half, warp, wrapX, wrapY); }
+    const key = [cssW, cssH, left, top, half, settings.crtFace, settings.crtSlopeThickness, settings.crtSlopeRadius, settings.crtGlassThickness, settings.crtLightAngle, curvature, fitSpace, heightBound, warp && warp.gl.L, wrapX, wrapY].join();
+    if (key !== cabinet.key) { cabinet.key = key; crtDrawCabinet(cssW, cssH, left, top, half, fitSpace, heightBound, warp, wrapX, wrapY); }
     box.style.clipPath = crt.glass.clip || cabinet.edgeClip;
     const glowAmount = settings.crtFrameGlow / 100, specular = settings.crtGlowSpecular / 100;
     const picture = canvas.style.filter ? canvas.style.filter + ' ' : '';
@@ -4352,7 +4356,7 @@ void main() {
     cabinet.glowAt = 0;
   }
 
-  function crtDrawCabinet(cssW, cssH, left, top, half, warp, wrapX, wrapY) {
+  function crtDrawCabinet(cssW, cssH, left, top, half, fitSpace, heightBound, warp, wrapX, wrapY) {
     const { cabinet, box } = crt;
     const { parts, slope, glow, glowCanvas, mirror, source, fans } = cabinet;
     const face = settings.crtFace / 100, thickness = settings.crtSlopeThickness / 100, radius = settings.crtSlopeRadius / 100;
@@ -4381,8 +4385,12 @@ void main() {
     const x0 = offset - depth - ring, y0 = offset - depthVertical - ring, x1 = offset + cssW + depth + ring, y1 = offset + cssH + depthVertical + ring;
     const outer = crtRoundedRectangle(x0, y0, x1, y1, round ? corner : 0);
     // The monitor's whole outline: the slope and the flat face beyond it. The face is drawn under the tube, and the player is cut to it.
-    const faceInset = 2 * ring + 2 * half;
-    const faceX0 = offset - faceInset, faceY0 = offset - faceInset, faceX1 = offset + cssW + faceInset, faceY1 = offset + cssH + faceInset;
+    // The face is as wide on every side; the picture is rounded up to whole pixels and lines, so its width is what is left of the space the monitor fits (the video's height or width).
+    const nominalFace = 2 * ring + 2 * half - ring - depth;
+    const fitFace = heightBound ? (fitSpace - cssH) / 2 - ring - depthVertical : (fitSpace - cssW) / 2 - ring - depth;
+    const flatFace = crtClamp(fitFace, 0, 2 * nominalFace + 4);
+    const faceInsetX = ring + depth + flatFace, faceInsetY = ring + depthVertical + flatFace;
+    const faceX0 = offset - faceInsetX, faceY0 = offset - faceInsetY, faceX1 = offset + cssW + faceInsetX, faceY1 = offset + cssH + faceInsetY;
     // A pixel larger than the cut, so the smoothed edge of the cut never shows what is behind the face.
     cabinet.face.style.clipPath = "path('" + crtRoundedRectangle(faceX0 - 1, faceY0 - 1, faceX1 + 1, faceY1 + 1, 0) + "')";
     const shiftX = left - offset + wrapX, shiftY = top - offset + wrapY;

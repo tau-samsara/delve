@@ -237,7 +237,11 @@
     // The glass's ring (a share of the picture's width on each side) has to fit inside the bezel too.
     const glassShare = settings.crtGlassThickness / 100;
     const ringedShape = (1 / aspect + 2 * glassShare) / (1 + 2 * glassShare);
-    const monitorWidth = Math.min(ew, eh / ((1 - 2 * bezelShare) * ringedShape + 2 * bezelShare));
+    // The bezel is as deep at the top and bottom as the slope's thickness makes it, so the monitor is taller or shorter than the picture alone makes it by that.
+    const bezelDepthShare = bezelShare === 0 ? 0 : 2 * bezelShare * (1 - (1 - settings.crtSlopeThickness / 100) * (1 - settings.crtFace / 100));
+    const monitorShape = (1 - 2 * bezelShare) * ringedShape + bezelDepthShare;
+    const heightBound = eh / monitorShape < ew;
+    const monitorWidth = heightBound ? eh / monitorShape : ew;
     const w = monitorWidth * (1 - 2 * bezelShare) / (1 + 2 * glassShare), h = w / aspect;
     // The box covers the picture's rectangle on the device pixel grid, rounded outward, so no edge of the picture is left bare.
     const pictureLeft = videoRect.left + (ew - w) / 2, pictureTop = videoRect.top + (eh - h) / 2;
@@ -337,7 +341,7 @@
     crtApplyGlassBorder(cssW, cssH, look.corner, look.curvature, warp);
     crtApplyDust(W, H, cssW);
     const wrapRect = crt.wrap.getBoundingClientRect();
-    crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);
+    crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, heightBound ? eh : ew, heightBound, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);
     crtApplyLighting(cssW, cssH, mask ? mask.average : 1);
     crt.ready = true;
     crt.wrap.style.setProperty('--delve-tube-gain', crt.gain);
