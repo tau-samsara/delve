@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Tube glass (from v3's Glass page): thickness, tint, scratches, diffusion and halation, and Tube's own dust. Tint and scratches are layers made once;
   // diffusion and halation are blurred copies of the picture, redrawn with each picture. Curvature, corners and vignette are
-  // in the Look tab. Glass thickness is the black ring round the picture; the scratches' shadows are in 38-crt-lighting.js.
+  // in the Look tab. Glass thickness is the black ring round the picture; the scratches' shadows are in 39-crt-lighting.js.
   // ---------------------------------------------------------------------------
   const CRT_ADD_BLEND = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('mix-blend-mode', 'plus-lighter') ? 'plus-lighter' : 'screen';
 
@@ -238,7 +238,7 @@
     context.strokeRect(1.5 * unit, 1.5 * unit, width - 3 * unit, height - 3 * unit);
   }
   // Dust, as a film over the whole glass: fine grain and soft mottling, cut through by broad cloth wipes (arcs of bundled strokes with fine streaks),
-  // then a few specks and fibers. Its brightness follows the lighting (38-crt-lighting.js).
+  // then a few specks and fibers. Its brightness follows the lighting (39-crt-lighting.js).
   function crtDrawDust(context, width, height, amount, random) {
     const unit = height / 720;
     const grain = document.createElement('canvas');

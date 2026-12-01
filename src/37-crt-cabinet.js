@@ -2,7 +2,7 @@
   // Tube cabinet (from v3's Cabinet page): the sloped plastic bezel around the picture, and the frame glow, the picture's light
   // spilling onto it. It is drawn in a layer beside the tube, and the tube shrinks to leave room for the bezel. The flat face
   // of the bezel is drawn under the tube, and the player is masked to the monitor's outline. The slope is lit from the Lighting
-  // group's light direction; the bezel's shadow on the picture is in 38-crt-lighting.js.
+  // group's light direction; the bezel's shadow on the picture is in 39-crt-lighting.js.
   // ---------------------------------------------------------------------------
   const CRT_RAMP_POINTS = 480, CRT_FAN_STEPS = 8, CRT_SLOPE_LIT = 0.08, CRT_SLOPE_DARK = 0.5, CRT_RAMP_SHADE = 0.6, CRT_RAMP_SHADE_BLUR = 0.3;
   const CRT_GLOW_RES = 96, CRT_GLOW_MIRROR_RES = 192, CRT_GLOW_REACH = 0.8, CRT_GLOW_GROW = 1, CRT_GLOW_BAND = 0.55, CRT_GLOW_FADE = 0.18;

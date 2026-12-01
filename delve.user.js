@@ -3747,7 +3747,7 @@ void main() {
   // ---------------------------------------------------------------------------
   // Tube glass (from v3's Glass page): thickness, tint, scratches, diffusion and halation, and Tube's own dust. Tint and scratches are layers made once;
   // diffusion and halation are blurred copies of the picture, redrawn with each picture. Curvature, corners and vignette are
-  // in the Look tab. Glass thickness is the black ring round the picture; the scratches' shadows are in 38-crt-lighting.js.
+  // in the Look tab. Glass thickness is the black ring round the picture; the scratches' shadows are in 39-crt-lighting.js.
   // ---------------------------------------------------------------------------
   const CRT_ADD_BLEND = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('mix-blend-mode', 'plus-lighter') ? 'plus-lighter' : 'screen';
 
@@ -3984,7 +3984,7 @@ void main() {
     context.strokeRect(1.5 * unit, 1.5 * unit, width - 3 * unit, height - 3 * unit);
   }
   // Dust, as a film over the whole glass: fine grain and soft mottling, cut through by broad cloth wipes (arcs of bundled strokes with fine streaks),
-  // then a few specks and fibers. Its brightness follows the lighting (38-crt-lighting.js).
+  // then a few specks and fibers. Its brightness follows the lighting (39-crt-lighting.js).
   function crtDrawDust(context, width, height, amount, random) {
     const unit = height / 720;
     const grain = document.createElement('canvas');
@@ -4080,7 +4080,7 @@ void main() {
   // Tube cabinet (from v3's Cabinet page): the sloped plastic bezel around the picture, and the frame glow, the picture's light
   // spilling onto it. It is drawn in a layer beside the tube, and the tube shrinks to leave room for the bezel. The flat face
   // of the bezel is drawn under the tube, and the player is masked to the monitor's outline. The slope is lit from the Lighting
-  // group's light direction; the bezel's shadow on the picture is in 38-crt-lighting.js.
+  // group's light direction; the bezel's shadow on the picture is in 39-crt-lighting.js.
   // ---------------------------------------------------------------------------
   const CRT_RAMP_POINTS = 480, CRT_FAN_STEPS = 8, CRT_SLOPE_LIT = 0.08, CRT_SLOPE_DARK = 0.5, CRT_RAMP_SHADE = 0.6, CRT_RAMP_SHADE_BLUR = 0.3;
   const CRT_GLOW_RES = 96, CRT_GLOW_MIRROR_RES = 192, CRT_GLOW_REACH = 0.8, CRT_GLOW_GROW = 1, CRT_GLOW_BAND = 0.55, CRT_GLOW_FADE = 0.18;
