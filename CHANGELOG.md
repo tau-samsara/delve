@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.58 - 2026-11-30
+- Fixed: With Tube on, comment bubbles now appear inside the screen instead of in the letterboxed area under the monitor.
+
 ## 0.43.57 - 2026-11-30
 - Added: The Tube popup has a Lighting group, all off until you raise it: Ambient, Light direction, Veiling glare (directional) with Directional size, Veiling glare (even), and Shadow length with Shadow sharpness.
 - Added: With the Cabinet on, Shadow length casts the bezel's shadow onto the picture and the slope. Its reach follows the width of the slope, so a larger Flat face shortens it.

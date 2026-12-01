@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.57
+// @version      0.43.58
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -1788,6 +1788,7 @@ html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
 .delve-crt > div, .delve-crt > div > div { isolation: isolate; background: #000; }
 .delve-crt .delve-crt-multiply { mix-blend-mode: multiply; }
 html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:fullscreen) { opacity: 0; }
+[data-delve-tube] .popup-comments { left: var(--delve-tube-left, 0); top: var(--delve-tube-top, 0); right: auto; bottom: auto; width: var(--delve-tube-width, 100%); height: var(--delve-tube-height, 100%); }
 [data-delve-tube-text] > :is(.tuning-slate:not(.standby-slate), .channel-switch-overlay, .channel-overlay, .dial-display, .no-signal) { visibility: hidden !important; }
 [data-delve-tube-text] .tuning-slate-retune { visibility: visible !important; }
 [data-delve-tube-subs] > .subtitles { opacity: 0 !important; }
@@ -2474,6 +2475,7 @@ void main() {
     clearTimeout(renderTimer);
     ['snow', 'text', 'subs', 'bump'].forEach(name => wrap.removeAttribute('data-delve-tube-' + name));
     wrap.style.removeProperty('--delve-tube-gain');
+    ['left', 'top', 'width', 'height'].forEach(name => wrap.style.removeProperty('--delve-tube-' + name));
     events.forEach(type => video.removeEventListener(type, requestCrtLayout));
     if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(frameHandle); else cancelAnimationFrame(frameHandle);
     box.remove();
@@ -2629,6 +2631,7 @@ void main() {
     const parent = box.offsetParent || document.body, parentRect = parent.getBoundingClientRect();
     const boxLeft = leftDevice / dpr - parentRect.left - parent.clientLeft, boxTop = topDevice / dpr - parentRect.top - parent.clientTop;
     Object.assign(box.style, { left: boxLeft + 'px', top: boxTop + 'px', width: cssW + 'px', height: cssH + 'px' });
+    if (parent === crt.wrap) ['left', 'top', 'width', 'height'].forEach((name, index) => crt.wrap.style.setProperty('--delve-tube-' + name, [boxLeft, boxTop, cssW, cssH][index] + 'px'));
 
     crtFitCover();
     applyCrtPicture();
