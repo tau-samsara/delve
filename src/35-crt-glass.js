@@ -179,3 +179,11 @@
     [glass.tint, glass.scratches, glass.dust, glass.dustDark, glass.dustShadow, glass.dustCast, lighting.ambient, lighting.glare, lighting.reflection.element, lighting.scratchShadow, lighting.scratchCast, lighting.shadow]
       .forEach(layer => Object.assign(layer.style, place));
   }
+
+  // With Glass thickness the glass shades the picture's edge: a soft dark shadow whose reach follows the ring's width, scaled by the Vignette.
+  function crtVignetteEdgeShadow(cssW, vignette) {
+    const thickness = settings.crtGlassThickness / 100;
+    if (!(thickness > 0) || !(vignette > 0)) return '';
+    const ring = thickness * cssW, strength = Math.min(1, vignette * 2) * Math.min(1, thickness / 0.03);
+    return 'inset 0 0 ' + (ring * 5).toFixed(1) + 'px ' + (ring * 1.5).toFixed(1) + 'px rgba(0,0,0,' + (strength * 0.95).toFixed(2) + ')';
+  }

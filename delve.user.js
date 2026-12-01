@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.71
+// @version      0.43.72
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2734,11 +2734,12 @@ void main() {
     }
     crt.frame.style.display = frameOn && crt.frameOk ? '' : 'none';
 
-    const vignetteKey = look.vignette.toFixed(3);
+    const vignetteKey = [look.vignette.toFixed(3), settings.crtGlassThickness, cssW].join();
     if (vignetteKey !== crt.vignetteKey) {
       crt.vignetteKey = vignetteKey;
       const grey = amount => { const level = Math.round(255 * (1 - Math.min(amount, 1))); return 'rgb(' + level + ',' + level + ',' + level + ')'; };
       crt.vignette.style.display = look.vignette > 0 ? '' : 'none';
+      crt.vignette.style.boxShadow = crtVignetteEdgeShadow(cssW, look.vignette);
       crt.vignette.style.background = 'radial-gradient(ellipse farthest-corner at 50% 50%, #fff 0%, #fff 30%, ' + grey(look.vignette * 0.18) + ' 55%, ' + grey(look.vignette * 0.5) + ' 80%, ' + grey(look.vignette * 0.8) + ' 100%)';
     }
     crtApplyGlass(PW, PH);
@@ -4033,6 +4034,14 @@ void main() {
     const place = ring ? { left: -ring.margin + 'px', top: -ring.margin + 'px', width: ring.totalW + 'px', height: ring.totalH + 'px' } : { left: '0px', top: '0px', width: '100%', height: '100%' };
     [glass.tint, glass.scratches, glass.dust, glass.dustDark, glass.dustShadow, glass.dustCast, lighting.ambient, lighting.glare, lighting.reflection.element, lighting.scratchShadow, lighting.scratchCast, lighting.shadow]
       .forEach(layer => Object.assign(layer.style, place));
+  }
+
+  // With Glass thickness the glass shades the picture's edge: a soft dark shadow whose reach follows the ring's width, scaled by the Vignette.
+  function crtVignetteEdgeShadow(cssW, vignette) {
+    const thickness = settings.crtGlassThickness / 100;
+    if (!(thickness > 0) || !(vignette > 0)) return '';
+    const ring = thickness * cssW, strength = Math.min(1, vignette * 2) * Math.min(1, thickness / 0.03);
+    return 'inset 0 0 ' + (ring * 5).toFixed(1) + 'px ' + (ring * 1.5).toFixed(1) + 'px rgba(0,0,0,' + (strength * 0.95).toFixed(2) + ')';
   }
   // ---------------------------------------------------------------------------
   // Tube dust: a grey-brown film over the glass and over the black ring Glass thickness makes, drawn once for a size and an amount. Its

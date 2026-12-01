@@ -275,7 +275,7 @@ While a bump or the up-next card is on screen, the tube redraws it as its pictur
 - **Curvature**: bows the picture, and the scanlines with it
 - **Deflection angle** (70°, 90° or 110°, 90° by default): how much the same curvature bends the picture; a wider angle bends it more
 - **Corners**: rounds the picture's corners
-- **Vignette**: darkens toward the corners
+- **Vignette**: darkens toward the corners; with Glass thickness on it also shades the picture's edge, deeper with a thicker glass and a higher Vignette
 
 The Glass group holds the glass effects, all off until you raise them: **Diffusion** (a soft blur), **Halation** (a glow around bright areas), **Glass thickness** (a ring round the picture, black until the room's light falls on it, which shrinks to fit it), **Tint** with a **Tint color** (Smoked grey, Green, Bronze or Blue), and **Scratches** with a **Scratch count**, plus **Dust** (a film over the glass that looks half wiped off, mostly in left-to-right strokes with one or two up and down, leaves the middle of the screen nearly clear and cakes up thick along the edges and in the corners, and also covers the ring Glass thickness makes round the picture, which takes the same light as the picture (Ambient, both glares, the reflection, the tint, the scratches and the shadows); it glints with Ambient and the glares, most under the directional glare, and dims the picture and casts a faint shadow along the Light direction). It is hidden while a bump or the up-next card shows.
 

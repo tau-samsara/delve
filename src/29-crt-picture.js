@@ -325,11 +325,12 @@
     }
     crt.frame.style.display = frameOn && crt.frameOk ? '' : 'none';
 
-    const vignetteKey = look.vignette.toFixed(3);
+    const vignetteKey = [look.vignette.toFixed(3), settings.crtGlassThickness, cssW].join();
     if (vignetteKey !== crt.vignetteKey) {
       crt.vignetteKey = vignetteKey;
       const grey = amount => { const level = Math.round(255 * (1 - Math.min(amount, 1))); return 'rgb(' + level + ',' + level + ',' + level + ')'; };
       crt.vignette.style.display = look.vignette > 0 ? '' : 'none';
+      crt.vignette.style.boxShadow = crtVignetteEdgeShadow(cssW, look.vignette);
       crt.vignette.style.background = 'radial-gradient(ellipse farthest-corner at 50% 50%, #fff 0%, #fff 30%, ' + grey(look.vignette * 0.18) + ' 55%, ' + grey(look.vignette * 0.5) + ' 80%, ' + grey(look.vignette * 0.8) + ' 100%)';
     }
     crtApplyGlass(PW, PH);

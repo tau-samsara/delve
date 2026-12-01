@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.72 - 2026-12-01
+- Changed: With Glass thickness on, the Vignette also shades the picture's edge, deeper with a thicker glass and a higher Vignette, so the picture looks recessed behind the glass. With no Glass thickness the Vignette is unchanged.
+
 ## 0.43.71 - 2026-12-01
 - Fixed: With Picture zoom above 100%, the Diffusion and Halation glow no longer fills the glass ring with the picture's colors; it spreads from the picture's edge only.
 - Fixed: With Diffusion or Halation on, the glow no longer shows as a lit rectangle with a dark band round the picture's rounded corners; it fades out smoothly from the picture's edge.
