@@ -145,21 +145,29 @@
     };
     const rowLines = scale => face.pitch * face.size * dotLines * scale;
 
-    if (overlays.centre.length) {
-      const blocks = [];
-      overlays.centre.forEach((text, index) => {
-        const scale = index === 0 && text.length <= fit(2) ? 2 : 1;
-        const withDots = index === 1 && overlays.dots;
-        const parts = text ? wrapText(text, fit(scale)) : [''];
-        parts.forEach((part, partIndex) => {
-          blocks.push([withDots && partIndex === parts.length - 1 ? ' '.repeat(4) + part + '.'.repeat(dots) + ' '.repeat(4 - dots) : part, scale]);
-        });
-      });
-      const total = blocks.reduce((sum, [, scale]) => sum + rowLines(scale), 0);
-      let line = Math.round((lines - total) / 2);
-      for (const [text, scale] of blocks) { write(text, line, scale, CRT_OSD_WHITE, 'centre'); line += rowLines(scale); }
-    }
     const top = Math.round(lines * 0.09), right = width * 0.9;
+    const cornerHeight = overlays.corner ? rowLines(2) + (overlays.cornerSub ? rowLines(1) : 0) : 0;
+    const cornerBottom = top + cornerHeight + (vcr && transport ? rowLines(1) : 0);
+    if (overlays.centre.length) {
+      const layoutCentre = largeTitle => {
+        const blocks = [];
+        overlays.centre.forEach((text, index) => {
+          const scale = largeTitle && index === 0 && text.length <= fit(2) ? 2 : 1;
+          const withDots = index === 1 && overlays.dots;
+          const parts = text ? wrapText(text, fit(scale)) : [''];
+          parts.forEach((part, partIndex) => {
+            blocks.push([withDots && partIndex === parts.length - 1 ? ' '.repeat(4) + part + '.'.repeat(dots) + ' '.repeat(4 - dots) : part, scale]);
+          });
+        });
+        const total = blocks.reduce((sum, [, scale]) => sum + rowLines(scale), 0);
+        return { blocks, start: Math.round((lines - total) / 2) };
+      };
+      // On a small tube the large title would run into the corner text, so it drops to the normal size.
+      let centre = layoutCentre(true);
+      if (centre.start < cornerBottom) centre = layoutCentre(false);
+      let line = centre.start;
+      for (const [text, scale] of centre.blocks) { write(text, line, scale, CRT_OSD_WHITE, 'centre'); line += rowLines(scale); }
+    }
     if (vcr) {
       let line = top;
       if (transport) { write(CRT_TRANSPORT[transport], line, 1, CRT_OSD_WHITE, 'left', width * 0.1); line += rowLines(1); }

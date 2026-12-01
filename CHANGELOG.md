@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.80 - 2026-12-01
+- Fixed: On a small Tube screen the large TUNING title shrinks to normal size so it no longer runs into the channel number in the corner.
+
 ## 0.43.79 - 2026-12-01
 - Changed: While you drag a slider that changes the picture's size (Glass thickness, Bezel), the reflection and the cabinet's shadows are hidden and come back when you let go, which keeps the drag smooth in Firefox-based browsers.
 
