@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.82 - 2026-12-01
+- Added: Tube has a Smudges slider in the Glass group: a faint, uneven oily haze on the glass. It is almost invisible in a dark room and shows as the room's light and glare fall on it.
+
 ## 0.43.81 - 2026-12-01
 - Changed: Tube dust looks more like real dust on the glass: a thin, uneven layer caked along the edges instead of a wide band, fine irregular specks instead of round spots, and a patchy film.
 

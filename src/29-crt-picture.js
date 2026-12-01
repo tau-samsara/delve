@@ -355,6 +355,7 @@
     crtApplyGlass(PW, PH);
     crtApplyGlassBorder(cssW, cssH, look.corner, look.curvature, warp);
     crtApplyDust(W, H, cssW, settling);
+    crtApplySmudges(W, H, cssW, settling);
     const wrapRect = crt.wrap.getBoundingClientRect();
     crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, heightBound ? eh : ew, heightBound, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);
     crtApplyLighting(cssW, cssH, mask ? mask.average : 1, settling);

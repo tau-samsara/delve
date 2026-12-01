@@ -58,6 +58,7 @@
       glass[name + 'Shadow'] = layer('canvas', 'color-burn', glass[name]);
       glass[name + 'Cast'] = layer('canvas', 'color-burn', glass[name]);
     });
+    glass.smudges = crtMakeSmudges(tube, frame);
     return glass;
   }
 
@@ -176,7 +177,7 @@
   function crtPlaceGlassLayers() {
     const { glass, lighting } = crt, { ring } = glass;
     const place = ring ? { left: -ring.margin + 'px', top: -ring.margin + 'px', width: ring.totalW + 'px', height: ring.totalH + 'px' } : { left: '0px', top: '0px', width: '100%', height: '100%' };
-    [glass.tint, glass.scratches, glass.dust, glass.dustDark, glass.dustShadow, glass.dustCast, lighting.ambient, lighting.glare, lighting.reflection.element, lighting.scratchShadow, lighting.scratchCast, lighting.shadow]
+    [glass.tint, glass.scratches, glass.dust, glass.dustDark, glass.dustShadow, glass.dustCast, glass.smudges.canvas, lighting.ambient, lighting.glare, lighting.reflection.element, lighting.scratchShadow, lighting.scratchCast, lighting.shadow]
       .forEach(layer => Object.assign(layer.style, place));
   }
 

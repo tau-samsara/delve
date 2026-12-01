@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.81
+// @version      0.43.82
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -131,6 +131,7 @@
     crtScratches: 0,
     crtScratchCount: 50,
     crtDust: 0,           // percent, CRT_GLASS_SLIDERS: specks and fibers on the glass
+    crtSmudges: 0,        // percent, CRT_GLASS_SLIDERS: fingerprints and oily wipes, shown by the room's light
     crtCabinet: 'off',    // CRT_CABINET_CHOICES: the monitor cabinet around the picture
     crtBezel: 5,          // percent of the monitor's width, CRT_CABINET_SLIDERS
     crtFace: 35,
@@ -222,7 +223,7 @@
   const PICTURE_CROPS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['16:9', '16:9', 16 / 9], ['21:9', '21:9', 21 / 9]];
   const CRT_MASK_TYPES = [['grille', 'Grille'], ['shadow', 'Shadow'], ['slot', 'Slot']];
   const CRT_PHOSPHORS = [['color', 'Color'], ['green', 'Green P1'], ['amber', 'Amber P3'], ['white', 'White P4']];
-  const CRT_GLASS_SLIDERS =[['crtDiffusion', 'Diffusion', CRT_RANGE], ['crtHalation', 'Halation', CRT_RANGE], ['crtGlassThickness', 'Glass thickness', { min: 0, max: 5, step: 0.1 }], ['crtTint', 'Tint', CRT_RANGE], ['crtScratches', 'Scratches', CRT_RANGE], ['crtScratchCount', 'Scratch count', CRT_RANGE], ['crtDust', 'Dust', CRT_RANGE]];
+  const CRT_GLASS_SLIDERS =[['crtDiffusion', 'Diffusion', CRT_RANGE], ['crtHalation', 'Halation', CRT_RANGE], ['crtGlassThickness', 'Glass thickness', { min: 0, max: 5, step: 0.1 }], ['crtTint', 'Tint', CRT_RANGE], ['crtScratches', 'Scratches', CRT_RANGE], ['crtScratchCount', 'Scratch count', CRT_RANGE], ['crtDust', 'Dust', CRT_RANGE], ['crtSmudges', 'Smudges', CRT_RANGE]];
   const CRT_TINTS = [['grey', 'Smoked grey', '#7c7c7c'], ['green', 'Green', '#7fae8c'], ['bronze', 'Bronze', '#b38d5e'], ['blue', 'Blue', '#7b95bd']];
   const CRT_CABINET_CHOICES = [['off', 'Off'], ['on', 'On']];
   const CRT_CABINET_SLIDERS = [['crtBezel', 'Bezel', { min: 2, max: 15, step: 0.5 }], ['crtFace', 'Flat face', { min: 10, max: 90, step: 5 }], ['crtSlopeRadius', 'Corner radius', { min: 0, max: 100, step: 5 }], ['crtSlopeThickness', 'Top and bottom thickness', { min: 20, max: 100, step: 5 }], ['crtFrameGlow', 'Frame glow', { min: 0, max: 100, step: 5 }], ['crtGlowSpecular', 'Glow specularity', { min: 0, max: 100, step: 5 }], ['crtGlowRate', 'Glow update rate', { min: 5, max: 60, step: 5, unit: ' fps' }]];
@@ -2768,6 +2769,7 @@ void main() {
     crtApplyGlass(PW, PH);
     crtApplyGlassBorder(cssW, cssH, look.corner, look.curvature, warp);
     crtApplyDust(W, H, cssW, settling);
+    crtApplySmudges(W, H, cssW, settling);
     const wrapRect = crt.wrap.getBoundingClientRect();
     crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, heightBound ? eh : ew, heightBound, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);
     crtApplyLighting(cssW, cssH, mask ? mask.average : 1, settling);
@@ -3164,7 +3166,7 @@ void main() {
       screen: ['crtCurve', ['crtDeflection', 'Deflection angle', CRT_DEFLECTIONS], 'crtCorner', 'crtVignette'],
       signal: [['crtSignal', 'Type', CRT_SIGNALS], 'crtGhost', 'crtGhostOffset'],
       tuner: [['crtTuner', 'Type', CRT_TUNERS]],
-      glass: ['crtDiffusion', 'crtHalation', 'crtGlassThickness', 'crtTint', ['crtTintColor', 'Tint color', CRT_TINTS], 'crtScratches', 'crtScratchCount', 'crtDust'],
+      glass: ['crtDiffusion', 'crtHalation', 'crtGlassThickness', 'crtTint', ['crtTintColor', 'Tint color', CRT_TINTS], 'crtScratches', 'crtScratchCount', 'crtDust', 'crtSmudges'],
       cabinet: [['crtCabinet', 'Cabinet', CRT_CABINET_CHOICES]].concat(CRT_CABINET_SLIDERS.map(([key]) => key)),
       lighting: lightingKeys.slice(0, 7),
       reflection: lightingKeys.slice(7, 8).concat([['crtReflectionShape', 'Shape', CRT_REFLECTION_SHAPES], ['crtReflectionFrom', 'From', CRT_REFLECTION_FROMS]], lightingKeys.slice(8)),
@@ -3946,6 +3948,7 @@ void main() {
       glass[name + 'Shadow'] = layer('canvas', 'color-burn', glass[name]);
       glass[name + 'Cast'] = layer('canvas', 'color-burn', glass[name]);
     });
+    glass.smudges = crtMakeSmudges(tube, frame);
     return glass;
   }
 
@@ -4064,7 +4067,7 @@ void main() {
   function crtPlaceGlassLayers() {
     const { glass, lighting } = crt, { ring } = glass;
     const place = ring ? { left: -ring.margin + 'px', top: -ring.margin + 'px', width: ring.totalW + 'px', height: ring.totalH + 'px' } : { left: '0px', top: '0px', width: '100%', height: '100%' };
-    [glass.tint, glass.scratches, glass.dust, glass.dustDark, glass.dustShadow, glass.dustCast, lighting.ambient, lighting.glare, lighting.reflection.element, lighting.scratchShadow, lighting.scratchCast, lighting.shadow]
+    [glass.tint, glass.scratches, glass.dust, glass.dustDark, glass.dustShadow, glass.dustCast, glass.smudges.canvas, lighting.ambient, lighting.glare, lighting.reflection.element, lighting.scratchShadow, lighting.scratchCast, lighting.shadow]
       .forEach(layer => Object.assign(layer.style, place));
   }
 
@@ -4764,6 +4767,7 @@ void main() {
     const lit = Math.min(1, ambient / 0.3 * CRT_LIT_AMBIENT + glare * CRT_LIT_GLARE + haze * CRT_LIT_HAZE);
     const glareMask = glare > 0 ? 'radial-gradient(ellipse ' + (size * cssW).toFixed(1) + 'px ' + (size * cssH).toFixed(1) + 'px at ' + centerX.toFixed(1) + 'px ' + centerY.toFixed(1) + 'px, #000, rgba(0,0,0,' + (1 - 0.6 * glare).toFixed(2) + '))' : '';
     crtLightBlemishes(cssW, angle, lit, glareMask);
+    crtLightSmudges(angle, lit, glareMask);
 
     crtApplyScratchShadows(cssW, angle);
     crtApplyReflection(cssW, cssH, settling);
@@ -5035,6 +5039,119 @@ void main() {
     reflection.warpKey = warpKey;
     mask.style.opacity = (0.4 + 0.6 * amount('crtDust')).toFixed(3);
     content.style.filter = (warp ? 'url(#' + CRT_REFLECTION_ID + 'warp) ' : '') + 'blur(' + (cssW * 0.024 * (1 - amount('crtReflectionSharp'))).toFixed(1) + 'px)';
+  }
+  // ---------------------------------------------------------------------------
+  // Tube smudges: an oily film on the glass (a faint uneven haze) kept as a height map.
+  // The film is invisible in a dark room; the room's light makes it shine, most under the directional glare, and its thicker
+  // patches catch the light on the side facing the Light direction. The map is drawn once for a size and an amount, and relit when the light turns.
+  // ---------------------------------------------------------------------------
+  const CRT_SMUDGE_SHEEN = [232, 236, 242];   // a cool pale grey: oil gives back the room's light, not its own colour
+
+  // A screen-blended canvas over the glass, above the dust.
+  function crtMakeSmudges(tube, before) {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'delve-crt-glass';
+    canvas.style.display = 'none';
+    canvas.style.mixBlendMode = 'screen';
+    tube.insertBefore(canvas, before);
+    return { canvas, film: null, width: 0, height: 0, drawKey: '', lightKey: '' };
+  }
+
+  // Seeded lattice noise: a value from 0 to 1 at each whole point, smoothed between them.
+  const crtSmudgeHash = (x, y, seed) => {
+    let hash = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041) | 0;
+    hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
+    return ((hash ^ (hash >>> 16)) >>> 0) / 4294967296;
+  };
+  function crtSmudgeNoise(x, y, seed) {
+    const left = Math.floor(x), top = Math.floor(y), fx = x - left, fy = y - top;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const upper = crtSmudgeHash(left, top, seed) + (crtSmudgeHash(left + 1, top, seed) - crtSmudgeHash(left, top, seed)) * sx;
+    const lower = crtSmudgeHash(left, top + 1, seed) + (crtSmudgeHash(left + 1, top + 1, seed) - crtSmudgeHash(left, top + 1, seed)) * sx;
+    return upper + (lower - upper) * sy;
+  }
+
+  // Run with each layout, after the dust, with the same sizes. Builds the film; crtLightSmudges shades it.
+  function crtApplySmudges(width, height, cssW, settling) {
+    const { glass } = crt, smudges = glass.smudges, amount = settings.crtSmudges / 100;
+    smudges.canvas.style.display = amount > 0 ? '' : 'none';
+    if (!(amount > 0)) { smudges.drawKey = ''; smudges.film = null; return; }
+    const margin = glass.ring ? Math.round(glass.ring.margin * width / cssW) : 0;
+    const drawKey = [width, height, margin, amount].join();
+    if (smudges.drawKey === drawKey || (settling && smudges.drawKey)) return;
+    smudges.drawKey = drawKey;
+    smudges.lightKey = '';
+    smudges.width = width + 2 * margin; smudges.height = height + 2 * margin;
+    smudges.film = crtSmudgeFilm(smudges.width, smudges.height, amount, margin);
+  }
+
+  // The film's thickness at each pixel, about 0 to 1.
+  function crtSmudgeFilm(width, height, amount, inset) {
+    const film = new Float32Array(width * height), unit = (height - 2 * inset) / 720;
+    crtSmudgeHaze(film, width, height, amount, unit);
+    return film;
+  }
+
+  // Two hazes, the second with its own pattern and smaller blotches, blended by a mask of broad patches.
+  const CRT_SMUDGE_HAZES = [{ seed: 11, size: 1 }, { seed: 21, size: 0.55 }], CRT_SMUDGE_MASK = { seed: 31, size: 2.5 };
+  const crtSmudgeBlotch = (x, y, scale, { seed, size }) => {
+    const at = scale / size, blotch = crtSmudgeNoise(x * at, y * at, seed) * 0.7 + crtSmudgeNoise(x * at * 3.1, y * at * 3.1, seed + 1) * 0.3;
+    return blotch * blotch;
+  };
+  // A faint uneven haze, thicker toward the edges and the bottom. It is soft, so it is worked out every few pixels and smoothed between.
+  function crtSmudgeHaze(film, width, height, amount, unit) {
+    const scale = 1 / (110 * unit), strength = 0.04 + 0.08 * amount, step = 4;
+    const columns = Math.ceil(width / step) + 1, rows = Math.ceil(height / step) + 1, coarse = new Float32Array(columns * rows);
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        const x = column * step, y = row * step, across = Math.abs(x / width - 0.5) * 2, down = y / height;
+        const [first, second] = CRT_SMUDGE_HAZES.map(haze => crtSmudgeBlotch(x, y, scale, haze));
+        const share = crtClamp((crtSmudgeNoise(x * scale / CRT_SMUDGE_MASK.size, y * scale / CRT_SMUDGE_MASK.size, CRT_SMUDGE_MASK.seed) - 0.35) / 0.3, 0, 1);
+        const blotch = first + (second - first) * share * share * (3 - 2 * share);
+        coarse[row * columns + column] = strength * blotch * (0.5 + 0.5 * across * across + 0.6 * down * down);
+      }
+    }
+    for (let y = 0; y < height; y++) {
+      const row = Math.floor(y / step), fy = y / step - row, upper = row * columns, lower = upper + columns;
+      for (let x = 0; x < width; x++) {
+        const column = Math.floor(x / step), fx = x / step - column;
+        const top = coarse[upper + column] + (coarse[upper + column + 1] - coarse[upper + column]) * fx;
+        const bottom = coarse[lower + column] + (coarse[lower + column + 1] - coarse[lower + column]) * fx;
+        film[y * width + x] += top + (bottom - top) * fy;
+      }
+    }
+  }
+
+  // Run from the lighting with each layout: the film's own sheen plus the slopes that face the light, as bright as the room is lit.
+  // lit and glareMask are the dust's (crtApplyLighting).
+  function crtLightSmudges(angle, lit, glareMask) {
+    const smudges = crt.glass.smudges, { canvas, film, width, height } = smudges;
+    if (!film) return;
+    const lightKey = smudges.drawKey + ',' + settings.crtLightAngle;
+    if (lightKey !== smudges.lightKey) {
+      smudges.lightKey = lightKey;
+      canvas.width = width; canvas.height = height;
+      const context = canvas.getContext('2d'), image = context.createImageData(width, height), pixels = image.data;
+      // Light travels along (towardX, towardY): a slope rising that way faces the light.
+      const towardX = Math.cos(angle), towardY = Math.sin(angle);
+      for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+          const at = y * width + x, thickness = film[at];
+          if (thickness < 0.004) continue;
+          const facing = (film[at + 1] - film[at - 1]) * towardX + (film[at + width] - film[at - width]) * towardY;
+          const shine = crtClamp(thickness * 0.9 + Math.max(0, facing) * 1.6, 0, 1);
+          const pixel = at * 4;
+          [pixels[pixel], pixels[pixel + 1], pixels[pixel + 2]] = CRT_SMUDGE_SHEEN;
+          pixels[pixel + 3] = 255 * shine;
+        }
+      }
+      context.putImageData(image, 0, 0);
+      canvas.style.filter = 'blur(0.35px)';
+    }
+    // Oil does not glow: almost nothing shows in a dark room.
+    const strength = 0.5 + 0.5 * settings.crtSmudges / 100;
+    canvas.style.opacity = (strength * (0.06 + 0.94 * lit)).toFixed(3);
+    canvas.style.maskImage = canvas.style.webkitMaskImage = glareMask;
   }
   // ---------------------------------------------------------------------------
   // Theater mode. Watch and channel mode: the video fills the window with nothing else on the page. Not saved; stays on when
