@@ -289,7 +289,7 @@ In the guide's compact player the site shows no volume slider. With this on, hov
 
 ### Auto spelunk
 
-An icon key (a circular arrow, tooltip "Auto spelunk") next to the site's SPELUNK button opens a popup: **Off**, **15 s**, **30 s**, **1 min** or **5 min**. Pick an interval and Delve presses SPELUNK for you each time the countdown shown beside the icon reaches zero, so you land on a new random channel. Pressing SPELUNK yourself restarts the countdown. The chosen interval is remembered, so auto spelunk carries on after you reload.
+An icon key (a circular arrow, tooltip "Auto spelunk") next to the site's SPELUNK button opens a popup: **Off**, **15 s**, **30 s**, **1 min** or **5 min**. Pick an interval and Delve presses SPELUNK for you each time the fill that grows across the SPELUNK button reaches the end, so you land on a new random channel. Pressing SPELUNK yourself restarts the fill. The chosen interval is remembered, so auto spelunk carries on after you reload.
 
 The popup's **Spelunk among** row switches between **All channels** and **★ Favorites**. With Favorites, both SPELUNK and the timer jump to a random starred channel other than the one you are on. The row only shows while the Favorites switch is on; with Favorites off, SPELUNK and the timer never pick from your stars. If you have no other starred channel, SPELUNK does its usual random jump.
 

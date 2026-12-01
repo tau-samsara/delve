@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.53
+// @version      0.43.54
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -5112,7 +5112,9 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
   // ---------------------------------------------------------------------------
   const AUTO_SPELUNK_CSS = `
 .stage-dvr-bar:has(.delve-auto-ctl.subtitle-ctl--open) { overflow: visible; }
-.delve-auto-panel[hidden], .delve-auto-favorites[hidden] { display: none; }
+.delve-auto-timed::after { content: ''; position: absolute; inset: 0; background: currentColor; opacity: 0.25; pointer-events: none; transform: scaleX(var(--delve-auto-progress, 0)); transform-origin: left; transition: transform 1s linear; }
+.delve-auto-timed.delve-auto-snap::after { transition: none; }
+.delve-auto-panel[hidden],.delve-auto-favorites[hidden] { display: none; }
 .delve-auto-favorites { display: contents; }
 .delve-auto-ctl .delve-auto-panel { width: 300px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; }
 @media (max-width: 480px) { :root .delve-auto-ctl .delve-auto-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); } }
@@ -5125,13 +5127,17 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
   function syncAutoSpelunk() {
     const button = document.getElementById('delve-auto');
     if (button) {
-      const left = autoSpelunkSecondsLeft;
-      let countdown = button.querySelector('.delve-auto-time');
-      if (settings.autoSpelunkSeconds) {
-        if (!countdown) { countdown = document.createElement('span'); countdown.className = 'delve-auto-time'; button.append(countdown); }
-        countdown.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
-      } else countdown?.remove();
       button.classList.toggle('popup-toggle-btn--on', settings.autoSpelunkSeconds > 0);
+    }
+    const spelunkButton = document.querySelector(SPELUNK_BUTTON_SELECTOR);
+    if (spelunkButton) {
+      const total = settings.autoSpelunkSeconds;
+      const elapsed = total ? Math.min(1, Math.max(0, 1 - autoSpelunkSecondsLeft / total)) : 0;
+      const rewinding = elapsed < Number(spelunkButton.style.getPropertyValue('--delve-auto-progress') || 0);
+      spelunkButton.classList.toggle('delve-auto-timed', settings.autoSpelunkOn && total > 0);
+      spelunkButton.classList.toggle('delve-auto-snap', rewinding);
+      spelunkButton.style.setProperty('--delve-auto-progress', elapsed);
+      if (getComputedStyle(spelunkButton).position === 'static') spelunkButton.style.position = 'relative';
     }
     autoSpelunkPanel?.querySelectorAll('[data-auto-choice]').forEach(choice => {
       const on = Number(choice.dataset.autoChoice) === settings.autoSpelunkSeconds;
@@ -5221,6 +5227,7 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
       if (settings.autoSpelunkOn && document.querySelector('.app--watch')) warnMissing('.player-spelunk-btn', 'Auto spelunk');
       setAutoSpelunkPanelOpen(false);
       document.querySelector('.delve-auto-ctl')?.remove();
+      document.querySelector(SPELUNK_BUTTON_SELECTOR)?.classList.remove('delve-auto-timed');
       return;
     }
     let ctl = document.querySelector('.delve-auto-ctl');

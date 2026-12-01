@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.54 - 2026-11-30
+- Changed: Auto spelunk no longer shows a countdown beside its icon. A fill grows across the site's SPELUNK button as the interval runs out, and empties when a new channel is tuned.
+
 ## 0.43.53 - 2026-11-30
 - Changed: PICTURE (or TUBE), WATERMARK and THEATER now sit together at the end of the player's key row, after the fullscreen button.
 - Changed: The AUTO button of Auto spelunk is now an icon. While a timer is set, its countdown shows beside the icon.
