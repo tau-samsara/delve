@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.62 - 2026-11-30
+- Fixed: The cabinet bezel's shadow now also falls on the black ring that Glass thickness makes round the picture.
+
 ## 0.43.61 - 2026-11-30
 - Changed: Tube's Dust now also covers the black ring that Glass thickness makes round the picture.
 

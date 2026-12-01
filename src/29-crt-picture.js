@@ -69,7 +69,7 @@
     crt.progress.className = 'delve-crt-progress';
     crt.progress.hidden = true;
     wrap.append(crt.progress);
-    box.after(crt.glass.border, crt.glass.ringDust, crt.cabinet.element);
+    box.after(crt.glass.border, crt.glass.ringDust, crt.lighting.ringShadow, crt.cabinet.element);
     crt.unbindTransport = crtBindTransport();
     crt.unwatchPixelRatio = crtWatchPixelRatio();
     root.setAttribute('data-delve-tube', '');
@@ -110,6 +110,7 @@
     wrap.style.removeProperty('clip-path');
     glass.border.remove();
     glass.ringDust.remove();
+    crt.lighting.ringShadow.remove();
     root.removeAttribute('data-delve-tube');
     document.getElementById('delve-crt-levels')?.remove();
   }

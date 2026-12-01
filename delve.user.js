@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.61
+// @version      0.43.62
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2445,7 +2445,7 @@ void main() {
     crt.progress.className = 'delve-crt-progress';
     crt.progress.hidden = true;
     wrap.append(crt.progress);
-    box.after(crt.glass.border, crt.glass.ringDust, crt.cabinet.element);
+    box.after(crt.glass.border, crt.glass.ringDust, crt.lighting.ringShadow, crt.cabinet.element);
     crt.unbindTransport = crtBindTransport();
     crt.unwatchPixelRatio = crtWatchPixelRatio();
     root.setAttribute('data-delve-tube', '');
@@ -2486,6 +2486,7 @@ void main() {
     wrap.style.removeProperty('clip-path');
     glass.border.remove();
     glass.ringDust.remove();
+    crt.lighting.ringShadow.remove();
     root.removeAttribute('data-delve-tube');
     document.getElementById('delve-crt-levels')?.remove();
   }
@@ -4516,6 +4517,12 @@ void main() {
     shadow.append(shadowDefs);
     const shadowLayers = crtAddShadowPaths(shadow, shadowDefs, 'delve-crt-shadow-', '#999');
     frame.after(shadow);
+    // The same shadow over the glass's black ring (and its dust), which lies outside the tube: its box starts at the ring, its coordinates at the tube.
+    const ringShadow = document.createElementNS(CRT_SVG, 'svg');
+    Object.assign(ringShadow.style, { position: 'absolute', pointerEvents: 'none', display: 'none', mixBlendMode: 'color-burn' });
+    const ringDefs = document.createElementNS(CRT_SVG, 'defs');
+    ringShadow.append(ringDefs);
+    const ringLayers = crtAddShadowPaths(ringShadow, ringDefs, 'delve-crt-ring-shadow-', '#999');
     // The same on the slope, black, under the slope's own shading and kept to the slope.
     const slopeGroup = document.createElementNS(CRT_SVG, 'g');
     slopeGroup.setAttribute('clip-path', 'url(#delve-crt-slope)');
@@ -4523,7 +4530,7 @@ void main() {
     cabinet.parts.shade.parentNode.before(slopeGroup);
     return {
       ambient: layer(CRT_ADD_BLEND, glass.tint), glare: layer('screen', glass.scratches), scratchShadow: layer('color-burn', glass.scratches), scratchCast: layer('color-burn', glass.scratches),
-      shadow, shadowLayers, slopeGroup, slopeLayers, shadowKey: '', scratchKey: -1,
+      shadow, shadowLayers, ringShadow, ringLayers, slopeGroup, slopeLayers, shadowKey: '', scratchKey: -1,
     };
   }
 
@@ -4560,10 +4567,12 @@ void main() {
 
     const length = amount('crtShadowLength');
     const shadowOn = length > 0 && !cabinet.element.hidden && !!cabinet.holePath;
+    const ring = crt.glass.ring;
+    lighting.ringShadow.style.display = shadowOn && ring && amount('crtDust') > 0 ? '' : 'none';
     lighting.shadow.style.display = shadowOn ? '' : 'none';
     lighting.slopeGroup.style.display = shadowOn ? '' : 'none';
     if (!shadowOn) { lighting.shadowKey = ''; return; }
-    const key = [cssW, cssH, cabinet.depth, settings.crtShadowSharp, settings.crtLightAngle, settings.crtShadowLength, cabinet.holePath, cabinet.outerPath].join();
+    const key = [cssW, cssH, cabinet.depth, settings.crtShadowSharp, settings.crtLightAngle, settings.crtShadowLength, cabinet.holePath, cabinet.outerPath, ring && ring.key].join();
     if (key === lighting.shadowKey) return;
     lighting.shadowKey = key;
     const { depth } = cabinet;
@@ -4581,6 +4590,11 @@ void main() {
     };
     lighting.shadow.setAttribute('viewBox', '0 0 ' + cssW + ' ' + cssH);
     place(lighting.shadowLayers, cssW, cssH, cabinet.holePath);
+    if (ring) {
+      Object.assign(lighting.ringShadow.style, { left: ring.left + 'px', top: ring.top + 'px', width: ring.totalW + 'px', height: ring.totalH + 'px', clipPath: "path(evenodd, '" + ring.path + "')" });
+      lighting.ringShadow.setAttribute('viewBox', [-ring.margin, -ring.margin, ring.totalW, ring.totalH].join(' '));
+      place(lighting.ringLayers, cssW, cssH, cabinet.holePath);
+    }
     place(lighting.slopeLayers, cabinet.totalWidth, cabinet.totalHeight, cabinet.outerPath);
   }
 
