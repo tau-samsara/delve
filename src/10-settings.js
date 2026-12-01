@@ -113,6 +113,7 @@
     crtGhostOffset: 6,    // pixels to the right of the picture, CRT_SIGNAL_SLIDERS
     crtTuner: 'tv',      // CRT_TUNERS: snow between channels, or a VCR's blue screen, tracking noise and text
     crtFit: 'fill',       // PICTURE_CROP_FITS: the picture fills the tube or fits inside it
+    crtPresets: [],       // saved Tube looks: { name, values } with a value for every CRT_LOOK_KEYS entry
     volumePopup: false,   // volume slider popup on the guide's mute button
     autoSpelunkOn: false, // AUTO button beside SPELUNK: tunes a random channel on a timer
     autoSpelunkSeconds: 0,   // AUTO_SPELUNK_INTERVALS; 0 is off
@@ -166,6 +167,29 @@
   const CRT_NEUTRAL_WHITE_POINT = 6500;
   CRT_PICTURE_SLIDERS.splice(4, 0, ['crtHue', 'Tint', { min: -45, max: 45, step: 1, unit: '°' }]);   // Tube only: rotates the colors toward green or magenta (crtTint is the glass's)
   CRT_PICTURE_SLIDERS.splice(5, 0, ['crtWhitePoint', 'White point', { min: 4000, max: 12000, step: 100, unit: ' K' }]);   // Tube only, after Saturation
+  // The saved values that make up a Tube look: everything but the on switch, the folded groups and the presets themselves.
+  const CRT_LOOK_KEYS = Object.keys(DEFAULTS).filter(key => key.startsWith('crt') && !['crtOn', 'crtClosed', 'crtPresets'].includes(key));
+  const CRT_PRESET_NAME_MAX = 30;
+  const CRT_LOOK_CHOICES = { crtTintColor: CRT_TINTS, crtCabinet: CRT_CABINET_CHOICES, crtAspect: CRT_ASPECTS, crtFit: PICTURE_CROP_FITS, crtMaskType: CRT_MASK_TYPES, crtPhosphor: CRT_PHOSPHORS, crtLineBend: CRT_BEND_CHOICES, crtMaskBend: CRT_BEND_CHOICES, crtDeflection: CRT_DEFLECTIONS, crtTuner: CRT_TUNERS, crtSignal: CRT_SIGNALS };
+  // A saved look with every value checked; anything missing or invalid takes its default.
+  function cleanCrtLook(values) {
+    const ranges = CRT_SLIDERS.concat(CRT_SIGNAL_SLIDERS, CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_PICTURE_SLIDERS);
+    const look = {};
+    CRT_LOOK_KEYS.forEach(key => {
+      const value = values[key];
+      const choices = CRT_LOOK_CHOICES[key];
+      const range = (ranges.find(([rangeKey]) => rangeKey === key) || [])[2];
+      const valid = choices ? choices.some(([choice]) => choice === value) : Number.isFinite(value) && value >= range.min && value <= range.max;
+      look[key] = valid ? value : DEFAULTS[key];
+    });
+    return look;
+  }
+  function cleanCrtPresets(list) {
+    const seen = new Set();
+    return list.filter(preset => preset && typeof preset === 'object' && typeof preset.name === 'string' && preset.values && typeof preset.values === 'object')
+      .map(preset => ({ name: preset.name.trim().slice(0, CRT_PRESET_NAME_MAX), values: cleanCrtLook(preset.values) }))
+      .filter(preset => preset.name && !seen.has(preset.name) && seen.add(preset.name));
+  }
   const SORTS = { dial: 'Channel #', name: 'Name', viewers: 'Most watched', favorites: 'Favorites first' };
 
   function load() {
@@ -241,6 +265,7 @@
         if (CRT_DEFLECTIONS.some(([key]) => key === parsed.crtDeflection)) out.crtDeflection = parsed.crtDeflection;
         if (CRT_TUNERS.some(([key]) => key === parsed.crtTuner)) out.crtTuner = parsed.crtTuner;
         if (CRT_SIGNALS.some(([key]) => key === parsed.crtSignal)) out.crtSignal = parsed.crtSignal;
+        if (Array.isArray(parsed.crtPresets)) out.crtPresets = cleanCrtPresets(parsed.crtPresets);
         if (WATERMARK_CORNERS.some(([key]) => key === parsed.watermarkCorner)) out.watermarkCorner = parsed.watermarkCorner;
         if (WATERMARK_LOGOS.some(([key]) => key === parsed.watermarkLogo)) out.watermarkLogo = parsed.watermarkLogo;
         if (Object.prototype.hasOwnProperty.call(SORTS, parsed.sort)) out.sort = parsed.sort;

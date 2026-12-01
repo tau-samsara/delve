@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.54
+// @version      0.43.55
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -162,6 +162,7 @@
     crtGhostOffset: 6,    // pixels to the right of the picture, CRT_SIGNAL_SLIDERS
     crtTuner: 'tv',      // CRT_TUNERS: snow between channels, or a VCR's blue screen, tracking noise and text
     crtFit: 'fill',       // PICTURE_CROP_FITS: the picture fills the tube or fits inside it
+    crtPresets: [],       // saved Tube looks: { name, values } with a value for every CRT_LOOK_KEYS entry
     volumePopup: false,   // volume slider popup on the guide's mute button
     autoSpelunkOn: false, // AUTO button beside SPELUNK: tunes a random channel on a timer
     autoSpelunkSeconds: 0,   // AUTO_SPELUNK_INTERVALS; 0 is off
@@ -215,6 +216,29 @@
   const CRT_NEUTRAL_WHITE_POINT = 6500;
   CRT_PICTURE_SLIDERS.splice(4, 0, ['crtHue', 'Tint', { min: -45, max: 45, step: 1, unit: '°' }]);   // Tube only: rotates the colors toward green or magenta (crtTint is the glass's)
   CRT_PICTURE_SLIDERS.splice(5, 0, ['crtWhitePoint', 'White point', { min: 4000, max: 12000, step: 100, unit: ' K' }]);   // Tube only, after Saturation
+  // The saved values that make up a Tube look: everything but the on switch, the folded groups and the presets themselves.
+  const CRT_LOOK_KEYS = Object.keys(DEFAULTS).filter(key => key.startsWith('crt') && !['crtOn', 'crtClosed', 'crtPresets'].includes(key));
+  const CRT_PRESET_NAME_MAX = 30;
+  const CRT_LOOK_CHOICES = { crtTintColor: CRT_TINTS, crtCabinet: CRT_CABINET_CHOICES, crtAspect: CRT_ASPECTS, crtFit: PICTURE_CROP_FITS, crtMaskType: CRT_MASK_TYPES, crtPhosphor: CRT_PHOSPHORS, crtLineBend: CRT_BEND_CHOICES, crtMaskBend: CRT_BEND_CHOICES, crtDeflection: CRT_DEFLECTIONS, crtTuner: CRT_TUNERS, crtSignal: CRT_SIGNALS };
+  // A saved look with every value checked; anything missing or invalid takes its default.
+  function cleanCrtLook(values) {
+    const ranges = CRT_SLIDERS.concat(CRT_SIGNAL_SLIDERS, CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_PICTURE_SLIDERS);
+    const look = {};
+    CRT_LOOK_KEYS.forEach(key => {
+      const value = values[key];
+      const choices = CRT_LOOK_CHOICES[key];
+      const range = (ranges.find(([rangeKey]) => rangeKey === key) || [])[2];
+      const valid = choices ? choices.some(([choice]) => choice === value) : Number.isFinite(value) && value >= range.min && value <= range.max;
+      look[key] = valid ? value : DEFAULTS[key];
+    });
+    return look;
+  }
+  function cleanCrtPresets(list) {
+    const seen = new Set();
+    return list.filter(preset => preset && typeof preset === 'object' && typeof preset.name === 'string' && preset.values && typeof preset.values === 'object')
+      .map(preset => ({ name: preset.name.trim().slice(0, CRT_PRESET_NAME_MAX), values: cleanCrtLook(preset.values) }))
+      .filter(preset => preset.name && !seen.has(preset.name) && seen.add(preset.name));
+  }
   const SORTS = { dial: 'Channel #', name: 'Name', viewers: 'Most watched', favorites: 'Favorites first' };
 
   function load() {
@@ -290,6 +314,7 @@
         if (CRT_DEFLECTIONS.some(([key]) => key === parsed.crtDeflection)) out.crtDeflection = parsed.crtDeflection;
         if (CRT_TUNERS.some(([key]) => key === parsed.crtTuner)) out.crtTuner = parsed.crtTuner;
         if (CRT_SIGNALS.some(([key]) => key === parsed.crtSignal)) out.crtSignal = parsed.crtSignal;
+        if (Array.isArray(parsed.crtPresets)) out.crtPresets = cleanCrtPresets(parsed.crtPresets);
         if (WATERMARK_CORNERS.some(([key]) => key === parsed.watermarkCorner)) out.watermarkCorner = parsed.watermarkCorner;
         if (WATERMARK_LOGOS.some(([key]) => key === parsed.watermarkLogo)) out.watermarkLogo = parsed.watermarkLogo;
         if (Object.prototype.hasOwnProperty.call(SORTS, parsed.sort)) out.sort = parsed.sort;
@@ -1764,6 +1789,11 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
 .delve-crt-panel .delve-crt-tabs { margin: 0 0 8px; }
 .delve-crt-panel .delve-crt-tabs button { flex: 1; }
 .delve-crt-panel .delve-crt-empty { margin: 0; font-size: 11px; opacity: 0.7; }
+.delve-crt-save { display: flex; gap: 6px; margin: 0 0 8px; }
+.delve-crt-save input { flex: 1; min-width: 0; box-sizing: border-box; min-height: 22px; padding: 2px 6px; font: inherit; font-size: 11px; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 3px; }
+.delve-crt-preset { display: flex; gap: 6px; margin: 0 0 4px; }
+:root .delve-crt-panel :is(.delve-crt-preset, .delve-crt-save) button { padding: 2px 8px; min-height: 22px; font-size: 11px; line-height: 1.2; letter-spacing: 0; }
+.delve-crt-preset button:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 .delve-crt-panel .delve-group-head { margin: 8px 0 6px; font-size: 12px; }
 .delve-crt-panel .delve-group-head:first-child { margin-top: 0; }
 .delve-crt-panel .delve-group-body { margin-bottom: 4px; }
@@ -1792,7 +1822,7 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_SIGNAL_SLIDERS, CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_PICTURE_SLIDERS);
   let crt = null;
   let crtPanel = null;
-  let crtTab = 'advanced';   // not saved: the popup opens on Advanced while Presets is empty
+  let crtTab = settings.crtPresets.length ? 'presets' : 'advanced';   // not saved: the popup opens on Presets once one is saved
   let crtLayoutQueued = false;
 
   // Sphere seen from a distance: maps a point of the screen (-0.5..0.5 each way) to the point of the flat picture shown there.
@@ -2961,10 +2991,38 @@ void main() {
       button.setAttribute('aria-pressed', String(on));
       button.classList.toggle('popup-toggle-btn--on', on);
     });
+    syncCrtPresets();
     crtPanel.querySelectorAll('.delve-group-head').forEach(heading => {
       const open = !settings.crtClosed.includes(heading.dataset.group);
       heading.setAttribute('aria-expanded', String(open));
       crtPanel.querySelector('.delve-group-body[data-group="' + heading.dataset.group + '"]').hidden = !open;
+    });
+  }
+  function syncCrtPresets() {
+    const list = crtPanel.querySelector('[data-crt-preset-list]');
+    if (!list) return;
+    list.replaceChildren();
+    if (!settings.crtPresets.length) {
+      const empty = document.createElement('p');
+      empty.className = 'delve-crt-empty'; empty.textContent = 'No presets yet. Set the look on Advanced, then name and save it here.';
+      list.append(empty);
+      return;
+    }
+    settings.crtPresets.forEach(preset => {
+      const row = document.createElement('div');
+      row.className = 'delve-crt-preset';
+      const apply = document.createElement('button');
+      apply.type = 'button'; apply.className = 'popup-toggle-btn'; apply.textContent = preset.name; apply.title = 'Apply ' + preset.name;
+      const matches = CRT_LOOK_KEYS.every(key => settings[key] === preset.values[key]);
+      apply.setAttribute('aria-pressed', String(matches));
+      apply.classList.toggle('popup-toggle-btn--on', matches);
+      apply.addEventListener('click', () => setSettings(preset.values));
+      const remove = document.createElement('button');
+      remove.type = 'button'; remove.className = 'popup-toggle-btn'; remove.textContent = '×';
+      remove.setAttribute('aria-label', 'Delete ' + preset.name); remove.title = 'Delete ' + preset.name;
+      remove.addEventListener('click', () => setSettings({ crtPresets: settings.crtPresets.filter(saved => saved !== preset) }));
+      row.append(apply, remove);
+      list.append(row);
     });
   }
   // What each group holds, in order: a slider's saved name, or [saved name, label, choices] for a row of choices.
@@ -3028,7 +3086,26 @@ void main() {
     });
     const presets = document.createElement('div');
     presets.dataset.crtSection = 'presets';
-    presets.innerHTML = '<p class="delve-crt-empty">No presets yet.</p>';
+    const saveRow = document.createElement('div');
+    saveRow.className = 'delve-crt-save';
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text'; nameInput.maxLength = CRT_PRESET_NAME_MAX; nameInput.placeholder = 'Preset name'; nameInput.setAttribute('aria-label', 'Preset name');
+    const saveButton = document.createElement('button');
+    saveButton.type = 'button'; saveButton.className = 'popup-toggle-btn'; saveButton.textContent = 'Save';
+    const savePreset = () => {
+      const name = nameInput.value.trim();
+      if (!name) return;
+      const values = {};
+      CRT_LOOK_KEYS.forEach(key => { values[key] = settings[key]; });
+      setSettings({ crtPresets: settings.crtPresets.filter(preset => preset.name !== name).concat({ name, values }) });
+      nameInput.value = '';
+    };
+    saveButton.addEventListener('click', savePreset);
+    ['keydown', 'keyup', 'keypress'].forEach(type => nameInput.addEventListener(type, event => event.stopPropagation()));   // typing must not trigger the site's keys
+    const presetList = document.createElement('div');
+    presetList.dataset.crtPresetList = '';
+    saveRow.append(nameInput, saveButton);
+    presets.append(saveRow, presetList);
     const advanced = document.createElement('div');
     advanced.dataset.crtSection = 'advanced';
     crtPanel.append(tabs, presets, advanced);

@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.55 - 2026-11-30
+- Added: The Tube popup's Presets tab saves your own looks. Type a name and press Save to store every Tube setting except the on switch; click a preset to apply it, and × deletes it. Saving under an existing name replaces that preset.
+
 ## 0.43.54 - 2026-11-30
 - Changed: Auto spelunk no longer shows a countdown beside its icon. A fill grows across the site's SPELUNK button as the interval runs out, and empties when a new channel is tuned.
 

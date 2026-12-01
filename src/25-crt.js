@@ -25,6 +25,11 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
 .delve-crt-panel .delve-crt-tabs { margin: 0 0 8px; }
 .delve-crt-panel .delve-crt-tabs button { flex: 1; }
 .delve-crt-panel .delve-crt-empty { margin: 0; font-size: 11px; opacity: 0.7; }
+.delve-crt-save { display: flex; gap: 6px; margin: 0 0 8px; }
+.delve-crt-save input { flex: 1; min-width: 0; box-sizing: border-box; min-height: 22px; padding: 2px 6px; font: inherit; font-size: 11px; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 3px; }
+.delve-crt-preset { display: flex; gap: 6px; margin: 0 0 4px; }
+:root .delve-crt-panel :is(.delve-crt-preset, .delve-crt-save) button { padding: 2px 8px; min-height: 22px; font-size: 11px; line-height: 1.2; letter-spacing: 0; }
+.delve-crt-preset button:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 .delve-crt-panel .delve-group-head { margin: 8px 0 6px; font-size: 12px; }
 .delve-crt-panel .delve-group-head:first-child { margin-top: 0; }
 .delve-crt-panel .delve-group-body { margin-bottom: 4px; }
@@ -53,6 +58,6 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_SIGNAL_SLIDERS, CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_PICTURE_SLIDERS);
   let crt = null;
   let crtPanel = null;
-  let crtTab = 'advanced';   // not saved: the popup opens on Advanced while Presets is empty
+  let crtTab = settings.crtPresets.length ? 'presets' : 'advanced';   // not saved: the popup opens on Presets once one is saved
   let crtLayoutQueued = false;
 
