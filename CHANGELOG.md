@@ -2,7 +2,7 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
-## 0.43.70 - 2026-12-01
+## 0.43.74 - 2026-12-01
 - Added: Screen brightness (Dim to Bright) in the Tube Basic tab shifts Brightness, Gamma, Dim, Bloom and Halation together.
 
 ## 0.43.73 - 2026-12-01
@@ -17,7 +17,7 @@ What changed in each Delve version, newest first. Also shown in the Delve menu.
 - Fixed: With Picture zoom above 100%, the Diffusion and Halation glow no longer fills the glass ring with the picture's colors; it spreads from the picture's edge only.
 - Fixed: With Diffusion or Halation on, the glow no longer shows as a lit rectangle with a dark band round the picture's rounded corners; it fades out smoothly from the picture's edge.
 
-## 0.43.70 - 2026-12-01
+## 0.43.74 - 2026-12-01
 - Changed: The black ring Glass thickness makes round the picture now takes the same light as the picture: Ambient, both Veiling glare sliders, the reflection, the tint, the scratches and their shadows, the dust and the cabinet's shadow all reach over it, so it is no longer pure black.
 - Changed: The cabinet's shadow on the ring no longer depends on Dust being on.
 - Fixed: The picture's rounded corners no longer leave black squares next to the lit ring.
