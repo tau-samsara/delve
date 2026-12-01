@@ -129,6 +129,7 @@
     cabinet.element.hidden = cabinet.backing.hidden = cabinet.face.hidden = false;
     const key = [cssW, cssH, left, top, half, settings.crtFace, settings.crtSlopeThickness, settings.crtSlopeRadius, settings.crtGlassThickness, settings.crtLightAngle, curvature, warp && warp.gl.L, wrapX, wrapY].join();
     if (key !== cabinet.key) { cabinet.key = key; crtDrawCabinet(cssW, cssH, left, top, half, warp, wrapX, wrapY); }
+    box.style.clipPath = crt.glass.clip || cabinet.edgeClip;
     const glowAmount = settings.crtFrameGlow / 100, specular = settings.crtGlowSpecular / 100;
     const picture = canvas.style.filter ? canvas.style.filter + ' ' : '';
     cabinet.glowCanvas.style.filter = picture + 'blur(' + (CRT_GLOW_REACH * half).toFixed(1) + 'px) brightness(1.8)';
@@ -179,7 +180,7 @@
     crt.progress.style.left = faceX0 + shiftX + 8 + 'px'; crt.progress.style.top = faceY0 + shiftY + 8 + 'px';
     crt.wrap.style.clipPath = "path('" + crtRoundedRectangle(faceX0 + shiftX, faceY0 + shiftY, faceX1 + shiftX, faceY1 + shiftY, 0) + "')";
     const inner = crtClosedPath(slopePoints, offset, offset);
-    box.style.clipPath = "path('" + crtClosedPath(edgePoints, 0, 0) + "')";
+    cabinet.edgeClip = "path('" + crtClosedPath(edgePoints, 0, 0) + "')";
     cabinet.holePath = crtClosedPath(holePoints, 0, 0);
     Object.assign(cabinet, { depth, outerPath: outer, totalWidth: totalW, totalHeight: totalH });
     parts.blur.setAttribute('stdDeviation', (CRT_RAMP_SHADE_BLUR * half).toFixed(2));

@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Tube glass (from v3's Glass page): thickness, tint, scratches, diffusion and halation, and Tube's own dust. Tint and scratches are layers made once;
   // diffusion and halation are blurred copies of the picture, redrawn with each picture. Curvature, corners and vignette are
-  // in the Look tab. Glass thickness is the black ring round the picture; the scratches' shadows are in 39-crt-lighting.js.
+  // in the Look tab. Glass thickness is the black ring round the picture, under the other layers; the scratches' shadows are in 39-crt-lighting.js.
   // ---------------------------------------------------------------------------
   const CRT_ADD_BLEND = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('mix-blend-mode', 'plus-lighter') ? 'plus-lighter' : 'screen';
 
@@ -23,7 +23,7 @@
     return paths;
   }
 
-  // The glass layers inside the tube: the picture copies sit under the vignette, the tint and scratches over it and under the frame.
+  // The glass layers inside the tube: the picture copies sit under the vignette, the tint and scratches over it, and the frame (the picture's rounded corners) is moved under them.
   function crtMakeGlass(tube, vignette, frame) {
     const layer = (tag, blend, before) => {
       const element = document.createElement(tag);
@@ -38,11 +38,10 @@
     const glass = {
       diffusion: layer('canvas', '', vignette), halo: layer('canvas', CRT_ADD_BLEND, vignette), halo2: layer('canvas', CRT_ADD_BLEND, vignette),
       tint: layer('div', 'multiply', frame), scratches: layer('div', 'multiply', frame), border: crtMakeBorder(), clip: '',
-      dust: layer('canvas', '', frame), dustKey: '', ring: null, ringKey: '',
-      // The same dust over the black ring the glass's thickness makes, beside the tube like the ring itself.
-      ringDust: Object.assign(document.createElement('canvas'), { className: 'delve-crt-glass' }),
+      dust: layer('canvas', '', frame), dustKey: '', ring: null,
       quarter: copy(), fortyEighth: copy(), scratchKey: -1, diffusionOn: false, halationOn: false,
     };
+    tube.prepend(glass.border);
     ['diffusion', 'halo', 'halo2', 'quarter', 'fortyEighth'].forEach(name => { glass[name + 'Ctx'] = glass[name].getContext('2d'); });
     // Dust also dims the picture and casts a shadow on it, as copies of its canvas under the pale layer (see crtApplyBlemishes).
     ['dust'].forEach(name => {
@@ -122,7 +121,8 @@
     });
   }
 
-  // The glass's thickness: a black ring round the picture, in a layer beside the tube (the tube shrinks to leave room, see layoutCrt).
+  // The glass's thickness: a black ring round the picture, the tube's lowest layer. The tube is cut to the ring's outer edge, and the glass and
+  // lighting layers (see crtPlaceGlassLayers) reach over the ring too, so the light that falls on the picture falls on it.
   function crtMakeBorder() {
     const border = document.createElementNS(CRT_SVG, 'svg');
     border.style.position = 'absolute';
@@ -131,24 +131,42 @@
     border.innerHTML = '<path fill="#000" fill-rule="evenodd"/>';
     return border;
   }
-  function crtApplyGlassBorder(cssW, cssH, left, top, corner, curvature, warp) {
-    const { border } = crt.glass;
+  function crtApplyGlassBorder(cssW, cssH, corner, curvature, warp) {
+    const { glass, box } = crt, { border } = glass;
     const thickness = settings.crtGlassThickness / 100;
     border.style.display = thickness > 0 ? '' : 'none';
-    if (!(thickness > 0)) { crt.glass.clip = ''; border.dataset.key = ''; crt.glass.ring = null; return; }
-    const key = [thickness, cssW, cssH, curvature, warp && warp.gl.L, corner, left, top].join();
-    if (key === border.dataset.key) return;
-    border.dataset.key = key;
-    const margin = Math.ceil(thickness * cssW) + 3, totalW = cssW + 2 * margin, totalH = cssH + 2 * margin;
-    const grow = thickness * cssW / cssH, overlap = 1.5 / cssH;
-    const identity = warp || ((x, y) => [x, y]), toPixels = ([x, y]) => [(x + 0.5) * cssW, (y + 0.5) * cssH];
-    const outerPoints = crtGlassOutline(identity, cssW / cssH, corner + grow, CRT_RAMP_POINTS, -grow).map(toPixels);
-    const outer = crtClosedPath(outerPoints, margin, margin);
-    // Without the cabinet the tube is cut to the ring's outer edge, so its square corners do not show past the ring.
-    crt.glass.clip = "path('" + crtClosedPath(outerPoints, 0, 0) + "')";
-    const inner = crtClosedPath(crtGlassOutline(identity, cssW / cssH, Math.max(0, corner - overlap), CRT_RAMP_POINTS, overlap).map(toPixels), margin, margin);
-    Object.assign(border.style, { left: left - margin + 'px', top: top - margin + 'px', width: totalW + 'px', height: totalH + 'px' });
-    border.setAttribute('viewBox', '0 0 ' + totalW + ' ' + totalH);
-    border.firstElementChild.setAttribute('d', outer + inner);
-    crt.glass.ring = { margin, totalW, totalH, left: left - margin, top: top - margin, path: outer + inner, key };
+    if (!(thickness > 0)) {
+      glass.clip = ''; border.dataset.key = ''; glass.ring = null;
+      box.style.overflow = box.style.overflowClipMargin = '';
+      crtPlaceGlassLayers();
+      return;
+    }
+    const key = [thickness, cssW, cssH, curvature, warp && warp.gl.L, corner].join();
+    if (key !== border.dataset.key) {
+      border.dataset.key = key;
+      const margin = Math.ceil(thickness * cssW) + 3, totalW = cssW + 2 * margin, totalH = cssH + 2 * margin;
+      const grow = thickness * cssW / cssH, overlap = 1.5 / cssH;
+      const identity = warp || ((x, y) => [x, y]), toPixels = ([x, y]) => [(x + 0.5) * cssW, (y + 0.5) * cssH];
+      const outerPoints = crtGlassOutline(identity, cssW / cssH, corner + grow, CRT_RAMP_POINTS, -grow).map(toPixels);
+      const outer = crtClosedPath(outerPoints, margin, margin);
+      const inner = crtClosedPath(crtGlassOutline(identity, cssW / cssH, Math.max(0, corner - overlap), CRT_RAMP_POINTS, overlap).map(toPixels), margin, margin);
+      // Without the cabinet the tube is cut to the ring's outer edge, so its square corners do not show past the ring.
+      glass.clip = "path('" + crtClosedPath(outerPoints, 0, 0) + "')";
+      Object.assign(border.style, { left: -margin + 'px', top: -margin + 'px', width: totalW + 'px', height: totalH + 'px' });
+      border.setAttribute('viewBox', '0 0 ' + totalW + ' ' + totalH);
+      border.firstElementChild.setAttribute('d', outer + inner);
+      glass.ring = { margin, totalW, totalH, path: outer + inner, key };
+    }
+    box.style.overflow = 'clip';
+    box.style.overflowClipMargin = glass.ring.margin + 'px';
+    crtPlaceGlassLayers();
+  }
+
+  // The layers over the picture that also lie over the ring: the glass's tint, scratches and dust, and the room's light and shadows.
+  // Each is the picture's size plus the ring's margin on every side, so its own coordinates start at -margin.
+  function crtPlaceGlassLayers() {
+    const { glass, lighting } = crt, { ring } = glass;
+    const place = ring ? { left: -ring.margin + 'px', top: -ring.margin + 'px', width: ring.totalW + 'px', height: ring.totalH + 'px' } : { left: '0px', top: '0px', width: '100%', height: '100%' };
+    [glass.tint, glass.scratches, glass.dust, glass.dustDark, glass.dustShadow, glass.dustCast, lighting.ambient, lighting.glare, lighting.reflection.element, lighting.scratchShadow, lighting.scratchCast, lighting.shadow]
+      .forEach(layer => Object.assign(layer.style, place));
   }

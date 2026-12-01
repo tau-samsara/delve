@@ -2,7 +2,7 @@
   // Tube reflections (from v3's Lighting page): a pale reflection of a room object in the glass, drawn as a small SVG scene (a window, a lamp,
   // ceiling lights, ...), flipped to the side the light comes from, tilted for foreshortening and blurred by the edge sharpness. Choosing a
   // shape also sets its size and place. The layer follows the screen's curvature through the picture's own warp, as an SVG displacement map,
-  // and the dust on the glass (35-crt-glass.js) hides it.
+  // and the dust on the glass (35-crt-glass.js) hides it. The layer lies over the glass's ring too: the scene keeps its place on the picture and the warp goes on past its edge.
   // v3's eleven holiday scenes are not ported.
   // ---------------------------------------------------------------------------
   const CRT_REFLECTION_ID = 'delve-crt-reflection-';
@@ -88,13 +88,15 @@
 
   // For each point of the screen, how far the flat picture point shown there lies from it, as a small 24-bit BMP (red: sideways, green: down; 128 is
   // no shift) that the displacement filter reads. Built by hand: reading a canvas back is blocked by some browsers. scale is the shift the full range stands for.
-  function crtDisplacementMap(warp, cssW, cssH) {
-    const columns = Math.max(2, Math.ceil(cssW / 4)), rows = Math.max(2, Math.ceil(cssH / 4));
+  // The map covers the picture and margin more on every side (the glass's ring), where the warp goes on past the picture's edge.
+  function crtDisplacementMap(warp, cssW, cssH, margin) {
+    const mapW = cssW + 2 * margin, mapH = cssH + 2 * margin;
+    const columns = Math.max(2, Math.ceil(mapW / 4)), rows = Math.max(2, Math.ceil(mapH / 4));
     const shifts = new Float32Array(columns * rows * 2);
     let largest = 1;
     for (let row = 0; row < rows; row++) {
       for (let column = 0; column < columns; column++) {
-        const x = (column + 0.5) / columns - 0.5, y = (row + 0.5) / rows - 0.5;
+        const x = ((column + 0.5) / columns - 0.5) * mapW / cssW, y = ((row + 0.5) / rows - 0.5) * mapH / cssH;
         const [flatX, flatY] = warp(x, y);
         const at = (row * columns + column) * 2;
         shifts[at] = crtClamp((flatX - x) * cssW, -0.35 * cssW, 0.35 * cssW);
@@ -148,7 +150,7 @@
     filter.append(map, displace);
     svg.append(filter);
     element.append(svg);
-    return { element, content, mask, patch, object, map, displace, shape: '', warpKey: '' };
+    return { element, content, mask, patch, object, map, displace, filter, shape: '', warpKey: '' };
   }
 
   // Run with each layout.
@@ -176,12 +178,16 @@
       + 'deg) scale(' + amount('crtReflectionWidth').toFixed(3) + ', ' + amount('crtReflectionHeight').toFixed(3) + ')';
     patch.style.transform = 'translate(' + (flipX * settings.crtReflectionX).toFixed(1) + '%, ' + (flipY * settings.crtReflectionY).toFixed(1) + '%) scale(' + flipX + ', ' + flipY + ')';
     const warp = crt.warp;
-    const warpKey = warp ? [cssW, cssH, warp.gl.R, warp.gl.L].join() : '';
+    // The layer is the picture plus the ring's margin; the scene's boxes and the filter's area are the picture's, widened by the margin.
+    const ring = crt.glass.ring, margin = ring ? ring.margin : 0;
+    Object.assign(content.style, ring ? { left: margin + 'px', top: margin + 'px', width: cssW + 'px', height: cssH + 'px' } : { left: '0px', top: '0px', width: '100%', height: '100%' });
+    const warpKey = warp ? [cssW, cssH, margin, warp.gl.R, warp.gl.L].join() : '';
     if (warp && warpKey !== reflection.warpKey) {
-      const { url, scale } = crtDisplacementMap(warp, cssW, cssH);
-      const { map, displace } = reflection;
+      const { url, scale } = crtDisplacementMap(warp, cssW, cssH, margin);
+      const { map, displace, filter } = reflection;
       map.setAttribute('href', url);
-      [['x', 0], ['y', 0], ['width', cssW], ['height', cssH]].forEach(([name, value]) => map.setAttribute(name, value));
+      [['x', -margin], ['y', -margin], ['width', cssW + 2 * margin], ['height', cssH + 2 * margin]].forEach(([name, value]) => map.setAttribute(name, value));
+      [['x', -margin / cssW], ['y', -margin / cssH], ['width', 1 + 2 * margin / cssW], ['height', 1 + 2 * margin / cssH]].forEach(([name, value]) => filter.setAttribute(name, value));
       displace.setAttribute('scale', scale.toFixed(2));
     }
     reflection.warpKey = warpKey;

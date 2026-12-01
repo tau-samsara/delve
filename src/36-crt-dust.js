@@ -3,33 +3,26 @@
   // brightness, dimming and shadows follow the lighting (39-crt-lighting.js); the glass layers it sits in are made in 35-crt-glass.js.
   // ---------------------------------------------------------------------------
   // The pattern is drawn once for the whole glass, the picture and the ring round it, so the ring's dust carries on from the picture's.
-  // It is shown twice: cropped to the picture in the tube, and whole beside the tube, cut to the ring. Seeded, so the same marks come each time.
+  // Seeded, so the same marks come each time.
   const crtSeededRandom = seed => { let state = seed >>> 0; return () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; }; };
   const crtBell = random => (random() + random() + random() - 1.5) / 1.5;   // -1 to 1, mostly near 0
 
   // Run with each layout, after the ring is placed, with the tube's size in device pixels and in css pixels.
   function crtApplyDust(width, height, cssW) {
-    const { glass } = crt, { dust, ring, ringDust } = glass, amount = settings.crtDust / 100;
+    const { glass } = crt, { dust, ring } = glass, amount = settings.crtDust / 100;
     const copies = [glass.dustDark, glass.dustShadow, glass.dustCast, crt.lighting.reflection.mask];
     dust.style.display = amount > 0 ? '' : 'none';
     copies.forEach(copy => { copy.style.display = dust.style.display; });
-    ringDust.style.display = ring && amount > 0 ? '' : 'none';
     if (!(amount > 0)) { glass.dustKey = ''; return; }
     const margin = ring ? Math.round(ring.margin * width / cssW) : 0;
-    if (ring && ring.key !== glass.ringKey) {
-      glass.ringKey = ring.key;
-      Object.assign(ringDust.style, { position: 'absolute', pointerEvents: 'none', left: ring.left + 'px', top: ring.top + 'px', width: ring.totalW + 'px', height: ring.totalH + 'px', clipPath: "path(evenodd, '" + ring.path + "')" });
-    }
     const drawKey = [width, height, margin, amount].join();
     if (glass.dustKey === drawKey) return;
     glass.dustKey = drawKey;
-    ringDust.width = width + 2 * margin; ringDust.height = height + 2 * margin;
-    crtDrawDust(ringDust.getContext('2d'), ringDust.width, ringDust.height, amount, crtSeededRandom(7919), margin);
-    dust.width = width; dust.height = height;
-    dust.getContext('2d').drawImage(ringDust, margin, margin, width, height, 0, 0, width, height);
+    dust.width = width + 2 * margin; dust.height = height + 2 * margin;
+    crtDrawDust(dust.getContext('2d'), dust.width, dust.height, amount, crtSeededRandom(7919), margin);
     dust.style.filter = 'blur(0.4px)';
     // Drawn over itself so the thin film still dims and casts a shadow you can see.
-    copies.forEach((copy, index) => { copy.width = width; copy.height = height; for (let pass = 0; pass < 2 + index; pass++) copy.getContext('2d').drawImage(dust, 0, 0); });
+    copies.forEach((copy, index) => { copy.width = dust.width; copy.height = dust.height; for (let pass = 0; pass < 2 + index; pass++) copy.getContext('2d').drawImage(dust, 0, 0); });
   }
   const crtCurve = (context, x, y, angle, length, bend) => {
     const cos = Math.cos(angle), sin = Math.sin(angle);

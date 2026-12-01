@@ -45,12 +45,6 @@
     shadow.append(shadowDefs);
     const shadowLayers = crtAddShadowPaths(shadow, shadowDefs, 'delve-crt-shadow-', '#999');
     frame.after(shadow);
-    // The same shadow over the glass's black ring (and its dust), which lies outside the tube: its box starts at the ring, its coordinates at the tube.
-    const ringShadow = document.createElementNS(CRT_SVG, 'svg');
-    Object.assign(ringShadow.style, { position: 'absolute', pointerEvents: 'none', display: 'none', mixBlendMode: 'color-burn' });
-    const ringDefs = document.createElementNS(CRT_SVG, 'defs');
-    ringShadow.append(ringDefs);
-    const ringLayers = crtAddShadowPaths(ringShadow, ringDefs, 'delve-crt-ring-shadow-', '#999');
     // The same on the slope, black, under the slope's own shading and kept to the slope.
     const slopeGroup = document.createElementNS(CRT_SVG, 'g');
     slopeGroup.setAttribute('clip-path', 'url(#delve-crt-slope)');
@@ -58,7 +52,7 @@
     cabinet.parts.shade.parentNode.before(slopeGroup);
     return {
       ambient: layer(CRT_ADD_BLEND, glass.tint), glare: layer('screen', glass.scratches), reflection: crtMakeReflection(layer('screen', glass.scratches)), scratchShadow: layer('color-burn', glass.scratches), scratchCast: layer('color-burn', glass.scratches),
-      shadow, shadowLayers, ringShadow, ringLayers, slopeGroup, slopeLayers, shadowKey: '', scratchKey: -1,
+      shadow, shadowLayers, slopeGroup, slopeLayers, shadowKey: '', scratchKey: -1,
     };
   }
 
@@ -76,7 +70,9 @@
     }
 
     const glare = amount('crtGlare'), haze = amount('crtGlareHaze'), size = amount('crtGlareSize');
-    const centerX = (0.5 - Math.cos(angle) * CRT_GLARE_REACH) * cssW, centerY = (0.5 - Math.sin(angle) * CRT_GLARE_REACH) * cssH;
+    // The glare and its mask lie over the glass's ring too, so their coordinates are moved by the ring's margin.
+    const shift = crt.glass.ring ? crt.glass.ring.margin : 0;
+    const centerX = (0.5 - Math.cos(angle) * CRT_GLARE_REACH) * cssW + shift, centerY = (0.5 - Math.sin(angle) * CRT_GLARE_REACH) * cssH + shift;
     lighting.glare.style.display = glare > 0 || haze > 0 ? '' : 'none';
     if (glare > 0 || haze > 0) {
       const white = alpha => 'rgba(255,255,255,' + alpha.toFixed(3) + ')';
@@ -87,8 +83,7 @@
 
     // Dust shows as much as the room is lit and glint most where the glare is.
     const lit = Math.min(1, ambient / 0.3 * CRT_LIT_AMBIENT + glare * CRT_LIT_GLARE + haze * CRT_LIT_HAZE);
-    // The ring's dust is offset by the ring's margin, so its mask is too.
-    const glareMask = shift => glare > 0 ? 'radial-gradient(ellipse ' + (size * cssW).toFixed(1) + 'px ' + (size * cssH).toFixed(1) + 'px at ' + (centerX + shift).toFixed(1) + 'px ' + (centerY + shift).toFixed(1) + 'px, #000, rgba(0,0,0,' + (1 - 0.6 * glare).toFixed(2) + '))' : '';
+    const glareMask = glare > 0 ? 'radial-gradient(ellipse ' + (size * cssW).toFixed(1) + 'px ' + (size * cssH).toFixed(1) + 'px at ' + centerX.toFixed(1) + 'px ' + centerY.toFixed(1) + 'px, #000, rgba(0,0,0,' + (1 - 0.6 * glare).toFixed(2) + '))' : '';
     crtLightBlemishes(cssW, angle, lit, glareMask);
 
     crtApplyScratchShadows(cssW, angle);
@@ -97,7 +92,6 @@
     const length = amount('crtShadowLength');
     const shadowOn = length > 0 && !cabinet.element.hidden && !!cabinet.holePath;
     const ring = crt.glass.ring;
-    lighting.ringShadow.style.display = shadowOn && ring && amount('crtDust') > 0 ? '' : 'none';
     lighting.shadow.style.display = shadowOn ? '' : 'none';
     lighting.slopeGroup.style.display = shadowOn ? '' : 'none';
     if (!shadowOn) { lighting.shadowKey = ''; return; }
@@ -117,13 +111,9 @@
         path.setAttribute('d', outline);
       });
     };
-    lighting.shadow.setAttribute('viewBox', '0 0 ' + cssW + ' ' + cssH);
+    // The shadow also lies over the glass's ring, so its box starts at the ring and its coordinates at the picture.
+    lighting.shadow.setAttribute('viewBox', ring ? [-ring.margin, -ring.margin, ring.totalW, ring.totalH].join(' ') : '0 0 ' + cssW + ' ' + cssH);
     place(lighting.shadowLayers, cssW, cssH, cabinet.holePath);
-    if (ring) {
-      Object.assign(lighting.ringShadow.style, { left: ring.left + 'px', top: ring.top + 'px', width: ring.totalW + 'px', height: ring.totalH + 'px', clipPath: "path(evenodd, '" + ring.path + "')" });
-      lighting.ringShadow.setAttribute('viewBox', [-ring.margin, -ring.margin, ring.totalW, ring.totalH].join(' '));
-      place(lighting.ringLayers, cssW, cssH, cabinet.holePath);
-    }
     place(lighting.slopeLayers, cabinet.totalWidth, cabinet.totalHeight, cabinet.outerPath);
   }
 
@@ -136,10 +126,9 @@
     CRT_LIT_BLEMISHES.forEach(([name, key, dark, dim, scatters]) => {
       const strength = 0.4 + 0.6 * settings[key] / 100, pale = glass[name], dimmer = glass[name + 'Dark'];
       pale.style.opacity = (strength * (dark + (1 - dark) * lit)).toFixed(3);
-      pale.style.maskImage = pale.style.webkitMaskImage = glareMask(0);
+      pale.style.maskImage = pale.style.webkitMaskImage = glareMask;
       // Dust also scatters the light: a halo round every mark that grows with the light on it.
       if (scatters) pale.style.filter = 'blur(0.4px) brightness(' + (0.45 + 0.55 * lit).toFixed(2) + ') drop-shadow(0 0 ' + (1 + 3 * lit).toFixed(1) + 'px rgba(' + CRT_DUST_PALE + ',' + (0.25 + 0.6 * lit).toFixed(2) + '))';
-      if (name === 'dust') Object.assign(glass.ringDust.style, { opacity: pale.style.opacity, filter: pale.style.filter, maskImage: glareMask(crt.glass.ring ? crt.glass.ring.margin : 0) });
       dimmer.style.filter = 'brightness(0.35)';
       dimmer.style.opacity = (dim * strength).toFixed(3);
       [[glass[name + 'Shadow'], near, 0, 0.8], [glass[name + 'Cast'], thrown, thrown * 0.25, 0.75]].forEach(([caster, distance, blur, opacity]) => {

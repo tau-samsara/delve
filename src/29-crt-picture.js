@@ -38,11 +38,12 @@
     box.className = 'delve-crt';
     const tube = makeCrtLayer(box, 'div');
     const group = makeCrtLayer(tube, 'div');
+    group.style.overflow = 'hidden';   // a zoomed picture stays off the glass's ring
     const canvas = makeCrtLayer(group, 'canvas');
     const lines = makeCrtLayer(group, 'canvas', true);
     const bloom = makeCrtLayer(tube, 'div');
     bloom.className = 'delve-crt-glass';
-    bloom.style.cssText = 'display:none;mix-blend-mode:' + CRT_ADD_BLEND;
+    bloom.style.cssText = 'display:none;overflow:hidden;mix-blend-mode:' + CRT_ADD_BLEND;
     const bloomPicture = makeCrtLayer(bloom, 'canvas');
     const bloomLines = makeCrtLayer(bloom, 'canvas', true);
     const maskMap = makeCrtLayer(tube, 'canvas', true);
@@ -60,6 +61,7 @@
       wasSnowing: false, snowRolling: false, syncPhase: 0, syncAt: 0, lockStart: 0, locking: false, transport: null, sourceAt: 0, playAt: 0, position: 0,
       textKey: '', textImage: null, captionKey: '', captionImage: null, memo: null, lingering: false, hadPicture: false, pictureAt: 0, deviceWidth: 0, deviceHeight: 0,
     };
+    vignette.after(frame);   // the frame blacks out the picture's corners only; the glass and light layers lie over them
     [burn, burnInverse].forEach(layer => { layer.width = CRT_BURN_WIDTH; layer.height = CRT_BURN_HEIGHT; });
     crt.burnCtx.fillStyle = '#000';
     crt.burnCtx.fillRect(0, 0, CRT_BURN_WIDTH, CRT_BURN_HEIGHT);
@@ -69,7 +71,7 @@
     crt.progress.className = 'delve-crt-progress';
     crt.progress.hidden = true;
     wrap.append(crt.progress);
-    box.after(crt.glass.border, crt.glass.ringDust, crt.lighting.ringShadow, crt.cabinet.element);
+    box.after(crt.cabinet.element);
     crt.unbindTransport = crtBindTransport();
     crt.unwatchPixelRatio = crtWatchPixelRatio();
     root.setAttribute('data-delve-tube', '');
@@ -108,9 +110,6 @@
     cabinet.backing.remove();
     cabinet.face.remove();
     wrap.style.removeProperty('clip-path');
-    glass.border.remove();
-    glass.ringDust.remove();
-    crt.lighting.ringShadow.remove();
     root.removeAttribute('data-delve-tube');
     document.getElementById('delve-crt-levels')?.remove();
   }
@@ -227,7 +226,7 @@
     // While the picture is unknown (a channel change), the static is drawn at the last picture's size.
     const standIn = crt.snow || crt.cover || crt.text;
     const videoWidth = video.videoWidth || (standIn ? crt.lastWidth || 640 : 0), videoHeight = video.videoHeight || (standIn ? crt.lastHeight || 480 : 0);
-    if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.cabinet.element.hidden = crt.cabinet.backing.hidden = crt.cabinet.face.hidden = true; crt.wrap.style.removeProperty('clip-path'); crt.glass.border.style.display = crt.glass.ringDust.style.display = 'none'; crt.ready = false; return; }
+    if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.cabinet.element.hidden = crt.cabinet.backing.hidden = crt.cabinet.face.hidden = true; crt.wrap.style.removeProperty('clip-path'); crt.ready = false; return; }
     box.hidden = false;
     const dpr = crt.pixelRatio || window.devicePixelRatio || 1;
     const videoAspect = videoWidth / videoHeight;
@@ -333,7 +332,7 @@
       crt.vignette.style.background = 'radial-gradient(ellipse farthest-corner at 50% 50%, #fff 0%, #fff 30%, ' + grey(look.vignette * 0.18) + ' 55%, ' + grey(look.vignette * 0.5) + ' 80%, ' + grey(look.vignette * 0.8) + ' 100%)';
     }
     crtApplyGlass(PW, PH);
-    crtApplyGlassBorder(cssW, cssH, boxLeft, boxTop, look.corner, look.curvature, warp);
+    crtApplyGlassBorder(cssW, cssH, look.corner, look.curvature, warp);
     crtApplyDust(W, H, cssW);
     const wrapRect = crt.wrap.getBoundingClientRect();
     crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);

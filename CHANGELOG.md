@@ -2,6 +2,11 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.70 - 2026-12-01
+- Changed: The black ring Glass thickness makes round the picture now takes the same light as the picture: Ambient, both Veiling glare sliders, the reflection, the tint, the scratches and their shadows, the dust and the cabinet's shadow all reach over it, so it is no longer pure black.
+- Changed: The cabinet's shadow on the ring no longer depends on Dust being on.
+- Fixed: The picture's rounded corners no longer leave black squares next to the lit ring.
+
 ## 0.43.69 - 2026-12-01
 - Added: Tube age (Fresh to Worn) in the Tube Basic tab sets Burn-in and Afterglow and raises Halation, Diffusion and Color fringing.
 - Added: Moire reduction in the Tube Basic tab lowers Scanlines and Mask strength, with a Decouple from curve button that turns Follow curve off for both.
