@@ -331,6 +331,7 @@
       crt.vignette.style.background = 'radial-gradient(ellipse farthest-corner at 50% 50%, #fff 0%, #fff 30%, ' + grey(look.vignette * 0.18) + ' 55%, ' + grey(look.vignette * 0.5) + ' 80%, ' + grey(look.vignette * 0.8) + ' 100%)';
     }
     crtApplyGlass(PW, PH);
+    crtApplyBlemishes(W, H);
     crtApplyGlassBorder(cssW, cssH, boxLeft, boxTop, look.corner, look.curvature, warp);
     const wrapRect = crt.wrap.getBoundingClientRect();
     crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);

@@ -5,6 +5,9 @@
   // right, 90 down), so 45 comes from the top left; it also lights the cabinet's slope. v3's reflections of room objects are not ported yet.
   // ---------------------------------------------------------------------------
   const CRT_AMBIENT_SCALE = 0.5, CRT_GLARE_PEAK = 0.5, CRT_GLARE_EDGE = 0.18, CRT_GLARE_HAZE = 0.22, CRT_GLARE_REACH = 0.38;
+  // How much each light brings out the dust (at full strength), and how much of it shows in a dark room.
+  // How much each light brings out the dust and the abrasions (at full strength).
+  const CRT_LIT_AMBIENT = 0.3, CRT_LIT_GLARE = 0.6, CRT_LIT_HAZE = 0.4;
   // A shadow is three blurred copies of an opening's outline: [name, blur, throw (both in slope widths), opacity].
   const CRT_SHADOW_LAYERS = [['a', 0.45, 0.35, 0.75], ['m', 0.15, 0.57, 0.7], ['c', 0.035, 0.17, 0.85]];
 
@@ -66,16 +69,20 @@
       lighting.ambient.style.background = 'rgb(' + level + ',' + level + ',' + level + ')';
     }
 
-    const glare = amount('crtGlare'), haze = amount('crtGlareHaze');
+    const glare = amount('crtGlare'), haze = amount('crtGlareHaze'), size = amount('crtGlareSize');
+    const centerX = (0.5 - Math.cos(angle) * CRT_GLARE_REACH) * cssW, centerY = (0.5 - Math.sin(angle) * CRT_GLARE_REACH) * cssH;
     lighting.glare.style.display = glare > 0 || haze > 0 ? '' : 'none';
     if (glare > 0 || haze > 0) {
-      const size = amount('crtGlareSize');
-      const centerX = (0.5 - Math.cos(angle) * CRT_GLARE_REACH) * cssW, centerY = (0.5 - Math.sin(angle) * CRT_GLARE_REACH) * cssH;
       const white = alpha => 'rgba(255,255,255,' + alpha.toFixed(3) + ')';
       const veil = white(haze * CRT_GLARE_HAZE);
       lighting.glare.style.background = 'radial-gradient(ellipse ' + (size * cssW).toFixed(1) + 'px ' + (size * cssH).toFixed(1) + 'px at ' + centerX.toFixed(1) + 'px ' + centerY.toFixed(1) + 'px, '
         + white(glare * CRT_GLARE_PEAK) + ', ' + white(glare * CRT_GLARE_EDGE) + ' 45%, ' + white(0) + ' 100%), linear-gradient(' + veil + ', ' + veil + ')';
     }
+
+    // Dust shows as much as the room is lit and glint most where the glare is.
+    const lit = Math.min(1, ambient / 0.3 * CRT_LIT_AMBIENT + glare * CRT_LIT_GLARE + haze * CRT_LIT_HAZE);
+    const glareMask = glare > 0 ? 'radial-gradient(ellipse ' + (size * cssW).toFixed(1) + 'px ' + (size * cssH).toFixed(1) + 'px at ' + centerX.toFixed(1) + 'px ' + centerY.toFixed(1) + 'px, #000, rgba(0,0,0,' + (1 - 0.6 * glare).toFixed(2) + '))' : '';
+    crtLightBlemishes(cssW, angle, lit, glareMask);
 
     crtApplyScratchShadows(cssW, angle);
 
@@ -103,6 +110,29 @@
     lighting.shadow.setAttribute('viewBox', '0 0 ' + cssW + ' ' + cssH);
     place(lighting.shadowLayers, cssW, cssH, cabinet.holePath);
     place(lighting.slopeLayers, cabinet.totalWidth, cabinet.totalHeight, cabinet.outerPath);
+  }
+
+  // The blemishes that follow the light: [layer, saved amount, share showing in a dark room, dimming, scatters light].
+  const CRT_LIT_BLEMISHES = [['dust', 'crtDust', 0.35, 0.6, true]];
+  function crtLightBlemishes(cssW, angle, lit, glareMask) {
+    const { glass } = crt;
+    // Like the scratches, the dust casts a close shadow and a soft one thrown by the glass's thickness; with no thickness there is none.
+    const thrown = settings.crtGlassThickness / 100 * cssW, near = thrown * 0.2;
+    CRT_LIT_BLEMISHES.forEach(([name, key, dark, dim, scatters]) => {
+      const strength = 0.4 + 0.6 * settings[key] / 100, pale = glass[name], dimmer = glass[name + 'Dark'];
+      pale.style.opacity = (strength * (dark + (1 - dark) * lit)).toFixed(3);
+      pale.style.maskImage = pale.style.webkitMaskImage = glareMask;
+      // Dust also scatters the light: a halo round every mark that grows with the light on it.
+      if (scatters) pale.style.filter = 'blur(0.4px) brightness(' + (0.45 + 0.55 * lit).toFixed(2) + ') drop-shadow(0 0 ' + (1 + 3 * lit).toFixed(1) + 'px rgba(' + CRT_DUST_PALE + ',' + (0.25 + 0.6 * lit).toFixed(2) + '))';
+      dimmer.style.filter = 'brightness(0.35)';
+      dimmer.style.opacity = (dim * strength).toFixed(3);
+      [[glass[name + 'Shadow'], near, 0, 0.8], [glass[name + 'Cast'], thrown, thrown * 0.25, 0.75]].forEach(([caster, distance, blur, opacity]) => {
+        caster.style.filter = 'grayscale(1) brightness(0.95)' + (blur ? ' blur(' + blur.toFixed(1) + 'px)' : '');
+        caster.style.transform = 'translate(' + (Math.cos(angle) * distance).toFixed(2) + 'px,' + (Math.sin(angle) * distance).toFixed(2) + 'px)';
+        if (!(thrown > 0)) caster.style.display = 'none';
+        caster.style.opacity = (opacity * strength).toFixed(3);
+      });
+    });
   }
 
   // The scratches cast two shadows on the glass's depth: a close one and a soft one thrown by the glass's thickness.

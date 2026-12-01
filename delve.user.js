@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.58
+// @version      0.43.59
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -130,6 +130,7 @@
     crtTintColor: 'grey', // CRT_TINTS
     crtScratches: 0,
     crtScratchCount: 50,
+    crtDust: 0,           // percent, CRT_GLASS_SLIDERS: specks and fibers on the glass
     crtCabinet: 'off',    // CRT_CABINET_CHOICES: the monitor cabinet around the picture
     crtBezel: 5,          // percent of the monitor's width, CRT_CABINET_SLIDERS
     crtFace: 35,
@@ -206,7 +207,7 @@
   const PICTURE_CROPS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['16:9', '16:9', 16 / 9], ['21:9', '21:9', 21 / 9]];
   const CRT_MASK_TYPES = [['grille', 'Grille'], ['shadow', 'Shadow'], ['slot', 'Slot']];
   const CRT_PHOSPHORS = [['color', 'Color'], ['green', 'Green P1'], ['amber', 'Amber P3'], ['white', 'White P4']];
-  const CRT_GLASS_SLIDERS =[['crtDiffusion', 'Diffusion', CRT_RANGE], ['crtHalation', 'Halation', CRT_RANGE], ['crtGlassThickness', 'Glass thickness', { min: 0, max: 5, step: 0.1 }], ['crtTint', 'Tint', CRT_RANGE], ['crtScratches', 'Scratches', CRT_RANGE], ['crtScratchCount', 'Scratch count', CRT_RANGE]];
+  const CRT_GLASS_SLIDERS =[['crtDiffusion', 'Diffusion', CRT_RANGE], ['crtHalation', 'Halation', CRT_RANGE], ['crtGlassThickness', 'Glass thickness', { min: 0, max: 5, step: 0.1 }], ['crtTint', 'Tint', CRT_RANGE], ['crtScratches', 'Scratches', CRT_RANGE], ['crtScratchCount', 'Scratch count', CRT_RANGE], ['crtDust', 'Dust', CRT_RANGE]];
   const CRT_TINTS = [['grey', 'Smoked grey', '#7c7c7c'], ['green', 'Green', '#7fae8c'], ['bronze', 'Bronze', '#b38d5e'], ['blue', 'Blue', '#7b95bd']];
   const CRT_CABINET_CHOICES = [['off', 'Off'], ['on', 'On']];
   const CRT_CABINET_SLIDERS = [['crtBezel', 'Bezel', { min: 2, max: 15, step: 0.5 }], ['crtFace', 'Flat face', { min: 10, max: 90, step: 5 }], ['crtSlopeRadius', 'Corner radius', { min: 0, max: 100, step: 5 }], ['crtSlopeThickness', 'Top and bottom thickness', { min: 20, max: 100, step: 5 }], ['crtFrameGlow', 'Frame glow', { min: 0, max: 100, step: 5 }], ['crtGlowSpecular', 'Glow specularity', { min: 0, max: 100, step: 5 }], ['crtGlowRate', 'Glow update rate', { min: 5, max: 60, step: 5, unit: ' fps' }]];
@@ -2706,6 +2707,7 @@ void main() {
       crt.vignette.style.background = 'radial-gradient(ellipse farthest-corner at 50% 50%, #fff 0%, #fff 30%, ' + grey(look.vignette * 0.18) + ' 55%, ' + grey(look.vignette * 0.5) + ' 80%, ' + grey(look.vignette * 0.8) + ' 100%)';
     }
     crtApplyGlass(PW, PH);
+    crtApplyBlemishes(W, H);
     crtApplyGlassBorder(cssW, cssH, boxLeft, boxTop, look.corner, look.curvature, warp);
     const wrapRect = crt.wrap.getBoundingClientRect();
     crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);
@@ -3086,7 +3088,7 @@ void main() {
       screen: ['crtCurve', ['crtDeflection', 'Deflection angle', CRT_DEFLECTIONS], 'crtCorner', 'crtVignette'],
       signal: [['crtSignal', 'Type', CRT_SIGNALS], 'crtGhost', 'crtGhostOffset'],
       tuner: [['crtTuner', 'Type', CRT_TUNERS]],
-      glass: ['crtDiffusion', 'crtHalation', 'crtGlassThickness', 'crtTint', ['crtTintColor', 'Tint color', CRT_TINTS], 'crtScratches', 'crtScratchCount'],
+      glass: ['crtDiffusion', 'crtHalation', 'crtGlassThickness', 'crtTint', ['crtTintColor', 'Tint color', CRT_TINTS], 'crtScratches', 'crtScratchCount', 'crtDust'],
       cabinet: [['crtCabinet', 'Cabinet', CRT_CABINET_CHOICES]].concat(CRT_CABINET_SLIDERS.map(([key]) => key)),
       lighting: CRT_LIGHTING_SLIDERS.map(([key]) => key),
       picture: pictureSliders.concat([['crtAspect', 'Aspect ratio', CRT_ASPECTS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]]),
@@ -3740,7 +3742,7 @@ void main() {
     smallCtx.globalAlpha = 1;
   }
   // ---------------------------------------------------------------------------
-  // Tube glass (from v3's Glass page): thickness, tint, scratches, diffusion and halation. Tint and scratches are layers made once;
+  // Tube glass (from v3's Glass page): thickness, tint, scratches, diffusion and halation, and Tube's own dust. Tint and scratches are layers made once;
   // diffusion and halation are blurred copies of the picture, redrawn with each picture. Curvature, corners and vignette are
   // in the Look tab. Glass thickness is the black ring round the picture; the scratches' shadows are in 38-crt-lighting.js.
   // ---------------------------------------------------------------------------
@@ -3779,9 +3781,16 @@ void main() {
     const glass = {
       diffusion: layer('canvas', '', vignette), halo: layer('canvas', CRT_ADD_BLEND, vignette), halo2: layer('canvas', CRT_ADD_BLEND, vignette),
       tint: layer('div', 'multiply', frame), scratches: layer('div', 'multiply', frame), border: crtMakeBorder(), clip: '',
+      dust: layer('canvas', '', frame), blemishKeys: {},
       quarter: copy(), fortyEighth: copy(), scratchKey: -1, diffusionOn: false, halationOn: false,
     };
     ['diffusion', 'halo', 'halo2', 'quarter', 'fortyEighth'].forEach(name => { glass[name + 'Ctx'] = glass[name].getContext('2d'); });
+    // Dust also dims the picture and casts a shadow on it, as copies of its canvas under the pale layer (see crtApplyBlemishes).
+    ['dust'].forEach(name => {
+      glass[name + 'Dark'] = layer('canvas', 'multiply', glass[name]);
+      glass[name + 'Shadow'] = layer('canvas', 'color-burn', glass[name]);
+      glass[name + 'Cast'] = layer('canvas', 'color-burn', glass[name]);
+    });
     return glass;
   }
 
@@ -3882,6 +3891,157 @@ void main() {
     Object.assign(border.style, { left: left - margin + 'px', top: top - margin + 'px', width: totalW + 'px', height: totalH + 'px' });
     border.setAttribute('viewBox', '0 0 ' + totalW + ' ' + totalH);
     border.firstElementChild.setAttribute('d', outer + inner);
+  }
+
+  // Blemishes on the glass: pale marks, as dust and grease catch the light. Each is a canvas drawn once for a size and an amount (the same marks each time).
+  const crtSeededRandom = seed => { let state = seed >>> 0; return () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; }; };
+  const crtBell = random => (random() + random() + random() - 1.5) / 1.5;   // -1 to 1, mostly near 0
+  const CRT_BLEMISHES = [['dust', 'crtDust', crtDrawDust, 'blur(0.4px)']];
+
+  // Run with each layout, with the tube's size in device pixels.
+  function crtApplyBlemishes(width, height) {
+    const { glass } = crt;
+    CRT_BLEMISHES.forEach(([name, key, draw, filter], index) => {
+      const element = glass[name], amount = settings[key] / 100;
+      element.style.display = amount > 0 ? '' : 'none';
+      const copies = glass[name + 'Dark'] ? [glass[name + 'Dark'], glass[name + 'Shadow'], glass[name + 'Cast']] : [];
+      copies.forEach(copy => { copy.style.display = element.style.display; });
+      if (!(amount > 0)) { glass.blemishKeys[name] = ''; return; }
+      const drawKey = [width, height, amount].join();
+      if (glass.blemishKeys[name] === drawKey) return;
+      glass.blemishKeys[name] = drawKey;
+      element.width = width; element.height = height;
+      draw(element.getContext('2d'), width, height, amount, crtSeededRandom(7919 * (index + 1)));
+      element.style.filter = filter;
+      if (!copies.length) element.style.opacity = (0.4 + 0.6 * amount).toFixed(2);
+      // Drawn over itself so the thin film still dims and casts a shadow you can see.
+      copies.forEach((copy, index) => { copy.width = width; copy.height = height; for (let pass = 0; pass < 2 + index; pass++) copy.getContext('2d').drawImage(element, 0, 0); });
+    });
+  }
+  const crtWhite = alpha => 'rgba(255,255,255,' + alpha.toFixed(3) + ')';
+  const crtCurve = (context, x, y, angle, length, bend) => {
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    context.beginPath();
+    context.moveTo(x, y);
+    context.quadraticCurveTo(x + cos * length / 2 - sin * bend, y + sin * length / 2 + cos * bend, x + cos * length, y + sin * length);
+    context.stroke();
+  };
+  // Dust is grey-brown: the film's colour, and a paler one for the specks, fibers and ridges.
+  const CRT_DUST_FILM = '172,156,136', CRT_DUST_PALE = '206,190,166';
+  // The cloth never reaches the rim, so dust cakes there: a thick band that thins inward in lumps, heaviest in the corners, with a hard line of it against the frame.
+  function crtCakeDustAtEdges(context, width, height, amount, random) {
+    const unit = height / 720, reach = (55 + 45 * amount) * unit, strength = 0.55 + 0.45 * amount;
+    const edges = [[0, 0, 1, 0], [width, 0, -1, 0], [0, 0, 0, 1], [0, height, 0, -1]];
+    edges.forEach(([x, y, inX, inY]) => {
+      const band = context.createLinearGradient(x, y, x + inX * reach, y + inY * reach);
+      band.addColorStop(0, 'rgba(' + CRT_DUST_FILM + ',' + (0.55 * strength).toFixed(3) + ')');
+      band.addColorStop(0.3, 'rgba(' + CRT_DUST_FILM + ',' + (0.25 * strength).toFixed(3) + ')');
+      band.addColorStop(1, 'rgba(' + CRT_DUST_FILM + ',0)');
+      context.fillStyle = band;
+      context.fillRect(inX ? Math.min(x, x + inX * reach) : 0, inY ? Math.min(y, y + inY * reach) : 0, inX ? reach : width, inY ? reach : height);
+    });
+    // Lumps and crumbs: most sit against the edge, a few reach well in, and the corners collect extra.
+    const lump = (x, y, radius, alpha) => {
+      context.fillStyle = 'rgba(' + (random() < 0.3 ? CRT_DUST_PALE : CRT_DUST_FILM) + ',' + alpha.toFixed(3) + ')';
+      context.beginPath();
+      context.arc(x, y, radius, 0, 7);
+      context.fill();
+    };
+    for (let at = 0, count = Math.round(1.6 * (width + height) * strength); at < count; at++) {
+      const along = random(), depth = reach * 1.5 * random() * random() * random(), radius = (1 + random() * random() * 8) * unit, alpha = 0.12 + random() * 0.3 * strength;
+      const side = Math.floor(random() * 4);
+      if (side === 0) lump(depth, along * height, radius, alpha);
+      else if (side === 1) lump(width - depth, along * height, radius, alpha);
+      else if (side === 2) lump(along * width, depth, radius, alpha);
+      else lump(along * width, height - depth, radius, alpha);
+    }
+    [[0, 0], [width, 0], [0, height], [width, height]].forEach(([cornerX, cornerY]) => {
+      for (let at = 0; at < 260 * strength; at++) {
+        const angle = random() * 2 * Math.PI, distance = reach * 1.8 * random() * random();
+        lump(cornerX + Math.abs(Math.cos(angle)) * distance * (cornerX ? -1 : 1), cornerY + Math.abs(Math.sin(angle)) * distance * (cornerY ? -1 : 1), (1 + random() * 6) * unit, 0.15 + random() * 0.3);
+      }
+    });
+    context.lineWidth = 3 * unit;
+    context.strokeStyle = 'rgba(' + CRT_DUST_PALE + ',' + (0.3 * strength).toFixed(3) + ')';
+    context.strokeRect(1.5 * unit, 1.5 * unit, width - 3 * unit, height - 3 * unit);
+  }
+  // Dust, as a film over the whole glass: fine grain and soft mottling, cut through by broad cloth wipes (arcs of bundled strokes with fine streaks),
+  // then a few specks and fibers. Its brightness follows the lighting (38-crt-lighting.js).
+  function crtDrawDust(context, width, height, amount, random) {
+    const unit = height / 720;
+    const grain = document.createElement('canvas');
+    grain.width = Math.ceil(width / 2); grain.height = Math.ceil(height / 2);
+    const grainContext = grain.getContext('2d'), image = grainContext.createImageData(grain.width, grain.height);
+    for (let at = 0; at < image.data.length; at += 4) {
+      [image.data[at], image.data[at + 1], image.data[at + 2]] = CRT_DUST_FILM.split(',');
+      image.data[at + 3] = 255 * (0.12 + 0.35 * random() * random());
+    }
+    grainContext.putImageData(image, 0, 0);
+    context.fillStyle = 'rgba(' + CRT_DUST_FILM + ',0.14)';
+    context.fillRect(0, 0, width, height);
+    context.imageSmoothingEnabled = true;
+    context.drawImage(grain, 0, 0, width, height);
+    for (let blot = 0; blot < 140; blot++) {
+      const x = random() * width, y = random() * height, radius = (25 + random() * 70) * unit;
+      const soft = context.createRadialGradient(x, y, 0, x, y, radius);
+      soft.addColorStop(0, 'rgba(' + CRT_DUST_FILM + ',' + (0.04 + random() * 0.08).toFixed(3) + ')');
+      soft.addColorStop(1, 'rgba(' + CRT_DUST_FILM + ',0)');
+      context.fillStyle = soft;
+      context.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+    }
+    // Someone has wiped most of the film away: each wipe is a bundle of wide arcs about one centre, aimed at the middle, with fine streaks along it.
+    // The cloth pushes film into a ridge at the edge of each bundle, and the corners stay dusty.
+    context.globalCompositeOperation = 'destination-out';
+    context.lineCap = 'round';
+    const ridges = [];
+    for (let wipe = 0, wipes = 6 + Math.round(random() * 3); wipe < wipes; wipe++) {
+      const radius = (1.5 + random() * 3) * height, theta = random() * 2 * Math.PI, sweep = width * (0.5 + random() * 0.5) / radius;
+      const centerX = width * (0.5 + crtBell(random) * 0.25) - Math.cos(theta) * radius, centerY = height * (0.5 + crtBell(random) * 0.3) - Math.sin(theta) * radius;
+      let offset = 0;
+      for (let band = 0, bands = 4 + Math.round(random() * 3); band < bands; band++) {
+        const brush = (50 + random() * 110) * unit, reach = sweep * (0.7 + random() * 0.3);
+        // Three passes, narrower each time, soften the edges.
+        [1, 0.75, 0.5].forEach(share => {
+          context.lineWidth = brush * share;
+          context.strokeStyle = 'rgba(0,0,0,' + (0.07 + random() * 0.1).toFixed(2) + ')';
+          context.beginPath();
+          context.arc(centerX, centerY, radius + offset, theta - reach / 2, theta + reach / 2);
+          context.stroke();
+        });
+        offset += brush * 0.6;
+      }
+      for (let streak = 0; streak < 70; streak++) {
+        context.lineWidth = (0.5 + random() * 0.7) * unit;
+        context.strokeStyle = 'rgba(0,0,0,' + (0.3 + random() * 0.5).toFixed(2) + ')';
+        const start = theta - sweep / 2 + random() * sweep * 0.2;
+        context.beginPath();
+        context.arc(centerX, centerY, radius + random() * offset, start, start + sweep * (0.5 + random() * 0.5));
+        context.stroke();
+      }
+      ridges.push([centerX, centerY, radius + offset, theta - sweep / 2, theta + sweep / 2]);
+    }
+    context.globalCompositeOperation = 'source-over';
+    ridges.forEach(([centerX, centerY, radius, start, end]) => {
+      context.lineWidth = 2.5 * unit;
+      context.strokeStyle = 'rgba(' + CRT_DUST_PALE + ',' + (0.1 + random() * 0.08).toFixed(3) + ')';
+      context.beginPath();
+      context.arc(centerX, centerY, radius, start, end);
+      context.stroke();
+    });
+    crtCakeDustAtEdges(context, width, height, amount, random);
+    for (let speck = 0, count = Math.round(amount * width * height / 12000); speck < count; speck++) {
+      context.fillStyle = 'rgba(' + CRT_DUST_PALE + ',' + (0.2 + random() * 0.55).toFixed(2) + ')';
+      context.beginPath();
+      context.arc(random() * width, random() * height, (0.3 + random() * random() * random() * 3.5) * unit, 0, 7);
+      context.fill();
+    }
+    context.lineCap = 'round';
+    for (let fiber = 0, count = Math.round(amount * 20); fiber < count; fiber++) {
+      context.lineWidth = (0.5 + random() * 0.4) * unit;
+      context.strokeStyle = 'rgba(' + CRT_DUST_PALE + ',' + (0.25 + random() * 0.35).toFixed(2) + ')';
+      const length = (8 + random() * 32) * unit;
+      crtCurve(context, random() * width, random() * height, random() * Math.PI, length, (random() - 0.5) * length * 0.9);
+    }
   }
   // ---------------------------------------------------------------------------
   // Tube cabinet (from v3's Cabinet page): the sloped plastic bezel around the picture, and the frame glow, the picture's light
@@ -4284,6 +4444,9 @@ void main() {
   // right, 90 down), so 45 comes from the top left; it also lights the cabinet's slope. v3's reflections of room objects are not ported yet.
   // ---------------------------------------------------------------------------
   const CRT_AMBIENT_SCALE = 0.5, CRT_GLARE_PEAK = 0.5, CRT_GLARE_EDGE = 0.18, CRT_GLARE_HAZE = 0.22, CRT_GLARE_REACH = 0.38;
+  // How much each light brings out the dust (at full strength), and how much of it shows in a dark room.
+  // How much each light brings out the dust and the abrasions (at full strength).
+  const CRT_LIT_AMBIENT = 0.3, CRT_LIT_GLARE = 0.6, CRT_LIT_HAZE = 0.4;
   // A shadow is three blurred copies of an opening's outline: [name, blur, throw (both in slope widths), opacity].
   const CRT_SHADOW_LAYERS = [['a', 0.45, 0.35, 0.75], ['m', 0.15, 0.57, 0.7], ['c', 0.035, 0.17, 0.85]];
 
@@ -4345,16 +4508,20 @@ void main() {
       lighting.ambient.style.background = 'rgb(' + level + ',' + level + ',' + level + ')';
     }
 
-    const glare = amount('crtGlare'), haze = amount('crtGlareHaze');
+    const glare = amount('crtGlare'), haze = amount('crtGlareHaze'), size = amount('crtGlareSize');
+    const centerX = (0.5 - Math.cos(angle) * CRT_GLARE_REACH) * cssW, centerY = (0.5 - Math.sin(angle) * CRT_GLARE_REACH) * cssH;
     lighting.glare.style.display = glare > 0 || haze > 0 ? '' : 'none';
     if (glare > 0 || haze > 0) {
-      const size = amount('crtGlareSize');
-      const centerX = (0.5 - Math.cos(angle) * CRT_GLARE_REACH) * cssW, centerY = (0.5 - Math.sin(angle) * CRT_GLARE_REACH) * cssH;
       const white = alpha => 'rgba(255,255,255,' + alpha.toFixed(3) + ')';
       const veil = white(haze * CRT_GLARE_HAZE);
       lighting.glare.style.background = 'radial-gradient(ellipse ' + (size * cssW).toFixed(1) + 'px ' + (size * cssH).toFixed(1) + 'px at ' + centerX.toFixed(1) + 'px ' + centerY.toFixed(1) + 'px, '
         + white(glare * CRT_GLARE_PEAK) + ', ' + white(glare * CRT_GLARE_EDGE) + ' 45%, ' + white(0) + ' 100%), linear-gradient(' + veil + ', ' + veil + ')';
     }
+
+    // Dust shows as much as the room is lit and glint most where the glare is.
+    const lit = Math.min(1, ambient / 0.3 * CRT_LIT_AMBIENT + glare * CRT_LIT_GLARE + haze * CRT_LIT_HAZE);
+    const glareMask = glare > 0 ? 'radial-gradient(ellipse ' + (size * cssW).toFixed(1) + 'px ' + (size * cssH).toFixed(1) + 'px at ' + centerX.toFixed(1) + 'px ' + centerY.toFixed(1) + 'px, #000, rgba(0,0,0,' + (1 - 0.6 * glare).toFixed(2) + '))' : '';
+    crtLightBlemishes(cssW, angle, lit, glareMask);
 
     crtApplyScratchShadows(cssW, angle);
 
@@ -4382,6 +4549,29 @@ void main() {
     lighting.shadow.setAttribute('viewBox', '0 0 ' + cssW + ' ' + cssH);
     place(lighting.shadowLayers, cssW, cssH, cabinet.holePath);
     place(lighting.slopeLayers, cabinet.totalWidth, cabinet.totalHeight, cabinet.outerPath);
+  }
+
+  // The blemishes that follow the light: [layer, saved amount, share showing in a dark room, dimming, scatters light].
+  const CRT_LIT_BLEMISHES = [['dust', 'crtDust', 0.35, 0.6, true]];
+  function crtLightBlemishes(cssW, angle, lit, glareMask) {
+    const { glass } = crt;
+    // Like the scratches, the dust casts a close shadow and a soft one thrown by the glass's thickness; with no thickness there is none.
+    const thrown = settings.crtGlassThickness / 100 * cssW, near = thrown * 0.2;
+    CRT_LIT_BLEMISHES.forEach(([name, key, dark, dim, scatters]) => {
+      const strength = 0.4 + 0.6 * settings[key] / 100, pale = glass[name], dimmer = glass[name + 'Dark'];
+      pale.style.opacity = (strength * (dark + (1 - dark) * lit)).toFixed(3);
+      pale.style.maskImage = pale.style.webkitMaskImage = glareMask;
+      // Dust also scatters the light: a halo round every mark that grows with the light on it.
+      if (scatters) pale.style.filter = 'blur(0.4px) brightness(' + (0.45 + 0.55 * lit).toFixed(2) + ') drop-shadow(0 0 ' + (1 + 3 * lit).toFixed(1) + 'px rgba(' + CRT_DUST_PALE + ',' + (0.25 + 0.6 * lit).toFixed(2) + '))';
+      dimmer.style.filter = 'brightness(0.35)';
+      dimmer.style.opacity = (dim * strength).toFixed(3);
+      [[glass[name + 'Shadow'], near, 0, 0.8], [glass[name + 'Cast'], thrown, thrown * 0.25, 0.75]].forEach(([caster, distance, blur, opacity]) => {
+        caster.style.filter = 'grayscale(1) brightness(0.95)' + (blur ? ' blur(' + blur.toFixed(1) + 'px)' : '');
+        caster.style.transform = 'translate(' + (Math.cos(angle) * distance).toFixed(2) + 'px,' + (Math.sin(angle) * distance).toFixed(2) + 'px)';
+        if (!(thrown > 0)) caster.style.display = 'none';
+        caster.style.opacity = (opacity * strength).toFixed(3);
+      });
+    });
   }
 
   // The scratches cast two shadows on the glass's depth: a close one and a soft one thrown by the glass's thickness.

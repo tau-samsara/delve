@@ -2,6 +2,10 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.59 - 2026-11-30
+- Added: Tube's Glass group has a Dust slider: a grey-brown film over the glass that looks half wiped off and cakes up thick along the edges and in the corners.
+- Added: Dust glints with Ambient and the glares, reads as a dark film over a bright picture, dims the picture, and casts a close and a soft shadow along the Light direction when Glass thickness is above 0.
+
 ## 0.43.58 - 2026-11-30
 - Fixed: With Tube on, comment bubbles now appear inside the screen instead of in the letterboxed area under the monitor.
 
