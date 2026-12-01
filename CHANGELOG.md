@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.84 - 2026-12-01
+- Fixed: Moving the Tube Smudges slider no longer makes the page stutter.
+
 ## 0.43.83 - 2026-12-01
 - Fixed: The directional veiling glare's fade no longer shows faint rings on a large tube.
 

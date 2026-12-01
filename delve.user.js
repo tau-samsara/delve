@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.83
+// @version      0.43.84
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -5073,7 +5073,8 @@ void main() {
   // ---------------------------------------------------------------------------
   // Tube smudges: an oily film on the glass (a faint uneven haze) kept as a height map.
   // The film is invisible in a dark room; the room's light makes it shine, most under the directional glare, and its thicker
-  // patches catch the light on the side facing the Light direction. The map is drawn once for a size and an amount, and relit when the light turns.
+  // patches catch the light on the side facing the Light direction. The map is drawn once for a size at full Smudges, and relit when the light turns;
+  // the Smudges amount only scales it, through the canvas opacity.
   // ---------------------------------------------------------------------------
   const CRT_SMUDGE_SHEEN = [232, 236, 242];   // a cool pale grey: oil gives back the room's light, not its own colour
 
@@ -5107,30 +5108,31 @@ void main() {
     smudges.canvas.style.display = amount > 0 ? '' : 'none';
     if (!(amount > 0)) { smudges.drawKey = ''; smudges.film = null; return; }
     const margin = glass.ring ? Math.round(glass.ring.margin * width / cssW) : 0;
-    const drawKey = [width, height, margin, amount].join();
+    const drawKey = [width, height, margin].join();
     if (smudges.drawKey === drawKey || (settling && smudges.drawKey)) return;
     smudges.drawKey = drawKey;
     smudges.lightKey = '';
     smudges.width = width + 2 * margin; smudges.height = height + 2 * margin;
-    smudges.film = crtSmudgeFilm(smudges.width, smudges.height, amount, margin);
+    smudges.film = crtSmudgeFilm(smudges.width, smudges.height, margin);
   }
 
-  // The film's thickness at each pixel, about 0 to 1.
-  function crtSmudgeFilm(width, height, amount, inset) {
+  // The film's thickness at each pixel at full Smudges, about 0 to 1.
+  function crtSmudgeFilm(width, height, inset) {
     const film = new Float32Array(width * height), unit = (height - 2 * inset) / 720;
-    crtSmudgeHaze(film, width, height, amount, unit);
+    crtSmudgeHaze(film, width, height, unit);
     return film;
   }
 
   // Two hazes, the second with its own pattern and smaller blotches, blended by a mask of broad patches.
+  const CRT_SMUDGE_FULL = 0.12, crtSmudgeThickness = amount => 0.04 + 0.08 * amount;   // haze strength at full Smudges, and at an amount
   const CRT_SMUDGE_HAZES = [{ seed: 11, size: 1 }, { seed: 21, size: 0.55 }], CRT_SMUDGE_MASK = { seed: 31, size: 2.5 };
   const crtSmudgeBlotch = (x, y, scale, { seed, size }) => {
     const at = scale / size, blotch = crtSmudgeNoise(x * at, y * at, seed) * 0.7 + crtSmudgeNoise(x * at * 3.1, y * at * 3.1, seed + 1) * 0.3;
     return blotch * blotch;
   };
   // A faint uneven haze, thicker toward the edges and the bottom. It is soft, so it is worked out every few pixels and smoothed between.
-  function crtSmudgeHaze(film, width, height, amount, unit) {
-    const scale = 1 / (110 * unit), strength = 0.04 + 0.08 * amount, step = 4;
+  function crtSmudgeHaze(film, width, height, unit) {
+    const scale = 1 / (110 * unit), strength = CRT_SMUDGE_FULL, step = 4;
     const columns = Math.ceil(width / step) + 1, rows = Math.ceil(height / step) + 1, coarse = new Float32Array(columns * rows);
     for (let row = 0; row < rows; row++) {
       for (let column = 0; column < columns; column++) {
@@ -5179,7 +5181,7 @@ void main() {
       canvas.style.filter = 'blur(0.35px)';
     }
     // Oil does not glow: almost nothing shows in a dark room.
-    const strength = 0.5 + 0.5 * settings.crtSmudges / 100;
+    const amount = settings.crtSmudges / 100, strength = (0.5 + 0.5 * amount) * crtSmudgeThickness(amount) / CRT_SMUDGE_FULL;
     canvas.style.opacity = (strength * (0.06 + 0.94 * lit)).toFixed(3);
     canvas.style.maskImage = canvas.style.webkitMaskImage = glareMask;
   }
