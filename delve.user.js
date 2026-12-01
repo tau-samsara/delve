@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.87
+// @version      0.43.88
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -1820,6 +1820,7 @@ html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
 .delve-crt > div, .delve-crt > div > div { isolation: isolate; background: #000; }
 .delve-crt .delve-crt-multiply { mix-blend-mode: multiply; }
 html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:fullscreen) { opacity: 0; }
+html[data-delve-tube][data-delve-theater] .app--watch .stage--watch .stage-video-col, html[data-delve-tube] .stage-video-col:fullscreen { background: #000 !important; }
 [data-delve-tube] .popup-comments { left: var(--delve-tube-left, 0); top: var(--delve-tube-top, 0); right: auto; bottom: auto; width: var(--delve-tube-width, 100%); height: var(--delve-tube-height, 100%); }
 [data-delve-tube-text] > :is(.tuning-slate:not(.standby-slate), .channel-switch-overlay, .channel-overlay, .dial-display, .no-signal) { visibility: hidden !important; }
 [data-delve-tube-text] .tuning-slate-retune { visibility: visible !important; }

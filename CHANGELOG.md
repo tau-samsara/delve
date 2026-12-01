@@ -4,6 +4,12 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.43.88] - 2026-12-01
+
+### Changed
+
+- With Tube on, the area around the tube is black in Theater mode and fullscreen instead of the palette color.
+
 ## [0.43.87] - 2026-12-01
 
 ### Changed
