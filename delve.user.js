@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.89
+// @version      0.43.90
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -1821,6 +1821,7 @@ html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
 .delve-crt > div, .delve-crt > div > div { isolation: isolate; background: #000; }
 .delve-crt .delve-crt-multiply { mix-blend-mode: multiply; }
 html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:fullscreen) { opacity: 0; }
+html[data-delve-tube] .app--watch .stage--watch .crt-ctl { display: none !important; }
 html[data-delve-tube][data-delve-theater] .app--watch .stage--watch .stage-video-col, html[data-delve-tube] .stage-video-col:fullscreen { background: #000 !important; }
 [data-delve-tube] .popup-comments { left: var(--delve-tube-left, 0); top: var(--delve-tube-top, 0); right: auto; bottom: auto; width: var(--delve-tube-width, 100%); height: var(--delve-tube-height, 100%); }
 [data-delve-tube-text] > :is(.tuning-slate:not(.standby-slate), .channel-switch-overlay, .channel-overlay, .dial-display, .no-signal) { visibility: hidden !important; }
@@ -5333,12 +5334,8 @@ html[data-delve-theater] .app--watch .stage--watch .stage-keys { display: block 
 html[data-delve-theater] .app--watch .stage--watch :is(.stage-player-header, .stage-player-info, .stage-visit-channel) { display: none !important; }
 html[data-delve-theater] .app--watch .stage--watch .stage-keys :is(button, .cc-panel) { background: #000 !important; color: #ccc !important; border-color: #555 !important; box-shadow: none !important; }
 html[data-delve-theater] .app--watch .stage--watch .stage-keys :is(.popup-toggle-btn--on, [aria-pressed="true"], [aria-expanded="true"]) { color: #fff !important; border-color: #fff !important; }
-html[data-delve-theater] #delve-theater-exit { background: #000 !important; color: #ccc !important; border-color: #555 !important; box-shadow: none !important; }
-#delve-theater-exit { position: absolute; top: 8px; right: 8px; z-index: 30; opacity: .6; transition: opacity .3s; }
-#delve-theater-exit:hover, #delve-theater-exit:focus-visible { opacity: 1; }
 html[data-delve-theater-idle] .app--watch .stage--watch, html[data-delve-theater-idle] .app--watch .stage--watch * { cursor: none !important; }
 html[data-delve-theater-idle] .app--watch .stage--watch .stage-keys { transform: translateY(100%); }
-html[data-delve-theater-idle] #delve-theater-exit { opacity: 0; pointer-events: none; }
 `;
   const PICTURE_CSS = `
 html[data-delve-picture] video { filter: var(--delve-picture-filter); translate: var(--delve-picture-align); scale: calc(var(--delve-picture-scale-x) * var(--delve-picture-crop-scale, 1)) calc(var(--delve-picture-scale-y) * var(--delve-picture-crop-scale, 1)); clip-path: var(--delve-picture-crop-clip, none); }
@@ -6682,7 +6679,7 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
     if (!inTheater()) return;
     theaterIdleTimer = setTimeout(() => {
       if (theaterVideoShowing()) root.setAttribute('data-delve-theater-idle', '');
-      else wakeTheater();   // keep the exit button while no picture is up
+      else wakeTheater();   // keep the key row while no picture is up
     }, THEATER_IDLE_MS);
   }
   ['mousemove', 'mousedown', 'touchstart'].forEach(type => document.addEventListener(type, wakeTheater, true));
@@ -6691,7 +6688,7 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
     const stage = document.querySelector('.app--watch .stage--watch');
     if (!settings.theater || !stage) {
       if (inTheater()) { root.removeAttribute('data-delve-theater'); wakeTheater(); }
-      document.querySelectorAll('#delve-theater, #delve-theater-exit').forEach(b => b.remove());
+      document.getElementById('delve-theater')?.remove();
       return;
     }
     const bar = stage.querySelector('.stage-volume-bar');
@@ -6701,18 +6698,10 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
         enter = document.createElement('button');
         enter.id = 'delve-theater'; enter.type = 'button'; enter.className = 'popup-toggle-btn keys-more-item delve-theater-key';
         setKeyIcon(enter, 'theater', 'Theater', 'Theater mode: the video fills the window');
-        enter.addEventListener('click', () => setTheater(true));
+        enter.addEventListener('click', () => setTheater(!inTheater()));
       }
       placePictureKey(bar, enter);
-    } else if (!inTheater()) { warnMissing('.stage-volume-bar', 'Theater mode'); return; }
-    let exit = document.getElementById('delve-theater-exit');
-    if (!inTheater()) { if (exit) exit.remove(); return; }
-    if (!exit) {
-      exit = document.createElement('button');
-      exit.id = 'delve-theater-exit'; exit.type = 'button'; exit.className = 'bbtn bbtn-outline'; exit.textContent = 'EXIT THEATER';
-      exit.addEventListener('click', () => setTheater(false));
-    }
-    if (exit.parentElement !== stage) stage.append(exit);
+    } else if (!inTheater()) warnMissing('.stage-volume-bar', 'Theater mode');
   }
 
   // ---------------------------------------------------------------------------

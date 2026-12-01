@@ -11,12 +11,8 @@ html[data-delve-theater] .app--watch .stage--watch .stage-keys { display: block 
 html[data-delve-theater] .app--watch .stage--watch :is(.stage-player-header, .stage-player-info, .stage-visit-channel) { display: none !important; }
 html[data-delve-theater] .app--watch .stage--watch .stage-keys :is(button, .cc-panel) { background: #000 !important; color: #ccc !important; border-color: #555 !important; box-shadow: none !important; }
 html[data-delve-theater] .app--watch .stage--watch .stage-keys :is(.popup-toggle-btn--on, [aria-pressed="true"], [aria-expanded="true"]) { color: #fff !important; border-color: #fff !important; }
-html[data-delve-theater] #delve-theater-exit { background: #000 !important; color: #ccc !important; border-color: #555 !important; box-shadow: none !important; }
-#delve-theater-exit { position: absolute; top: 8px; right: 8px; z-index: 30; opacity: .6; transition: opacity .3s; }
-#delve-theater-exit:hover, #delve-theater-exit:focus-visible { opacity: 1; }
 html[data-delve-theater-idle] .app--watch .stage--watch, html[data-delve-theater-idle] .app--watch .stage--watch * { cursor: none !important; }
 html[data-delve-theater-idle] .app--watch .stage--watch .stage-keys { transform: translateY(100%); }
-html[data-delve-theater-idle] #delve-theater-exit { opacity: 0; pointer-events: none; }
 `;
   const PICTURE_CSS = `
 html[data-delve-picture] video { filter: var(--delve-picture-filter); translate: var(--delve-picture-align); scale: calc(var(--delve-picture-scale-x) * var(--delve-picture-crop-scale, 1)) calc(var(--delve-picture-scale-y) * var(--delve-picture-crop-scale, 1)); clip-path: var(--delve-picture-crop-clip, none); }

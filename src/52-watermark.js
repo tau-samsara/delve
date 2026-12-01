@@ -254,7 +254,7 @@
     if (!inTheater()) return;
     theaterIdleTimer = setTimeout(() => {
       if (theaterVideoShowing()) root.setAttribute('data-delve-theater-idle', '');
-      else wakeTheater();   // keep the exit button while no picture is up
+      else wakeTheater();   // keep the key row while no picture is up
     }, THEATER_IDLE_MS);
   }
   ['mousemove', 'mousedown', 'touchstart'].forEach(type => document.addEventListener(type, wakeTheater, true));
@@ -263,7 +263,7 @@
     const stage = document.querySelector('.app--watch .stage--watch');
     if (!settings.theater || !stage) {
       if (inTheater()) { root.removeAttribute('data-delve-theater'); wakeTheater(); }
-      document.querySelectorAll('#delve-theater, #delve-theater-exit').forEach(b => b.remove());
+      document.getElementById('delve-theater')?.remove();
       return;
     }
     const bar = stage.querySelector('.stage-volume-bar');
@@ -273,17 +273,9 @@
         enter = document.createElement('button');
         enter.id = 'delve-theater'; enter.type = 'button'; enter.className = 'popup-toggle-btn keys-more-item delve-theater-key';
         setKeyIcon(enter, 'theater', 'Theater', 'Theater mode: the video fills the window');
-        enter.addEventListener('click', () => setTheater(true));
+        enter.addEventListener('click', () => setTheater(!inTheater()));
       }
       placePictureKey(bar, enter);
-    } else if (!inTheater()) { warnMissing('.stage-volume-bar', 'Theater mode'); return; }
-    let exit = document.getElementById('delve-theater-exit');
-    if (!inTheater()) { if (exit) exit.remove(); return; }
-    if (!exit) {
-      exit = document.createElement('button');
-      exit.id = 'delve-theater-exit'; exit.type = 'button'; exit.className = 'bbtn bbtn-outline'; exit.textContent = 'EXIT THEATER';
-      exit.addEventListener('click', () => setTheater(false));
-    }
-    if (exit.parentElement !== stage) stage.append(exit);
+    } else if (!inTheater()) warnMissing('.stage-volume-bar', 'Theater mode');
   }
 

@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.43.90] - 2026-12-01
+
+### Changed
+
+- Theater mode no longer has an EXIT THEATER button; pressing the THEATER button again leaves it.
+- The site's own CRT button is hidden while Tube is on.
+
 ## [0.43.89] - 2026-12-01
 
 ### Changed
