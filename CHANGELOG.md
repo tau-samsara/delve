@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.75 - 2026-12-01
+- Changed: The Tube menu's tabs now run Presets, Basic, Advanced, with Presets first.
+
 ## 0.43.74 - 2026-12-01
 - Added: Screen brightness (Dim to Bright) in the Tube Basic tab shifts Brightness, Gamma, Dim, Bloom and Halation together.
 
