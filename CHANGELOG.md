@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.78 - 2026-12-01
+- Fixed: Dragging the Glass thickness or Bezel slider with Dust on no longer freezes the picture on large screens; the dust is redrawn once the slider stops, and the wait adapts to slower browsers.
+
 ## 0.43.77 - 2026-12-01
 - Changed: Dragging the Glass thickness or Bezel slider is smoother on large screens: the scanlines, mask and corners are redrawn once the slider stops instead of on every step, and stretch to fit in between.
 

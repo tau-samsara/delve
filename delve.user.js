@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.77
+// @version      0.43.78
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2469,7 +2469,7 @@ void main() {
       glass, cabinet, lighting: crtMakeLighting(tube, glass, cabinet, frame), zoom: { scaleX: 1, scaleY: 1, shiftX: 0, shiftY: 0 },
       video, wrap, box, tube, group, canvas, lines, bloom, bloomPicture, bloomLines, bloomOn: false, maskMap, vignette, frame, small, pic,
       ctx: context(canvas), linesCtx: context(lines), bloomPictureCtx: context(bloomPicture), bloomLinesCtx: context(bloomLines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider, fringeRed, fringeBlue, fringeRedCtx: context(fringeRed), fringeBlueCtx: context(fringeBlue), fringe: 0, burn, burnCtx: context(burn), burnInverse, burnInverseCtx: context(burnInverse), burnAt: 0, burnTime: -1, trail, trailCtx: context(trail), trailAt: 0, trailTime: -1, trailUntil: 0,
-      mesh: null, meshKey: '', mapsKey: '', redrawWantedAt: -1e9, settleTimer: 0, layerKeys: {}, frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
+      mesh: null, meshKey: '', mapsKey: '', redrawWantedAt: -1e9, layoutAt: -1e9, redrawForced: false, changeGap: 0, settleTimer: 0, layerKeys: {}, frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
       snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0, pixelRatio: 0,
       wasSnowing: false, snowRolling: false, syncPhase: 0, syncAt: 0, lockStart: 0, locking: false, transport: null, sourceAt: 0, playAt: 0, position: 0,
       textKey: '', textImage: null, captionKey: '', captionImage: null, memo: null, lingering: false, hadPicture: false, pictureAt: 0, deviceWidth: 0, deviceHeight: 0,
@@ -2714,11 +2714,17 @@ void main() {
     const frameKey = [W, H, look.curvature, deflection, look.corner].join();
     // The shader layers are drawn again only once the size has stopped changing (a slider drag); until then the old ones stretch to the new size.
     const redraw = mapsKey !== crt.mapsKey || (frameOn && frameKey !== crt.frameKey);
-    const settling = redraw && performance.now() - crt.redrawWantedAt < CRT_REDRAW_SETTLE_MS;
-    if (redraw) crt.redrawWantedAt = performance.now();
+    // How long to wait is twice the time between changes, so a slow browser, whose layouts come further apart, still waits.
+    const now = performance.now(), sinceWanted = now - crt.redrawWantedAt, sinceLayout = now - crt.layoutAt, forced = crt.redrawForced;
+    crt.redrawForced = false;
+    crt.layoutAt = now;
+    if (redraw && !forced) crt.changeGap = sinceLayout < 1000 ? sinceLayout : 0;
+    const settleMs = Math.max(CRT_REDRAW_SETTLE_MS, 2 * crt.changeGap);
+    const settling = redraw && !forced && sinceWanted < settleMs;
+    if (redraw) crt.redrawWantedAt = now;
     if (settling) {
       clearTimeout(crt.settleTimer);
-      crt.settleTimer = setTimeout(requestCrtLayout, CRT_REDRAW_SETTLE_MS + 20);
+      crt.settleTimer = setTimeout(() => { crt.redrawForced = true; requestCrtLayout(); }, settleMs + 20);
     }
     if (mapsKey !== crt.mapsKey && !settling) {
       crt.mapsKey = mapsKey;
@@ -2761,10 +2767,11 @@ void main() {
     }
     crtApplyGlass(PW, PH);
     crtApplyGlassBorder(cssW, cssH, look.corner, look.curvature, warp);
-    crtApplyDust(W, H, cssW);
+    crtApplyDust(W, H, cssW, settling);
     const wrapRect = crt.wrap.getBoundingClientRect();
     crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, heightBound ? eh : ew, heightBound, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);
     crtApplyLighting(cssW, cssH, mask ? mask.average : 1);
+    if (redraw && !settling) crt.redrawWantedAt = performance.now();   // after the slow draws, so the next layout counts as part of the same change
     crt.ready = true;
     crt.wrap.style.setProperty('--delve-tube-gain', crt.gain);
     [crt.deviceWidth, crt.deviceHeight] = [W, H];
@@ -4069,8 +4076,8 @@ void main() {
   const crtSeededRandom = seed => { let state = seed >>> 0; return () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; }; };
   const crtBell = random => (random() + random() + random() - 1.5) / 1.5;   // -1 to 1, mostly near 0
 
-  // Run with each layout, after the ring is placed, with the tube's size in device pixels and in css pixels.
-  function crtApplyDust(width, height, cssW) {
+  // Run with each layout, after the ring is placed, with the tube's size in device pixels and in css pixels. While the size is still changing (settling) the drawn dust stretches.
+  function crtApplyDust(width, height, cssW, settling) {
     const { glass } = crt, { dust, ring } = glass, amount = settings.crtDust / 100;
     const copies = [glass.dustDark, glass.dustShadow, glass.dustCast, crt.lighting.reflection.mask];
     dust.style.display = amount > 0 ? '' : 'none';
@@ -4078,7 +4085,7 @@ void main() {
     if (!(amount > 0)) { glass.dustKey = ''; return; }
     const margin = ring ? Math.round(ring.margin * width / cssW) : 0;
     const drawKey = [width, height, margin, amount].join();
-    if (glass.dustKey === drawKey) return;
+    if (glass.dustKey === drawKey || (settling && glass.dustKey)) return;
     glass.dustKey = drawKey;
     dust.width = width + 2 * margin; dust.height = height + 2 * margin;
     crtDrawDust(dust.getContext('2d'), dust.width, dust.height, amount, crtSeededRandom(7919), margin);

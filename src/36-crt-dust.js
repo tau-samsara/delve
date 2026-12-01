@@ -7,8 +7,8 @@
   const crtSeededRandom = seed => { let state = seed >>> 0; return () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; }; };
   const crtBell = random => (random() + random() + random() - 1.5) / 1.5;   // -1 to 1, mostly near 0
 
-  // Run with each layout, after the ring is placed, with the tube's size in device pixels and in css pixels.
-  function crtApplyDust(width, height, cssW) {
+  // Run with each layout, after the ring is placed, with the tube's size in device pixels and in css pixels. While the size is still changing (settling) the drawn dust stretches.
+  function crtApplyDust(width, height, cssW, settling) {
     const { glass } = crt, { dust, ring } = glass, amount = settings.crtDust / 100;
     const copies = [glass.dustDark, glass.dustShadow, glass.dustCast, crt.lighting.reflection.mask];
     dust.style.display = amount > 0 ? '' : 'none';
@@ -16,7 +16,7 @@
     if (!(amount > 0)) { glass.dustKey = ''; return; }
     const margin = ring ? Math.round(ring.margin * width / cssW) : 0;
     const drawKey = [width, height, margin, amount].join();
-    if (glass.dustKey === drawKey) return;
+    if (glass.dustKey === drawKey || (settling && glass.dustKey)) return;
     glass.dustKey = drawKey;
     dust.width = width + 2 * margin; dust.height = height + 2 * margin;
     crtDrawDust(dust.getContext('2d'), dust.width, dust.height, amount, crtSeededRandom(7919), margin);
