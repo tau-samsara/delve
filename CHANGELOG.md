@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.85 - 2026-12-01
+- Added: A Gruvbox option in the Palette drop-down: warm brown and cream with blue highlights, with a dark version and a light version for Mode Light.
+
 ## 0.43.84 - 2026-12-01
 - Fixed: Moving the Tube Smudges slider no longer makes the page stutter.
 
