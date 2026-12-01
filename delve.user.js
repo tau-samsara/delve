@@ -3898,6 +3898,10 @@ void main() {
     border.firstElementChild.setAttribute('d', outer + inner);
     crt.glass.ring = { margin, totalW, totalH, left: left - margin, top: top - margin, path: outer + inner, key };
   }
+  // ---------------------------------------------------------------------------
+  // Tube dust: a grey-brown film over the glass and over the black ring Glass thickness makes, drawn once for a size and an amount. Its
+  // brightness, dimming and shadows follow the lighting (39-crt-lighting.js); the glass layers it sits in are made in 35-crt-glass.js.
+  // ---------------------------------------------------------------------------
   // Dust on the ring: drawn like the picture's for the ring's whole box, then cut to the ring. scale is device pixels per css pixel.
   function crtApplyRingDust(scale) {
     const { glass } = crt, { ring, ringDust } = glass, amount = settings.crtDust / 100;
