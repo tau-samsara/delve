@@ -10,6 +10,7 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
 .delve-changelog-body { flex: 1 1 0; min-height: 0; overflow-y: auto; }
 .delve-changelog-body h3 { margin: var(--space-4, 16px) 0 var(--space-2, 8px); font-size: 14px; letter-spacing: .08em; color: var(--gold, #ffd740); }
 .delve-changelog-body h3:first-child { margin-top: 0; }
+.delve-changelog-body h4 { margin: var(--space-2, 8px) 0 var(--space-1, 4px); font-size: 13px; font-weight: normal; opacity: .75; }
 .delve-changelog-body ul { margin: 0; padding-left: 1.2em; }
 .delve-changelog-body li { margin-bottom: var(--space-1, 4px); }
 .delve-changelog-note { opacity: .75; }
@@ -28,7 +29,8 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
     let list = null;
     const nodes = [];
     markdown.split(/\r?\n/).forEach(line => {
-      if (line.startsWith('## ')) { nodes.push(el('h3', '', line.slice(3))); list = null; }
+      if (line.startsWith('## ')) { nodes.push(el('h3', '', line.slice(3).replace(/^\[([^\]]*)\]/, '$1'))); list = null; }
+      else if (line.startsWith('### ') && nodes.length) { nodes.push(el('h4', '', line.slice(4))); list = null; }
       else if (line.startsWith('- ') && nodes.length) {
         if (!list) { list = el('ul'); nodes.push(list); }
         list.append(el('li', '', line.slice(2)));

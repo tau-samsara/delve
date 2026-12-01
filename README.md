@@ -309,7 +309,7 @@ The popup's **Spelunk among** row switches between **All channels** and **★ Fa
 
 About once an hour Delve reads the version number of the published script on GitHub. When a newer one exists, the DELVE button pulses with a gold glow. The bottom of the menu shows the installed version and a button. When an update is available it reads **Update Available** (gold) and opens the script so Tampermonkey can install it; otherwise it reads **Check for Updates** and checks GitHub right away.
 
-**What's new** (below the update button) opens a popup with the changelog: what changed in each version, newest first. It is read from `CHANGELOG.md` on GitHub when you open it, so it also lists versions you haven't installed yet. The same file is in the repository.
+**What's new** (below the update button) opens a popup with the changelog: what changed in each version (older ones grouped by minor version), newest first, sorted under Added, Changed, Removed and Fixed. It is read from `CHANGELOG.md` on GitHub when you open it, so it also lists versions you haven't installed yet. The same file is in the repository.
 
 ## Your settings
 
