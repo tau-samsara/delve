@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.68
+// @version      0.43.69
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -174,6 +174,8 @@
     crtPhosphor: 'color', // CRT_PHOSPHORS: a single-color tube shows the picture in that color and has no mask
     crtScreenSize: 50,    // percent, the Basic tab's Screen size slider (0 small, 100 large); it sets the sliders in CRT_COMBOS
     crtAmbientLight: 50,  // percent, the Basic tab's Ambient lighting slider (0 dark, 100 bright; 50 neutral)
+    crtTubeAge: 0,        // percent, the Basic tab's Tube age slider (0 fresh, 100 worn)
+    crtMoire: 0,          // percent, the Basic tab's Moire reduction slider (0 off, 100 most)
     crtClosed: ['phosphor', 'signal', 'tuner', 'glass', 'cabinet', 'lighting', 'reflection', 'picture'],   // CRT_GROUPS: the groups of the TUBE panel that are folded shut
     crtLineBend: 'on',    // CRT_BEND_CHOICES: scanlines follow the screen's curve (off: they stay straight)
     crtMaskBend: 'on',    // the mask follows the curve
@@ -245,7 +247,7 @@
   CRT_PICTURE_SLIDERS.splice(4, 0, ['crtHue', 'Tint', { min: -45, max: 45, step: 1, unit: '°' }]);   // Tube only: rotates the colors toward green or magenta (crtTint is the glass's)
   CRT_PICTURE_SLIDERS.splice(5, 0, ['crtWhitePoint', 'White point', { min: 4000, max: 12000, step: 100, unit: ' K' }]);   // Tube only, after Saturation
   // The saved values that make up a Tube look: everything but the on switch, the folded groups and the presets themselves.
-  const CRT_LOOK_KEYS = Object.keys(DEFAULTS).filter(key => key.startsWith('crt') && !['crtOn', 'crtScreenSize', 'crtAmbientLight', 'crtClosed', 'crtPresets', 'crtPresetApply'].includes(key));
+  const CRT_LOOK_KEYS = Object.keys(DEFAULTS).filter(key => key.startsWith('crt') && !['crtOn', 'crtScreenSize', 'crtAmbientLight', 'crtTubeAge', 'crtMoire', 'crtClosed', 'crtPresets', 'crtPresetApply'].includes(key));
   const CRT_PRESET_PARTS = [['both', 'Both'], ['cabinet', 'Cabinet'], ['screen', 'Screen']];
   const CRT_PRESET_NAME_MAX = 30;
   const CRT_LOOK_CHOICES = { crtTintColor: CRT_TINTS, crtCabinet: CRT_CABINET_CHOICES, crtAspect: CRT_ASPECTS, crtFit: PICTURE_CROP_FITS, crtMaskType: CRT_MASK_TYPES, crtPhosphor: CRT_PHOSPHORS, crtLineBend: CRT_BEND_CHOICES, crtMaskBend: CRT_BEND_CHOICES, crtDeflection: CRT_DEFLECTIONS, crtTuner: CRT_TUNERS, crtSignal: CRT_SIGNALS, crtReflectionShape: CRT_REFLECTION_SHAPES, crtReflectionFrom: CRT_REFLECTION_FROMS };
@@ -343,6 +345,8 @@
         if (CRT_MASK_TYPES.some(([key]) => key === parsed.crtMaskType)) out.crtMaskType = parsed.crtMaskType;
         if (CRT_PHOSPHORS.some(([key]) => key === parsed.crtPhosphor)) out.crtPhosphor = parsed.crtPhosphor;
         if (Number.isInteger(parsed.crtAmbientLight) && parsed.crtAmbientLight >= 0 && parsed.crtAmbientLight <= 100) out.crtAmbientLight = parsed.crtAmbientLight;
+        if (Number.isInteger(parsed.crtTubeAge) && parsed.crtTubeAge >= 0 && parsed.crtTubeAge <= 100) out.crtTubeAge = parsed.crtTubeAge;
+        if (Number.isInteger(parsed.crtMoire) && parsed.crtMoire >= 0 && parsed.crtMoire <= 100) out.crtMoire = parsed.crtMoire;
         if (Number.isInteger(parsed.crtScreenSize) && parsed.crtScreenSize >= 0 && parsed.crtScreenSize <= 100) out.crtScreenSize = parsed.crtScreenSize;
         if (Array.isArray(parsed.crtClosed)) out.crtClosed = CRT_GROUPS.map(g => g[0]).filter(key => parsed.crtClosed.includes(key));
         if (CRT_BEND_CHOICES.some(([key]) => key === parsed.crtLineBend)) out.crtLineBend = parsed.crtLineBend;
@@ -1859,9 +1863,13 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_MODE_LINES = 0, CRT_MODE_BLOOM = 1, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
   const crtClamp = (value, low, high) => Math.min(high, Math.max(low, value));
   const CRT_TABS = [['basic', 'Basic'], ['presets', 'Presets'], ['advanced', 'Advanced']];
-  // Basic tab's combo sliders: each is [saved name, label, label at 0, label at 100, sliders set at 0, sliders set at 100, sliders shifted by their travel over the whole slider], and sets and shifts those sliders.
+  // Basic tab's combo sliders: each is [saved name, label, label at 0, label at 100, sliders set at 0, sliders set at 100, sliders shifted by their travel over the whole slider, optional [label, bend settings] of a toggle that turns those Follow curve settings off], and sets and shifts those sliders.
   const CRT_COMBOS = [['crtScreenSize', 'Screen size', 'Small', 'Large', [['crtCurve', 40], ['crtCorner', 60], ['crtGlassThickness', 4], ['crtTint', 0]], [['crtCurve', 15], ['crtCorner', 10], ['crtGlassThickness', 1], ['crtTint', 40]], []],
-    ['crtAmbientLight', 'Ambient lighting', 'Dark', 'Bright', [['crtAmbient', 0], ['crtGlare', 0], ['crtGlareHaze', 0], ['crtGlareSize', 30], ['crtFrameGlow', 60], ['crtShadowSharp', 0], ['crtShadowLength', 5]], [['crtAmbient', 15], ['crtGlare', 40], ['crtGlareHaze', 40], ['crtGlareSize', 50], ['crtFrameGlow', 15], ['crtShadowSharp', 60], ['crtShadowLength', 100]], [['crtDiffusion', 40], ['crtHalation', 20], ['crtTint', 20], ['crtBrightness', -20], ['crtSaturation', -40], ['crtDim', -20]]]];
+    ['crtAmbientLight', 'Ambient lighting', 'Dark', 'Bright', [['crtAmbient', 0], ['crtGlare', 0], ['crtGlareHaze', 0], ['crtGlareSize', 30], ['crtFrameGlow', 60], ['crtShadowSharp', 0], ['crtShadowLength', 5]], [['crtAmbient', 15], ['crtGlare', 40], ['crtGlareHaze', 40], ['crtGlareSize', 50], ['crtFrameGlow', 15], ['crtShadowSharp', 60], ['crtShadowLength', 100]], [['crtDiffusion', 40], ['crtHalation', 20], ['crtTint', 20], ['crtBrightness', -20], ['crtSaturation', -40], ['crtDim', -20]]],
+    ['crtTubeAge', 'Tube age', 'Fresh', 'Worn', [['crtBurnIn', 0], ['crtAfterglow', 0]], [['crtBurnIn', 60], ['crtAfterglow', 150]], [['crtHalation', 30], ['crtDiffusion', 20], ['crtFringe', 20]]],
+    ['crtMoire', 'Moire reduction', 'Off', 'Max', [], [], [['crtScan', -50], ['crtMask', -50]], ['Decouple from curve', ['crtLineBend', 'crtMaskBend']]]];
+  // Basic tab's toggles: [label, sliders set when on, sliders set when off]; a toggle reads as on while any of its sliders is above its off value.
+  const CRT_TOGGLES = [['Dust and scratches', [['crtDust', 60], ['crtScratches', 50], ['crtScratchCount', 70]], [['crtDust', 0], ['crtScratches', 0], ['crtScratchCount', 50]]]];
   const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_SIGNAL_SLIDERS, CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_LIGHTING_SLIDERS, CRT_PICTURE_SLIDERS);
   let crt = null;
   let crtPanel = null;
@@ -3046,6 +3054,16 @@ void main() {
       button.setAttribute('aria-pressed', String(on));
       button.classList.toggle('popup-toggle-btn--on', on);
     });
+    crtPanel.querySelectorAll('[data-crt-decouple]').forEach(button => {
+      const on = button.dataset.crtDecouple.split(' ').every(bendKey => settings[bendKey] === 'off');
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
+    });
+    crtPanel.querySelectorAll('[data-crt-toggle]').forEach(button => {
+      const on = CRT_TOGGLES[button.dataset.crtToggle][2].some(([key, off]) => settings[key] > off);
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
+    });
     syncCrtPresets();
     crtPanel.querySelectorAll('.delve-group-head').forEach(heading => {
       const open = !settings.crtClosed.includes(heading.dataset.group);
@@ -3174,7 +3192,7 @@ void main() {
     });
     const basic = document.createElement('div');
     basic.dataset.crtSection = 'basic';
-    CRT_COMBOS.forEach(([key, name, lowLabel, highLabel, atLow, atHigh, shifts]) => {
+    CRT_COMBOS.forEach(([key, name, lowLabel, highLabel, atLow, atHigh, shifts, decouple]) => {
       const heading = document.createElement('p');
       heading.className = 'delve-crt-subhead'; heading.textContent = name;
       const row = document.createElement('label');
@@ -3203,6 +3221,34 @@ void main() {
       });
       row.append(low, slider, high);
       basic.append(heading, row);
+      if (!decouple) return;
+      const [decoupleLabel, bendKeys] = decouple;
+      const toggleRow = document.createElement('div');
+      toggleRow.className = 'delve-row';
+      const toggleLabel = document.createElement('span');
+      toggleLabel.className = 'delve-label'; toggleLabel.textContent = decoupleLabel;
+      const toggle = document.createElement('button');
+      toggle.type = 'button'; toggle.className = 'popup-toggle-btn'; toggle.textContent = 'On'; toggle.dataset.crtDecouple = bendKeys.join(' ');
+      toggle.addEventListener('click', () => {
+        const decoupled = bendKeys.every(bendKey => settings[bendKey] === 'off');
+        setSettings(Object.fromEntries(bendKeys.map(bendKey => [bendKey, decoupled ? 'on' : 'off'])));
+      });
+      toggleRow.append(toggleLabel, toggle);
+      basic.append(toggleRow);
+    });
+    CRT_TOGGLES.forEach(([label, atOn, atOff], index) => {
+      const toggleRow = document.createElement('div');
+      toggleRow.className = 'delve-row';
+      const toggleLabel = document.createElement('span');
+      toggleLabel.className = 'delve-label'; toggleLabel.textContent = label;
+      const toggle = document.createElement('button');
+      toggle.type = 'button'; toggle.className = 'popup-toggle-btn'; toggle.textContent = 'On'; toggle.dataset.crtToggle = index;
+      toggle.addEventListener('click', () => {
+        const on = atOff.some(([key, off]) => settings[key] > off);
+        setSettings(Object.fromEntries((on ? atOff : atOn).map(([key, value]) => [key, value])));
+      });
+      toggleRow.append(toggleLabel, toggle);
+      basic.append(toggleRow);
     });
     const presets = document.createElement('div');
     presets.dataset.crtSection = 'presets';

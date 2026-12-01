@@ -2,6 +2,11 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.69 - 2026-12-01
+- Added: Tube age (Fresh to Worn) in the Tube Basic tab sets Burn-in and Afterglow and raises Halation, Diffusion and Color fringing.
+- Added: Moire reduction in the Tube Basic tab lowers Scanlines and Mask strength, with a Decouple from curve button that turns Follow curve off for both.
+- Added: A Dust and scratches button in the Tube Basic tab adds both to the glass or clears them.
+
 ## 0.43.68 - 2026-12-01
 - Added: A Basic tab in the Tube menu with two combo sliders, each moving several Advanced sliders at once. Screen size (Small to Large) sets Curve, Corners, Glass thickness and Tint.
 - Added: Ambient lighting (Dark to Bright) sets Ambient, both Veiling glare sliders, the glare size, Frame glow and the shadow sharpness and length, and shifts your Diffusion, Halation, Tint, Brightness, Saturation and Dim by the amount you slide.

@@ -35,6 +35,16 @@
       button.setAttribute('aria-pressed', String(on));
       button.classList.toggle('popup-toggle-btn--on', on);
     });
+    crtPanel.querySelectorAll('[data-crt-decouple]').forEach(button => {
+      const on = button.dataset.crtDecouple.split(' ').every(bendKey => settings[bendKey] === 'off');
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
+    });
+    crtPanel.querySelectorAll('[data-crt-toggle]').forEach(button => {
+      const on = CRT_TOGGLES[button.dataset.crtToggle][2].some(([key, off]) => settings[key] > off);
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
+    });
     syncCrtPresets();
     crtPanel.querySelectorAll('.delve-group-head').forEach(heading => {
       const open = !settings.crtClosed.includes(heading.dataset.group);
@@ -163,7 +173,7 @@
     });
     const basic = document.createElement('div');
     basic.dataset.crtSection = 'basic';
-    CRT_COMBOS.forEach(([key, name, lowLabel, highLabel, atLow, atHigh, shifts]) => {
+    CRT_COMBOS.forEach(([key, name, lowLabel, highLabel, atLow, atHigh, shifts, decouple]) => {
       const heading = document.createElement('p');
       heading.className = 'delve-crt-subhead'; heading.textContent = name;
       const row = document.createElement('label');
@@ -192,6 +202,34 @@
       });
       row.append(low, slider, high);
       basic.append(heading, row);
+      if (!decouple) return;
+      const [decoupleLabel, bendKeys] = decouple;
+      const toggleRow = document.createElement('div');
+      toggleRow.className = 'delve-row';
+      const toggleLabel = document.createElement('span');
+      toggleLabel.className = 'delve-label'; toggleLabel.textContent = decoupleLabel;
+      const toggle = document.createElement('button');
+      toggle.type = 'button'; toggle.className = 'popup-toggle-btn'; toggle.textContent = 'On'; toggle.dataset.crtDecouple = bendKeys.join(' ');
+      toggle.addEventListener('click', () => {
+        const decoupled = bendKeys.every(bendKey => settings[bendKey] === 'off');
+        setSettings(Object.fromEntries(bendKeys.map(bendKey => [bendKey, decoupled ? 'on' : 'off'])));
+      });
+      toggleRow.append(toggleLabel, toggle);
+      basic.append(toggleRow);
+    });
+    CRT_TOGGLES.forEach(([label, atOn, atOff], index) => {
+      const toggleRow = document.createElement('div');
+      toggleRow.className = 'delve-row';
+      const toggleLabel = document.createElement('span');
+      toggleLabel.className = 'delve-label'; toggleLabel.textContent = label;
+      const toggle = document.createElement('button');
+      toggle.type = 'button'; toggle.className = 'popup-toggle-btn'; toggle.textContent = 'On'; toggle.dataset.crtToggle = index;
+      toggle.addEventListener('click', () => {
+        const on = atOff.some(([key, off]) => settings[key] > off);
+        setSettings(Object.fromEntries((on ? atOff : atOn).map(([key, value]) => [key, value])));
+      });
+      toggleRow.append(toggleLabel, toggle);
+      basic.append(toggleRow);
     });
     const presets = document.createElement('div');
     presets.dataset.crtSection = 'presets';
