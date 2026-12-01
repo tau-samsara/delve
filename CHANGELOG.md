@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.61 - 2026-11-30
+- Changed: Tube's Dust now also covers the black ring that Glass thickness makes round the picture.
+
 ## 0.43.60 - 2026-11-30
 - Changed: Tube's Dust wipes now run mostly left to right with one or two up and down, and the middle of the screen stays nearly clear even at full Dust.
 

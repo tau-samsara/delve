@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.60
+// @version      0.43.61
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2445,7 +2445,7 @@ void main() {
     crt.progress.className = 'delve-crt-progress';
     crt.progress.hidden = true;
     wrap.append(crt.progress);
-    box.after(crt.glass.border, crt.cabinet.element);
+    box.after(crt.glass.border, crt.glass.ringDust, crt.cabinet.element);
     crt.unbindTransport = crtBindTransport();
     crt.unwatchPixelRatio = crtWatchPixelRatio();
     root.setAttribute('data-delve-tube', '');
@@ -2485,6 +2485,7 @@ void main() {
     cabinet.face.remove();
     wrap.style.removeProperty('clip-path');
     glass.border.remove();
+    glass.ringDust.remove();
     root.removeAttribute('data-delve-tube');
     document.getElementById('delve-crt-levels')?.remove();
   }
@@ -2601,7 +2602,7 @@ void main() {
     // While the picture is unknown (a channel change), the static is drawn at the last picture's size.
     const standIn = crt.snow || crt.cover || crt.text;
     const videoWidth = video.videoWidth || (standIn ? crt.lastWidth || 640 : 0), videoHeight = video.videoHeight || (standIn ? crt.lastHeight || 480 : 0);
-    if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.cabinet.element.hidden = crt.cabinet.backing.hidden = crt.cabinet.face.hidden = true; crt.wrap.style.removeProperty('clip-path'); crt.glass.border.style.display = 'none'; crt.ready = false; return; }
+    if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.cabinet.element.hidden = crt.cabinet.backing.hidden = crt.cabinet.face.hidden = true; crt.wrap.style.removeProperty('clip-path'); crt.glass.border.style.display = crt.glass.ringDust.style.display = 'none'; crt.ready = false; return; }
     box.hidden = false;
     const dpr = crt.pixelRatio || window.devicePixelRatio || 1;
     const videoAspect = videoWidth / videoHeight;
@@ -2709,6 +2710,7 @@ void main() {
     crtApplyGlass(PW, PH);
     crtApplyBlemishes(W, H);
     crtApplyGlassBorder(cssW, cssH, boxLeft, boxTop, look.corner, look.curvature, warp);
+    crtApplyRingDust(W / cssW);
     const wrapRect = crt.wrap.getBoundingClientRect();
     crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);
     crtApplyLighting(cssW, cssH, mask ? mask.average : 1);
@@ -3781,7 +3783,9 @@ void main() {
     const glass = {
       diffusion: layer('canvas', '', vignette), halo: layer('canvas', CRT_ADD_BLEND, vignette), halo2: layer('canvas', CRT_ADD_BLEND, vignette),
       tint: layer('div', 'multiply', frame), scratches: layer('div', 'multiply', frame), border: crtMakeBorder(), clip: '',
-      dust: layer('canvas', '', frame), blemishKeys: {},
+      dust: layer('canvas', '', frame), blemishKeys: {}, ring: null, ringKey: '',
+      // The same dust over the black ring the glass's thickness makes, beside the tube like the ring itself.
+      ringDust: Object.assign(document.createElement('canvas'), { className: 'delve-crt-glass' }),
       quarter: copy(), fortyEighth: copy(), scratchKey: -1, diffusionOn: false, halationOn: false,
     };
     ['diffusion', 'halo', 'halo2', 'quarter', 'fortyEighth'].forEach(name => { glass[name + 'Ctx'] = glass[name].getContext('2d'); });
@@ -3876,7 +3880,7 @@ void main() {
     const { border } = crt.glass;
     const thickness = settings.crtGlassThickness / 100;
     border.style.display = thickness > 0 ? '' : 'none';
-    if (!(thickness > 0)) { crt.glass.clip = ''; border.dataset.key = ''; return; }
+    if (!(thickness > 0)) { crt.glass.clip = ''; border.dataset.key = ''; crt.glass.ring = null; return; }
     const key = [thickness, cssW, cssH, curvature, warp && warp.gl.L, corner, left, top].join();
     if (key === border.dataset.key) return;
     border.dataset.key = key;
@@ -3891,6 +3895,19 @@ void main() {
     Object.assign(border.style, { left: left - margin + 'px', top: top - margin + 'px', width: totalW + 'px', height: totalH + 'px' });
     border.setAttribute('viewBox', '0 0 ' + totalW + ' ' + totalH);
     border.firstElementChild.setAttribute('d', outer + inner);
+    crt.glass.ring = { margin, totalW, totalH, left: left - margin, top: top - margin, path: outer + inner, key };
+  }
+  // Dust on the ring: drawn like the picture's for the ring's whole box, then cut to the ring. scale is device pixels per css pixel.
+  function crtApplyRingDust(scale) {
+    const { glass } = crt, { ring, ringDust } = glass, amount = settings.crtDust / 100;
+    ringDust.style.display = ring && amount > 0 ? '' : 'none';
+    if (!ring || !(amount > 0)) { glass.ringKey = ''; return; }
+    const key = [ring.key, scale, amount].join();
+    if (key === glass.ringKey) return;
+    glass.ringKey = key;
+    ringDust.width = Math.round(ring.totalW * scale); ringDust.height = Math.round(ring.totalH * scale);
+    crtDrawDust(ringDust.getContext('2d'), ringDust.width, ringDust.height, amount, crtSeededRandom(7919));
+    Object.assign(ringDust.style, { position: 'absolute', pointerEvents: 'none', left: ring.left + 'px', top: ring.top + 'px', width: ring.totalW + 'px', height: ring.totalH + 'px', clipPath: "path(evenodd, '" + ring.path + "')" });
   }
 
   // Blemishes on the glass: pale marks, as dust and grease catch the light. Each is a canvas drawn once for a size and an amount (the same marks each time).
@@ -4535,7 +4552,8 @@ void main() {
 
     // Dust shows as much as the room is lit and glint most where the glare is.
     const lit = Math.min(1, ambient / 0.3 * CRT_LIT_AMBIENT + glare * CRT_LIT_GLARE + haze * CRT_LIT_HAZE);
-    const glareMask = glare > 0 ? 'radial-gradient(ellipse ' + (size * cssW).toFixed(1) + 'px ' + (size * cssH).toFixed(1) + 'px at ' + centerX.toFixed(1) + 'px ' + centerY.toFixed(1) + 'px, #000, rgba(0,0,0,' + (1 - 0.6 * glare).toFixed(2) + '))' : '';
+    // The ring's dust is offset by the ring's margin, so its mask is too.
+    const glareMask = shift => glare > 0 ? 'radial-gradient(ellipse ' + (size * cssW).toFixed(1) + 'px ' + (size * cssH).toFixed(1) + 'px at ' + (centerX + shift).toFixed(1) + 'px ' + (centerY + shift).toFixed(1) + 'px, #000, rgba(0,0,0,' + (1 - 0.6 * glare).toFixed(2) + '))' : '';
     crtLightBlemishes(cssW, angle, lit, glareMask);
 
     crtApplyScratchShadows(cssW, angle);
@@ -4575,9 +4593,10 @@ void main() {
     CRT_LIT_BLEMISHES.forEach(([name, key, dark, dim, scatters]) => {
       const strength = 0.4 + 0.6 * settings[key] / 100, pale = glass[name], dimmer = glass[name + 'Dark'];
       pale.style.opacity = (strength * (dark + (1 - dark) * lit)).toFixed(3);
-      pale.style.maskImage = pale.style.webkitMaskImage = glareMask;
+      pale.style.maskImage = pale.style.webkitMaskImage = glareMask(0);
       // Dust also scatters the light: a halo round every mark that grows with the light on it.
       if (scatters) pale.style.filter = 'blur(0.4px) brightness(' + (0.45 + 0.55 * lit).toFixed(2) + ') drop-shadow(0 0 ' + (1 + 3 * lit).toFixed(1) + 'px rgba(' + CRT_DUST_PALE + ',' + (0.25 + 0.6 * lit).toFixed(2) + '))';
+      if (name === 'dust') Object.assign(glass.ringDust.style, { opacity: pale.style.opacity, filter: pale.style.filter, maskImage: glareMask(crt.glass.ring ? crt.glass.ring.margin : 0) });
       dimmer.style.filter = 'brightness(0.35)';
       dimmer.style.opacity = (dim * strength).toFixed(3);
       [[glass[name + 'Shadow'], near, 0, 0.8], [glass[name + 'Cast'], thrown, thrown * 0.25, 0.75]].forEach(([caster, distance, blur, opacity]) => {

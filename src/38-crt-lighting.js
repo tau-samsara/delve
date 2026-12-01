@@ -81,7 +81,8 @@
 
     // Dust shows as much as the room is lit and glint most where the glare is.
     const lit = Math.min(1, ambient / 0.3 * CRT_LIT_AMBIENT + glare * CRT_LIT_GLARE + haze * CRT_LIT_HAZE);
-    const glareMask = glare > 0 ? 'radial-gradient(ellipse ' + (size * cssW).toFixed(1) + 'px ' + (size * cssH).toFixed(1) + 'px at ' + centerX.toFixed(1) + 'px ' + centerY.toFixed(1) + 'px, #000, rgba(0,0,0,' + (1 - 0.6 * glare).toFixed(2) + '))' : '';
+    // The ring's dust is offset by the ring's margin, so its mask is too.
+    const glareMask = shift => glare > 0 ? 'radial-gradient(ellipse ' + (size * cssW).toFixed(1) + 'px ' + (size * cssH).toFixed(1) + 'px at ' + (centerX + shift).toFixed(1) + 'px ' + (centerY + shift).toFixed(1) + 'px, #000, rgba(0,0,0,' + (1 - 0.6 * glare).toFixed(2) + '))' : '';
     crtLightBlemishes(cssW, angle, lit, glareMask);
 
     crtApplyScratchShadows(cssW, angle);
@@ -121,9 +122,10 @@
     CRT_LIT_BLEMISHES.forEach(([name, key, dark, dim, scatters]) => {
       const strength = 0.4 + 0.6 * settings[key] / 100, pale = glass[name], dimmer = glass[name + 'Dark'];
       pale.style.opacity = (strength * (dark + (1 - dark) * lit)).toFixed(3);
-      pale.style.maskImage = pale.style.webkitMaskImage = glareMask;
+      pale.style.maskImage = pale.style.webkitMaskImage = glareMask(0);
       // Dust also scatters the light: a halo round every mark that grows with the light on it.
       if (scatters) pale.style.filter = 'blur(0.4px) brightness(' + (0.45 + 0.55 * lit).toFixed(2) + ') drop-shadow(0 0 ' + (1 + 3 * lit).toFixed(1) + 'px rgba(' + CRT_DUST_PALE + ',' + (0.25 + 0.6 * lit).toFixed(2) + '))';
+      if (name === 'dust') Object.assign(glass.ringDust.style, { opacity: pale.style.opacity, filter: pale.style.filter, maskImage: glareMask(crt.glass.ring ? crt.glass.ring.margin : 0) });
       dimmer.style.filter = 'brightness(0.35)';
       dimmer.style.opacity = (dim * strength).toFixed(3);
       [[glass[name + 'Shadow'], near, 0, 0.8], [glass[name + 'Cast'], thrown, thrown * 0.25, 0.75]].forEach(([caster, distance, blur, opacity]) => {

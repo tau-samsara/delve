@@ -38,7 +38,9 @@
     const glass = {
       diffusion: layer('canvas', '', vignette), halo: layer('canvas', CRT_ADD_BLEND, vignette), halo2: layer('canvas', CRT_ADD_BLEND, vignette),
       tint: layer('div', 'multiply', frame), scratches: layer('div', 'multiply', frame), border: crtMakeBorder(), clip: '',
-      dust: layer('canvas', '', frame), blemishKeys: {},
+      dust: layer('canvas', '', frame), blemishKeys: {}, ring: null, ringKey: '',
+      // The same dust over the black ring the glass's thickness makes, beside the tube like the ring itself.
+      ringDust: Object.assign(document.createElement('canvas'), { className: 'delve-crt-glass' }),
       quarter: copy(), fortyEighth: copy(), scratchKey: -1, diffusionOn: false, halationOn: false,
     };
     ['diffusion', 'halo', 'halo2', 'quarter', 'fortyEighth'].forEach(name => { glass[name + 'Ctx'] = glass[name].getContext('2d'); });
@@ -133,7 +135,7 @@
     const { border } = crt.glass;
     const thickness = settings.crtGlassThickness / 100;
     border.style.display = thickness > 0 ? '' : 'none';
-    if (!(thickness > 0)) { crt.glass.clip = ''; border.dataset.key = ''; return; }
+    if (!(thickness > 0)) { crt.glass.clip = ''; border.dataset.key = ''; crt.glass.ring = null; return; }
     const key = [thickness, cssW, cssH, curvature, warp && warp.gl.L, corner, left, top].join();
     if (key === border.dataset.key) return;
     border.dataset.key = key;
@@ -148,6 +150,19 @@
     Object.assign(border.style, { left: left - margin + 'px', top: top - margin + 'px', width: totalW + 'px', height: totalH + 'px' });
     border.setAttribute('viewBox', '0 0 ' + totalW + ' ' + totalH);
     border.firstElementChild.setAttribute('d', outer + inner);
+    crt.glass.ring = { margin, totalW, totalH, left: left - margin, top: top - margin, path: outer + inner, key };
+  }
+  // Dust on the ring: drawn like the picture's for the ring's whole box, then cut to the ring. scale is device pixels per css pixel.
+  function crtApplyRingDust(scale) {
+    const { glass } = crt, { ring, ringDust } = glass, amount = settings.crtDust / 100;
+    ringDust.style.display = ring && amount > 0 ? '' : 'none';
+    if (!ring || !(amount > 0)) { glass.ringKey = ''; return; }
+    const key = [ring.key, scale, amount].join();
+    if (key === glass.ringKey) return;
+    glass.ringKey = key;
+    ringDust.width = Math.round(ring.totalW * scale); ringDust.height = Math.round(ring.totalH * scale);
+    crtDrawDust(ringDust.getContext('2d'), ringDust.width, ringDust.height, amount, crtSeededRandom(7919));
+    Object.assign(ringDust.style, { position: 'absolute', pointerEvents: 'none', left: ring.left + 'px', top: ring.top + 'px', width: ring.totalW + 'px', height: ring.totalH + 'px', clipPath: "path(evenodd, '" + ring.path + "')" });
   }
 
   // Blemishes on the glass: pale marks, as dust and grease catch the light. Each is a canvas drawn once for a size and an amount (the same marks each time).

@@ -69,7 +69,7 @@
     crt.progress.className = 'delve-crt-progress';
     crt.progress.hidden = true;
     wrap.append(crt.progress);
-    box.after(crt.glass.border, crt.cabinet.element);
+    box.after(crt.glass.border, crt.glass.ringDust, crt.cabinet.element);
     crt.unbindTransport = crtBindTransport();
     crt.unwatchPixelRatio = crtWatchPixelRatio();
     root.setAttribute('data-delve-tube', '');
@@ -109,6 +109,7 @@
     cabinet.face.remove();
     wrap.style.removeProperty('clip-path');
     glass.border.remove();
+    glass.ringDust.remove();
     root.removeAttribute('data-delve-tube');
     document.getElementById('delve-crt-levels')?.remove();
   }
@@ -225,7 +226,7 @@
     // While the picture is unknown (a channel change), the static is drawn at the last picture's size.
     const standIn = crt.snow || crt.cover || crt.text;
     const videoWidth = video.videoWidth || (standIn ? crt.lastWidth || 640 : 0), videoHeight = video.videoHeight || (standIn ? crt.lastHeight || 480 : 0);
-    if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.cabinet.element.hidden = crt.cabinet.backing.hidden = crt.cabinet.face.hidden = true; crt.wrap.style.removeProperty('clip-path'); crt.glass.border.style.display = 'none'; crt.ready = false; return; }
+    if (!ew || !eh || !videoWidth || !videoHeight) { box.hidden = true; crt.cabinet.element.hidden = crt.cabinet.backing.hidden = crt.cabinet.face.hidden = true; crt.wrap.style.removeProperty('clip-path'); crt.glass.border.style.display = crt.glass.ringDust.style.display = 'none'; crt.ready = false; return; }
     box.hidden = false;
     const dpr = crt.pixelRatio || window.devicePixelRatio || 1;
     const videoAspect = videoWidth / videoHeight;
@@ -333,6 +334,7 @@
     crtApplyGlass(PW, PH);
     crtApplyBlemishes(W, H);
     crtApplyGlassBorder(cssW, cssH, boxLeft, boxTop, look.corner, look.curvature, warp);
+    crtApplyRingDust(W / cssW);
     const wrapRect = crt.wrap.getBoundingClientRect();
     crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);
     crtApplyLighting(cssW, cssH, mask ? mask.average : 1);
