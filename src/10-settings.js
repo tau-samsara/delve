@@ -127,6 +127,7 @@
     crtAmbientLight: 50,  // percent, the Basic tab's Ambient lighting slider (0 dark, 100 bright; 50 neutral)
     crtTubeAge: 0,        // percent, the Basic tab's Tube age slider (0 fresh, 100 worn)
     crtMoire: 0,          // percent, the Basic tab's Moire reduction slider (0 off, 100 most)
+    crtScreenBrightness: 50,   // percent, the Basic tab's Screen brightness slider (0 dim, 100 bright; 50 neutral)
     crtClosed: ['phosphor', 'signal', 'tuner', 'glass', 'cabinet', 'lighting', 'reflection', 'picture'],   // CRT_GROUPS: the groups of the TUBE panel that are folded shut
     crtLineBend: 'on',    // CRT_BEND_CHOICES: scanlines follow the screen's curve (off: they stay straight)
     crtMaskBend: 'on',    // the mask follows the curve
@@ -198,7 +199,7 @@
   CRT_PICTURE_SLIDERS.splice(4, 0, ['crtHue', 'Tint', { min: -45, max: 45, step: 1, unit: '°' }]);   // Tube only: rotates the colors toward green or magenta (crtTint is the glass's)
   CRT_PICTURE_SLIDERS.splice(5, 0, ['crtWhitePoint', 'White point', { min: 4000, max: 12000, step: 100, unit: ' K' }]);   // Tube only, after Saturation
   // The saved values that make up a Tube look: everything but the on switch, the folded groups and the presets themselves.
-  const CRT_LOOK_KEYS = Object.keys(DEFAULTS).filter(key => key.startsWith('crt') && !['crtOn', 'crtScreenSize', 'crtAmbientLight', 'crtTubeAge', 'crtMoire', 'crtClosed', 'crtPresets', 'crtPresetApply'].includes(key));
+  const CRT_LOOK_KEYS = Object.keys(DEFAULTS).filter(key => key.startsWith('crt') && !['crtOn', 'crtScreenSize', 'crtAmbientLight', 'crtTubeAge', 'crtMoire', 'crtScreenBrightness', 'crtClosed', 'crtPresets', 'crtPresetApply'].includes(key));
   const CRT_PRESET_PARTS = [['both', 'Both'], ['cabinet', 'Cabinet'], ['screen', 'Screen']];
   const CRT_PRESET_NAME_MAX = 30;
   const CRT_LOOK_CHOICES = { crtTintColor: CRT_TINTS, crtCabinet: CRT_CABINET_CHOICES, crtAspect: CRT_ASPECTS, crtFit: PICTURE_CROP_FITS, crtMaskType: CRT_MASK_TYPES, crtPhosphor: CRT_PHOSPHORS, crtLineBend: CRT_BEND_CHOICES, crtMaskBend: CRT_BEND_CHOICES, crtDeflection: CRT_DEFLECTIONS, crtTuner: CRT_TUNERS, crtSignal: CRT_SIGNALS, crtReflectionShape: CRT_REFLECTION_SHAPES, crtReflectionFrom: CRT_REFLECTION_FROMS };
@@ -298,6 +299,7 @@
         if (Number.isInteger(parsed.crtAmbientLight) && parsed.crtAmbientLight >= 0 && parsed.crtAmbientLight <= 100) out.crtAmbientLight = parsed.crtAmbientLight;
         if (Number.isInteger(parsed.crtTubeAge) && parsed.crtTubeAge >= 0 && parsed.crtTubeAge <= 100) out.crtTubeAge = parsed.crtTubeAge;
         if (Number.isInteger(parsed.crtMoire) && parsed.crtMoire >= 0 && parsed.crtMoire <= 100) out.crtMoire = parsed.crtMoire;
+        if (Number.isInteger(parsed.crtScreenBrightness) && parsed.crtScreenBrightness >= 0 && parsed.crtScreenBrightness <= 100) out.crtScreenBrightness = parsed.crtScreenBrightness;
         if (Number.isInteger(parsed.crtScreenSize) && parsed.crtScreenSize >= 0 && parsed.crtScreenSize <= 100) out.crtScreenSize = parsed.crtScreenSize;
         if (Array.isArray(parsed.crtClosed)) out.crtClosed = CRT_GROUPS.map(g => g[0]).filter(key => parsed.crtClosed.includes(key));
         if (CRT_BEND_CHOICES.some(([key]) => key === parsed.crtLineBend)) out.crtLineBend = parsed.crtLineBend;

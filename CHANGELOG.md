@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.70 - 2026-12-01
+- Added: Screen brightness (Dim to Bright) in the Tube Basic tab shifts Brightness, Gamma, Dim, Bloom and Halation together.
+
 ## 0.43.73 - 2026-12-01
 - Fixed: With the Cabinet on, the monitor now fills the video's height exactly instead of running a few pixels past it.
 - Fixed: The cabinet's flat face is now the same width on all four sides, also when Top and bottom thickness is below 100%.
