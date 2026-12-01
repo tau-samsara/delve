@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.76 - 2026-12-01
+- Fixed: With Glass thickness on, the mirrored reflection of the picture on the cabinet's slope now starts at the glass's outer edge instead of the picture's edge.
+
 ## 0.43.75 - 2026-12-01
 - Changed: The Tube menu's tabs now run Presets, Basic, Advanced, with Presets first.
 

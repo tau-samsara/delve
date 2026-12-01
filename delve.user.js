@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.75
+// @version      0.43.76
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -4481,6 +4481,8 @@ void main() {
     mirror.width = mirrorWidth; mirror.height = mirrorHeight;
     Object.assign(mirror.style, { width: totalW + 'px', height: totalH + 'px' });
     cabinet.mirrorRect = [offset / totalW * mirrorWidth, offset / totalH * mirrorHeight, cssW / totalW * mirrorWidth, cssH / totalH * mirrorHeight];
+    // The picture is mirrored in the glass's outer edge, so each copy lies a ring's width (twice, both sides of the edge) farther out.
+    cabinet.mirrorGap = [2 * ring / totalW * mirrorWidth, 2 * ring / totalH * mirrorHeight];
     source.width = CRT_GLOW_RES; source.height = Math.max(8, Math.round(CRT_GLOW_RES * cssH / cssW));
     cabinet.pictureWidth = cssW; cabinet.pictureHeight = cssH;
   }
@@ -4500,14 +4502,14 @@ void main() {
     glowCtx.imageSmoothingEnabled = true;
     glowCtx.drawImage(source, ...cabinet.glowRect);
     if (mirror.style.display === 'none') return;
-    const [mirrorX, mirrorY, mirrorW, mirrorH] = cabinet.mirrorRect;
+    const [mirrorX, mirrorY, mirrorW, mirrorH] = cabinet.mirrorRect, [gapX, gapY] = cabinet.mirrorGap;
     mirrorCtx.clearRect(0, 0, mirror.width, mirror.height);
     mirrorCtx.imageSmoothingEnabled = true;
     for (const stepX of [-1, 0, 1]) {
       for (const stepY of [-1, 0, 1]) {
         if (!stepX && !stepY) continue;
         mirrorCtx.save();
-        mirrorCtx.translate(mirrorX + stepX * mirrorW + (stepX ? mirrorW : 0), mirrorY + stepY * mirrorH + (stepY ? mirrorH : 0));
+        mirrorCtx.translate(mirrorX + stepX * (mirrorW + gapX) + (stepX ? mirrorW : 0), mirrorY + stepY * (mirrorH + gapY) + (stepY ? mirrorH : 0));
         mirrorCtx.scale(stepX ? -1 : 1, stepY ? -1 : 1);
         mirrorCtx.drawImage(source, 0, 0, mirrorW, mirrorH);
         mirrorCtx.restore();
