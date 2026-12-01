@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.80
+// @version      0.43.81
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -4110,42 +4110,76 @@ void main() {
   };
   // Dust is grey-brown: the film's colour, and a paler one for the specks, fibers and ridges.
   const CRT_DUST_FILM = '172,156,136', CRT_DUST_PALE = '206,190,166';
-  // The cloth never reaches the rim, so dust cakes there (inset is the ring's width, which the band reaches across): a thick band that thins inward in lumps, heaviest in the corners, with a hard line of it against the frame.
+  // Soft blotchy noise: a few random cells stretched smooth over the canvas, alpha 0 to 1.
+  function crtDustNoise(width, height, cellsAcross, cellsDown, random) {
+    const cells = document.createElement('canvas');
+    cells.width = cellsAcross; cells.height = cellsDown;
+    const cellContext = cells.getContext('2d'), image = cellContext.createImageData(cellsAcross, cellsDown);
+    for (let at = 0; at < image.data.length; at += 4) image.data[at + 3] = 255 * random();
+    cellContext.putImageData(image, 0, 0);
+    const noise = document.createElement('canvas');
+    noise.width = width; noise.height = height;
+    const noiseContext = noise.getContext('2d');
+    noiseContext.imageSmoothingEnabled = true;
+    noiseContext.imageSmoothingQuality = 'high';
+    noiseContext.drawImage(cells, 0, 0, width, height);
+    return noise;
+  }
+  // A grain of dust: a small lumpy polygon, not a disc.
+  function crtDustGrain(context, x, y, radius, random) {
+    const corners = 5 + Math.floor(random() * 3), turn = random() * 2 * Math.PI;
+    context.beginPath();
+    for (let corner = 0; corner < corners; corner++) {
+      const angle = turn + corner / corners * 2 * Math.PI, reach = radius * (0.55 + random() * 0.6);
+      context[corner ? 'lineTo' : 'moveTo'](x + Math.cos(angle) * reach, y + Math.sin(angle) * reach);
+    }
+    context.fill();
+  }
+  // The cloth never reaches the rim, so dust cakes there (inset is the ring's width, which the band reaches across): a narrow uneven band
+  // with a hard line against the frame, thinning inward in drifts of crumbs, a little heavier along the bottom and in the corners.
   function crtCakeDustAtEdges(context, width, height, amount, random, inset) {
-    const unit = height / 720, reach = (55 + 45 * amount) * unit + inset, strength = 0.55 + 0.45 * amount;
-    const edges = [[0, 0, 1, 0], [width, 0, -1, 0], [0, 0, 0, 1], [0, height, 0, -1]];
-    edges.forEach(([x, y, inX, inY]) => {
-      const band = context.createLinearGradient(x, y, x + inX * reach, y + inY * reach);
-      band.addColorStop(0, 'rgba(' + CRT_DUST_FILM + ',' + (0.55 * strength).toFixed(3) + ')');
-      band.addColorStop(0.3, 'rgba(' + CRT_DUST_FILM + ',' + (0.25 * strength).toFixed(3) + ')');
+    const unit = height / 720, reach = (18 + 22 * amount) * unit + inset, strength = 0.55 + 0.45 * amount;
+    const caked = document.createElement('canvas');
+    caked.width = width; caked.height = height;
+    const cake = caked.getContext('2d');
+    const edges = [[0, 0, 1, 0, 1], [width, 0, -1, 0, 1], [0, 0, 0, 1, 0.8], [0, height, 0, -1, 1.3]];
+    edges.forEach(([x, y, inX, inY, weight]) => {
+      const depth = reach * weight, band = cake.createLinearGradient(x, y, x + inX * depth, y + inY * depth);
+      band.addColorStop(0, 'rgba(' + CRT_DUST_FILM + ',' + (0.6 * strength).toFixed(3) + ')');
+      band.addColorStop(0.15, 'rgba(' + CRT_DUST_FILM + ',' + (0.3 * strength).toFixed(3) + ')');
+      band.addColorStop(0.5, 'rgba(' + CRT_DUST_FILM + ',' + (0.08 * strength).toFixed(3) + ')');
       band.addColorStop(1, 'rgba(' + CRT_DUST_FILM + ',0)');
-      context.fillStyle = band;
-      context.fillRect(inX ? Math.min(x, x + inX * reach) : 0, inY ? Math.min(y, y + inY * reach) : 0, inX ? reach : width, inY ? reach : height);
+      cake.fillStyle = band;
+      cake.fillRect(inX ? Math.min(x, x + inX * depth) : 0, inY ? Math.min(y, y + inY * depth) : 0, inX ? depth : width, inY ? depth : height);
     });
-    // Lumps and crumbs: most sit against the edge, a few reach well in, and the corners collect extra.
-    const lump = (x, y, radius, alpha) => {
-      context.fillStyle = 'rgba(' + (random() < 0.3 ? CRT_DUST_PALE : CRT_DUST_FILM) + ',' + alpha.toFixed(3) + ')';
-      context.beginPath();
-      context.arc(x, y, radius, 0, 7);
-      context.fill();
+    // Drifts: clusters of crumbs along the edges, packed tight at the rim and scattering inward.
+    const crumb = (x, y) => {
+      cake.fillStyle = 'rgba(' + (random() < 0.5 ? CRT_DUST_PALE : CRT_DUST_FILM) + ',' + (0.25 + random() * 0.5 * strength).toFixed(3) + ')';
+      crtDustGrain(cake, x, y, (0.4 + random() * random() * 2.2) * unit, random);
     };
-    for (let at = 0, count = Math.round(1.6 * (width + height) * strength); at < count; at++) {
-      const along = random(), depth = reach * 1.5 * random() * random() * random(), radius = (1 + random() * random() * 8) * unit, alpha = 0.12 + random() * 0.3 * strength;
-      const side = Math.floor(random() * 4);
-      if (side === 0) lump(depth, along * height, radius, alpha);
-      else if (side === 1) lump(width - depth, along * height, radius, alpha);
-      else if (side === 2) lump(along * width, depth, radius, alpha);
-      else lump(along * width, height - depth, radius, alpha);
+    for (let drift = 0, drifts = Math.round((width + height) / (40 * unit) * strength); drift < drifts; drift++) {
+      const side = Math.floor(random() * 4), along = random(), spread = (10 + random() * 50) * unit;
+      for (let at = 0, crumbs = 20 + random() * 60 * strength; at < crumbs; at++) {
+        const shift = along + crtBell(random) * spread / (side < 2 ? height : width), depth = reach * edges[side][4] * random() * random() * random() * 1.4;
+        if (side === 0) crumb(depth, shift * height);
+        else if (side === 1) crumb(width - depth, shift * height);
+        else if (side === 2) crumb(shift * width, depth);
+        else crumb(shift * width, height - depth);
+      }
     }
     [[0, 0], [width, 0], [0, height], [width, height]].forEach(([cornerX, cornerY]) => {
-      for (let at = 0; at < 260 * strength; at++) {
-        const angle = random() * 2 * Math.PI, distance = reach * 1.8 * random() * random();
-        lump(cornerX + Math.abs(Math.cos(angle)) * distance * (cornerX ? -1 : 1), cornerY + Math.abs(Math.sin(angle)) * distance * (cornerY ? -1 : 1), (1 + random() * 6) * unit, 0.15 + random() * 0.3);
+      for (let at = 0; at < 160 * strength; at++) {
+        const angle = random() * Math.PI / 2, distance = reach * 1.6 * random() * random();
+        crumb(cornerX + Math.cos(angle) * distance * (cornerX ? -1 : 1), cornerY + Math.sin(angle) * distance * (cornerY ? -1 : 1));
       }
     });
-    context.lineWidth = 3 * unit;
-    context.strokeStyle = 'rgba(' + CRT_DUST_PALE + ',' + (0.3 * strength).toFixed(3) + ')';
-    context.strokeRect(1.5 * unit, 1.5 * unit, width - 3 * unit, height - 3 * unit);
+    cake.lineWidth = 1.5 * unit;
+    cake.strokeStyle = 'rgba(' + CRT_DUST_PALE + ',' + (0.35 * strength).toFixed(3) + ')';
+    cake.strokeRect(unit, unit, width - 2 * unit, height - 2 * unit);
+    // Uneven along its length: thick in places, almost gone in others.
+    cake.globalCompositeOperation = 'destination-in';
+    cake.drawImage(crtDustNoise(width, height, 18, 10, () => 0.25 + 0.75 * random()), 0, 0);
+    context.drawImage(caked, 0, 0);
   }
   // Dust, as a film over the whole glass: fine grain and soft mottling, cut through by broad cloth wipes (arcs of bundled strokes with fine streaks),
   // then a few specks and fibers. Its brightness follows the lighting (39-crt-lighting.js).
@@ -4159,18 +4193,21 @@ void main() {
       image.data[at + 3] = 255 * (0.12 + 0.35 * random() * random());
     }
     grainContext.putImageData(image, 0, 0);
-    context.fillStyle = 'rgba(' + CRT_DUST_FILM + ',0.14)';
+    // A thin even film, mottled thicker and thinner, with the grain on top.
+    const mottle = crtDustNoise(width, height, 24, 14, random), film = document.createElement('canvas');
+    film.width = width; film.height = height;
+    const filmContext = film.getContext('2d');
+    filmContext.fillStyle = 'rgba(' + CRT_DUST_FILM + ',0.22)';
+    filmContext.fillRect(0, 0, width, height);
+    filmContext.globalCompositeOperation = 'destination-in';
+    filmContext.drawImage(mottle, 0, 0);
+    context.fillStyle = 'rgba(' + CRT_DUST_FILM + ',0.05)';
     context.fillRect(0, 0, width, height);
+    context.drawImage(film, 0, 0);
+    context.globalAlpha = 0.5;
     context.imageSmoothingEnabled = true;
     context.drawImage(grain, 0, 0, width, height);
-    for (let blot = 0; blot < 140; blot++) {
-      const x = random() * width, y = random() * height, radius = (25 + random() * 70) * unit;
-      const soft = context.createRadialGradient(x, y, 0, x, y, radius);
-      soft.addColorStop(0, 'rgba(' + CRT_DUST_FILM + ',' + (0.04 + random() * 0.08).toFixed(3) + ')');
-      soft.addColorStop(1, 'rgba(' + CRT_DUST_FILM + ',0)');
-      context.fillStyle = soft;
-      context.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
-    }
+    context.globalAlpha = 1;
     // Someone has wiped most of the film away: each wipe is a bundle of wide arcs about one centre, with fine streaks along it. Most run across the screen, one or two up and down.
     // The cloth pushes film into a ridge at the edge of each bundle, and the corners stay dusty.
     context.globalCompositeOperation = 'destination-out';
@@ -4214,11 +4251,10 @@ void main() {
       context.stroke();
     });
     crtCakeDustAtEdges(context, width, height, amount, random, inset);
-    for (let speck = 0, count = Math.round(amount * width * height / 12000); speck < count; speck++) {
-      context.fillStyle = 'rgba(' + CRT_DUST_PALE + ',' + (0.2 + random() * 0.55).toFixed(2) + ')';
-      context.beginPath();
-      context.arc(random() * width, random() * height, (0.3 + random() * random() * random() * 3.5) * unit, 0, 7);
-      context.fill();
+    // Specks: mostly single fine grains, a few larger crumbs.
+    for (let speck = 0, count = Math.round(amount * width * height / 1500); speck < count; speck++) {
+      context.fillStyle = 'rgba(' + CRT_DUST_PALE + ',' + (0.3 + random() * 0.5).toFixed(2) + ')';
+      crtDustGrain(context, random() * width, random() * height, Math.max(0.7, (0.35 + Math.pow(random(), 4) * 2.4) * unit), random);
     }
     context.lineCap = 'round';
     for (let fiber = 0, count = Math.round(amount * 20); fiber < count; fiber++) {

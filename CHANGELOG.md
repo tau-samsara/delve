@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.81 - 2026-12-01
+- Changed: Tube dust looks more like real dust on the glass: a thin, uneven layer caked along the edges instead of a wide band, fine irregular specks instead of round spots, and a patchy film.
+
 ## 0.43.80 - 2026-12-01
 - Fixed: On a small Tube screen the large TUNING title shrinks to normal size so it no longer runs into the channel number in the corner.
 
