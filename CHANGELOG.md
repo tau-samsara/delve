@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.67 - 2026-12-01
+- Changed: The Tube Brightness and Contrast sliders now start at 0% instead of 50%, for a wider range of control.
+
 ## 0.43.66 - 2026-12-01
 - Changed: Dust on the glass now hides the Tube reflection where it lies.
 

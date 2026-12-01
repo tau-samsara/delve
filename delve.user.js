@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.66
+// @version      0.43.67
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -156,7 +156,7 @@
     crtReflectionSharp: 60,
     crtReflectionX: -66,
     crtReflectionY: 1,
-    crtBrightness: 100,   // Tube's own picture settings, same meaning and ranges as Picture's (CRT_PICTURE_SLIDERS)
+    crtBrightness: 100,   // Tube's own picture settings, same meaning and ranges as Picture's, except Brightness and Contrast start at 0 (CRT_PICTURE_SLIDERS)
     crtContrast: 100,
     crtGamma: 0,          // hundredths of v3's gamma, -50 to 50
     crtSaturation: 100,
@@ -237,6 +237,7 @@
   // Tube's picture settings: the saved name of each part of the look.
   const CRT_PICTURE_KEYS = { brightness: 'crtBrightness', contrast: 'crtContrast', gamma: 'crtGamma', saturation: 'crtSaturation', hue: 'crtHue', whitePoint: 'crtWhitePoint', dim: 'crtDim', zoom: 'crtZoom', width: 'crtWidth', height: 'crtHeight', alignX: 'crtAlignX', alignY: 'crtAlignY' };
   const CRT_PICTURE_SLIDERS = ['crtBrightness', 'crtContrast', 'crtSaturation', 'crtDim', 'crtZoom', 'crtWidth', 'crtHeight', 'crtAlignX', 'crtAlignY'].map((key, index) => [key, ...PICTURE_SLIDERS[index].slice(1)]);
+  for (const slider of CRT_PICTURE_SLIDERS.slice(0, 2)) slider[2] = { ...slider[2], min: 0 };   // Tube's Brightness and Contrast start at 0
   CRT_PICTURE_SLIDERS.splice(2, 0, ['crtGamma', 'Gamma', { min: -50, max: 50, step: 5 }]);   // Tube only; v3's -0.5 to 0.5 in hundredths
   const CRT_NEUTRAL_WHITE_POINT = 6500;
   CRT_PICTURE_SLIDERS.splice(4, 0, ['crtHue', 'Tint', { min: -45, max: 45, step: 1, unit: '°' }]);   // Tube only: rotates the colors toward green or magenta (crtTint is the glass's)
