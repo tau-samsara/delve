@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.79 - 2026-12-01
+- Changed: While you drag a slider that changes the picture's size (Glass thickness, Bezel), the reflection and the cabinet's shadows are hidden and come back when you let go, which keeps the drag smooth in Firefox-based browsers.
+
 ## 0.43.78 - 2026-12-01
 - Fixed: Dragging the Glass thickness or Bezel slider with Dust on no longer freezes the picture on large screens; the dust is redrawn once the slider stops, and the wait adapts to slower browsers.
 

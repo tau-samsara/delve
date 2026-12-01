@@ -57,7 +57,7 @@
   }
 
   // Run with each layout. averageMask is how much light the mask lets through (1 without a mask), as the brightness gain makes up for it.
-  function crtApplyLighting(cssW, cssH, averageMask) {
+  function crtApplyLighting(cssW, cssH, averageMask, settling) {
     const { lighting, cabinet } = crt;
     const amount = key => settings[key] / 100;
     const angle = settings.crtLightAngle * Math.PI / 180;
@@ -87,13 +87,13 @@
     crtLightBlemishes(cssW, angle, lit, glareMask);
 
     crtApplyScratchShadows(cssW, angle);
-    crtApplyReflection(cssW, cssH);
+    crtApplyReflection(cssW, cssH, settling);
 
     const length = amount('crtShadowLength');
     const shadowOn = length > 0 && !cabinet.element.hidden && !!cabinet.holePath;
     const ring = crt.glass.ring;
-    lighting.shadow.style.display = shadowOn ? '' : 'none';
-    lighting.slopeGroup.style.display = shadowOn ? '' : 'none';
+    // Like the reflection, the blurred shadows are hidden while a size slider is dragged.
+    lighting.shadow.style.display = lighting.slopeGroup.style.display = shadowOn && !settling ? '' : 'none';
     if (!shadowOn) { lighting.shadowKey = ''; return; }
     const key = [cssW, cssH, cabinet.depth, settings.crtShadowSharp, settings.crtLightAngle, settings.crtShadowLength, cabinet.holePath, cabinet.outerPath, ring && ring.key].join();
     if (key === lighting.shadowKey) return;

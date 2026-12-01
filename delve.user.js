@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.78
+// @version      0.43.79
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2770,7 +2770,7 @@ void main() {
     crtApplyDust(W, H, cssW, settling);
     const wrapRect = crt.wrap.getBoundingClientRect();
     crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, heightBound ? eh : ew, heightBound, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);
-    crtApplyLighting(cssW, cssH, mask ? mask.average : 1);
+    crtApplyLighting(cssW, cssH, mask ? mask.average : 1, settling);
     if (redraw && !settling) crt.redrawWantedAt = performance.now();   // after the slow draws, so the next layout counts as part of the same change
     crt.ready = true;
     crt.wrap.style.setProperty('--delve-tube-gain', crt.gain);
@@ -4692,7 +4692,7 @@ void main() {
   }
 
   // Run with each layout. averageMask is how much light the mask lets through (1 without a mask), as the brightness gain makes up for it.
-  function crtApplyLighting(cssW, cssH, averageMask) {
+  function crtApplyLighting(cssW, cssH, averageMask, settling) {
     const { lighting, cabinet } = crt;
     const amount = key => settings[key] / 100;
     const angle = settings.crtLightAngle * Math.PI / 180;
@@ -4722,13 +4722,13 @@ void main() {
     crtLightBlemishes(cssW, angle, lit, glareMask);
 
     crtApplyScratchShadows(cssW, angle);
-    crtApplyReflection(cssW, cssH);
+    crtApplyReflection(cssW, cssH, settling);
 
     const length = amount('crtShadowLength');
     const shadowOn = length > 0 && !cabinet.element.hidden && !!cabinet.holePath;
     const ring = crt.glass.ring;
-    lighting.shadow.style.display = shadowOn ? '' : 'none';
-    lighting.slopeGroup.style.display = shadowOn ? '' : 'none';
+    // Like the reflection, the blurred shadows are hidden while a size slider is dragged.
+    lighting.shadow.style.display = lighting.slopeGroup.style.display = shadowOn && !settling ? '' : 'none';
     if (!shadowOn) { lighting.shadowKey = ''; return; }
     const key = [cssW, cssH, cabinet.depth, settings.crtShadowSharp, settings.crtLightAngle, settings.crtShadowLength, cabinet.holePath, cabinet.outerPath, ring && ring.key].join();
     if (key === lighting.shadowKey) return;
@@ -4951,13 +4951,14 @@ void main() {
   }
 
   // Run with each layout.
-  function crtApplyReflection(cssW, cssH) {
+  function crtApplyReflection(cssW, cssH, settling) {
     const reflection = crt.lighting.reflection;
     const { element, content, mask, patch, object } = reflection;
     const amount = key => settings[key] / 100;
     const strength = amount('crtReflection');
-    element.style.display = strength > 0 ? '' : 'none';
-    if (!(strength > 0)) return;
+    // Hidden while a size slider is dragged (settling): the warped, blurred layer is slow to repaint each time its box changes.
+    element.style.display = strength > 0 && !settling ? '' : 'none';
+    if (!(strength > 0) || settling) return;
     element.style.opacity = (strength * 0.6).toFixed(3);
     const shape = settings.crtReflectionShape;
     if (shape !== reflection.shape) {

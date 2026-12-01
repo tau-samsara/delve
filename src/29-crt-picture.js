@@ -357,7 +357,7 @@
     crtApplyDust(W, H, cssW, settling);
     const wrapRect = crt.wrap.getBoundingClientRect();
     crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, heightBound ? eh : ew, heightBound, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);
-    crtApplyLighting(cssW, cssH, mask ? mask.average : 1);
+    crtApplyLighting(cssW, cssH, mask ? mask.average : 1, settling);
     if (redraw && !settling) crt.redrawWantedAt = performance.now();   // after the slow draws, so the next layout counts as part of the same change
     crt.ready = true;
     crt.wrap.style.setProperty('--delve-tube-gain', crt.gain);

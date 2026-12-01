@@ -154,13 +154,14 @@
   }
 
   // Run with each layout.
-  function crtApplyReflection(cssW, cssH) {
+  function crtApplyReflection(cssW, cssH, settling) {
     const reflection = crt.lighting.reflection;
     const { element, content, mask, patch, object } = reflection;
     const amount = key => settings[key] / 100;
     const strength = amount('crtReflection');
-    element.style.display = strength > 0 ? '' : 'none';
-    if (!(strength > 0)) return;
+    // Hidden while a size slider is dragged (settling): the warped, blurred layer is slow to repaint each time its box changes.
+    element.style.display = strength > 0 && !settling ? '' : 'none';
+    if (!(strength > 0) || settling) return;
     element.style.opacity = (strength * 0.6).toFixed(3);
     const shape = settings.crtReflectionShape;
     if (shape !== reflection.shape) {
