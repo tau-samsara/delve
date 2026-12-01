@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.63 - 2026-11-30
+- Changed: Tube's Dust is now one continuous pattern across the picture and the black ring that Glass thickness makes, and the dust on the ring catches the light the same way as on the picture.
+
 ## 0.43.62 - 2026-11-30
 - Fixed: The cabinet bezel's shadow now also falls on the black ring that Glass thickness makes round the picture.
 

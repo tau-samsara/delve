@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.62
+// @version      0.43.63
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2709,9 +2709,8 @@ void main() {
       crt.vignette.style.background = 'radial-gradient(ellipse farthest-corner at 50% 50%, #fff 0%, #fff 30%, ' + grey(look.vignette * 0.18) + ' 55%, ' + grey(look.vignette * 0.5) + ' 80%, ' + grey(look.vignette * 0.8) + ' 100%)';
     }
     crtApplyGlass(PW, PH);
-    crtApplyBlemishes(W, H);
     crtApplyGlassBorder(cssW, cssH, boxLeft, boxTop, look.corner, look.curvature, warp);
-    crtApplyRingDust(W / cssW);
+    crtApplyDust(W, H, cssW);
     const wrapRect = crt.wrap.getBoundingClientRect();
     crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);
     crtApplyLighting(cssW, cssH, mask ? mask.average : 1);
@@ -3784,7 +3783,7 @@ void main() {
     const glass = {
       diffusion: layer('canvas', '', vignette), halo: layer('canvas', CRT_ADD_BLEND, vignette), halo2: layer('canvas', CRT_ADD_BLEND, vignette),
       tint: layer('div', 'multiply', frame), scratches: layer('div', 'multiply', frame), border: crtMakeBorder(), clip: '',
-      dust: layer('canvas', '', frame), blemishKeys: {}, ring: null, ringKey: '',
+      dust: layer('canvas', '', frame), dustKey: '', ring: null, ringKey: '',
       // The same dust over the black ring the glass's thickness makes, beside the tube like the ring itself.
       ringDust: Object.assign(document.createElement('canvas'), { className: 'delve-crt-glass' }),
       quarter: copy(), fortyEighth: copy(), scratchKey: -1, diffusionOn: false, halationOn: false,
@@ -3902,45 +3901,35 @@ void main() {
   // Tube dust: a grey-brown film over the glass and over the black ring Glass thickness makes, drawn once for a size and an amount. Its
   // brightness, dimming and shadows follow the lighting (39-crt-lighting.js); the glass layers it sits in are made in 35-crt-glass.js.
   // ---------------------------------------------------------------------------
-  // Dust on the ring: drawn like the picture's for the ring's whole box, then cut to the ring. scale is device pixels per css pixel.
-  function crtApplyRingDust(scale) {
-    const { glass } = crt, { ring, ringDust } = glass, amount = settings.crtDust / 100;
-    ringDust.style.display = ring && amount > 0 ? '' : 'none';
-    if (!ring || !(amount > 0)) { glass.ringKey = ''; return; }
-    const key = [ring.key, scale, amount].join();
-    if (key === glass.ringKey) return;
-    glass.ringKey = key;
-    ringDust.width = Math.round(ring.totalW * scale); ringDust.height = Math.round(ring.totalH * scale);
-    crtDrawDust(ringDust.getContext('2d'), ringDust.width, ringDust.height, amount, crtSeededRandom(7919));
-    Object.assign(ringDust.style, { position: 'absolute', pointerEvents: 'none', left: ring.left + 'px', top: ring.top + 'px', width: ring.totalW + 'px', height: ring.totalH + 'px', clipPath: "path(evenodd, '" + ring.path + "')" });
-  }
-
-  // Blemishes on the glass: pale marks, as dust and grease catch the light. Each is a canvas drawn once for a size and an amount (the same marks each time).
+  // The pattern is drawn once for the whole glass, the picture and the ring round it, so the ring's dust carries on from the picture's.
+  // It is shown twice: cropped to the picture in the tube, and whole beside the tube, cut to the ring. Seeded, so the same marks come each time.
   const crtSeededRandom = seed => { let state = seed >>> 0; return () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; }; };
   const crtBell = random => (random() + random() + random() - 1.5) / 1.5;   // -1 to 1, mostly near 0
-  const CRT_BLEMISHES = [['dust', 'crtDust', crtDrawDust, 'blur(0.4px)']];
 
-  // Run with each layout, with the tube's size in device pixels.
-  function crtApplyBlemishes(width, height) {
-    const { glass } = crt;
-    CRT_BLEMISHES.forEach(([name, key, draw, filter], index) => {
-      const element = glass[name], amount = settings[key] / 100;
-      element.style.display = amount > 0 ? '' : 'none';
-      const copies = glass[name + 'Dark'] ? [glass[name + 'Dark'], glass[name + 'Shadow'], glass[name + 'Cast']] : [];
-      copies.forEach(copy => { copy.style.display = element.style.display; });
-      if (!(amount > 0)) { glass.blemishKeys[name] = ''; return; }
-      const drawKey = [width, height, amount].join();
-      if (glass.blemishKeys[name] === drawKey) return;
-      glass.blemishKeys[name] = drawKey;
-      element.width = width; element.height = height;
-      draw(element.getContext('2d'), width, height, amount, crtSeededRandom(7919 * (index + 1)));
-      element.style.filter = filter;
-      if (!copies.length) element.style.opacity = (0.4 + 0.6 * amount).toFixed(2);
-      // Drawn over itself so the thin film still dims and casts a shadow you can see.
-      copies.forEach((copy, index) => { copy.width = width; copy.height = height; for (let pass = 0; pass < 2 + index; pass++) copy.getContext('2d').drawImage(element, 0, 0); });
-    });
+  // Run with each layout, after the ring is placed, with the tube's size in device pixels and in css pixels.
+  function crtApplyDust(width, height, cssW) {
+    const { glass } = crt, { dust, ring, ringDust } = glass, amount = settings.crtDust / 100;
+    const copies = [glass.dustDark, glass.dustShadow, glass.dustCast];
+    dust.style.display = amount > 0 ? '' : 'none';
+    copies.forEach(copy => { copy.style.display = dust.style.display; });
+    ringDust.style.display = ring && amount > 0 ? '' : 'none';
+    if (!(amount > 0)) { glass.dustKey = ''; return; }
+    const margin = ring ? Math.round(ring.margin * width / cssW) : 0;
+    if (ring && ring.key !== glass.ringKey) {
+      glass.ringKey = ring.key;
+      Object.assign(ringDust.style, { position: 'absolute', pointerEvents: 'none', left: ring.left + 'px', top: ring.top + 'px', width: ring.totalW + 'px', height: ring.totalH + 'px', clipPath: "path(evenodd, '" + ring.path + "')" });
+    }
+    const drawKey = [width, height, margin, amount].join();
+    if (glass.dustKey === drawKey) return;
+    glass.dustKey = drawKey;
+    ringDust.width = width + 2 * margin; ringDust.height = height + 2 * margin;
+    crtDrawDust(ringDust.getContext('2d'), ringDust.width, ringDust.height, amount, crtSeededRandom(7919), margin);
+    dust.width = width; dust.height = height;
+    dust.getContext('2d').drawImage(ringDust, margin, margin, width, height, 0, 0, width, height);
+    dust.style.filter = 'blur(0.4px)';
+    // Drawn over itself so the thin film still dims and casts a shadow you can see.
+    copies.forEach((copy, index) => { copy.width = width; copy.height = height; for (let pass = 0; pass < 2 + index; pass++) copy.getContext('2d').drawImage(dust, 0, 0); });
   }
-  const crtWhite = alpha => 'rgba(255,255,255,' + alpha.toFixed(3) + ')';
   const crtCurve = (context, x, y, angle, length, bend) => {
     const cos = Math.cos(angle), sin = Math.sin(angle);
     context.beginPath();
@@ -3950,9 +3939,9 @@ void main() {
   };
   // Dust is grey-brown: the film's colour, and a paler one for the specks, fibers and ridges.
   const CRT_DUST_FILM = '172,156,136', CRT_DUST_PALE = '206,190,166';
-  // The cloth never reaches the rim, so dust cakes there: a thick band that thins inward in lumps, heaviest in the corners, with a hard line of it against the frame.
-  function crtCakeDustAtEdges(context, width, height, amount, random) {
-    const unit = height / 720, reach = (55 + 45 * amount) * unit, strength = 0.55 + 0.45 * amount;
+  // The cloth never reaches the rim, so dust cakes there (inset is the ring's width, which the band reaches across): a thick band that thins inward in lumps, heaviest in the corners, with a hard line of it against the frame.
+  function crtCakeDustAtEdges(context, width, height, amount, random, inset) {
+    const unit = height / 720, reach = (55 + 45 * amount) * unit + inset, strength = 0.55 + 0.45 * amount;
     const edges = [[0, 0, 1, 0], [width, 0, -1, 0], [0, 0, 0, 1], [0, height, 0, -1]];
     edges.forEach(([x, y, inX, inY]) => {
       const band = context.createLinearGradient(x, y, x + inX * reach, y + inY * reach);
@@ -3989,7 +3978,7 @@ void main() {
   }
   // Dust, as a film over the whole glass: fine grain and soft mottling, cut through by broad cloth wipes (arcs of bundled strokes with fine streaks),
   // then a few specks and fibers. Its brightness follows the lighting (39-crt-lighting.js).
-  function crtDrawDust(context, width, height, amount, random) {
+  function crtDrawDust(context, width, height, amount, random, inset) {
     const unit = height / 720;
     const grain = document.createElement('canvas');
     grain.width = Math.ceil(width / 2); grain.height = Math.ceil(height / 2);
@@ -4053,7 +4042,7 @@ void main() {
       context.arc(centerX, centerY, radius, start, end);
       context.stroke();
     });
-    crtCakeDustAtEdges(context, width, height, amount, random);
+    crtCakeDustAtEdges(context, width, height, amount, random, inset);
     for (let speck = 0, count = Math.round(amount * width * height / 12000); speck < count; speck++) {
       context.fillStyle = 'rgba(' + CRT_DUST_PALE + ',' + (0.2 + random() * 0.55).toFixed(2) + ')';
       context.beginPath();

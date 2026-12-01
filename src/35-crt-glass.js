@@ -38,7 +38,7 @@
     const glass = {
       diffusion: layer('canvas', '', vignette), halo: layer('canvas', CRT_ADD_BLEND, vignette), halo2: layer('canvas', CRT_ADD_BLEND, vignette),
       tint: layer('div', 'multiply', frame), scratches: layer('div', 'multiply', frame), border: crtMakeBorder(), clip: '',
-      dust: layer('canvas', '', frame), blemishKeys: {}, ring: null, ringKey: '',
+      dust: layer('canvas', '', frame), dustKey: '', ring: null, ringKey: '',
       // The same dust over the black ring the glass's thickness makes, beside the tube like the ring itself.
       ringDust: Object.assign(document.createElement('canvas'), { className: 'delve-crt-glass' }),
       quarter: copy(), fortyEighth: copy(), scratchKey: -1, diffusionOn: false, halationOn: false,
