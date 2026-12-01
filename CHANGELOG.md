@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.66 - 2026-12-01
+- Changed: Dust on the glass now hides the Tube reflection where it lies.
+
 ## 0.43.65 - 2026-11-30
 - Fixed: Tube reflections now follow the screen's curvature and bend with the picture.
 

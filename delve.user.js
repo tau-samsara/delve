@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.65
+// @version      0.43.66
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -3928,7 +3928,7 @@ void main() {
   // Run with each layout, after the ring is placed, with the tube's size in device pixels and in css pixels.
   function crtApplyDust(width, height, cssW) {
     const { glass } = crt, { dust, ring, ringDust } = glass, amount = settings.crtDust / 100;
-    const copies = [glass.dustDark, glass.dustShadow, glass.dustCast];
+    const copies = [glass.dustDark, glass.dustShadow, glass.dustCast, crt.lighting.reflection.mask];
     dust.style.display = amount > 0 ? '' : 'none';
     copies.forEach(copy => { copy.style.display = dust.style.display; });
     ringDust.style.display = ring && amount > 0 ? '' : 'none';
@@ -4658,7 +4658,8 @@ void main() {
   // ---------------------------------------------------------------------------
   // Tube reflections (from v3's Lighting page): a pale reflection of a room object in the glass, drawn as a small SVG scene (a window, a lamp,
   // ceiling lights, ...), flipped to the side the light comes from, tilted for foreshortening and blurred by the edge sharpness. Choosing a
-  // shape also sets its size and place. The layer follows the screen's curvature through the picture's own warp, as an SVG displacement map.
+  // shape also sets its size and place. The layer follows the screen's curvature through the picture's own warp, as an SVG displacement map,
+  // and the dust on the glass (35-crt-glass.js) hides it.
   // v3's eleven holiday scenes are not ported.
   // ---------------------------------------------------------------------------
   const CRT_REFLECTION_ID = 'delve-crt-reflection-';
@@ -4776,16 +4777,20 @@ void main() {
     return { url: 'data:image/bmp;base64,' + btoa(binary), scale };
   }
 
-  // The reflection's layer: the scene turns in its box (object), and the box slides and flips (patch). The warp filter bends the whole layer.
+  // The reflection's layer: the scene turns in its box (object), and the box slides and flips (patch). The warp and blur are on the content;
+  // the mask over it is a black copy of the dust, which is not warped or blurred, so the reflection is cut out wherever there is dust.
   function crtMakeReflection(element) {
     const box = () => {
       const part = document.createElement('div');
       Object.assign(part.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', background: 'transparent' });
       return part;
     };
-    const patch = box(), object = box();
+    const content = box(), patch = box(), object = box();
     patch.append(object);
-    element.append(patch);
+    content.append(patch);
+    const mask = document.createElement('canvas');
+    mask.style.filter = 'brightness(0)';
+    element.append(content, mask);
     const svg = document.createElementNS(CRT_SVG, 'svg');
     svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.position = 'absolute';
     const filter = document.createElementNS(CRT_SVG, 'filter');
@@ -4800,13 +4805,13 @@ void main() {
     filter.append(map, displace);
     svg.append(filter);
     element.append(svg);
-    return { element, patch, object, map, displace, shape: '', warpKey: '' };
+    return { element, content, mask, patch, object, map, displace, shape: '', warpKey: '' };
   }
 
   // Run with each layout.
   function crtApplyReflection(cssW, cssH) {
     const reflection = crt.lighting.reflection;
-    const { element, patch, object } = reflection;
+    const { element, content, mask, patch, object } = reflection;
     const amount = key => settings[key] / 100;
     const strength = amount('crtReflection');
     element.style.display = strength > 0 ? '' : 'none';
@@ -4837,7 +4842,8 @@ void main() {
       displace.setAttribute('scale', scale.toFixed(2));
     }
     reflection.warpKey = warpKey;
-    element.style.filter = (warp ? 'url(#' + CRT_REFLECTION_ID + 'warp) ' : '') + 'blur(' + (cssW * 0.024 * (1 - amount('crtReflectionSharp'))).toFixed(1) + 'px)';
+    mask.style.opacity = (0.4 + 0.6 * amount('crtDust')).toFixed(3);
+    content.style.filter = (warp ? 'url(#' + CRT_REFLECTION_ID + 'warp) ' : '') + 'blur(' + (cssW * 0.024 * (1 - amount('crtReflectionSharp'))).toFixed(1) + 'px)';
   }
   // ---------------------------------------------------------------------------
   // Theater mode. Watch and channel mode: the video fills the window with nothing else on the page. Not saved; stays on when

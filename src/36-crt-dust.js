@@ -10,7 +10,7 @@
   // Run with each layout, after the ring is placed, with the tube's size in device pixels and in css pixels.
   function crtApplyDust(width, height, cssW) {
     const { glass } = crt, { dust, ring, ringDust } = glass, amount = settings.crtDust / 100;
-    const copies = [glass.dustDark, glass.dustShadow, glass.dustCast];
+    const copies = [glass.dustDark, glass.dustShadow, glass.dustCast, crt.lighting.reflection.mask];
     dust.style.display = amount > 0 ? '' : 'none';
     copies.forEach(copy => { copy.style.display = dust.style.display; });
     ringDust.style.display = ring && amount > 0 ? '' : 'none';
