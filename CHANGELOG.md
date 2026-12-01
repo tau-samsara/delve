@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.60 - 2026-11-30
+- Changed: Tube's Dust wipes now run mostly left to right with one or two up and down, and the middle of the screen stays nearly clear even at full Dust.
+
 ## 0.43.59 - 2026-11-30
 - Added: Tube's Glass group has a Dust slider: a grey-brown film over the glass that looks half wiped off and cakes up thick along the edges and in the corners.
 - Added: Dust glints with Ambient and the glares, reads as a dark film over a bright picture, dims the picture, and casts a close and a soft shadow along the Light direction when Glass thickness is above 0.

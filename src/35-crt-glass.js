@@ -246,14 +246,17 @@
       context.fillStyle = soft;
       context.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
     }
-    // Someone has wiped most of the film away: each wipe is a bundle of wide arcs about one centre, aimed at the middle, with fine streaks along it.
+    // Someone has wiped most of the film away: each wipe is a bundle of wide arcs about one centre, with fine streaks along it. Most run across the screen, one or two up and down.
     // The cloth pushes film into a ridge at the edge of each bundle, and the corners stay dusty.
     context.globalCompositeOperation = 'destination-out';
     context.lineCap = 'round';
     const ridges = [];
-    for (let wipe = 0, wipes = 6 + Math.round(random() * 3); wipe < wipes; wipe++) {
-      const radius = (1.5 + random() * 3) * height, theta = random() * 2 * Math.PI, sweep = width * (0.5 + random() * 0.5) / radius;
-      const centerX = width * (0.5 + crtBell(random) * 0.25) - Math.cos(theta) * radius, centerY = height * (0.5 + crtBell(random) * 0.3) - Math.sin(theta) * radius;
+    const acrossWipes = 6 + Math.round(random() * 2);
+    for (let wipe = 0, wipes = acrossWipes + 1 + Math.round(random()); wipe < wipes; wipe++) {
+      const across = wipe < acrossWipes, radius = (1.5 + random() * 3) * height;
+      const theta = (across ? (random() < 0.5 ? -1 : 1) * Math.PI / 2 : random() < 0.5 ? 0 : Math.PI) + (random() - 0.5) * 0.3, sweep = (across ? width : height) * (0.7 + random() * 0.3) / radius;
+      const aimX = width * (0.5 + crtBell(random) * (across ? 0.2 : 0.4)), aimY = height * (0.5 + crtBell(random) * (across ? 0.4 : 0.15));
+      const centerX = aimX - Math.cos(theta) * radius, centerY = aimY - Math.sin(theta) * radius;
       let offset = 0;
       for (let band = 0, bands = 4 + Math.round(random() * 3); band < bands; band++) {
         const brush = (50 + random() * 110) * unit, reach = sweep * (0.7 + random() * 0.3);
@@ -299,4 +302,16 @@
       const length = (8 + random() * 32) * unit;
       crtCurve(context, random() * width, random() * height, random() * Math.PI, length, (random() - 0.5) * length * 0.9);
     }
+    // Even at its dirtiest the middle of the screen stays almost clear.
+    context.save();
+    context.translate(width / 2, height / 2);
+    context.scale(width / height, 1);
+    const clear = context.createRadialGradient(0, 0, 0, 0, 0, height * 0.5);
+    clear.addColorStop(0, 'rgba(0,0,0,0.97)');
+    clear.addColorStop(0.45, 'rgba(0,0,0,0.9)');
+    clear.addColorStop(1, 'rgba(0,0,0,0)');
+    context.globalCompositeOperation = 'destination-out';
+    context.fillStyle = clear;
+    context.fillRect(-height, -height, 2 * height, 2 * height);
+    context.restore();
   }
