@@ -50,6 +50,7 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_VIEW_DISTANCE = 2.5;
   const CRT_PICTURE_SCALE = 1.5;   // canvas rows per scan line
   const CRT_MIN_LINES = 16;
+  const CRT_REDRAW_SETTLE_MS = 150;   // the shader layers wait this long after the last size change
   const CRT_LINES = 480;             // visible scan lines, as on an NTSC set
   const CRT_PIXELS_PER_LINE = 640;   // pixels drawn along each line
   const CRT_FRINGE_MAX_PX = 3;       // red and blue offset at the edge at 100% fringing (v3's top value, at 480 lines)

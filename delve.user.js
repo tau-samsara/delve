@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.76
+// @version      0.43.77
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -1857,6 +1857,7 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_VIEW_DISTANCE = 2.5;
   const CRT_PICTURE_SCALE = 1.5;   // canvas rows per scan line
   const CRT_MIN_LINES = 16;
+  const CRT_REDRAW_SETTLE_MS = 150;   // the shader layers wait this long after the last size change
   const CRT_LINES = 480;             // visible scan lines, as on an NTSC set
   const CRT_PIXELS_PER_LINE = 640;   // pixels drawn along each line
   const CRT_FRINGE_MAX_PX = 3;       // red and blue offset at the edge at 100% fringing (v3's top value, at 480 lines)
@@ -2468,7 +2469,7 @@ void main() {
       glass, cabinet, lighting: crtMakeLighting(tube, glass, cabinet, frame), zoom: { scaleX: 1, scaleY: 1, shiftX: 0, shiftY: 0 },
       video, wrap, box, tube, group, canvas, lines, bloom, bloomPicture, bloomLines, bloomOn: false, maskMap, vignette, frame, small, pic,
       ctx: context(canvas), linesCtx: context(lines), bloomPictureCtx: context(bloomPicture), bloomLinesCtx: context(bloomLines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider, fringeRed, fringeBlue, fringeRedCtx: context(fringeRed), fringeBlueCtx: context(fringeBlue), fringe: 0, burn, burnCtx: context(burn), burnInverse, burnInverseCtx: context(burnInverse), burnAt: 0, burnTime: -1, trail, trailCtx: context(trail), trailAt: 0, trailTime: -1, trailUntil: 0,
-      mesh: null, meshKey: '', mapsKey: '', layerKeys: {}, frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
+      mesh: null, meshKey: '', mapsKey: '', redrawWantedAt: -1e9, settleTimer: 0, layerKeys: {}, frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
       snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0, pixelRatio: 0,
       wasSnowing: false, snowRolling: false, syncPhase: 0, syncAt: 0, lockStart: 0, locking: false, transport: null, sourceAt: 0, playAt: 0, position: 0,
       textKey: '', textImage: null, captionKey: '', captionImage: null, memo: null, lingering: false, hadPicture: false, pictureAt: 0, deviceWidth: 0, deviceHeight: 0,
@@ -2513,6 +2514,7 @@ void main() {
     staticObserver.disconnect();
     cancelAnimationFrame(loopHandle);
     clearTimeout(renderTimer);
+    clearTimeout(crt.settleTimer);
     ['snow', 'text', 'subs', 'bump'].forEach(name => wrap.removeAttribute('data-delve-tube-' + name));
     wrap.style.removeProperty('--delve-tube-gain');
     ['left', 'top', 'width', 'height'].forEach(name => wrap.style.removeProperty('--delve-tube-' + name));
@@ -2708,7 +2710,17 @@ void main() {
     if (settings.crtAfterglow > 0 && (crt.trail.width !== PW || crt.trail.height !== PH)) { crt.trail.width = PW; crt.trail.height = PH; crt.trailAt = 0; }
     const wantBloom = look.amt > 0 && look.sW > look.sN;
     const mapsKey = [W, H, ey, phase, look.amt, look.sN, look.sW, look.maskStrength, settings.crtMaskType, look.curvature, deflection, settings.crtLineBend, settings.crtMaskBend].join();
-    if (mapsKey !== crt.mapsKey) {
+    const frameOn = !!warp || look.corner > 0;
+    const frameKey = [W, H, look.curvature, deflection, look.corner].join();
+    // The shader layers are drawn again only once the size has stopped changing (a slider drag); until then the old ones stretch to the new size.
+    const redraw = mapsKey !== crt.mapsKey || (frameOn && frameKey !== crt.frameKey);
+    const settling = redraw && performance.now() - crt.redrawWantedAt < CRT_REDRAW_SETTLE_MS;
+    if (redraw) crt.redrawWantedAt = performance.now();
+    if (settling) {
+      clearTimeout(crt.settleTimer);
+      crt.settleTimer = setTimeout(requestCrtLayout, CRT_REDRAW_SETTLE_MS + 20);
+    }
+    if (mapsKey !== crt.mapsKey && !settling) {
       crt.mapsKey = mapsKey;
       const targets = [];
       // Each layer is drawn again only when what it is made from changed.
@@ -2732,9 +2744,7 @@ void main() {
     const filter = crt.gain === 1 ? '' : 'brightness(' + crt.gain.toFixed(3) + ')';
     if (crt.tube.style.filter !== filter) crt.tube.style.filter = filter;
 
-    const frameOn = !!warp || look.corner > 0;
-    const frameKey = [W, H, look.curvature, deflection, look.corner].join();
-    if (frameOn && frameKey !== crt.frameKey) {
+    if (frameOn && frameKey !== crt.frameKey && !settling) {
       crt.frameKey = frameKey;
       crtSizeLayer(crt.frame, W, H);
       crt.frameOk = crtGlRender({ W, H, ey: 1, phase: 0, amt: 0, sN: 0.1, maskTile: null, warp: warp && warp.gl, curvature: look.curvature, deflection, aspect: cssW / cssH, corner: look.corner }, [[crt.frameCtx, CRT_MODE_FRAME]]);
