@@ -113,6 +113,7 @@
     crtGhostOffset: 6,    // pixels to the right of the picture, CRT_SIGNAL_SLIDERS
     crtTuner: 'tv',      // CRT_TUNERS: snow between channels, or a VCR's blue screen, tracking noise and text
     crtFit: 'fill',       // PICTURE_CROP_FITS: the picture fills the tube or fits inside it
+    crtPresetApply: 'both',   // CRT_PRESET_PARTS: what applying one of My presets sets: its screen look, its cabinet or both
     crtPresets: [],       // saved Tube looks: { name, values } with a value for every CRT_LOOK_KEYS entry
     volumePopup: false,   // volume slider popup on the guide's mute button
     autoSpelunkOn: false, // AUTO button beside SPELUNK: tunes a random channel on a timer
@@ -168,7 +169,8 @@
   CRT_PICTURE_SLIDERS.splice(4, 0, ['crtHue', 'Tint', { min: -45, max: 45, step: 1, unit: '°' }]);   // Tube only: rotates the colors toward green or magenta (crtTint is the glass's)
   CRT_PICTURE_SLIDERS.splice(5, 0, ['crtWhitePoint', 'White point', { min: 4000, max: 12000, step: 100, unit: ' K' }]);   // Tube only, after Saturation
   // The saved values that make up a Tube look: everything but the on switch, the folded groups and the presets themselves.
-  const CRT_LOOK_KEYS = Object.keys(DEFAULTS).filter(key => key.startsWith('crt') && !['crtOn', 'crtClosed', 'crtPresets'].includes(key));
+  const CRT_LOOK_KEYS = Object.keys(DEFAULTS).filter(key => key.startsWith('crt') && !['crtOn', 'crtClosed', 'crtPresets', 'crtPresetApply'].includes(key));
+  const CRT_PRESET_PARTS = [['both', 'Both'], ['cabinet', 'Cabinet'], ['screen', 'Screen']];
   const CRT_PRESET_NAME_MAX = 30;
   const CRT_LOOK_CHOICES = { crtTintColor: CRT_TINTS, crtCabinet: CRT_CABINET_CHOICES, crtAspect: CRT_ASPECTS, crtFit: PICTURE_CROP_FITS, crtMaskType: CRT_MASK_TYPES, crtPhosphor: CRT_PHOSPHORS, crtLineBend: CRT_BEND_CHOICES, crtMaskBend: CRT_BEND_CHOICES, crtDeflection: CRT_DEFLECTIONS, crtTuner: CRT_TUNERS, crtSignal: CRT_SIGNALS };
   // A saved look with every value checked; anything missing or invalid takes its default.
@@ -265,6 +267,7 @@
         if (CRT_DEFLECTIONS.some(([key]) => key === parsed.crtDeflection)) out.crtDeflection = parsed.crtDeflection;
         if (CRT_TUNERS.some(([key]) => key === parsed.crtTuner)) out.crtTuner = parsed.crtTuner;
         if (CRT_SIGNALS.some(([key]) => key === parsed.crtSignal)) out.crtSignal = parsed.crtSignal;
+        if (CRT_PRESET_PARTS.some(([key]) => key === parsed.crtPresetApply)) out.crtPresetApply = parsed.crtPresetApply;
         if (Array.isArray(parsed.crtPresets)) out.crtPresets = cleanCrtPresets(parsed.crtPresets);
         if (WATERMARK_CORNERS.some(([key]) => key === parsed.watermarkCorner)) out.watermarkCorner = parsed.watermarkCorner;
         if (WATERMARK_LOGOS.some(([key]) => key === parsed.watermarkLogo)) out.watermarkLogo = parsed.watermarkLogo;

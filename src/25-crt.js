@@ -24,7 +24,9 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
 @media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
 .delve-crt-panel .delve-crt-tabs { margin: 0 0 8px; }
 .delve-crt-panel .delve-crt-tabs button { flex: 1; }
-.delve-crt-panel .delve-crt-empty { margin: 0; font-size: 11px; opacity: 0.7; }
+.delve-crt-panel .delve-crt-empty { margin: 0; font-size: 11px; opacity: 0.7; white-space: normal; }
+.delve-crt-panel .delve-crt-subhead { margin: 8px 0 6px; font-size: 12px; color: var(--cyan, #00ccdd); letter-spacing: 0.04em; text-transform: uppercase; }
+.delve-crt-panel .delve-crt-subhead:first-child { margin-top: 0; }
 .delve-crt-save { display: flex; gap: 6px; margin: 0 0 8px; }
 .delve-crt-save input { flex: 1; min-width: 0; box-sizing: border-box; min-height: 22px; padding: 2px 6px; font: inherit; font-size: 11px; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 3px; }
 .delve-crt-preset { display: flex; gap: 6px; margin: 0 0 4px; }
@@ -58,6 +60,6 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_SIGNAL_SLIDERS, CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_PICTURE_SLIDERS);
   let crt = null;
   let crtPanel = null;
-  let crtTab = settings.crtPresets.length ? 'presets' : 'advanced';   // not saved: the popup opens on Presets once one is saved
+  let crtTab = 'presets';   // not saved: the popup opens on Presets
   let crtLayoutQueued = false;
 

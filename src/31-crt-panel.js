@@ -37,32 +37,62 @@
       crtPanel.querySelector('.delve-group-body[data-group="' + heading.dataset.group + '"]').hidden = !open;
     });
   }
-  function syncCrtPresets() {
-    const list = crtPanel.querySelector('[data-crt-preset-list]');
-    if (!list) return;
-    list.replaceChildren();
-    if (!settings.crtPresets.length) {
-      const empty = document.createElement('p');
-      empty.className = 'delve-crt-empty'; empty.textContent = 'No presets yet. Set the look on Advanced, then name and save it here.';
-      list.append(empty);
-      return;
-    }
-    settings.crtPresets.forEach(preset => {
-      const row = document.createElement('div');
-      row.className = 'delve-crt-preset';
-      const apply = document.createElement('button');
-      apply.type = 'button'; apply.className = 'popup-toggle-btn'; apply.textContent = preset.name; apply.title = 'Apply ' + preset.name;
-      const matches = CRT_LOOK_KEYS.every(key => settings[key] === preset.values[key]);
-      apply.setAttribute('aria-pressed', String(matches));
-      apply.classList.toggle('popup-toggle-btn--on', matches);
-      apply.addEventListener('click', () => setSettings(preset.values));
+  // Built-in screen looks from v3, in Tube's units. Each is CRT_BUILTIN_BASE plus its own changes; missing effects (overscan, glare, reflections, wear) are left out. They never set the cabinet.
+  const CRT_BUILTIN_BASE = {
+    crtScan: 80, crtBeam: 46, crtBloom: 50, crtFringe: 17, crtAfterglow: 10, crtBurnIn: 0, crtMask: 50, crtMaskType: 'grille', crtCurve: 12, crtCorner: 33, crtVignette: 25,
+    crtDiffusion: 0, crtHalation: 20, crtGlassThickness: 1.4, crtTint: 0, crtTintColor: 'grey', crtScratches: 0, 
+    crtSaturation: 100, crtGamma: 0, crtContrast: 100, crtWhitePoint: 6500, crtPhosphor: 'color', crtSignal: 'rgb', crtGhost: 0, crtGhostOffset: 6, crtTuner: 'tv', crtAspect: '4:3',
+  };
+  const CRT_BUILTINS = [
+    ['Consumer TV', { crtHalation: 25, crtCorner: 40, crtVignette: 35, crtSaturation: 110, crtWhitePoint: 9300, crtSignal: 'composite', crtMaskType: 'shadow', crtMask: 45, crtScan: 70, crtBeam: 57, crtBloom: 65, crtCurve: 19, crtFringe: 33, crtAfterglow: 15, crtGhost: 5, crtTint: 12 }],
+    ['Trinitron', { crtCorner: 27, crtSaturation: 105, crtWhitePoint: 9300, crtSignal: 'svideo', crtBeam: 49, crtCurve: 10, crtFringe: 20, crtTint: 10 }],
+    ['Arcade cabinet', { crtHalation: 30, crtVignette: 30, crtSaturation: 115, crtGamma: 10, crtMaskType: 'slot', crtMask: 55, crtScan: 90, crtBeam: 40, crtBloom: 45, crtCurve: 18, crtFringe: 20, crtContrast: 110, crtTint: 25, crtTintColor: 'bronze', crtBurnIn: 25 }],
+    ['Green terminal', { crtHalation: 35, crtCorner: 40, crtVignette: 30, crtSignal: 'composite', crtScan: 90, crtBloom: 45, crtCurve: 13, crtFringe: 0, crtContrast: 110, crtPhosphor: 'green', crtAfterglow: 150, crtTint: 20, crtTintColor: 'green', crtBurnIn: 40 }],
+    ['Clean CRT', { crtCurve: 8, crtScan: 60, crtBeam: 57, crtBloom: 30, crtMask: 30, crtHalation: 10, crtFringe: 7, crtVignette: 15, crtTint: 5 }],
+    ['Subtle scanlines', { crtCurve: 0, crtCorner: 0, crtMask: 0, crtScan: 50, crtBeam: 57, crtBloom: 20, crtHalation: 0, crtVignette: 0, crtFringe: 0 }],
+  ].map(([name, changes]) => ({ name, values: cleanCrtLook(Object.assign({}, CRT_BUILTIN_BASE, changes)) }));
+  // Built-in cabinets: v3's presets differ only in bezel width, so these take their names from the sets that used them.
+  const CRT_BUILTIN_CABINETS = [['No cabinet', { crtCabinet: 'off' }], ['Pro monitor', { crtCabinet: 'on', crtBezel: 4 }], ['Trinitron', { crtCabinet: 'on', crtBezel: 6 }], ['Terminal', { crtCabinet: 'on', crtBezel: 8 }], ['Consumer TV', { crtCabinet: 'on', crtBezel: 9 }], ['Arcade cabinet', { crtCabinet: 'on', crtBezel: 10 }]]
+    .map(([name, changes]) => ({ name, values: cleanCrtLook(changes) }));
+  const CRT_CABINET_KEYS = ['crtCabinet'].concat(CRT_CABINET_SLIDERS.map(([key]) => key));
+  const CRT_PART_KEYS = { both: CRT_LOOK_KEYS, cabinet: CRT_CABINET_KEYS, screen: CRT_LOOK_KEYS.filter(key => !CRT_CABINET_KEYS.includes(key)) };
+  function addPresetRow(list, preset, part, onDelete) {
+    const row = document.createElement('div');
+    row.className = 'delve-crt-preset';
+    const apply = document.createElement('button');
+    apply.type = 'button'; apply.className = 'popup-toggle-btn'; apply.textContent = preset.name; apply.title = 'Apply ' + preset.name;
+    const keys = CRT_PART_KEYS[part];
+    const matches = keys.every(key => settings[key] === preset.values[key]);
+    apply.setAttribute('aria-pressed', String(matches));
+    apply.classList.toggle('popup-toggle-btn--on', matches);
+    apply.addEventListener('click', () => setSettings(Object.fromEntries(keys.map(key => [key, preset.values[key]]))));
+    row.append(apply);
+    if (onDelete) {
       const remove = document.createElement('button');
       remove.type = 'button'; remove.className = 'popup-toggle-btn'; remove.textContent = '×';
       remove.setAttribute('aria-label', 'Delete ' + preset.name); remove.title = 'Delete ' + preset.name;
-      remove.addEventListener('click', () => setSettings({ crtPresets: settings.crtPresets.filter(saved => saved !== preset) }));
-      row.append(apply, remove);
-      list.append(row);
-    });
+      remove.addEventListener('click', onDelete);
+      row.append(remove);
+    }
+    list.append(row);
+  }
+  function syncCrtPresets() {
+    const builtIn = crtPanel.querySelector('[data-crt-builtin-list]');
+    const cabinets = crtPanel.querySelector('[data-crt-cabinet-list]');
+    const mine = crtPanel.querySelector('[data-crt-preset-list]');
+    if (!mine) return;
+    builtIn.replaceChildren();
+    CRT_BUILTINS.forEach(preset => addPresetRow(builtIn, preset, 'screen'));
+    cabinets.replaceChildren();
+    CRT_BUILTIN_CABINETS.forEach(preset => addPresetRow(cabinets, preset, 'cabinet'));
+    mine.replaceChildren();
+    if (!settings.crtPresets.length) {
+      const empty = document.createElement('p');
+      empty.className = 'delve-crt-empty'; empty.textContent = 'None yet. Set the look on Advanced, then name and save it here.';
+      mine.append(empty);
+      return;
+    }
+    settings.crtPresets.forEach(preset => addPresetRow(mine, preset, settings.crtPresetApply, () => setSettings({ crtPresets: settings.crtPresets.filter(saved => saved !== preset) })));
   }
   // What each group holds, in order: a slider's saved name, or [saved name, label, choices] for a row of choices.
   function crtGroupRows(group) {
@@ -144,6 +174,13 @@
     const presetList = document.createElement('div');
     presetList.dataset.crtPresetList = '';
     saveRow.append(nameInput, saveButton);
+    const subhead = text => { const heading = document.createElement('p'); heading.className = 'delve-crt-subhead'; heading.textContent = text; return heading; };
+    const builtInList = document.createElement('div');
+    builtInList.dataset.crtBuiltinList = '';
+    const cabinetList = document.createElement('div');
+    cabinetList.dataset.crtCabinetList = '';
+    presets.append(subhead('Built-in screens'), builtInList, subhead('Built-in cabinets'), cabinetList, subhead('My presets'));
+    addChoice(presets, 'crtPresetApply', 'Overwrite', CRT_PRESET_PARTS);
     presets.append(saveRow, presetList);
     const advanced = document.createElement('div');
     advanced.dataset.crtSection = 'advanced';
