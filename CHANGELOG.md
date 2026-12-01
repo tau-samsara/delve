@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.83 - 2026-12-01
+- Fixed: The directional veiling glare's fade no longer shows faint rings on a large tube.
+
 ## 0.43.82 - 2026-12-01
 - Added: Tube has a Smudges slider in the Glass group: a faint, uneven oily haze on the glass. It is almost invisible in a dark room and shows as the room's light and glare fall on it.
 

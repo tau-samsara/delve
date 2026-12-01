@@ -50,14 +50,16 @@
     slopeGroup.setAttribute('clip-path', 'url(#delve-crt-slope)');
     const slopeLayers = crtAddShadowPaths(slopeGroup, cabinet.slope.querySelector('defs'), 'delve-crt-slope-shadow-', '#000');
     cabinet.parts.shade.parentNode.before(slopeGroup);
+    const glare = layer('screen', glass.scratches);
+    glare.append(document.createElement('canvas'));
     return {
-      ambient: layer(CRT_ADD_BLEND, glass.tint), glare: layer('screen', glass.scratches), reflection: crtMakeReflection(layer('screen', glass.scratches)), scratchShadow: layer('color-burn', glass.scratches), scratchCast: layer('color-burn', glass.scratches),
-      shadow, shadowLayers, slopeGroup, slopeLayers, shadowKey: '', scratchKey: -1,
+      ambient: layer(CRT_ADD_BLEND, glass.tint), glare, reflection: crtMakeReflection(layer('screen', glass.scratches)), scratchShadow: layer('color-burn', glass.scratches), scratchCast: layer('color-burn', glass.scratches),
+      shadow, shadowLayers, slopeGroup, slopeLayers, shadowKey: '', scratchKey: -1, glareKey: '',
     };
   }
 
   // Run with each layout. averageMask is how much light the mask lets through (1 without a mask), as the brightness gain makes up for it.
-  function crtApplyLighting(cssW, cssH, averageMask, settling) {
+  function crtApplyLighting(cssW, cssH, pixelScale, averageMask, settling) {
     const { lighting, cabinet } = crt;
     const amount = key => settings[key] / 100;
     const angle = settings.crtLightAngle * Math.PI / 180;
@@ -75,10 +77,11 @@
     const centerX = (0.5 - Math.cos(angle) * CRT_GLARE_REACH) * cssW + shift, centerY = (0.5 - Math.sin(angle) * CRT_GLARE_REACH) * cssH + shift;
     lighting.glare.style.display = glare > 0 || haze > 0 ? '' : 'none';
     if (glare > 0 || haze > 0) {
-      const white = alpha => 'rgba(255,255,255,' + alpha.toFixed(3) + ')';
-      const veil = white(haze * CRT_GLARE_HAZE);
-      lighting.glare.style.background = 'radial-gradient(ellipse ' + (size * cssW).toFixed(1) + 'px ' + (size * cssH).toFixed(1) + 'px at ' + centerX.toFixed(1) + 'px ' + centerY.toFixed(1) + 'px, '
-        + white(glare * CRT_GLARE_PEAK) + ', ' + white(glare * CRT_GLARE_EDGE) + ' 45%, ' + white(0) + ' 100%), linear-gradient(' + veil + ', ' + veil + ')';
+      const ring = crt.glass.ring;
+      crtDrawGlare(ring ? ring.totalW : cssW, ring ? ring.totalH : cssH, pixelScale, centerX, centerY, size * cssW, size * cssH, glare, haze, settling);
+    } else {
+      lighting.glareKey = '';
+      lighting.glare.firstElementChild.width = 0;
     }
 
     // Dust shows as much as the room is lit and glint most where the glare is.
@@ -116,6 +119,33 @@
     lighting.shadow.setAttribute('viewBox', ring ? [-ring.margin, -ring.margin, ring.totalW, ring.totalH].join(' ') : '0 0 ' + cssW + ' ' + cssH);
     place(lighting.shadowLayers, cssW, cssH, cabinet.holePath);
     place(lighting.slopeLayers, cabinet.totalWidth, cabinet.totalHeight, cabinet.outerPath);
+  }
+
+  // The glare's fade spans few levels over many pixels, so it is drawn with up to half a level of noise (dithering) to hide the steps.
+  // A layer box of boxW by boxH css pixels; the spot is an ellipse at (centerX, centerY) in it, under an even veil.
+  let crtGlareDither = null;
+  function crtDrawGlare(boxW, boxH, pixelScale, centerX, centerY, radiusX, radiusY, glare, haze, settling) {
+    const { lighting } = crt, canvas = lighting.glare.firstElementChild;
+    const width = Math.round(boxW * pixelScale), height = Math.round(boxH * pixelScale);
+    const key = [width, height, centerX.toFixed(1), centerY.toFixed(1), radiusX.toFixed(1), radiusY.toFixed(1), glare, haze].join();
+    if (key === lighting.glareKey || (settling && lighting.glareKey)) return;
+    lighting.glareKey = key;
+    if (!crtGlareDither) crtGlareDither = Float32Array.from({ length: 64 * 64 }, () => Math.random() - 0.5);
+    canvas.width = width; canvas.height = height;
+    const context = canvas.getContext('2d'), image = context.createImageData(width, height), pixels = image.data;
+    const peak = glare * CRT_GLARE_PEAK, edge = glare * CRT_GLARE_EDGE, veil = haze * CRT_GLARE_HAZE;
+    const scaleX = width / boxW, scaleY = height / boxH;
+    for (let y = 0; y < height; y++) {
+      const down = ((y + 0.5) / scaleY - centerY) / radiusY, downSquared = down * down, ditherRow = (y & 63) * 64;
+      for (let x = 0; x < width; x++) {
+        const across = ((x + 0.5) / scaleX - centerX) / radiusX, distance = Math.sqrt(across * across + downSquared);
+        const spot = distance >= 1 ? 0 : distance < 0.45 ? peak + (edge - peak) * distance / 0.45 : edge * (1 - distance) / 0.55;
+        const pixel = (y * width + x) * 4;
+        pixels[pixel] = pixels[pixel + 1] = pixels[pixel + 2] = 255;
+        pixels[pixel + 3] = (spot + veil - spot * veil) * 255 + crtGlareDither[ditherRow + (x & 63)];
+      }
+    }
+    context.putImageData(image, 0, 0);
   }
 
   // The blemishes that follow the light: [layer, saved amount, share showing in a dark room, dimming, scatters light].
