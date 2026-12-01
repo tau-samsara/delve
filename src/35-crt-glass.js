@@ -35,8 +35,17 @@
       return element;
     };
     const copy = () => document.createElement('canvas');
+    // A blurred copy of the picture sits in a holder that cuts it to the picture before the holder's blur spreads it, so a zoomed picture's cropped part does not light the ring.
+    const glow = blend => {
+      const holder = layer('div', blend, vignette), canvas = document.createElement('canvas');
+      holder.style.overflow = 'hidden';
+      canvas.className = 'delve-crt-glass';
+      holder.append(canvas);
+      return { holder, canvas };
+    };
+    const [diffusion, halo, halo2] = [glow(''), glow(CRT_ADD_BLEND), glow(CRT_ADD_BLEND)];
     const glass = {
-      diffusion: layer('canvas', '', vignette), halo: layer('canvas', CRT_ADD_BLEND, vignette), halo2: layer('canvas', CRT_ADD_BLEND, vignette),
+      diffusion: diffusion.canvas, halo: halo.canvas, halo2: halo2.canvas, diffusionHolder: diffusion.holder, haloHolder: halo.holder, halo2Holder: halo2.holder,
       tint: layer('div', 'multiply', frame), scratches: layer('div', 'multiply', frame), border: crtMakeBorder(), clip: '',
       dust: layer('canvas', '', frame), dustKey: '', ring: null,
       quarter: copy(), fortyEighth: copy(), scratchKey: -1, diffusionOn: false, halationOn: false,
@@ -64,23 +73,23 @@
       if (element.width !== copyWidth || element.height !== copyHeight) { element.width = copyWidth; element.height = copyHeight; }
     };
     const copiesOn = glass.diffusionOn || glass.halationOn;
-    glass.diffusion.style.display = glass.diffusionOn ? '' : 'none';
-    glass.halo.style.display = glass.halo2.style.display = glass.halationOn ? '' : 'none';
+    glass.diffusionHolder.style.display = glass.diffusionOn ? '' : 'none';
+    glass.haloHolder.style.display = glass.halo2Holder.style.display = glass.halationOn ? '' : 'none';
     if (copiesOn) {
       fit(glass.quarter, 4); fit(glass.diffusion, 16);
       // The copies are not darkened by the scanlines and mask, so the tube's brightness gain is taken off them.
       const filter = [canvas.style.filter, crt.gain === 1 ? '' : 'brightness(' + (1 / crt.gain).toFixed(3) + ')'].filter(Boolean).join(' ');
       // Each copy is tiny, so it is blurred by about the size of one of its pixels to hide the blocks when it is stretched.
-      [glass.diffusion, glass.halo, glass.halo2].forEach(element => {
+      [[glass.diffusionHolder, glass.diffusion], [glass.haloHolder, glass.halo], [glass.halo2Holder, glass.halo2]].forEach(([holder, element]) => {
         const blur = 'blur(' + (crt.box.clientWidth / element.width * 0.7).toFixed(1) + 'px)';
-        element.style.filter = filter ? filter + ' ' + blur : blur;
+        holder.style.filter = filter ? filter + ' ' + blur : blur;
         element.style.scale = canvas.style.scale; element.style.translate = canvas.style.translate;
       });
-      glass.diffusion.style.opacity = (diffusion * 0.5).toFixed(3);
+      glass.diffusionHolder.style.opacity = (diffusion * 0.5).toFixed(3);
       if (glass.halationOn) {
         fit(glass.fortyEighth, 48); fit(glass.halo, 16); fit(glass.halo2, 48);
-        glass.halo.style.opacity = (halation * 0.2).toFixed(3);
-        glass.halo2.style.opacity = (halation * 0.3).toFixed(3);
+        glass.haloHolder.style.opacity = (halation * 0.2).toFixed(3);
+        glass.halo2Holder.style.opacity = (halation * 0.3).toFixed(3);
       }
     }
     glass.tint.style.display = tint > 0 ? '' : 'none';

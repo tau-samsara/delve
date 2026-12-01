@@ -62,6 +62,7 @@
       textKey: '', textImage: null, captionKey: '', captionImage: null, memo: null, lingering: false, hadPicture: false, pictureAt: 0, deviceWidth: 0, deviceHeight: 0,
     };
     vignette.after(frame);   // the frame blacks out the picture's corners only; the glass and light layers lie over them
+    frame.after(glass.diffusionHolder, glass.haloHolder, glass.halo2Holder);   // the glow spreads out from the picture's outline, so the frame does not cut it
     [burn, burnInverse].forEach(layer => { layer.width = CRT_BURN_WIDTH; layer.height = CRT_BURN_HEIGHT; });
     crt.burnCtx.fillStyle = '#000';
     crt.burnCtx.fillRect(0, 0, CRT_BURN_WIDTH, CRT_BURN_HEIGHT);
