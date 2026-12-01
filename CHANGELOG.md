@@ -2,6 +2,13 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.57 - 2026-11-30
+- Added: The Tube popup has a Lighting group, all off until you raise it: Ambient, Light direction, Veiling glare (directional) with Directional size, Veiling glare (even), and Shadow length with Shadow sharpness.
+- Added: With the Cabinet on, Shadow length casts the bezel's shadow onto the picture and the slope. Its reach follows the width of the slope, so a larger Flat face shortens it.
+- Added: With Glass thickness and Scratches both raised, the scratches cast shadows.
+- Changed: The cabinet's slope is lit from the Light direction (the top left by default) instead of a fixed corner.
+- Fixed: Raising Scratches no longer darkens the whole picture.
+
 ## 0.43.56 - 2026-11-30
 - Added: The Tube popup's Presets tab has six built-in screen looks (Consumer TV, Trinitron, Arcade cabinet, Green terminal, Clean CRT and Subtle scanlines) that never change the cabinet.
 - Added: The Presets tab has six built-in cabinets (No cabinet, Pro monitor, Trinitron, Terminal, Consumer TV and Arcade cabinet) that change only the cabinet.

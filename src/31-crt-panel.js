@@ -37,7 +37,7 @@
       crtPanel.querySelector('.delve-group-body[data-group="' + heading.dataset.group + '"]').hidden = !open;
     });
   }
-  // Built-in screen looks from v3, in Tube's units. Each is CRT_BUILTIN_BASE plus its own changes; missing effects (overscan, glare, reflections, wear) are left out. They never set the cabinet.
+  // Built-in screen looks from v3, in Tube's units. Each is CRT_BUILTIN_BASE plus its own changes; missing effects (overscan, reflections, wear) are left out, and none sets the lighting. They never set the cabinet.
   const CRT_BUILTIN_BASE = {
     crtScan: 80, crtBeam: 46, crtBloom: 50, crtFringe: 17, crtAfterglow: 10, crtBurnIn: 0, crtMask: 50, crtMaskType: 'grille', crtCurve: 12, crtCorner: 33, crtVignette: 25,
     crtDiffusion: 0, crtHalation: 20, crtGlassThickness: 1.4, crtTint: 0, crtTintColor: 'grey', crtScratches: 0, 
@@ -106,6 +106,7 @@
       tuner: [['crtTuner', 'Type', CRT_TUNERS]],
       glass: ['crtDiffusion', 'crtHalation', 'crtGlassThickness', 'crtTint', ['crtTintColor', 'Tint color', CRT_TINTS], 'crtScratches', 'crtScratchCount'],
       cabinet: [['crtCabinet', 'Cabinet', CRT_CABINET_CHOICES]].concat(CRT_CABINET_SLIDERS.map(([key]) => key)),
+      lighting: CRT_LIGHTING_SLIDERS.map(([key]) => key),
       picture: pictureSliders.concat([['crtAspect', 'Aspect ratio', CRT_ASPECTS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]]),
     }[group];
   }

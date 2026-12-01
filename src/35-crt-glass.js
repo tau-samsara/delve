@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Tube glass (from v3's Glass page): thickness, tint, scratches, diffusion and halation. Tint and scratches are layers made once;
   // diffusion and halation are blurred copies of the picture, redrawn with each picture. Curvature, corners and vignette are
-  // in the Look tab. Glass thickness is the black ring round the picture; v3's scratch shadow depth is left out (it needs room lighting).
+  // in the Look tab. Glass thickness is the black ring round the picture; the scratches' shadows are in 38-crt-lighting.js.
   // ---------------------------------------------------------------------------
   const CRT_ADD_BLEND = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('mix-blend-mode', 'plus-lighter') ? 'plus-lighter' : 'screen';
 
@@ -29,6 +29,7 @@
       const element = document.createElement(tag);
       element.className = 'delve-crt-glass';
       element.style.display = 'none';
+      if (tag === 'div') element.style.background = 'transparent';
       if (blend) element.style.mixBlendMode = blend;
       tube.insertBefore(element, before);
       return element;

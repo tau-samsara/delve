@@ -89,6 +89,13 @@
     crtFrameGlow: 0,
     crtGlowSpecular: 0,
     crtGlowRate: 15,      // fps
+    crtAmbient: 0,        // percent, CRT_LIGHTING_SLIDERS: room light lifting the blacks
+    crtLightAngle: 45,    // degrees: the way the light travels, 0 right, 90 down; 45 comes from the top left
+    crtGlare: 0,          // percent: a pale wash on the glass, strongest toward the light
+    crtGlareSize: 60,
+    crtGlareHaze: 0,      // percent: the same wash, even all over
+    crtShadowSharp: 50,   // percent: how crisp the bezel's shadow on the picture is
+    crtShadowLength: 0,   // percent: how far the bezel's shadow is thrown; 0 is no shadow
     crtBrightness: 100,   // Tube's own picture settings, same meaning and ranges as Picture's (CRT_PICTURE_SLIDERS)
     crtContrast: 100,
     crtGamma: 0,          // hundredths of v3's gamma, -50 to 50
@@ -105,7 +112,7 @@
     crtDeflection: '90',  // CRT_DEFLECTIONS: how wide the beam sweeps; a wider angle bends the picture more
     crtMaskType: 'grille', // CRT_MASK_TYPES
     crtPhosphor: 'color', // CRT_PHOSPHORS: a single-color tube shows the picture in that color and has no mask
-    crtClosed: ['phosphor', 'signal', 'tuner', 'glass', 'cabinet', 'picture'],   // CRT_GROUPS: the groups of the TUBE panel that are folded shut
+    crtClosed: ['phosphor', 'signal', 'tuner', 'glass', 'cabinet', 'lighting', 'picture'],   // CRT_GROUPS: the groups of the TUBE panel that are folded shut
     crtLineBend: 'on',    // CRT_BEND_CHOICES: scanlines follow the screen's curve (off: they stay straight)
     crtMaskBend: 'on',    // the mask follows the curve
     crtSignal: 'rgb',     // CRT_SIGNALS: how clean the signal reaching the tube is; RGB is untouched
@@ -154,7 +161,8 @@
   const CRT_TINTS = [['grey', 'Smoked grey', '#7c7c7c'], ['green', 'Green', '#7fae8c'], ['bronze', 'Bronze', '#b38d5e'], ['blue', 'Blue', '#7b95bd']];
   const CRT_CABINET_CHOICES = [['off', 'Off'], ['on', 'On']];
   const CRT_CABINET_SLIDERS = [['crtBezel', 'Bezel', { min: 2, max: 15, step: 0.5 }], ['crtFace', 'Flat face', { min: 10, max: 90, step: 5 }], ['crtSlopeRadius', 'Corner radius', { min: 0, max: 100, step: 5 }], ['crtSlopeThickness', 'Top and bottom thickness', { min: 20, max: 100, step: 5 }], ['crtFrameGlow', 'Frame glow', { min: 0, max: 100, step: 5 }], ['crtGlowSpecular', 'Glow specularity', { min: 0, max: 100, step: 5 }], ['crtGlowRate', 'Glow update rate', { min: 5, max: 60, step: 5, unit: ' fps' }]];
-  const CRT_GROUPS = [['scanlines', 'Scanlines'], ['phosphor', 'Phosphor'], ['mask', 'Mask'], ['screen', 'Screen'], ['signal', 'Signal'], ['tuner', 'Tuner'], ['glass', 'Glass'], ['cabinet', 'Cabinet'], ['picture', 'Picture']];
+  const CRT_LIGHTING_SLIDERS = [['crtAmbient', 'Ambient', { min: 0, max: 30, step: 1 }], ['crtLightAngle', 'Light direction', { min: 0, max: 360, step: 5, unit: '°' }], ['crtGlare', 'Veiling glare (directional)', { min: 0, max: 100, step: 5 }], ['crtGlareSize', 'Directional size', { min: 20, max: 100, step: 5 }], ['crtGlareHaze', 'Veiling glare (even)', { min: 0, max: 100, step: 5 }], ['crtShadowSharp', 'Shadow sharpness', { min: 0, max: 100, step: 5 }], ['crtShadowLength', 'Shadow length', { min: 0, max: 300, step: 5 }]];
+  const CRT_GROUPS = [['scanlines', 'Scanlines'], ['phosphor', 'Phosphor'], ['mask', 'Mask'], ['screen', 'Screen'], ['signal', 'Signal'], ['tuner', 'Tuner'], ['glass', 'Glass'], ['cabinet', 'Cabinet'], ['lighting', 'Lighting'], ['picture', 'Picture']];
   const CRT_BEND_CHOICES = [['on', 'On'], ['off', 'Off']];
   const CRT_DEFLECTIONS = [['70', '70°'], ['90', '90°'], ['110', '110°']];
   const CRT_TUNERS = [['tv', 'TV'], ['vcr', 'VCR']];
@@ -175,7 +183,7 @@
   const CRT_LOOK_CHOICES = { crtTintColor: CRT_TINTS, crtCabinet: CRT_CABINET_CHOICES, crtAspect: CRT_ASPECTS, crtFit: PICTURE_CROP_FITS, crtMaskType: CRT_MASK_TYPES, crtPhosphor: CRT_PHOSPHORS, crtLineBend: CRT_BEND_CHOICES, crtMaskBend: CRT_BEND_CHOICES, crtDeflection: CRT_DEFLECTIONS, crtTuner: CRT_TUNERS, crtSignal: CRT_SIGNALS };
   // A saved look with every value checked; anything missing or invalid takes its default.
   function cleanCrtLook(values) {
-    const ranges = CRT_SLIDERS.concat(CRT_SIGNAL_SLIDERS, CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_PICTURE_SLIDERS);
+    const ranges = CRT_SLIDERS.concat(CRT_SIGNAL_SLIDERS, CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_LIGHTING_SLIDERS, CRT_PICTURE_SLIDERS);
     const look = {};
     CRT_LOOK_KEYS.forEach(key => {
       const value = values[key];
@@ -245,6 +253,9 @@
         });
         if (CRT_CABINET_CHOICES.some(([key]) => key === parsed.crtCabinet)) out.crtCabinet = parsed.crtCabinet;
         CRT_CABINET_SLIDERS.forEach(([key, , range]) => {
+          if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
+        });
+        CRT_LIGHTING_SLIDERS.forEach(([key, , range]) => {
           if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
         });
         CRT_SLIDERS.forEach(([key, , range]) => {

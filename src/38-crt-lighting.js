@@ -1,0 +1,127 @@
+  // ---------------------------------------------------------------------------
+  // Tube lighting (from v3's Lighting page): the room's light on the screen. Ambient light lifts the blacks; the veiling glare is a
+  // pale wash on the glass, strongest toward the light or even all over; the cabinet's bezel casts a shadow on the picture's edge and
+  // its flat face one on the slope; the glass scratches cast shadows too. The light direction is the way the light travels (0 degrees
+  // right, 90 down), so 45 comes from the top left; it also lights the cabinet's slope. v3's reflections of room objects are not ported yet.
+  // ---------------------------------------------------------------------------
+  const CRT_AMBIENT_SCALE = 0.5, CRT_GLARE_PEAK = 0.5, CRT_GLARE_EDGE = 0.18, CRT_GLARE_HAZE = 0.22, CRT_GLARE_REACH = 0.38;
+  // A shadow is three blurred copies of an opening's outline: [name, blur, throw (both in slope widths), opacity].
+  const CRT_SHADOW_LAYERS = [['a', 0.45, 0.35, 0.75], ['m', 0.15, 0.57, 0.7], ['c', 0.035, 0.17, 0.85]];
+
+  // Three blurred paths in parent, their filters in defs; returns [{ path, filter }] in CRT_SHADOW_LAYERS order.
+  function crtAddShadowPaths(parent, defs, prefix, fill) {
+    return CRT_SHADOW_LAYERS.map(([name, , , opacity]) => {
+      const filter = document.createElementNS(CRT_SVG, 'filter');
+      filter.id = prefix + name;
+      filter.setAttribute('filterUnits', 'userSpaceOnUse');
+      filter.append(document.createElementNS(CRT_SVG, 'feGaussianBlur'));
+      defs.append(filter);
+      const path = document.createElementNS(CRT_SVG, 'path');
+      path.setAttribute('fill', fill);
+      path.setAttribute('fill-opacity', opacity);
+      path.setAttribute('fill-rule', 'evenodd');
+      path.setAttribute('filter', 'url(#' + prefix + name + ')');
+      parent.append(path);
+      return { path, filter };
+    });
+  }
+
+  // The lighting layers: ambient under the tint, glare and the scratch shadows under the scratches, and the picture's shadow over the frame.
+  function crtMakeLighting(tube, glass, cabinet, frame) {
+    const layer = (blend, before) => {
+      const element = document.createElement('div');
+      element.style.display = 'none';
+      element.style.background = 'transparent';
+      element.style.mixBlendMode = blend;
+      tube.insertBefore(element, before);
+      return element;
+    };
+    const shadow = document.createElementNS(CRT_SVG, 'svg');
+    Object.assign(shadow.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', display: 'none', mixBlendMode: 'color-burn' });
+    const shadowDefs = document.createElementNS(CRT_SVG, 'defs');
+    shadow.append(shadowDefs);
+    const shadowLayers = crtAddShadowPaths(shadow, shadowDefs, 'delve-crt-shadow-', '#999');
+    frame.after(shadow);
+    // The same on the slope, black, under the slope's own shading and kept to the slope.
+    const slopeGroup = document.createElementNS(CRT_SVG, 'g');
+    slopeGroup.setAttribute('clip-path', 'url(#delve-crt-slope)');
+    const slopeLayers = crtAddShadowPaths(slopeGroup, cabinet.slope.querySelector('defs'), 'delve-crt-slope-shadow-', '#000');
+    cabinet.parts.shade.parentNode.before(slopeGroup);
+    return {
+      ambient: layer(CRT_ADD_BLEND, glass.tint), glare: layer('screen', glass.scratches), scratchShadow: layer('color-burn', glass.scratches), scratchCast: layer('color-burn', glass.scratches),
+      shadow, shadowLayers, slopeGroup, slopeLayers, shadowKey: '', scratchKey: -1,
+    };
+  }
+
+  // Run with each layout. averageMask is how much light the mask lets through (1 without a mask), as the brightness gain makes up for it.
+  function crtApplyLighting(cssW, cssH, averageMask) {
+    const { lighting, cabinet } = crt;
+    const amount = key => settings[key] / 100;
+    const angle = settings.crtLightAngle * Math.PI / 180;
+
+    const ambient = amount('crtAmbient');
+    lighting.ambient.style.display = ambient > 0 ? '' : 'none';
+    if (ambient > 0) {
+      const level = Math.round(255 * ambient * CRT_AMBIENT_SCALE * averageMask);
+      lighting.ambient.style.background = 'rgb(' + level + ',' + level + ',' + level + ')';
+    }
+
+    const glare = amount('crtGlare'), haze = amount('crtGlareHaze');
+    lighting.glare.style.display = glare > 0 || haze > 0 ? '' : 'none';
+    if (glare > 0 || haze > 0) {
+      const size = amount('crtGlareSize');
+      const centerX = (0.5 - Math.cos(angle) * CRT_GLARE_REACH) * cssW, centerY = (0.5 - Math.sin(angle) * CRT_GLARE_REACH) * cssH;
+      const white = alpha => 'rgba(255,255,255,' + alpha.toFixed(3) + ')';
+      const veil = white(haze * CRT_GLARE_HAZE);
+      lighting.glare.style.background = 'radial-gradient(ellipse ' + (size * cssW).toFixed(1) + 'px ' + (size * cssH).toFixed(1) + 'px at ' + centerX.toFixed(1) + 'px ' + centerY.toFixed(1) + 'px, '
+        + white(glare * CRT_GLARE_PEAK) + ', ' + white(glare * CRT_GLARE_EDGE) + ' 45%, ' + white(0) + ' 100%), linear-gradient(' + veil + ', ' + veil + ')';
+    }
+
+    crtApplyScratchShadows(cssW, angle);
+
+    const length = amount('crtShadowLength');
+    const shadowOn = length > 0 && !cabinet.element.hidden && !!cabinet.holePath;
+    lighting.shadow.style.display = shadowOn ? '' : 'none';
+    lighting.slopeGroup.style.display = shadowOn ? '' : 'none';
+    if (!shadowOn) { lighting.shadowKey = ''; return; }
+    const key = [cssW, cssH, cabinet.depth, settings.crtShadowSharp, settings.crtLightAngle, settings.crtShadowLength, cabinet.holePath, cabinet.outerPath].join();
+    if (key === lighting.shadowKey) return;
+    lighting.shadowKey = key;
+    const { depth } = cabinet;
+    const reach = 4 * 0.9 * depth + 1.8 * depth + 8, blurScale = 2 * (1 - amount('crtShadowSharp'));
+    // Each shadow is the area outside an opening, moved by the throw and blurred.
+    const place = (layers, width, height, opening) => {
+      const outline = 'M' + (-2 * reach) + ',' + (-2 * reach) + 'H' + (width + 2 * reach) + 'V' + (height + 2 * reach) + 'H' + (-2 * reach) + 'Z' + opening;
+      layers.forEach(({ path, filter }, index) => {
+        const [, blur, thrown] = CRT_SHADOW_LAYERS[index];
+        filter.firstElementChild.setAttribute('stdDeviation', Math.max(0.3, blur * depth * blurScale).toFixed(2));
+        [['x', -reach], ['y', -reach], ['width', width + 2 * reach], ['height', height + 2 * reach]].forEach(([name, value]) => filter.setAttribute(name, value.toFixed(2)));
+        path.setAttribute('transform', 'translate(' + (thrown * depth * length * Math.cos(angle)).toFixed(2) + ',' + (thrown * depth * length * Math.sin(angle)).toFixed(2) + ')');
+        path.setAttribute('d', outline);
+      });
+    };
+    lighting.shadow.setAttribute('viewBox', '0 0 ' + cssW + ' ' + cssH);
+    place(lighting.shadowLayers, cssW, cssH, cabinet.holePath);
+    place(lighting.slopeLayers, cabinet.totalWidth, cabinet.totalHeight, cabinet.outerPath);
+  }
+
+  // The scratches cast two shadows on the glass's depth: a close one and a soft one thrown by the glass's thickness.
+  function crtApplyScratchShadows(cssW, angle) {
+    const { lighting, glass } = crt;
+    const thickness = settings.crtGlassThickness / 100, scratches = settings.crtScratches / 100;
+    const on = scratches > 0 && thickness > 0;
+    lighting.scratchShadow.style.display = lighting.scratchCast.style.display = on ? '' : 'none';
+    if (!on) return;
+    if (lighting.scratchKey !== glass.scratchKey) {
+      lighting.scratchKey = glass.scratchKey;
+      const grey = glass.scratches.innerHTML.replace('stroke="#9a9a9a"', 'stroke="#999"');
+      lighting.scratchShadow.innerHTML = grey;
+      lighting.scratchCast.innerHTML = grey.replace('stroke-width="0.5"', 'stroke-width="1.6"');
+    }
+    const thrown = thickness * cssW, near = thrown * 0.2;
+    lighting.scratchShadow.style.transform = 'translate(' + (Math.cos(angle) * near).toFixed(2) + 'px,' + (Math.sin(angle) * near).toFixed(2) + 'px)';
+    lighting.scratchShadow.style.opacity = (scratches * 0.8).toFixed(3);
+    lighting.scratchCast.style.transform = 'translate(' + (Math.cos(angle) * thrown).toFixed(2) + 'px,' + (Math.sin(angle) * thrown).toFixed(2) + 'px)';
+    lighting.scratchCast.style.filter = 'blur(' + (thrown * 0.25).toFixed(1) + 'px)';
+    lighting.scratchCast.style.opacity = (scratches * 0.75).toFixed(3);
+  }

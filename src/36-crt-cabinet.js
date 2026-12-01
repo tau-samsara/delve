@@ -1,12 +1,11 @@
   // ---------------------------------------------------------------------------
   // Tube cabinet (from v3's Cabinet page): the sloped plastic bezel around the picture, and the frame glow, the picture's light
   // spilling onto it. It is drawn in a layer beside the tube, and the tube shrinks to leave room for the bezel. The flat face
-  // of the bezel is drawn under the tube, and the player is masked to the monitor's outline. v3's room
-  // lighting and the bezel's shadow on the picture are left out; the slope is lit from the top left.
+  // of the bezel is drawn under the tube, and the player is masked to the monitor's outline. The slope is lit from the Lighting
+  // group's light direction; the bezel's shadow on the picture is in 38-crt-lighting.js.
   // ---------------------------------------------------------------------------
   const CRT_RAMP_POINTS = 480, CRT_FAN_STEPS = 8, CRT_SLOPE_LIT = 0.08, CRT_SLOPE_DARK = 0.5, CRT_RAMP_SHADE = 0.6, CRT_RAMP_SHADE_BLUR = 0.3;
   const CRT_GLOW_RES = 96, CRT_GLOW_MIRROR_RES = 192, CRT_GLOW_REACH = 0.8, CRT_GLOW_GROW = 1, CRT_GLOW_BAND = 0.55, CRT_GLOW_FADE = 0.18;
-  const CRT_LIGHT = [-Math.SQRT1_2, -Math.SQRT1_2];
   const CRT_SVG = 'http://www.w3.org/2000/svg';
 
   // Where a point of the flat picture lands on the curved screen: the warp run backwards.
@@ -111,7 +110,7 @@
     glow.append(glowCanvas, mirror);
     element.append(slope, glow);
     return {
-      element, backing, face, slope, glow, glowCanvas, mirror, source, fans, key: '', glowOn: false, glowAt: 0, glowRect: [0, 0, 1, 1], mirrorRect: [0, 0, 1, 1], pictureWidth: 1, pictureHeight: 1,
+      element, backing, face, slope, glow, glowCanvas, mirror, source, fans, key: '', holePath: '', outerPath: '', depth: 0, totalWidth: 0, totalHeight: 0, glowOn: false, glowAt: 0, glowRect: [0, 0, 1, 1], mirrorRect: [0, 0, 1, 1], pictureWidth: 1, pictureHeight: 1,
       glowCtx: glowCanvas.getContext('2d'), mirrorCtx: mirror.getContext('2d'), sourceCtx: source.getContext('2d'),
       parts: { clip: slope.querySelector('clipPath path'), blur: slope.querySelector('filter feGaussianBlur'), fill: part('fill'), top: part('top'), left: part('left'), right: part('right'), bottom: part('bottom'), seam: part('seam'), glint: part('glint'), shade: part('shade'), edge: part('edge') },
     };
@@ -128,7 +127,7 @@
       return;
     }
     cabinet.element.hidden = cabinet.backing.hidden = cabinet.face.hidden = false;
-    const key = [cssW, cssH, left, top, half, settings.crtFace, settings.crtSlopeThickness, settings.crtSlopeRadius, settings.crtGlassThickness, curvature, warp && warp.gl.L, wrapX, wrapY].join();
+    const key = [cssW, cssH, left, top, half, settings.crtFace, settings.crtSlopeThickness, settings.crtSlopeRadius, settings.crtGlassThickness, settings.crtLightAngle, curvature, warp && warp.gl.L, wrapX, wrapY].join();
     if (key !== cabinet.key) { cabinet.key = key; crtDrawCabinet(cssW, cssH, left, top, half, warp, wrapX, wrapY); }
     const glowAmount = settings.crtFrameGlow / 100, specular = settings.crtGlowSpecular / 100;
     const picture = canvas.style.filter ? canvas.style.filter + ' ' : '';
@@ -181,6 +180,8 @@
     crt.wrap.style.clipPath = "path('" + crtRoundedRectangle(faceX0 + shiftX, faceY0 + shiftY, faceX1 + shiftX, faceY1 + shiftY, 0) + "')";
     const inner = crtClosedPath(slopePoints, offset, offset);
     box.style.clipPath = "path('" + crtClosedPath(edgePoints, 0, 0) + "')";
+    cabinet.holePath = crtClosedPath(holePoints, 0, 0);
+    Object.assign(cabinet, { depth, outerPath: outer, totalWidth: totalW, totalHeight: totalH });
     parts.blur.setAttribute('stdDeviation', (CRT_RAMP_SHADE_BLUR * half).toFixed(2));
     cabinet.backing.style.clipPath = "path('" + inner + "')";
     parts.shade.setAttribute('stroke-width', (CRT_RAMP_SHADE * half).toFixed(2));
@@ -200,7 +201,7 @@
       return [offset + best[0], offset + best[1]];
     };
     const quad = (...points) => 'M' + points.map(point => point[0].toFixed(2) + ',' + point[1].toFixed(2)).join('L') + 'Z';
-    const [lightX, lightY] = CRT_LIGHT;
+    const lightAngle = settings.crtLightAngle * Math.PI / 180, lightX = -Math.cos(lightAngle), lightY = -Math.sin(lightAngle);   // toward the light
     const shade = (element, facing) => {
       element.setAttribute('fill', facing > 0 ? '#fff' : '#000');
       element.setAttribute('fill-opacity', (facing > 0 ? facing * CRT_SLOPE_LIT : -facing * CRT_SLOPE_DARK).toFixed(3));

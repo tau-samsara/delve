@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.56
+// @version      0.43.57
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -138,6 +138,13 @@
     crtFrameGlow: 0,
     crtGlowSpecular: 0,
     crtGlowRate: 15,      // fps
+    crtAmbient: 0,        // percent, CRT_LIGHTING_SLIDERS: room light lifting the blacks
+    crtLightAngle: 45,    // degrees: the way the light travels, 0 right, 90 down; 45 comes from the top left
+    crtGlare: 0,          // percent: a pale wash on the glass, strongest toward the light
+    crtGlareSize: 60,
+    crtGlareHaze: 0,      // percent: the same wash, even all over
+    crtShadowSharp: 50,   // percent: how crisp the bezel's shadow on the picture is
+    crtShadowLength: 0,   // percent: how far the bezel's shadow is thrown; 0 is no shadow
     crtBrightness: 100,   // Tube's own picture settings, same meaning and ranges as Picture's (CRT_PICTURE_SLIDERS)
     crtContrast: 100,
     crtGamma: 0,          // hundredths of v3's gamma, -50 to 50
@@ -154,7 +161,7 @@
     crtDeflection: '90',  // CRT_DEFLECTIONS: how wide the beam sweeps; a wider angle bends the picture more
     crtMaskType: 'grille', // CRT_MASK_TYPES
     crtPhosphor: 'color', // CRT_PHOSPHORS: a single-color tube shows the picture in that color and has no mask
-    crtClosed: ['phosphor', 'signal', 'tuner', 'glass', 'cabinet', 'picture'],   // CRT_GROUPS: the groups of the TUBE panel that are folded shut
+    crtClosed: ['phosphor', 'signal', 'tuner', 'glass', 'cabinet', 'lighting', 'picture'],   // CRT_GROUPS: the groups of the TUBE panel that are folded shut
     crtLineBend: 'on',    // CRT_BEND_CHOICES: scanlines follow the screen's curve (off: they stay straight)
     crtMaskBend: 'on',    // the mask follows the curve
     crtSignal: 'rgb',     // CRT_SIGNALS: how clean the signal reaching the tube is; RGB is untouched
@@ -203,7 +210,8 @@
   const CRT_TINTS = [['grey', 'Smoked grey', '#7c7c7c'], ['green', 'Green', '#7fae8c'], ['bronze', 'Bronze', '#b38d5e'], ['blue', 'Blue', '#7b95bd']];
   const CRT_CABINET_CHOICES = [['off', 'Off'], ['on', 'On']];
   const CRT_CABINET_SLIDERS = [['crtBezel', 'Bezel', { min: 2, max: 15, step: 0.5 }], ['crtFace', 'Flat face', { min: 10, max: 90, step: 5 }], ['crtSlopeRadius', 'Corner radius', { min: 0, max: 100, step: 5 }], ['crtSlopeThickness', 'Top and bottom thickness', { min: 20, max: 100, step: 5 }], ['crtFrameGlow', 'Frame glow', { min: 0, max: 100, step: 5 }], ['crtGlowSpecular', 'Glow specularity', { min: 0, max: 100, step: 5 }], ['crtGlowRate', 'Glow update rate', { min: 5, max: 60, step: 5, unit: ' fps' }]];
-  const CRT_GROUPS = [['scanlines', 'Scanlines'], ['phosphor', 'Phosphor'], ['mask', 'Mask'], ['screen', 'Screen'], ['signal', 'Signal'], ['tuner', 'Tuner'], ['glass', 'Glass'], ['cabinet', 'Cabinet'], ['picture', 'Picture']];
+  const CRT_LIGHTING_SLIDERS = [['crtAmbient', 'Ambient', { min: 0, max: 30, step: 1 }], ['crtLightAngle', 'Light direction', { min: 0, max: 360, step: 5, unit: '°' }], ['crtGlare', 'Veiling glare (directional)', { min: 0, max: 100, step: 5 }], ['crtGlareSize', 'Directional size', { min: 20, max: 100, step: 5 }], ['crtGlareHaze', 'Veiling glare (even)', { min: 0, max: 100, step: 5 }], ['crtShadowSharp', 'Shadow sharpness', { min: 0, max: 100, step: 5 }], ['crtShadowLength', 'Shadow length', { min: 0, max: 300, step: 5 }]];
+  const CRT_GROUPS = [['scanlines', 'Scanlines'], ['phosphor', 'Phosphor'], ['mask', 'Mask'], ['screen', 'Screen'], ['signal', 'Signal'], ['tuner', 'Tuner'], ['glass', 'Glass'], ['cabinet', 'Cabinet'], ['lighting', 'Lighting'], ['picture', 'Picture']];
   const CRT_BEND_CHOICES = [['on', 'On'], ['off', 'Off']];
   const CRT_DEFLECTIONS = [['70', '70°'], ['90', '90°'], ['110', '110°']];
   const CRT_TUNERS = [['tv', 'TV'], ['vcr', 'VCR']];
@@ -224,7 +232,7 @@
   const CRT_LOOK_CHOICES = { crtTintColor: CRT_TINTS, crtCabinet: CRT_CABINET_CHOICES, crtAspect: CRT_ASPECTS, crtFit: PICTURE_CROP_FITS, crtMaskType: CRT_MASK_TYPES, crtPhosphor: CRT_PHOSPHORS, crtLineBend: CRT_BEND_CHOICES, crtMaskBend: CRT_BEND_CHOICES, crtDeflection: CRT_DEFLECTIONS, crtTuner: CRT_TUNERS, crtSignal: CRT_SIGNALS };
   // A saved look with every value checked; anything missing or invalid takes its default.
   function cleanCrtLook(values) {
-    const ranges = CRT_SLIDERS.concat(CRT_SIGNAL_SLIDERS, CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_PICTURE_SLIDERS);
+    const ranges = CRT_SLIDERS.concat(CRT_SIGNAL_SLIDERS, CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_LIGHTING_SLIDERS, CRT_PICTURE_SLIDERS);
     const look = {};
     CRT_LOOK_KEYS.forEach(key => {
       const value = values[key];
@@ -294,6 +302,9 @@
         });
         if (CRT_CABINET_CHOICES.some(([key]) => key === parsed.crtCabinet)) out.crtCabinet = parsed.crtCabinet;
         CRT_CABINET_SLIDERS.forEach(([key, , range]) => {
+          if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
+        });
+        CRT_LIGHTING_SLIDERS.forEach(([key, , range]) => {
           if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
         });
         CRT_SLIDERS.forEach(([key, , range]) => {
@@ -1824,7 +1835,7 @@ html[data-delve-tube] .app--watch .stage--watch .stage-video-wrap video:not(:ful
   const CRT_MODE_LINES = 0, CRT_MODE_BLOOM = 1, CRT_MODE_FRAME = 3, CRT_MODE_MASK = 4;
   const crtClamp = (value, low, high) => Math.min(high, Math.max(low, value));
   const CRT_TABS = [['presets', 'Presets'], ['advanced', 'Advanced']];
-  const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_SIGNAL_SLIDERS, CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_PICTURE_SLIDERS);
+  const CRT_PANEL_SLIDERS = CRT_SLIDERS.concat(CRT_SIGNAL_SLIDERS, CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_LIGHTING_SLIDERS, CRT_PICTURE_SLIDERS);
   let crt = null;
   let crtPanel = null;
   let crtTab = 'presets';   // not saved: the popup opens on Presets
@@ -2413,8 +2424,9 @@ void main() {
     const frame = makeCrtLayer(tube, 'canvas', true);
     const context = element => element.getContext('2d');
     const [small, pic, wide, wider, fringeRed, fringeBlue, trail, burn, burnInverse] = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(() => document.createElement('canvas'));
+    const glass = crtMakeGlass(tube, vignette, frame), cabinet = crtMakeCabinet();
     crt = {
-      glass: crtMakeGlass(tube, vignette, frame), cabinet: crtMakeCabinet(), zoom: { scaleX: 1, scaleY: 1, shiftX: 0, shiftY: 0 },
+      glass, cabinet, lighting: crtMakeLighting(tube, glass, cabinet, frame), zoom: { scaleX: 1, scaleY: 1, shiftX: 0, shiftY: 0 },
       video, wrap, box, tube, group, canvas, lines, bloom, bloomPicture, bloomLines, bloomOn: false, maskMap, vignette, frame, small, pic,
       ctx: context(canvas), linesCtx: context(lines), bloomPictureCtx: context(bloomPicture), bloomLinesCtx: context(bloomLines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider, fringeRed, fringeBlue, fringeRedCtx: context(fringeRed), fringeBlueCtx: context(fringeBlue), fringe: 0, burn, burnCtx: context(burn), burnInverse, burnInverseCtx: context(burnInverse), burnAt: 0, burnTime: -1, trail, trailCtx: context(trail), trailAt: 0, trailTime: -1, trailUntil: 0,
       mesh: null, meshKey: '', mapsKey: '', layerKeys: {}, frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
@@ -2694,6 +2706,7 @@ void main() {
     crtApplyGlassBorder(cssW, cssH, boxLeft, boxTop, look.corner, look.curvature, warp);
     const wrapRect = crt.wrap.getBoundingClientRect();
     crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);
+    crtApplyLighting(cssW, cssH, mask ? mask.average : 1);
     crt.ready = true;
     crt.wrap.style.setProperty('--delve-tube-gain', crt.gain);
     [crt.deviceWidth, crt.deviceHeight] = [W, H];
@@ -3003,7 +3016,7 @@ void main() {
       crtPanel.querySelector('.delve-group-body[data-group="' + heading.dataset.group + '"]').hidden = !open;
     });
   }
-  // Built-in screen looks from v3, in Tube's units. Each is CRT_BUILTIN_BASE plus its own changes; missing effects (overscan, glare, reflections, wear) are left out. They never set the cabinet.
+  // Built-in screen looks from v3, in Tube's units. Each is CRT_BUILTIN_BASE plus its own changes; missing effects (overscan, reflections, wear) are left out, and none sets the lighting. They never set the cabinet.
   const CRT_BUILTIN_BASE = {
     crtScan: 80, crtBeam: 46, crtBloom: 50, crtFringe: 17, crtAfterglow: 10, crtBurnIn: 0, crtMask: 50, crtMaskType: 'grille', crtCurve: 12, crtCorner: 33, crtVignette: 25,
     crtDiffusion: 0, crtHalation: 20, crtGlassThickness: 1.4, crtTint: 0, crtTintColor: 'grey', crtScratches: 0, 
@@ -3072,6 +3085,7 @@ void main() {
       tuner: [['crtTuner', 'Type', CRT_TUNERS]],
       glass: ['crtDiffusion', 'crtHalation', 'crtGlassThickness', 'crtTint', ['crtTintColor', 'Tint color', CRT_TINTS], 'crtScratches', 'crtScratchCount'],
       cabinet: [['crtCabinet', 'Cabinet', CRT_CABINET_CHOICES]].concat(CRT_CABINET_SLIDERS.map(([key]) => key)),
+      lighting: CRT_LIGHTING_SLIDERS.map(([key]) => key),
       picture: pictureSliders.concat([['crtAspect', 'Aspect ratio', CRT_ASPECTS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]]),
     }[group];
   }
@@ -3725,7 +3739,7 @@ void main() {
   // ---------------------------------------------------------------------------
   // Tube glass (from v3's Glass page): thickness, tint, scratches, diffusion and halation. Tint and scratches are layers made once;
   // diffusion and halation are blurred copies of the picture, redrawn with each picture. Curvature, corners and vignette are
-  // in the Look tab. Glass thickness is the black ring round the picture; v3's scratch shadow depth is left out (it needs room lighting).
+  // in the Look tab. Glass thickness is the black ring round the picture; the scratches' shadows are in 38-crt-lighting.js.
   // ---------------------------------------------------------------------------
   const CRT_ADD_BLEND = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('mix-blend-mode', 'plus-lighter') ? 'plus-lighter' : 'screen';
 
@@ -3753,6 +3767,7 @@ void main() {
       const element = document.createElement(tag);
       element.className = 'delve-crt-glass';
       element.style.display = 'none';
+      if (tag === 'div') element.style.background = 'transparent';
       if (blend) element.style.mixBlendMode = blend;
       tube.insertBefore(element, before);
       return element;
@@ -3868,12 +3883,11 @@ void main() {
   // ---------------------------------------------------------------------------
   // Tube cabinet (from v3's Cabinet page): the sloped plastic bezel around the picture, and the frame glow, the picture's light
   // spilling onto it. It is drawn in a layer beside the tube, and the tube shrinks to leave room for the bezel. The flat face
-  // of the bezel is drawn under the tube, and the player is masked to the monitor's outline. v3's room
-  // lighting and the bezel's shadow on the picture are left out; the slope is lit from the top left.
+  // of the bezel is drawn under the tube, and the player is masked to the monitor's outline. The slope is lit from the Lighting
+  // group's light direction; the bezel's shadow on the picture is in 38-crt-lighting.js.
   // ---------------------------------------------------------------------------
   const CRT_RAMP_POINTS = 480, CRT_FAN_STEPS = 8, CRT_SLOPE_LIT = 0.08, CRT_SLOPE_DARK = 0.5, CRT_RAMP_SHADE = 0.6, CRT_RAMP_SHADE_BLUR = 0.3;
   const CRT_GLOW_RES = 96, CRT_GLOW_MIRROR_RES = 192, CRT_GLOW_REACH = 0.8, CRT_GLOW_GROW = 1, CRT_GLOW_BAND = 0.55, CRT_GLOW_FADE = 0.18;
-  const CRT_LIGHT = [-Math.SQRT1_2, -Math.SQRT1_2];
   const CRT_SVG = 'http://www.w3.org/2000/svg';
 
   // Where a point of the flat picture lands on the curved screen: the warp run backwards.
@@ -3978,7 +3992,7 @@ void main() {
     glow.append(glowCanvas, mirror);
     element.append(slope, glow);
     return {
-      element, backing, face, slope, glow, glowCanvas, mirror, source, fans, key: '', glowOn: false, glowAt: 0, glowRect: [0, 0, 1, 1], mirrorRect: [0, 0, 1, 1], pictureWidth: 1, pictureHeight: 1,
+      element, backing, face, slope, glow, glowCanvas, mirror, source, fans, key: '', holePath: '', outerPath: '', depth: 0, totalWidth: 0, totalHeight: 0, glowOn: false, glowAt: 0, glowRect: [0, 0, 1, 1], mirrorRect: [0, 0, 1, 1], pictureWidth: 1, pictureHeight: 1,
       glowCtx: glowCanvas.getContext('2d'), mirrorCtx: mirror.getContext('2d'), sourceCtx: source.getContext('2d'),
       parts: { clip: slope.querySelector('clipPath path'), blur: slope.querySelector('filter feGaussianBlur'), fill: part('fill'), top: part('top'), left: part('left'), right: part('right'), bottom: part('bottom'), seam: part('seam'), glint: part('glint'), shade: part('shade'), edge: part('edge') },
     };
@@ -3995,7 +4009,7 @@ void main() {
       return;
     }
     cabinet.element.hidden = cabinet.backing.hidden = cabinet.face.hidden = false;
-    const key = [cssW, cssH, left, top, half, settings.crtFace, settings.crtSlopeThickness, settings.crtSlopeRadius, settings.crtGlassThickness, curvature, warp && warp.gl.L, wrapX, wrapY].join();
+    const key = [cssW, cssH, left, top, half, settings.crtFace, settings.crtSlopeThickness, settings.crtSlopeRadius, settings.crtGlassThickness, settings.crtLightAngle, curvature, warp && warp.gl.L, wrapX, wrapY].join();
     if (key !== cabinet.key) { cabinet.key = key; crtDrawCabinet(cssW, cssH, left, top, half, warp, wrapX, wrapY); }
     const glowAmount = settings.crtFrameGlow / 100, specular = settings.crtGlowSpecular / 100;
     const picture = canvas.style.filter ? canvas.style.filter + ' ' : '';
@@ -4048,6 +4062,8 @@ void main() {
     crt.wrap.style.clipPath = "path('" + crtRoundedRectangle(faceX0 + shiftX, faceY0 + shiftY, faceX1 + shiftX, faceY1 + shiftY, 0) + "')";
     const inner = crtClosedPath(slopePoints, offset, offset);
     box.style.clipPath = "path('" + crtClosedPath(edgePoints, 0, 0) + "')";
+    cabinet.holePath = crtClosedPath(holePoints, 0, 0);
+    Object.assign(cabinet, { depth, outerPath: outer, totalWidth: totalW, totalHeight: totalH });
     parts.blur.setAttribute('stdDeviation', (CRT_RAMP_SHADE_BLUR * half).toFixed(2));
     cabinet.backing.style.clipPath = "path('" + inner + "')";
     parts.shade.setAttribute('stroke-width', (CRT_RAMP_SHADE * half).toFixed(2));
@@ -4067,7 +4083,7 @@ void main() {
       return [offset + best[0], offset + best[1]];
     };
     const quad = (...points) => 'M' + points.map(point => point[0].toFixed(2) + ',' + point[1].toFixed(2)).join('L') + 'Z';
-    const [lightX, lightY] = CRT_LIGHT;
+    const lightAngle = settings.crtLightAngle * Math.PI / 180, lightX = -Math.cos(lightAngle), lightY = -Math.sin(lightAngle);   // toward the light
     const shade = (element, facing) => {
       element.setAttribute('fill', facing > 0 ? '#fff' : '#000');
       element.setAttribute('fill-opacity', (facing > 0 ? facing * CRT_SLOPE_LIT : -facing * CRT_SLOPE_DARK).toFixed(3));
@@ -4257,6 +4273,133 @@ void main() {
       context.fillStyle = style.color;
       context.fillText(shown, x, y);
     }
+  }
+  // ---------------------------------------------------------------------------
+  // Tube lighting (from v3's Lighting page): the room's light on the screen. Ambient light lifts the blacks; the veiling glare is a
+  // pale wash on the glass, strongest toward the light or even all over; the cabinet's bezel casts a shadow on the picture's edge and
+  // its flat face one on the slope; the glass scratches cast shadows too. The light direction is the way the light travels (0 degrees
+  // right, 90 down), so 45 comes from the top left; it also lights the cabinet's slope. v3's reflections of room objects are not ported yet.
+  // ---------------------------------------------------------------------------
+  const CRT_AMBIENT_SCALE = 0.5, CRT_GLARE_PEAK = 0.5, CRT_GLARE_EDGE = 0.18, CRT_GLARE_HAZE = 0.22, CRT_GLARE_REACH = 0.38;
+  // A shadow is three blurred copies of an opening's outline: [name, blur, throw (both in slope widths), opacity].
+  const CRT_SHADOW_LAYERS = [['a', 0.45, 0.35, 0.75], ['m', 0.15, 0.57, 0.7], ['c', 0.035, 0.17, 0.85]];
+
+  // Three blurred paths in parent, their filters in defs; returns [{ path, filter }] in CRT_SHADOW_LAYERS order.
+  function crtAddShadowPaths(parent, defs, prefix, fill) {
+    return CRT_SHADOW_LAYERS.map(([name, , , opacity]) => {
+      const filter = document.createElementNS(CRT_SVG, 'filter');
+      filter.id = prefix + name;
+      filter.setAttribute('filterUnits', 'userSpaceOnUse');
+      filter.append(document.createElementNS(CRT_SVG, 'feGaussianBlur'));
+      defs.append(filter);
+      const path = document.createElementNS(CRT_SVG, 'path');
+      path.setAttribute('fill', fill);
+      path.setAttribute('fill-opacity', opacity);
+      path.setAttribute('fill-rule', 'evenodd');
+      path.setAttribute('filter', 'url(#' + prefix + name + ')');
+      parent.append(path);
+      return { path, filter };
+    });
+  }
+
+  // The lighting layers: ambient under the tint, glare and the scratch shadows under the scratches, and the picture's shadow over the frame.
+  function crtMakeLighting(tube, glass, cabinet, frame) {
+    const layer = (blend, before) => {
+      const element = document.createElement('div');
+      element.style.display = 'none';
+      element.style.background = 'transparent';
+      element.style.mixBlendMode = blend;
+      tube.insertBefore(element, before);
+      return element;
+    };
+    const shadow = document.createElementNS(CRT_SVG, 'svg');
+    Object.assign(shadow.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', display: 'none', mixBlendMode: 'color-burn' });
+    const shadowDefs = document.createElementNS(CRT_SVG, 'defs');
+    shadow.append(shadowDefs);
+    const shadowLayers = crtAddShadowPaths(shadow, shadowDefs, 'delve-crt-shadow-', '#999');
+    frame.after(shadow);
+    // The same on the slope, black, under the slope's own shading and kept to the slope.
+    const slopeGroup = document.createElementNS(CRT_SVG, 'g');
+    slopeGroup.setAttribute('clip-path', 'url(#delve-crt-slope)');
+    const slopeLayers = crtAddShadowPaths(slopeGroup, cabinet.slope.querySelector('defs'), 'delve-crt-slope-shadow-', '#000');
+    cabinet.parts.shade.parentNode.before(slopeGroup);
+    return {
+      ambient: layer(CRT_ADD_BLEND, glass.tint), glare: layer('screen', glass.scratches), scratchShadow: layer('color-burn', glass.scratches), scratchCast: layer('color-burn', glass.scratches),
+      shadow, shadowLayers, slopeGroup, slopeLayers, shadowKey: '', scratchKey: -1,
+    };
+  }
+
+  // Run with each layout. averageMask is how much light the mask lets through (1 without a mask), as the brightness gain makes up for it.
+  function crtApplyLighting(cssW, cssH, averageMask) {
+    const { lighting, cabinet } = crt;
+    const amount = key => settings[key] / 100;
+    const angle = settings.crtLightAngle * Math.PI / 180;
+
+    const ambient = amount('crtAmbient');
+    lighting.ambient.style.display = ambient > 0 ? '' : 'none';
+    if (ambient > 0) {
+      const level = Math.round(255 * ambient * CRT_AMBIENT_SCALE * averageMask);
+      lighting.ambient.style.background = 'rgb(' + level + ',' + level + ',' + level + ')';
+    }
+
+    const glare = amount('crtGlare'), haze = amount('crtGlareHaze');
+    lighting.glare.style.display = glare > 0 || haze > 0 ? '' : 'none';
+    if (glare > 0 || haze > 0) {
+      const size = amount('crtGlareSize');
+      const centerX = (0.5 - Math.cos(angle) * CRT_GLARE_REACH) * cssW, centerY = (0.5 - Math.sin(angle) * CRT_GLARE_REACH) * cssH;
+      const white = alpha => 'rgba(255,255,255,' + alpha.toFixed(3) + ')';
+      const veil = white(haze * CRT_GLARE_HAZE);
+      lighting.glare.style.background = 'radial-gradient(ellipse ' + (size * cssW).toFixed(1) + 'px ' + (size * cssH).toFixed(1) + 'px at ' + centerX.toFixed(1) + 'px ' + centerY.toFixed(1) + 'px, '
+        + white(glare * CRT_GLARE_PEAK) + ', ' + white(glare * CRT_GLARE_EDGE) + ' 45%, ' + white(0) + ' 100%), linear-gradient(' + veil + ', ' + veil + ')';
+    }
+
+    crtApplyScratchShadows(cssW, angle);
+
+    const length = amount('crtShadowLength');
+    const shadowOn = length > 0 && !cabinet.element.hidden && !!cabinet.holePath;
+    lighting.shadow.style.display = shadowOn ? '' : 'none';
+    lighting.slopeGroup.style.display = shadowOn ? '' : 'none';
+    if (!shadowOn) { lighting.shadowKey = ''; return; }
+    const key = [cssW, cssH, cabinet.depth, settings.crtShadowSharp, settings.crtLightAngle, settings.crtShadowLength, cabinet.holePath, cabinet.outerPath].join();
+    if (key === lighting.shadowKey) return;
+    lighting.shadowKey = key;
+    const { depth } = cabinet;
+    const reach = 4 * 0.9 * depth + 1.8 * depth + 8, blurScale = 2 * (1 - amount('crtShadowSharp'));
+    // Each shadow is the area outside an opening, moved by the throw and blurred.
+    const place = (layers, width, height, opening) => {
+      const outline = 'M' + (-2 * reach) + ',' + (-2 * reach) + 'H' + (width + 2 * reach) + 'V' + (height + 2 * reach) + 'H' + (-2 * reach) + 'Z' + opening;
+      layers.forEach(({ path, filter }, index) => {
+        const [, blur, thrown] = CRT_SHADOW_LAYERS[index];
+        filter.firstElementChild.setAttribute('stdDeviation', Math.max(0.3, blur * depth * blurScale).toFixed(2));
+        [['x', -reach], ['y', -reach], ['width', width + 2 * reach], ['height', height + 2 * reach]].forEach(([name, value]) => filter.setAttribute(name, value.toFixed(2)));
+        path.setAttribute('transform', 'translate(' + (thrown * depth * length * Math.cos(angle)).toFixed(2) + ',' + (thrown * depth * length * Math.sin(angle)).toFixed(2) + ')');
+        path.setAttribute('d', outline);
+      });
+    };
+    lighting.shadow.setAttribute('viewBox', '0 0 ' + cssW + ' ' + cssH);
+    place(lighting.shadowLayers, cssW, cssH, cabinet.holePath);
+    place(lighting.slopeLayers, cabinet.totalWidth, cabinet.totalHeight, cabinet.outerPath);
+  }
+
+  // The scratches cast two shadows on the glass's depth: a close one and a soft one thrown by the glass's thickness.
+  function crtApplyScratchShadows(cssW, angle) {
+    const { lighting, glass } = crt;
+    const thickness = settings.crtGlassThickness / 100, scratches = settings.crtScratches / 100;
+    const on = scratches > 0 && thickness > 0;
+    lighting.scratchShadow.style.display = lighting.scratchCast.style.display = on ? '' : 'none';
+    if (!on) return;
+    if (lighting.scratchKey !== glass.scratchKey) {
+      lighting.scratchKey = glass.scratchKey;
+      const grey = glass.scratches.innerHTML.replace('stroke="#9a9a9a"', 'stroke="#999"');
+      lighting.scratchShadow.innerHTML = grey;
+      lighting.scratchCast.innerHTML = grey.replace('stroke-width="0.5"', 'stroke-width="1.6"');
+    }
+    const thrown = thickness * cssW, near = thrown * 0.2;
+    lighting.scratchShadow.style.transform = 'translate(' + (Math.cos(angle) * near).toFixed(2) + 'px,' + (Math.sin(angle) * near).toFixed(2) + 'px)';
+    lighting.scratchShadow.style.opacity = (scratches * 0.8).toFixed(3);
+    lighting.scratchCast.style.transform = 'translate(' + (Math.cos(angle) * thrown).toFixed(2) + 'px,' + (Math.sin(angle) * thrown).toFixed(2) + 'px)';
+    lighting.scratchCast.style.filter = 'blur(' + (thrown * 0.25).toFixed(1) + 'px)';
+    lighting.scratchCast.style.opacity = (scratches * 0.75).toFixed(3);
   }
   // ---------------------------------------------------------------------------
   // Theater mode. Watch and channel mode: the video fills the window with nothing else on the page. Not saved; stays on when
