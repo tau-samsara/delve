@@ -1,7 +1,8 @@
   // ---------------------------------------------------------------------------
   // Tube reflections (from v3's Lighting page): a pale reflection of a room object in the glass, drawn as a small SVG scene (a window, a lamp,
   // ceiling lights, ...), flipped to the side the light comes from, tilted for foreshortening and blurred by the edge sharpness. Choosing a
-  // shape also sets its size and place. v3's eleven holiday scenes are not ported.
+  // shape also sets its size and place. The layer follows the screen's curvature through the picture's own warp, as an SVG displacement map.
+  // v3's eleven holiday scenes are not ported.
   // ---------------------------------------------------------------------------
   const CRT_REFLECTION_ID = 'delve-crt-reflection-';
   // Each shape's size and place, as saved (percent): [width, height, foreshortening X, foreshortening Y, horizontal, vertical, sharpness].
@@ -84,7 +85,41 @@
     },
   };
 
-  // The reflection's layer: the scene turns in its box (object), and the box slides and flips (patch).
+  // For each point of the screen, how far the flat picture point shown there lies from it, as a small 24-bit BMP (red: sideways, green: down; 128 is
+  // no shift) that the displacement filter reads. Built by hand: reading a canvas back is blocked by some browsers. scale is the shift the full range stands for.
+  function crtDisplacementMap(warp, cssW, cssH) {
+    const columns = Math.max(2, Math.ceil(cssW / 4)), rows = Math.max(2, Math.ceil(cssH / 4));
+    const shifts = new Float32Array(columns * rows * 2);
+    let largest = 1;
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        const x = (column + 0.5) / columns - 0.5, y = (row + 0.5) / rows - 0.5;
+        const [flatX, flatY] = warp(x, y);
+        const at = (row * columns + column) * 2;
+        shifts[at] = crtClamp((flatX - x) * cssW, -0.35 * cssW, 0.35 * cssW);
+        shifts[at + 1] = crtClamp((flatY - y) * cssH, -0.35 * cssH, 0.35 * cssH);
+        largest = Math.max(largest, Math.abs(shifts[at]), Math.abs(shifts[at + 1]));
+      }
+    }
+    const scale = 2 * largest;
+    const stride = (columns * 3 + 3) & ~3, size = 54 + stride * rows;
+    const bytes = new Uint8Array(size), view = new DataView(bytes.buffer);
+    bytes[0] = 0x42; bytes[1] = 0x4d;
+    view.setUint32(2, size, true); view.setUint32(10, 54, true); view.setUint32(14, 40, true);
+    view.setInt32(18, columns, true); view.setInt32(22, rows, true); view.setUint16(26, 1, true); view.setUint16(28, 24, true);
+    const level = shift => Math.round(crtClamp(255 * (shift / scale + 0.5), 0, 255));
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        const at = 54 + (rows - 1 - row) * stride + column * 3, shift = (row * columns + column) * 2;
+        bytes[at] = 128; bytes[at + 1] = level(shifts[shift + 1]); bytes[at + 2] = level(shifts[shift]);
+      }
+    }
+    let binary = '';
+    for (let from = 0; from < size; from += 8192) binary += String.fromCharCode.apply(null, bytes.subarray(from, from + 8192));
+    return { url: 'data:image/bmp;base64,' + btoa(binary), scale };
+  }
+
+  // The reflection's layer: the scene turns in its box (object), and the box slides and flips (patch). The warp filter bends the whole layer.
   function crtMakeReflection(element) {
     const box = () => {
       const part = document.createElement('div');
@@ -94,11 +129,25 @@
     const patch = box(), object = box();
     patch.append(object);
     element.append(patch);
-    return { element, patch, object, shape: '' };
+    const svg = document.createElementNS(CRT_SVG, 'svg');
+    svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.position = 'absolute';
+    const filter = document.createElementNS(CRT_SVG, 'filter');
+    filter.id = CRT_REFLECTION_ID + 'warp';
+    ['x', 'y'].forEach(name => filter.setAttribute(name, '0'));
+    ['width', 'height'].forEach(name => filter.setAttribute(name, '1'));
+    filter.setAttribute('color-interpolation-filters', 'sRGB');
+    const map = document.createElementNS(CRT_SVG, 'feImage');
+    map.setAttribute('preserveAspectRatio', 'none'); map.setAttribute('result', 'map');
+    const displace = document.createElementNS(CRT_SVG, 'feDisplacementMap');
+    displace.setAttribute('in', 'SourceGraphic'); displace.setAttribute('in2', 'map'); displace.setAttribute('xChannelSelector', 'R'); displace.setAttribute('yChannelSelector', 'G');
+    filter.append(map, displace);
+    svg.append(filter);
+    element.append(svg);
+    return { element, patch, object, map, displace, shape: '', warpKey: '' };
   }
 
   // Run with each layout.
-  function crtApplyReflection(cssW) {
+  function crtApplyReflection(cssW, cssH) {
     const reflection = crt.lighting.reflection;
     const { element, patch, object } = reflection;
     const amount = key => settings[key] / 100;
@@ -121,5 +170,15 @@
     object.style.transform = 'perspective(700px) rotateY(' + (amount('crtReflectionForeshortenX') * 60).toFixed(1) + 'deg) rotateX(' + (amount('crtReflectionForeshortenY') * 60).toFixed(1)
       + 'deg) scale(' + amount('crtReflectionWidth').toFixed(3) + ', ' + amount('crtReflectionHeight').toFixed(3) + ')';
     patch.style.transform = 'translate(' + (flipX * settings.crtReflectionX).toFixed(1) + '%, ' + (flipY * settings.crtReflectionY).toFixed(1) + '%) scale(' + flipX + ', ' + flipY + ')';
-    element.style.filter = 'blur(' + (cssW * 0.024 * (1 - amount('crtReflectionSharp'))).toFixed(1) + 'px)';
+    const warp = crt.warp;
+    const warpKey = warp ? [cssW, cssH, warp.gl.R, warp.gl.L].join() : '';
+    if (warp && warpKey !== reflection.warpKey) {
+      const { url, scale } = crtDisplacementMap(warp, cssW, cssH);
+      const { map, displace } = reflection;
+      map.setAttribute('href', url);
+      [['x', 0], ['y', 0], ['width', cssW], ['height', cssH]].forEach(([name, value]) => map.setAttribute(name, value));
+      displace.setAttribute('scale', scale.toFixed(2));
+    }
+    reflection.warpKey = warpKey;
+    element.style.filter = (warp ? 'url(#' + CRT_REFLECTION_ID + 'warp) ' : '') + 'blur(' + (cssW * 0.024 * (1 - amount('crtReflectionSharp'))).toFixed(1) + 'px)';
   }

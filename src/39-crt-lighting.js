@@ -92,7 +92,7 @@
     crtLightBlemishes(cssW, angle, lit, glareMask);
 
     crtApplyScratchShadows(cssW, angle);
-    crtApplyReflection(cssW);
+    crtApplyReflection(cssW, cssH);
 
     const length = amount('crtShadowLength');
     const shadowOn = length > 0 && !cabinet.element.hidden && !!cabinet.holePath;

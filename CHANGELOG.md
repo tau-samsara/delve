@@ -2,6 +2,9 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.65 - 2026-11-30
+- Fixed: Tube reflections now follow the screen's curvature and bend with the picture.
+
 ## 0.43.64 - 2026-11-30
 - Added: Tube has a Reflection group that puts a pale reflection of a room object in the glass: Window, Lamp, Ceiling, Bar, Hotel, Big window, Two windows, Sunbeams or Fireplace. It is off until you raise Reflection.
 - Added: Reflection has From, width and height scale, foreshortening in either direction on X and Y, edge sharpness and position settings. Choosing a shape also sets its size and place.
