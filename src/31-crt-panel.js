@@ -97,6 +97,7 @@
   // What each group holds, in order: a slider's saved name, or [saved name, label, choices] for a row of choices.
   function crtGroupRows(group) {
     const pictureSliders = CRT_PICTURE_SLIDERS.map(([key]) => key);
+    const lightingKeys = CRT_LIGHTING_SLIDERS.map(([key]) => key);   // the first seven are the room's light, the rest the reflection's
     return {
       scanlines: ['crtScan', 'crtBeam', 'crtBloom', 'crtFringe', ['crtLineBend', 'Follow curve', CRT_BEND_CHOICES]],
       phosphor: [['crtPhosphor', 'Phosphor', CRT_PHOSPHORS], 'crtAfterglow', 'crtBurnIn'],
@@ -106,7 +107,8 @@
       tuner: [['crtTuner', 'Type', CRT_TUNERS]],
       glass: ['crtDiffusion', 'crtHalation', 'crtGlassThickness', 'crtTint', ['crtTintColor', 'Tint color', CRT_TINTS], 'crtScratches', 'crtScratchCount', 'crtDust'],
       cabinet: [['crtCabinet', 'Cabinet', CRT_CABINET_CHOICES]].concat(CRT_CABINET_SLIDERS.map(([key]) => key)),
-      lighting: CRT_LIGHTING_SLIDERS.map(([key]) => key),
+      lighting: lightingKeys.slice(0, 7),
+      reflection: lightingKeys.slice(7, 8).concat([['crtReflectionShape', 'Shape', CRT_REFLECTION_SHAPES], ['crtReflectionFrom', 'From', CRT_REFLECTION_FROMS]], lightingKeys.slice(8)),
       picture: pictureSliders.concat([['crtAspect', 'Aspect ratio', CRT_ASPECTS], ['crtFit', 'Picture fit', PICTURE_CROP_FITS]]),
     }[group];
   }
@@ -140,7 +142,7 @@
         const button = document.createElement('button');
         button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = text;
         button.dataset.crtChoice = setting; button.dataset.crtKey = key;
-        button.addEventListener('click', () => setSettings({ [setting]: key }));
+        button.addEventListener('click', () => setSettings(setting === 'crtReflectionShape' ? { [setting]: key, ...CRT_REFLECTION_PRESETS[key] } : { [setting]: key }));   // a shape brings its own size and place
         seg.append(button);
       });
       row.append(label, seg);

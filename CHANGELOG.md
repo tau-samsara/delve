@@ -2,6 +2,10 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.64 - 2026-11-30
+- Added: Tube has a Reflection group that puts a pale reflection of a room object in the glass: Window, Lamp, Ceiling, Bar, Hotel, Big window, Two windows, Sunbeams or Fireplace. It is off until you raise Reflection.
+- Added: Reflection has From, width and height scale, foreshortening in either direction on X and Y, edge sharpness and position settings. Choosing a shape also sets its size and place.
+
 ## 0.43.63 - 2026-11-30
 - Changed: Tube's Dust is now one continuous pattern across the picture and the black ring that Glass thickness makes, and the dust on the ring catches the light the same way as on the picture.
 

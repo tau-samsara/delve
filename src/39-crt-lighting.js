@@ -2,7 +2,7 @@
   // Tube lighting (from v3's Lighting page): the room's light on the screen. Ambient light lifts the blacks; the veiling glare is a
   // pale wash on the glass, strongest toward the light or even all over; the cabinet's bezel casts a shadow on the picture's edge and
   // its flat face one on the slope; the glass scratches cast shadows too. The light direction is the way the light travels (0 degrees
-  // right, 90 down), so 45 comes from the top left; it also lights the cabinet's slope. v3's reflections of room objects are not ported yet.
+  // right, 90 down), so 45 comes from the top left; it also lights the cabinet's slope. The reflection of a room object is in 40-crt-reflections.js.
   // ---------------------------------------------------------------------------
   const CRT_AMBIENT_SCALE = 0.5, CRT_GLARE_PEAK = 0.5, CRT_GLARE_EDGE = 0.18, CRT_GLARE_HAZE = 0.22, CRT_GLARE_REACH = 0.38;
   // How much each light brings out the dust (at full strength), and how much of it shows in a dark room.
@@ -57,7 +57,7 @@
     const slopeLayers = crtAddShadowPaths(slopeGroup, cabinet.slope.querySelector('defs'), 'delve-crt-slope-shadow-', '#000');
     cabinet.parts.shade.parentNode.before(slopeGroup);
     return {
-      ambient: layer(CRT_ADD_BLEND, glass.tint), glare: layer('screen', glass.scratches), scratchShadow: layer('color-burn', glass.scratches), scratchCast: layer('color-burn', glass.scratches),
+      ambient: layer(CRT_ADD_BLEND, glass.tint), glare: layer('screen', glass.scratches), reflection: crtMakeReflection(layer('screen', glass.scratches)), scratchShadow: layer('color-burn', glass.scratches), scratchCast: layer('color-burn', glass.scratches),
       shadow, shadowLayers, ringShadow, ringLayers, slopeGroup, slopeLayers, shadowKey: '', scratchKey: -1,
     };
   }
@@ -92,6 +92,7 @@
     crtLightBlemishes(cssW, angle, lit, glareMask);
 
     crtApplyScratchShadows(cssW, angle);
+    crtApplyReflection(cssW);
 
     const length = amount('crtShadowLength');
     const shadowOn = length > 0 && !cabinet.element.hidden && !!cabinet.holePath;

@@ -97,6 +97,16 @@
     crtGlareHaze: 0,      // percent: the same wash, even all over
     crtShadowSharp: 50,   // percent: how crisp the bezel's shadow on the picture is
     crtShadowLength: 0,   // percent: how far the bezel's shadow is thrown; 0 is no shadow
+    crtReflection: 0,     // percent: how strong the reflection of a room object in the glass is; 0 is none
+    crtReflectionShape: 'window',   // CRT_REFLECTION_SHAPES
+    crtReflectionFrom: 'light',     // CRT_REFLECTION_FROMS
+    crtReflectionWidth: 40,         // percent: the same eight values as the shape's preset in CRT_REFLECTION_PRESETS
+    crtReflectionHeight: 60,
+    crtReflectionForeshortenX: 80,
+    crtReflectionForeshortenY: 0,
+    crtReflectionSharp: 60,
+    crtReflectionX: -66,
+    crtReflectionY: 1,
     crtBrightness: 100,   // Tube's own picture settings, same meaning and ranges as Picture's (CRT_PICTURE_SLIDERS)
     crtContrast: 100,
     crtGamma: 0,          // hundredths of v3's gamma, -50 to 50
@@ -113,7 +123,7 @@
     crtDeflection: '90',  // CRT_DEFLECTIONS: how wide the beam sweeps; a wider angle bends the picture more
     crtMaskType: 'grille', // CRT_MASK_TYPES
     crtPhosphor: 'color', // CRT_PHOSPHORS: a single-color tube shows the picture in that color and has no mask
-    crtClosed: ['phosphor', 'signal', 'tuner', 'glass', 'cabinet', 'lighting', 'picture'],   // CRT_GROUPS: the groups of the TUBE panel that are folded shut
+    crtClosed: ['phosphor', 'signal', 'tuner', 'glass', 'cabinet', 'lighting', 'reflection', 'picture'],   // CRT_GROUPS: the groups of the TUBE panel that are folded shut
     crtLineBend: 'on',    // CRT_BEND_CHOICES: scanlines follow the screen's curve (off: they stay straight)
     crtMaskBend: 'on',    // the mask follows the curve
     crtSignal: 'rgb',     // CRT_SIGNALS: how clean the signal reaching the tube is; RGB is untouched
@@ -162,8 +172,13 @@
   const CRT_TINTS = [['grey', 'Smoked grey', '#7c7c7c'], ['green', 'Green', '#7fae8c'], ['bronze', 'Bronze', '#b38d5e'], ['blue', 'Blue', '#7b95bd']];
   const CRT_CABINET_CHOICES = [['off', 'Off'], ['on', 'On']];
   const CRT_CABINET_SLIDERS = [['crtBezel', 'Bezel', { min: 2, max: 15, step: 0.5 }], ['crtFace', 'Flat face', { min: 10, max: 90, step: 5 }], ['crtSlopeRadius', 'Corner radius', { min: 0, max: 100, step: 5 }], ['crtSlopeThickness', 'Top and bottom thickness', { min: 20, max: 100, step: 5 }], ['crtFrameGlow', 'Frame glow', { min: 0, max: 100, step: 5 }], ['crtGlowSpecular', 'Glow specularity', { min: 0, max: 100, step: 5 }], ['crtGlowRate', 'Glow update rate', { min: 5, max: 60, step: 5, unit: ' fps' }]];
-  const CRT_LIGHTING_SLIDERS = [['crtAmbient', 'Ambient', { min: 0, max: 30, step: 1 }], ['crtLightAngle', 'Light direction', { min: 0, max: 360, step: 5, unit: '°' }], ['crtGlare', 'Veiling glare (directional)', { min: 0, max: 100, step: 5 }], ['crtGlareSize', 'Directional size', { min: 20, max: 100, step: 5 }], ['crtGlareHaze', 'Veiling glare (even)', { min: 0, max: 100, step: 5 }], ['crtShadowSharp', 'Shadow sharpness', { min: 0, max: 100, step: 5 }], ['crtShadowLength', 'Shadow length', { min: 0, max: 300, step: 5 }]];
-  const CRT_GROUPS = [['scanlines', 'Scanlines'], ['phosphor', 'Phosphor'], ['mask', 'Mask'], ['screen', 'Screen'], ['signal', 'Signal'], ['tuner', 'Tuner'], ['glass', 'Glass'], ['cabinet', 'Cabinet'], ['lighting', 'Lighting'], ['picture', 'Picture']];
+  const CRT_LIGHTING_SLIDERS = [['crtAmbient', 'Ambient', { min: 0, max: 30, step: 1 }], ['crtLightAngle', 'Light direction', { min: 0, max: 360, step: 5, unit: '°' }], ['crtGlare', 'Veiling glare (directional)', { min: 0, max: 100, step: 5 }], ['crtGlareSize', 'Directional size', { min: 20, max: 100, step: 5 }], ['crtGlareHaze', 'Veiling glare (even)', { min: 0, max: 100, step: 5 }], ['crtShadowSharp', 'Shadow sharpness', { min: 0, max: 100, step: 5 }], ['crtShadowLength', 'Shadow length', { min: 0, max: 300, step: 5 }],
+    ['crtReflection', 'Reflection', CRT_RANGE], ['crtReflectionWidth', 'Width scale', { min: 40, max: 200, step: 5 }], ['crtReflectionHeight', 'Height scale', { min: 40, max: 200, step: 5 }],
+    ['crtReflectionForeshortenX', 'Foreshortening X', { min: -100, max: 100, step: 5 }], ['crtReflectionForeshortenY', 'Foreshortening Y', { min: -100, max: 100, step: 5 }], ['crtReflectionSharp', 'Edge sharpness', CRT_RANGE],
+    ['crtReflectionX', 'Horizontal position', { min: -70, max: 30, step: 1 }], ['crtReflectionY', 'Vertical position', { min: -10, max: 90, step: 1 }]];
+  const CRT_REFLECTION_SHAPES = [['window', 'Window'], ['lamp', 'Lamp'], ['ceiling', 'Ceiling'], ['bar', 'Bar'], ['hotel', 'Hotel'], ['bigwindow', 'Big window'], ['twowindows', 'Two windows'], ['sunbeams', 'Sunbeams'], ['fireplace', 'Fireplace']];
+  const CRT_REFLECTION_FROMS = [['light', 'Opposite the shadow'], ['ur', 'Upper right'], ['ul', 'Upper left'], ['lr', 'Lower right'], ['ll', 'Lower left']];
+  const CRT_GROUPS = [['scanlines', 'Scanlines'], ['phosphor', 'Phosphor'], ['mask', 'Mask'], ['screen', 'Screen'], ['signal', 'Signal'], ['tuner', 'Tuner'], ['glass', 'Glass'], ['cabinet', 'Cabinet'], ['lighting', 'Lighting'], ['reflection', 'Reflection'], ['picture', 'Picture']];
   const CRT_BEND_CHOICES = [['on', 'On'], ['off', 'Off']];
   const CRT_DEFLECTIONS = [['70', '70°'], ['90', '90°'], ['110', '110°']];
   const CRT_TUNERS = [['tv', 'TV'], ['vcr', 'VCR']];
@@ -181,7 +196,7 @@
   const CRT_LOOK_KEYS = Object.keys(DEFAULTS).filter(key => key.startsWith('crt') && !['crtOn', 'crtClosed', 'crtPresets', 'crtPresetApply'].includes(key));
   const CRT_PRESET_PARTS = [['both', 'Both'], ['cabinet', 'Cabinet'], ['screen', 'Screen']];
   const CRT_PRESET_NAME_MAX = 30;
-  const CRT_LOOK_CHOICES = { crtTintColor: CRT_TINTS, crtCabinet: CRT_CABINET_CHOICES, crtAspect: CRT_ASPECTS, crtFit: PICTURE_CROP_FITS, crtMaskType: CRT_MASK_TYPES, crtPhosphor: CRT_PHOSPHORS, crtLineBend: CRT_BEND_CHOICES, crtMaskBend: CRT_BEND_CHOICES, crtDeflection: CRT_DEFLECTIONS, crtTuner: CRT_TUNERS, crtSignal: CRT_SIGNALS };
+  const CRT_LOOK_CHOICES = { crtTintColor: CRT_TINTS, crtCabinet: CRT_CABINET_CHOICES, crtAspect: CRT_ASPECTS, crtFit: PICTURE_CROP_FITS, crtMaskType: CRT_MASK_TYPES, crtPhosphor: CRT_PHOSPHORS, crtLineBend: CRT_BEND_CHOICES, crtMaskBend: CRT_BEND_CHOICES, crtDeflection: CRT_DEFLECTIONS, crtTuner: CRT_TUNERS, crtSignal: CRT_SIGNALS, crtReflectionShape: CRT_REFLECTION_SHAPES, crtReflectionFrom: CRT_REFLECTION_FROMS };
   // A saved look with every value checked; anything missing or invalid takes its default.
   function cleanCrtLook(values) {
     const ranges = CRT_SLIDERS.concat(CRT_SIGNAL_SLIDERS, CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_LIGHTING_SLIDERS, CRT_PICTURE_SLIDERS);
@@ -256,6 +271,8 @@
         CRT_CABINET_SLIDERS.forEach(([key, , range]) => {
           if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
         });
+        if (CRT_REFLECTION_SHAPES.some(([key]) => key === parsed.crtReflectionShape)) out.crtReflectionShape = parsed.crtReflectionShape;
+        if (CRT_REFLECTION_FROMS.some(([key]) => key === parsed.crtReflectionFrom)) out.crtReflectionFrom = parsed.crtReflectionFrom;
         CRT_LIGHTING_SLIDERS.forEach(([key, , range]) => {
           if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
         });
