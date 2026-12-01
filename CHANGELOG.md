@@ -2,6 +2,11 @@
 
 What changed in each Delve version, newest first. Also shown in the Delve menu.
 
+## 0.43.53 - 2026-11-30
+- Changed: PICTURE (or TUBE), WATERMARK and THEATER now sit together at the end of the player's key row, after the fullscreen button.
+- Changed: The AUTO button of Auto spelunk is now an icon. While a timer is set, its countdown shows beside the icon.
+- Changed: On a phone, Delve's keys are in the MORE row, on their own line below the site's keys and all the same width, so the main key row stays as the site has it.
+
 ## 0.43.52 - 2026-11-30
 - Changed: The THEATER, PICTURE, AUDIO, TUBE and WATERMARK buttons in the player's key row are now icons; hover one to see its name.
 

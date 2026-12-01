@@ -164,7 +164,7 @@ Tapes are stored by Delve in your browser, apart from the settings, so **Reset a
 
 ## Player
 
-The buttons these player features add (THEATER, PICTURE, AUDIO, TUBE, WATERMARK) are icons in the key row; hover one for its name.
+The buttons these player features add (THEATER, PICTURE, AUDIO, TUBE, WATERMARK, AUTO) are icons in the key row; hover one for its name. AUDIO sits before the site's mute button; PICTURE (or TUBE), WATERMARK and THEATER sit together at the end of the row, after the site's fullscreen button; AUTO sits next to the site's SPELUNK button. On a phone all of them are in the site's **MORE** row: the site's own keys on one line and Delve's keys, all the same width, on a line beneath.
 
 ### Theater mode
 
@@ -289,7 +289,7 @@ In the guide's compact player the site shows no volume slider. With this on, hov
 
 ### Auto spelunk
 
-An **AUTO** button next to the site's SPELUNK button opens a popup: **Off**, **15 s**, **30 s**, **1 min** or **5 min**. Pick an interval and Delve presses SPELUNK for you each time the countdown shown on the AUTO button reaches zero, so you land on a new random channel. Pressing SPELUNK yourself restarts the countdown. The chosen interval is remembered, so auto spelunk carries on after you reload.
+An icon key (a circular arrow, tooltip "Auto spelunk") next to the site's SPELUNK button opens a popup: **Off**, **15 s**, **30 s**, **1 min** or **5 min**. Pick an interval and Delve presses SPELUNK for you each time the countdown shown beside the icon reaches zero, so you land on a new random channel. Pressing SPELUNK yourself restarts the countdown. The chosen interval is remembered, so auto spelunk carries on after you reload.
 
 The popup's **Spelunk among** row switches between **All channels** and **★ Favorites**. With Favorites, both SPELUNK and the timer jump to a random starred channel other than the one you are on. The row only shows while the Favorites switch is on; with Favorites off, SPELUNK and the timer never pick from your stars. If you have no other starred channel, SPELUNK does its usual random jump.
 

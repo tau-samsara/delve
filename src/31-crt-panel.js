@@ -147,7 +147,7 @@
     let ctl = document.querySelector('.delve-crt-ctl');
     if (!ctl) {
       ctl = document.createElement('span');
-      ctl.className = 'subtitle-ctl delve-crt-ctl';
+      ctl.className = 'subtitle-ctl keys-more-item delve-crt-ctl';
       const button = document.createElement('button');
       button.id = 'delve-crt'; button.type = 'button'; button.className = 'popup-toggle-btn';;
       setKeyIcon(button, 'tube', 'Tube', 'Tube: CRT look, with scanlines, mask, curvature, corners, vignette, the tuner, the glass, the cabinet, and the picture settings');
@@ -156,7 +156,7 @@
       button.addEventListener('click', () => setCrtPanelOpen(crtPanel.hidden));
       ctl.append(button, crtPanel);
     }
-    if (ctl.parentElement !== bar) bar.append(ctl);
+    placePictureKey(bar, ctl);
     mountCrt(wrap, video);
   }
 

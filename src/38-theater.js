@@ -126,7 +126,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     let ctl = document.querySelector('.delve-picture-ctl');
     if (!ctl) {
       ctl = document.createElement('span');
-      ctl.className = 'subtitle-ctl delve-picture-ctl';
+      ctl.className = 'subtitle-ctl keys-more-item delve-picture-ctl';
       const button = document.createElement('button');
       button.id = 'delve-picture'; button.type = 'button'; button.className = 'popup-toggle-btn';;
       setKeyIcon(button, 'picture', 'Picture', 'Picture tweaks: brightness, contrast, saturation, dim, zoom, alignment and crop');
@@ -135,6 +135,6 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       button.addEventListener('click', () => setPicturePanelOpen(picturePanel.hidden));
       ctl.append(button, picturePanel);
     }
-    if (ctl.parentElement !== bar) bar.append(ctl);
+    placePictureKey(bar, ctl);
   }
 

@@ -134,7 +134,7 @@
     let ctl = document.querySelector('.delve-audio-ctl');
     if (!ctl) {
       ctl = document.createElement('span');
-      ctl.className = 'subtitle-ctl delve-audio-ctl';
+      ctl.className = 'subtitle-ctl keys-more-item delve-audio-ctl';
       const button = document.createElement('button');
       button.id = 'delve-audio'; button.type = 'button'; button.className = 'popup-toggle-btn';;
       setKeyIcon(button, 'audio', 'Audio', 'Audio tweaks');

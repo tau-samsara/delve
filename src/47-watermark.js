@@ -232,7 +232,7 @@
     let ctl = document.querySelector('.delve-watermark-ctl');
     if (!ctl) {
       ctl = document.createElement('span');
-      ctl.className = 'subtitle-ctl delve-watermark-ctl';
+      ctl.className = 'subtitle-ctl keys-more-item delve-watermark-ctl';
       const button = document.createElement('button');
       button.id = 'delve-watermark'; button.type = 'button'; button.className = 'popup-toggle-btn';;
       setKeyIcon(button, 'watermark', 'Watermark', 'Watermark: the channel logo over the picture');
@@ -241,7 +241,7 @@
       button.addEventListener('click', () => setWatermarkPanelOpen(watermarkPanel.hidden));
       ctl.append(button, watermarkPanel);
     }
-    if (ctl.parentElement !== bar) bar.append(ctl);
+    placePictureKey(bar, ctl);
     ensureWatermarkMark();
   }
   const THEATER_IDLE_MS = 3000;
@@ -271,11 +271,11 @@
       let enter = document.getElementById('delve-theater');
       if (!enter) {
         enter = document.createElement('button');
-        enter.id = 'delve-theater'; enter.type = 'button'; enter.className = 'popup-toggle-btn';;
+        enter.id = 'delve-theater'; enter.type = 'button'; enter.className = 'popup-toggle-btn keys-more-item delve-theater-key';
         setKeyIcon(enter, 'theater', 'Theater', 'Theater mode: the video fills the window');
         enter.addEventListener('click', () => setTheater(true));
       }
-      if (enter.parentElement !== bar) bar.append(enter);
+      placePictureKey(bar, enter);
     } else if (!inTheater()) { warnMissing('.stage-volume-bar', 'Theater mode'); return; }
     let exit = document.getElementById('delve-theater-exit');
     if (!inTheater()) { if (exit) exit.remove(); return; }
