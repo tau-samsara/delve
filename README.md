@@ -328,7 +328,7 @@ Everything is saved by Tampermonkey, in your browser, and kept between visits: v
 
 Ideas under consideration:
 
-- A CRT look (scanlines, grain, glow, bezels)
+- More Tube effects (wear and sync faults)
 - More color palettes and skins
 - Hotkeys
 - A test pattern screen when a stream fails

@@ -4,6 +4,12 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.43.91] - 2026-12-01
+
+### Changed
+
+- The README's Planned list now names the remaining Tube effects instead of a general CRT look.
+
 ## [0.43.90] - 2026-12-01
 
 ### Changed
