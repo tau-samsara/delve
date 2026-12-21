@@ -4,6 +4,19 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.6] - 2026-12-21
+
+### Added
+
+- Cable box grid guide: G opens it. The picture keeps playing in the top right corner, the highlighted program's details show top left, and four channels at a time list their programs over an hour and a half, up to 24 hours ahead.
+- In the guide, the arrow keys move through channels and programs, Page Up and Page Down move four channels, Enter tunes the highlighted channel, and G or Esc closes the guide.
+- In the guide, I opens a box with the channel's logo and description and the program's time slot, year, director, stars and whole description; I or Esc closes it.
+- The guide's listings come from the site's own schedule grid, read in a hidden frame a few seconds after the Cable box opens, and again when the guide opens if they are over 30 minutes old. Marathon blocks are listed as the programs inside them.
+
+### Changed
+
+- The Cable box channel banner uses the guide's colors.
+
 ## [0.44.5] - 2026-12-21
 
 ### Changed

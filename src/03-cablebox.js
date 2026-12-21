@@ -7,6 +7,7 @@
     const SITE_LAST_CHANNEL_KEY = 'spelunkr-last-channel';
     const SITE_DIAL_DIGITS = 3;   // the site tunes at once when this many digits are typed
     const CURSOR_IDLE_MS = 3000;
+    const SCHEDULE_DELAY_MS = 5000;   // the guide's listings load once the channel has had time to start
     const CABLE_BOX_CSS = `
 html.delve-cablebox, html.delve-cablebox body { background: #000 !important; overflow: hidden !important; }
 html.delve-cablebox body { visibility: hidden !important; }
@@ -64,8 +65,15 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
           }));
         });
     }
-    const banner = startCableBanner(getJSON);
-    let dialOrder = null;   // [{ id, dial, name, versions }] in dial order
+    const schedule = startCableSchedule(getJSON);
+    const banner = startCableBanner(schedule);
+    let dialOrder = null;   // [{ id, dial, name, versions, description, color, logomark }] in dial order
+    const visibleChannels = () => (dialOrder ? dialOrder.filter(channel => hiddenChannelIds().indexOf(channel.id) === -1) : []);
+    const guideInfo = startCableGuideInfo({ schedule });
+    const guide = startCableGuide({
+      schedule, visibleChannels, currentChannelId, watch: watchChannel,
+      showInfo: (channel, program) => guideInfo.open(channel, program),
+    });
     getJSON(LINEUP_URL)
       .then(lineup => {
         dialOrder = lineup.channels
@@ -74,7 +82,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
           .map(channel => ({
             id: channel.id, dial: channel.dial, name: typeof channel.name === 'string' ? channel.name : '',
             versions: Array.isArray(channel.versions) ? channel.versions : [],
+            description: typeof channel.description === 'string' ? channel.description : '',
+            color: typeof channel.color === 'string' ? channel.color : '', logomark: channel.logomark || null,
           }));
+        setTimeout(() => schedule.load(), SCHEDULE_DELAY_MS);
         if (!dialOrder.length) throw new Error('no channels');
         if (!currentChannelId()) {
           const first = dialOrder.find(channel => hiddenChannelIds().indexOf(channel.id) === -1);
@@ -110,6 +121,12 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       if (!channel || channel.id === currentChannelId()) return;
       tune(channel.dial);
       banner.show(channel, true);
+    }
+
+    // Enter in the guide: tune the highlighted channel, or just show the banner when it is already on.
+    function watchChannel(channel) {
+      if (channel.id !== currentChannelId()) tune(channel.dial);
+      banner.show(channel, channel.id !== currentChannelId());
     }
 
     function showInfo() {
@@ -154,6 +171,19 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       if (browserShortcut) return;
       event.preventDefault();
       if (event.type !== 'keydown') return;
+      const once = !event.repeat;
+      if (guideInfo.isOpen()) {
+        if (once && ['i', 'I', 'Escape'].indexOf(event.key) !== -1) guideInfo.close();
+        return;
+      }
+      if (guide.isOpen()) {
+        if (once || event.key.startsWith('Arrow') || event.key.startsWith('Page')) guide.key(event.key);
+        return;
+      }
+      if (event.key === 'g' || event.key === 'G') {
+        if (once) { turnSoundOn(); banner.hide(); guide.open(); }
+        return;
+      }
       if (event.key === 'i' || event.key === 'I') {
         if (!event.repeat) showInfo();
         return;
@@ -181,6 +211,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     window.addEventListener('mousemove', showCursor, true);
     showCursor();
   }
+  // The Cable box guide reads /schedule in an unseen frame; Delve stays out of it.
+  if (window !== window.top && /[?&]delve-schedule(&|$)/.test(location.search)) return;
   if (/[?&]cablebox(=|&|$)/.test(location.search)) {
     startCableBox();
     return;

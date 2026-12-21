@@ -4,8 +4,7 @@
   // it shows the next program, whose description is looked up on data.spelunkr.tv.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableBanner(getJSON) {
-    const DATA_BASE = 'https://data.spelunkr.tv/';
+  function startCableBanner(schedule) {
     const BANNER_MS = 5000;
     const REFRESH_MS = 250;   // the clock ticks, late program info fills in, and the tape is watched for
     const BANNER_CSS = `
@@ -18,13 +17,13 @@
 .delve-cablebox-banner[hidden] { display: none; }
 .delve-cablebox-banner-top {
   display: flex; align-items: center; gap: calc(var(--u) * 2.4); box-sizing: border-box; min-height: calc(var(--u) * 7.5);
-  padding: 0 calc(var(--u) * 3); background: linear-gradient(#4581f4, #001098);
+  padding: 0 calc(var(--u) * 3); background: linear-gradient(#2a3f78, #4d6e9e); border-bottom: calc(var(--u) * 0.4) solid #0d2140;
 }
 .delve-cablebox-banner-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-banner-channel { flex: none; }
 .delve-cablebox-banner-clock { flex: none; padding-left: calc(var(--u) * 2.4); border-left: calc(var(--u) * 0.3) solid #fff; line-height: 1.1; }
-.delve-cablebox-banner-body { padding: calc(var(--u) * 2) calc(var(--u) * 3) calc(var(--u) * 1.6); background: #000ee4; }
-.delve-cablebox-banner-keys { padding: 0 calc(var(--u) * 3) calc(var(--u) * 2.4); background: #000ee4; font-size: calc(var(--u) * 2.6); }
+.delve-cablebox-banner-body { padding: calc(var(--u) * 2) calc(var(--u) * 3) calc(var(--u) * 1.6); background: #1d4068; }
+.delve-cablebox-banner-keys { padding: 0 calc(var(--u) * 3) calc(var(--u) * 2.4); background: #1d4068; font-size: calc(var(--u) * 2.6); }
 .delve-cablebox-banner-body > div { min-height: 1.25em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-banner-expanded :is(.delve-cablebox-banner-title, .delve-cablebox-banner-body > div) { white-space: normal; overflow: visible; }
 .delve-cablebox-banner-expanded .delve-cablebox-banner-top { padding-block: calc(var(--u) * 1.6); }
@@ -102,47 +101,11 @@
       const title = next ? textOf(next, '.player-upcoming-title') : '';
       if (!title) return null;
       const start = siteTime(textOf(next, '.player-upcoming-time'), new Date());
-      const details = programDetails(channel, title) || { year: '', description: '' };
+      const details = schedule.programDetails(channel, title) || { year: '', description: '' };
       return {
         title: 'Up Next: ' + title, year: details.year,
         slot: start ? 'Starts at ' + clockTime(start) : '', description: details.description,
       };
-    }
-
-    // { year, description } from the channel's data.spelunkr.tv details, or null until (or unless) found.
-    const detailsByProgram = new Map(), versionFiles = new Map();
-    function versionData(version) {
-      if (!versionFiles.has(version.manifest)) {
-        versionFiles.set(version.manifest, Promise.all([getJSON(DATA_BASE + version.manifest), getJSON(DATA_BASE + version.details)])
-          .catch(err => { versionFiles.delete(version.manifest); throw err; }));
-      }
-      return versionFiles.get(version.manifest);
-    }
-    function programDetails(channel, title) {
-      const key = channel.id + '\n' + title;
-      if (detailsByProgram.has(key)) return detailsByProgram.get(key);
-      detailsByProgram.set(key, null);
-      const now = Date.now();
-      const notYetInEffect = version => (version.effectiveAtMs <= now ? 0 : 1);
-      const versions = (channel.versions || []).filter(version => version && version.manifest && version.details)
-        .sort((a, b) => notYetInEffect(a) - notYetInEffect(b) || b.v - a.v);
-      (async () => {
-        for (const version of versions) {
-          const [manifest, details] = await versionData(version);
-          const index = (manifest.items || []).findIndex(item => item.title === title);
-          if (index === -1) continue;
-          const item = manifest.items[index], detail = (details.items || [])[index] || {};
-          const year = item.year || detail.year;
-          detailsByProgram.set(key, {
-            year: year ? String(year) : '',
-            description: typeof detail.description === 'string' ? detail.description : '',
-          });
-          return;
-        }
-      })().catch(() => {
-        console.warn('[delve] data.spelunkr.tv program details not loaded; Cable box up-next description unavailable');
-      });
-      return null;
     }
 
     let shownChannel = null, hideTimer = 0, refreshTimer = 0;
@@ -207,6 +170,6 @@
       else if (!banner.classList.contains('delve-cablebox-banner-expanded')) expand();
       else hide();
     }
-    return { show, info };
+    return { show, info, hide };
   }
 
