@@ -1,9 +1,11 @@
   // ---------------------------------------------------------------------------
   // Cable box channel banner: an Xfinity-style band across the bottom of the window for 5 seconds when the box opens and
-  // on each channel change. Program details come from the site's own (hidden) now-playing info.
+  // on each channel change. Program details come from the site's own (hidden) now-playing info; during the site's ad breaks
+  // it shows the next program, whose description is looked up on data.spelunkr.tv.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableBanner() {
+  function startCableBanner(getJSON) {
+    const DATA_BASE = 'https://data.spelunkr.tv/';
     const BANNER_MS = 5000;
     const REFRESH_MS = 250;   // the clock ticks, late program info fills in, and the tape is watched for
     const BANNER_CSS = `
@@ -79,7 +81,7 @@
     function siteProgram(channel) {
       const shownNumber = textOf(document, '.stage-player-header .player-channel-num').replace(/\D/g, '');
       const info = document.querySelector('.stage-player-info');
-      if (!info || Number(shownNumber) !== channel.dial) return null;
+      if (!info || info.classList.contains('stage-player-info--break') || Number(shownNumber) !== channel.dial) return null;
       const title = textOf(info, '.player-info-title');
       if (!title) return null;
       const year = (textOf(info, '.film-credits').match(/\b(1[89]\d\d|20\d\d)\b/) || [])[1] || '';
@@ -90,6 +92,58 @@
       const end = siteTime(textOf(info, '.player-upcoming-time'), now) || (remaining === null ? null : new Date(+now + remaining * 1000));
       const slot = start && end ? hourMinute(start) + ' - ' + hourMinute(end) + meridiem(end) : '';
       return { title, year, slot, description: textOf(info, '.player-info-desc') };
+    }
+
+    // During an ad break: the site's first UP NEXT program, with its details once looked up.
+    function siteNextProgram(channel) {
+      const shownNumber = textOf(document, '.stage-player-header .player-channel-num').replace(/\D/g, '');
+      const info = document.querySelector('.stage-player-info.stage-player-info--break');
+      if (!info || Number(shownNumber) !== channel.dial) return null;
+      const next = info.querySelector('.player-upcoming-item');
+      const title = next ? textOf(next, '.player-upcoming-title') : '';
+      if (!title) return null;
+      const start = siteTime(textOf(next, '.player-upcoming-time'), new Date());
+      const details = programDetails(channel, title) || { year: '', description: '' };
+      return {
+        title: 'Up Next: ' + title, year: details.year,
+        slot: start ? 'Starts ' + hourMinute(start) + meridiem(start) : '', description: details.description,
+      };
+    }
+
+    // { year, description } from the channel's data.spelunkr.tv details, or null until (or unless) found.
+    const detailsByProgram = new Map(), versionFiles = new Map();
+    function versionData(version) {
+      if (!versionFiles.has(version.manifest)) {
+        versionFiles.set(version.manifest, Promise.all([getJSON(DATA_BASE + version.manifest), getJSON(DATA_BASE + version.details)])
+          .catch(err => { versionFiles.delete(version.manifest); throw err; }));
+      }
+      return versionFiles.get(version.manifest);
+    }
+    function programDetails(channel, title) {
+      const key = channel.id + '\n' + title;
+      if (detailsByProgram.has(key)) return detailsByProgram.get(key);
+      detailsByProgram.set(key, null);
+      const now = Date.now();
+      const notYetInEffect = version => (version.effectiveAtMs <= now ? 0 : 1);
+      const versions = (channel.versions || []).filter(version => version && version.manifest && version.details)
+        .sort((a, b) => notYetInEffect(a) - notYetInEffect(b) || b.v - a.v);
+      (async () => {
+        for (const version of versions) {
+          const [manifest, details] = await versionData(version);
+          const index = (manifest.items || []).findIndex(item => item.title === title);
+          if (index === -1) continue;
+          const item = manifest.items[index], detail = (details.items || [])[index] || {};
+          const year = item.year || detail.year;
+          detailsByProgram.set(key, {
+            year: year ? String(year) : '',
+            description: typeof detail.description === 'string' ? detail.description : '',
+          });
+          return;
+        }
+      })().catch(() => {
+        console.warn('[delve] data.spelunkr.tv program details not loaded; Cable box up-next description unavailable');
+      });
+      return null;
     }
 
     let shownChannel = null, hideTimer = 0, refreshTimer = 0;
@@ -114,7 +168,7 @@
       const number = String(shownChannel.dial).padStart(2, '0');
       channelText.textContent = number + ' ' + shownChannel.name;
       clockText.textContent = hourMinute(now) + meridiem(now) + 'm';
-      const program = siteProgram(shownChannel);
+      const program = siteProgram(shownChannel) || siteNextProgram(shownChannel);
       titleText.textContent = program ? program.title : '';
       slotText.textContent = program ? program.slot : '';
       descText.textContent = program ? (program.year ? '(' + program.year + ') ' : '') + program.description : '';

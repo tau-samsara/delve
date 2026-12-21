@@ -4,6 +4,12 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.3] - 2026-12-21
+
+### Added
+
+- During the site's ad breaks, the Cable box channel banner shows the next program: "Up Next" with its title, when it starts, and its year and description.
+
 ## [0.44.2] - 2026-12-21
 
 ### Added

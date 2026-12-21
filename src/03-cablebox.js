@@ -48,15 +48,13 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       history.replaceState(history.state, '', '/' + encodeURIComponent(siteLastChannel) + location.search + location.hash);
     }
 
-    const banner = startCableBanner();
-    let dialOrder = null;   // [{ id, dial, name }] in dial order
-    function loadLineup() {
-      return fetch(LINEUP_URL)
+    function getJSON(url) {
+      return fetch(url)
         .then(response => { if (!response.ok) throw new Error('HTTP ' + response.status); return response.json(); })
         .catch(err => {
           if (typeof GM_xmlhttpRequest !== 'function') throw err;
           return new Promise((resolve, reject) => GM_xmlhttpRequest({
-            method: 'GET', url: LINEUP_URL, responseType: 'json',
+            method: 'GET', url, responseType: 'json',
             onload: r => {
               if (r.status >= 300) return reject(new Error('HTTP ' + r.status));
               try { resolve(typeof r.response === 'string' ? JSON.parse(r.response) : r.response); }
@@ -66,12 +64,17 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
           }));
         });
     }
-    loadLineup()
+    const banner = startCableBanner(getJSON);
+    let dialOrder = null;   // [{ id, dial, name, versions }] in dial order
+    getJSON(LINEUP_URL)
       .then(lineup => {
         dialOrder = lineup.channels
           .filter(channel => channel && typeof channel.id === 'string' && Number.isInteger(channel.dial) && !channel.comingSoon)
           .sort((a, b) => a.dial - b.dial)
-          .map(channel => ({ id: channel.id, dial: channel.dial, name: typeof channel.name === 'string' ? channel.name : '' }));
+          .map(channel => ({
+            id: channel.id, dial: channel.dial, name: typeof channel.name === 'string' ? channel.name : '',
+            versions: Array.isArray(channel.versions) ? channel.versions : [],
+          }));
         if (!dialOrder.length) throw new Error('no channels');
         if (!currentChannelId()) {
           const first = dialOrder.find(channel => hiddenChannelIds().indexOf(channel.id) === -1);
