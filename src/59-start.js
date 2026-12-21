@@ -97,7 +97,38 @@
     clock.dataset.delveWatched = '';
     clockWatcher.observe(clock, { characterData: true, childList: true, subtree: true });
   }
+  // The site splits the header clock: "10:39", <span class="clock-sec">:51</span>, " AM". Only the two text nodes change,
+  // and the site rewrites each one only when its own value changes, so the AM/PM it last wrote is kept on the clock.
+  function headerClockParts() {
+    const clock = document.querySelector('.prevue-header-clock');
+    if (!clock || clock.childNodes.length !== 3) return null;
+    const [hourText, seconds, ampmText] = clock.childNodes;
+    if (hourText.nodeType !== Node.TEXT_NODE || ampmText.nodeType !== Node.TEXT_NODE || !seconds.matches || !seconds.matches('.clock-sec')) return null;
+    return { clock, hourText, ampmText };
+  }
+  function ensureHeaderClock24() {
+    const parts = headerClockParts();
+    if (!parts) return;
+    const { clock, hourText, ampmText } = parts;
+    if (settings.clock24) {
+      if (/^\s*[AP]M\s*$/i.test(ampmText.data)) clock.dataset.delveAmpm = ampmText.data;
+      const ampm = clock.dataset.delveAmpm;
+      if (!ampm || !/^\d{1,2}:\d{2}$/.test(hourText.data)) return;
+      if (hourText.data !== clock.dataset.delveHour) {
+        clock.dataset.delveSiteHour = hourText.data;
+        clock.dataset.delveHour = to24h(hourText.data + ampm).trim();
+        hourText.data = clock.dataset.delveHour;
+      }
+      if (ampmText.data) ampmText.data = '';
+      return;
+    }
+    if (!('delveAmpm' in clock.dataset)) return;
+    if (hourText.data === clock.dataset.delveHour) hourText.data = clock.dataset.delveSiteHour;
+    if (!ampmText.data) ampmText.data = clock.dataset.delveAmpm;
+    delete clock.dataset.delveAmpm; delete clock.dataset.delveHour; delete clock.dataset.delveSiteHour;
+  }
   function ensureClock24() {
+    ensureHeaderClock24();
     if (settings.clock24) {
       watchHeaderClock();
       document.querySelectorAll(TIME_TEXT + ', ' + TIME_TIP).forEach(e => {

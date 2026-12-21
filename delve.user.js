@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.96
+// @version      0.43.97
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -46,6 +46,16 @@
   // <html> may not exist yet at document-start; wait for it.
   if (!document.documentElement) { setTimeout(boot, 5); return; }
   const root = document.documentElement;
+
+  // ---------------------------------------------------------------------------
+  // TV mode (?tv)
+  // ---------------------------------------------------------------------------
+  // Not supported yet: Delve stays out of the page entirely. Saved settings are not touched, so a normal page has them all.
+  // The site decides TV mode once, at load, from the same test on the address.
+  if (/[?&]tv(=|&|$)/.test(location.search) || root.classList.contains('tv')) {
+    console.warn('[delve] ?tv mode; Delve is off');
+    return;
+  }
 
   // ---------------------------------------------------------------------------
   // Settings
@@ -8232,7 +8242,38 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
     clock.dataset.delveWatched = '';
     clockWatcher.observe(clock, { characterData: true, childList: true, subtree: true });
   }
+  // The site splits the header clock: "10:39", <span class="clock-sec">:51</span>, " AM". Only the two text nodes change,
+  // and the site rewrites each one only when its own value changes, so the AM/PM it last wrote is kept on the clock.
+  function headerClockParts() {
+    const clock = document.querySelector('.prevue-header-clock');
+    if (!clock || clock.childNodes.length !== 3) return null;
+    const [hourText, seconds, ampmText] = clock.childNodes;
+    if (hourText.nodeType !== Node.TEXT_NODE || ampmText.nodeType !== Node.TEXT_NODE || !seconds.matches || !seconds.matches('.clock-sec')) return null;
+    return { clock, hourText, ampmText };
+  }
+  function ensureHeaderClock24() {
+    const parts = headerClockParts();
+    if (!parts) return;
+    const { clock, hourText, ampmText } = parts;
+    if (settings.clock24) {
+      if (/^\s*[AP]M\s*$/i.test(ampmText.data)) clock.dataset.delveAmpm = ampmText.data;
+      const ampm = clock.dataset.delveAmpm;
+      if (!ampm || !/^\d{1,2}:\d{2}$/.test(hourText.data)) return;
+      if (hourText.data !== clock.dataset.delveHour) {
+        clock.dataset.delveSiteHour = hourText.data;
+        clock.dataset.delveHour = to24h(hourText.data + ampm).trim();
+        hourText.data = clock.dataset.delveHour;
+      }
+      if (ampmText.data) ampmText.data = '';
+      return;
+    }
+    if (!('delveAmpm' in clock.dataset)) return;
+    if (hourText.data === clock.dataset.delveHour) hourText.data = clock.dataset.delveSiteHour;
+    if (!ampmText.data) ampmText.data = clock.dataset.delveAmpm;
+    delete clock.dataset.delveAmpm; delete clock.dataset.delveHour; delete clock.dataset.delveSiteHour;
+  }
   function ensureClock24() {
+    ensureHeaderClock24();
     if (settings.clock24) {
       watchHeaderClock();
       document.querySelectorAll(TIME_TEXT + ', ' + TIME_TIP).forEach(e => {

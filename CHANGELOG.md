@@ -4,6 +4,16 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.43.97] - 2026-12-21
+
+### Changed
+
+- Delve now stays off on the site's TV mode (addresses with ?tv), which it doesn't support yet. No DELVE button or features show there. Your settings are kept and apply again on a normal page.
+
+### Fixed
+
+- The 24-hour clock converts the clock at the top of the page again. It had stopped after the site changed how the clock is written.
+
 ## [0.43.96] - 2026-12-21
 
 ### Changed
@@ -39,18 +49,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - With Tape stack on, the guide page no longer keeps the browser busy on every frame; the guide and the page stay responsive.
-
-## [0.43.92] - 2026-12-03
-
-### Changed
-
-- The README now shows the Tube looks in a picture, and its intro mentions the CRT look.
-
-## [0.43.91] - 2026-12-01
-
-### Changed
-
-- The README's Planned list now names the remaining Tube effects instead of a general CRT look.
 
 ## [0.43.90] - 2026-12-01
 

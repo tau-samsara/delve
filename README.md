@@ -306,6 +306,7 @@ Everything is saved by Tampermonkey, in your browser, and kept between visits: v
 ## Troubleshooting
 
 - **The DELVE button isn't there:** check that Tampermonkey is enabled for `spelunkr.tv` and that only one Delve script is installed.
+- **Delve is off on the TV version of the site:** addresses with `?tv` (the site's TV mode, also used by its TV app) aren't supported yet. Delve stays out of those pages completely, with no DELVE button. Your settings are kept and apply again on a normal page.
 - **Split looks like Wide:** your window is under 1400 px wide.
 - **Descriptions or links are missing:** not every program has an IMDb or Archive entry, and descriptions come from `data.spelunkr.tv`. Make sure Tampermonkey allows that connection.
 - **Audio tweaks: a channel has no sound or the AUDIO button does nothing:** that stream couldn't be played through Delve (see the Delve messages in the browser console, which start with `[delve]`). Reload the page; if the channel keeps failing, switch Audio tweaks off for it.
@@ -320,8 +321,6 @@ Ideas under consideration:
 - More color palettes and skins
 - Hotkeys
 - A test pattern screen when a stream fails
-- A cleaner or more customizable guide
-- Skipping TV-MA programs when flipping channels, unless you opt in
 - An ambient screensaver mode
 
 ## License
