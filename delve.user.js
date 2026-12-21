@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.1
+// @version      0.44.2
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -165,7 +165,14 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       const channel = nextVisibleChannel(direction);
       if (!channel || channel.id === currentChannelId()) return;
       tune(channel.dial);
-      banner.show(channel);
+      banner.show(channel, true);
+    }
+
+    function showInfo() {
+      const current = dialOrder && dialOrder.find(channel => channel.id === currentChannelId());
+      if (!current || hiddenChannelIds().indexOf(current.id) !== -1) return;
+      turnSoundOn();
+      banner.info(current);
     }
 
     // A hidden channel never plays: it moves on to the next visible one, or stays black when every channel is hidden.
@@ -202,7 +209,12 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         || BROWSER_NAVIGATION_KEYS.indexOf(event.key) !== -1;
       if (browserShortcut) return;
       event.preventDefault();
-      if (event.type !== 'keydown' || (event.key !== 'PageUp' && event.key !== 'PageDown')) return;
+      if (event.type !== 'keydown') return;
+      if (event.key === 'i' || event.key === 'I') {
+        if (!event.repeat) showInfo();
+        return;
+      }
+      if (event.key !== 'PageUp' && event.key !== 'PageDown') return;
       turnSoundOn();
       changeChannel(event.key === 'PageUp' ? 1 : -1);
     }
@@ -237,7 +249,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
   // ---------------------------------------------------------------------------
   function startCableBanner() {
     const BANNER_MS = 5000;
-    const REFRESH_MS = 250;   // the clock ticks and late program info fills in
+    const REFRESH_MS = 250;   // the clock ticks, late program info fills in, and the tape is watched for
     const BANNER_CSS = `
 .delve-cablebox-banner {
   --u: min(1vh, 0.5625vw);
@@ -247,17 +259,20 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 }
 .delve-cablebox-banner[hidden] { display: none; }
 .delve-cablebox-banner-top {
-  display: flex; align-items: center; gap: calc(var(--u) * 2.4); box-sizing: border-box; height: calc(var(--u) * 7.5);
+  display: flex; align-items: center; gap: calc(var(--u) * 2.4); box-sizing: border-box; min-height: calc(var(--u) * 7.5);
   padding: 0 calc(var(--u) * 3); background: linear-gradient(#4581f4, #001098);
 }
 .delve-cablebox-banner-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-banner-channel { flex: none; }
 .delve-cablebox-banner-clock { flex: none; padding-left: calc(var(--u) * 2.4); border-left: calc(var(--u) * 0.3) solid #fff; line-height: 1.1; }
-.delve-cablebox-banner-body { padding: calc(var(--u) * 2) calc(var(--u) * 3) calc(var(--u) * 4); background: #000ee4; }
+.delve-cablebox-banner-body { padding: calc(var(--u) * 2) calc(var(--u) * 3) calc(var(--u) * 1.6); background: #000ee4; }
+.delve-cablebox-banner-keys { padding: 0 calc(var(--u) * 3) calc(var(--u) * 2.4); background: #000ee4; font-size: calc(var(--u) * 2.6); }
 .delve-cablebox-banner-body > div { min-height: 1.25em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-banner-expanded :is(.delve-cablebox-banner-title, .delve-cablebox-banner-body > div) { white-space: normal; overflow: visible; }
+.delve-cablebox-banner-expanded .delve-cablebox-banner-top { padding-block: calc(var(--u) * 1.6); }
 `;
 
-    let banner = null, titleText, channelText, clockText, slotText, descText;
+    let banner = null, keysText, titleText, channelText, clockText, slotText, descText;
     function ensureBanner() {
       if (banner || !document.body) return banner;
       const style = document.createElement('style');
@@ -278,7 +293,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       banner.hidden = true;
       const body = line('delve-cablebox-banner-body');
       body.append(slotText, descText);
-      banner.append(top, body);
+      keysText = line('delve-cablebox-banner-keys');
+      banner.append(top, body, keysText);
       document.body.appendChild(banner);
       return banner;
     }
@@ -321,6 +337,22 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     }
 
     let shownChannel = null, hideTimer = 0, refreshTimer = 0;
+    // The 5 seconds count from when the tape plays; after a channel change, the new channel's tape.
+    let waitingForTape = false, waitingForNewTape = false, srcAtShow = null;
+    function tapePlaying() {
+      const wrap = document.querySelector('.stage-video-wrap');
+      const video = document.querySelector('.stage-video');
+      if (!wrap || !video) return false;
+      if (wrap.classList.contains('switching') || video.getAttribute('src') !== srcAtShow) waitingForNewTape = false;
+      return !waitingForNewTape && !wrap.classList.contains('switching') && !video.paused && video.readyState >= 3;
+    }
+    function tick() {
+      fill();
+      if (waitingForTape && tapePlaying()) {
+        waitingForTape = false;
+        hideTimer = setTimeout(hide, BANNER_MS);
+      }
+    }
     function fill() {
       const now = new Date();
       const number = String(shownChannel.dial).padStart(2, '0');
@@ -337,17 +369,36 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       shownChannel = null;
       if (banner) banner.hidden = true;
     }
-    function show(channel) {
+    // Stays until the next key: INFO again hides it, a channel change shows the normal banner.
+    function expand() {
+      clearTimeout(hideTimer);
+      waitingForTape = false;
+      banner.classList.add('delve-cablebox-banner-expanded');
+      keysText.textContent = 'I - Close Banner';
+    }
+    function show(channel, channelChanged) {
       if (!ensureBanner()) return;
       shownChannel = channel;
       fill();
+      banner.classList.remove('delve-cablebox-banner-expanded');
+      keysText.textContent = 'I - Expand Banner';
       banner.hidden = false;
       clearTimeout(hideTimer);
       clearInterval(refreshTimer);
-      hideTimer = setTimeout(hide, BANNER_MS);
-      refreshTimer = setInterval(fill, REFRESH_MS);
+      const video = document.querySelector('.stage-video');
+      srcAtShow = video && video.getAttribute('src');
+      waitingForTape = true;
+      waitingForNewTape = !!channelChanged;
+      tick();
+      refreshTimer = setInterval(tick, REFRESH_MS);
     }
-    return { show };
+    // INFO: banner hidden shows it, banner showing expands it, expanded hides it.
+    function info(channel) {
+      if (!banner || banner.hidden) show(channel);
+      else if (!banner.classList.contains('delve-cablebox-banner-expanded')) expand();
+      else hide();
+    }
+    return { show, info };
   }
 
   // ---------------------------------------------------------------------------

@@ -106,7 +106,14 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       const channel = nextVisibleChannel(direction);
       if (!channel || channel.id === currentChannelId()) return;
       tune(channel.dial);
-      banner.show(channel);
+      banner.show(channel, true);
+    }
+
+    function showInfo() {
+      const current = dialOrder && dialOrder.find(channel => channel.id === currentChannelId());
+      if (!current || hiddenChannelIds().indexOf(current.id) !== -1) return;
+      turnSoundOn();
+      banner.info(current);
     }
 
     // A hidden channel never plays: it moves on to the next visible one, or stays black when every channel is hidden.
@@ -143,7 +150,12 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         || BROWSER_NAVIGATION_KEYS.indexOf(event.key) !== -1;
       if (browserShortcut) return;
       event.preventDefault();
-      if (event.type !== 'keydown' || (event.key !== 'PageUp' && event.key !== 'PageDown')) return;
+      if (event.type !== 'keydown') return;
+      if (event.key === 'i' || event.key === 'I') {
+        if (!event.repeat) showInfo();
+        return;
+      }
+      if (event.key !== 'PageUp' && event.key !== 'PageDown') return;
       turnSoundOn();
       changeChannel(event.key === 'PageUp' ? 1 : -1);
     }

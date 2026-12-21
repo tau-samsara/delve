@@ -4,6 +4,17 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.2] - 2026-12-21
+
+### Added
+
+- In the Cable box, I (info) brings up the channel banner. Pressed while the banner is up, it expands the banner to show the whole title and description; the expanded banner stays until I is pressed again or the channel changes.
+- The banner's bottom line shows what I does next: Expand Banner or Close Banner.
+
+### Changed
+
+- The channel banner's 5 seconds now start once the program is playing, so a slow channel change no longer hides the banner before the picture appears.
+
 ## [0.44.1] - 2026-12-21
 
 ### Added
