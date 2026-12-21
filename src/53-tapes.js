@@ -334,14 +334,17 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   }
   let modeTabs = null, tapeTable = null, tapesMode = readTapesMode();
   const guidePanel = () => document.querySelector(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid');
+  // Writes only what changed: any write wakes the page observer, which calls this again.
   function paintTabs() {
     if (!modeTabs) return;
     modeTabs.querySelectorAll('button').forEach(b => {
       const on = (b.dataset.view === 'tapes') === tapesMode;
-      b.classList.toggle('view-switch-key--on', on);
-      b.setAttribute('aria-selected', String(on));
+      if (b.classList.contains('view-switch-key--on') !== on) b.classList.toggle('view-switch-key--on', on);
+      if (b.getAttribute('aria-selected') !== String(on)) b.setAttribute('aria-selected', String(on));
     });
-    modeTabs.querySelector('[data-view="tapes"]').textContent = 'Tapes (' + tapes.length + '/' + MAX_TAPES + ')';
+    const tapesTab = modeTabs.querySelector('[data-view="tapes"]');
+    const label = 'Tapes (' + tapes.length + '/' + MAX_TAPES + ')';
+    if (tapesTab.textContent !== label) tapesTab.textContent = label;
   }
   // Reload with the TAPES channel tuned: the guide opens on the channel in localStorage "spelunkr-last-channel". In watch the
   // page is reloaded on the channel's own address; the site opens a channel address in watch when history.state has a returnTo.
