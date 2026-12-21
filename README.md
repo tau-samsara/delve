@@ -34,7 +34,7 @@ The script only runs on `spelunkr.tv`. Outside requests:
 
 Click **DELVE** in the top bar (at the far right, after the clock). It's on every page of the site; on the landing page it sits with the Directory, About and Updates links. A drawer slides in from the right. Click anywhere outside it, or the **✕**, to close it. The drawer also closes when you go to another page.
 
-The drawer has four groups: **Layout**, **Theme**, **Guide** and **Player**. Click a group's arrow to fold or unfold it; the drawer remembers which are folded. The title and the footer stay in place while the list scrolls. **Reset all settings** in the footer puts every setting back to its default, including your favorites and remembered volume; click it twice to confirm.
+The drawer has four groups: **Layout**, **Theme**, **Guide** and **Player**. Click a group's arrow to fold or unfold it; the drawer remembers which are folded. The title and the footer stay in place while the list scrolls. **Reset all settings** in the footer puts every setting back to its default, including your remembered volume; click it twice to confirm. Your favorites (the site keeps them) and your tapes are left alone.
 
 Every feature has an On/Off switch and is **off by default**.
 
@@ -47,7 +47,7 @@ Every feature has an On/Off switch and is **off by default**.
 | Layout | [View type](#view-type) |
 | Theme | [Skin](#skin) · [Palette](#palette) · [Mode](#mode) |
 | Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [24-hour clock](#24-hour-clock) · [Watcher count](#watcher-count) · [Tape stack](#tape-stack) |
-| Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Hide options](#hide-options) · [Watermark](#watermark) · [Tube](#tube) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) |
+| Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Watermark](#watermark) · [Tube](#tube) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) |
 
 Two things work without a switch: [volume and mute](#volume-and-mute) and [updates](#updates).
 
@@ -97,6 +97,8 @@ Adds IMDb and Internet Archive links to the site's program cards, and makes the 
 ### Favorites
 
 Every channel in the guide has a star at the left. Click it to mark or unmark a channel (it won't tune the channel). On a channel's own page a **FAVORITE** button (gold while the channel is starred) sits above the WATCH and GUIDE buttons. Use the **★ Favorites** button in the guide toolbar to show only your favorites.
+
+The stars use the site's own favorites list, the one on its Profile page that the site's FAV key flips through: a channel starred in either place is starred in both, and when you are signed in to the site the list follows your account. Delve's star takes the place of the site's small one next to the channel number. Favorites that Delve kept in its own list, before it used the site's, are added to the site's list the first time the new version loads.
 
 ![Starred channels in the guide](images/favorites.png)
 
@@ -223,18 +225,6 @@ All of these are remembered, and they apply to every channel: Delve does not res
 - Bumps and up-next cards join Delve's audio once the first stream has played, and stay in it until you reload (they pass unchanged with Audio tweaks off). Channels that play sound apart from the video (such as the music and projector hum on Vacation Slides) are handled the same way, and Leveling measures only the video and bumps. If one of these can't be loaded this way it plays as the site made it, without Audio tweaks. On iPhone and iPad the site already routes them itself, so Audio tweaks don't reach them there.
 - If a stream can't be swapped *after* another channel has already been, the browser plays it silent until you reload the page. When the cause is the connection (the download kept failing), Delve first tries the swap again up to three times, about three seconds apart, with the picture blank meanwhile, and only then gives up.
 
-### Hide options
-
-The site's HIDE button, in the player's key row, opens a small popup with **Off**, **Both**, **Comments** and **Reactions**:
-
-- **Comments** hides the comment markers on the scrub bar and the comment pop-ups on the video.
-- **Reactions** hides the reaction strip on the scrub bar and the hearts that float up over the video.
-- **Both** hides all of them.
-
-The choice is remembered. Delve keeps the site's own HIDE state off, so the button no longer toggles anything by itself. On a phone, HIDE is in the site's **MORE** row.
-
-![The HIDE popup](images/hide-popup.png)
-
 ### Watermark
 
 A **WATERMARK** button in the player's key row opens a popup that puts the channel's logo over a corner of the visible picture, not over the black bars. With Picture tweaks on, the corner is that of the picture where it meets the Crop box, after Zoom and alignment.
@@ -256,7 +246,7 @@ The settings are remembered.
 
 ![Tube looks: the plain picture, then four built-in screens and a glass, lighting and reflection setup, some with a cabinet](images/tube-looks.png)
 
-A **TUBE** button in the player's key row opens a popup (Tube and [Picture tweaks](#picture-tweaks) cannot be on together: switching one on switches the other off) that redraws the video like an old CRT TV, on a canvas over the video. The popup has three tabs, **Presets**, **Basic** (combo sliders, each moving several Advanced sliders at once; for now **Screen size**, Small to Large, which sets Curve, Corners, Glass thickness and Tint, a small screen being more curved, rounder and thicker with less tint; and **Ambient lighting**, Dark to Bright, which sets Ambient, both Veiling glare sliders, the glare size, Frame glow (high when dark, off when bright) and Shadow sharpness and length (soft and short when dark, crisp and long when bright), and moves your Diffusion, Halation, Tint, Brightness, Saturation and Dim by the amount you slide, a bright room washing the picture out and a dark one boosting it; **Screen brightness**, Dim to Bright, which shifts Brightness, Gamma, Dim, Bloom and Halation together; and **Tube age**, Fresh to Worn, which sets Burn-in and Afterglow and adds to Halation, Diffusion and Color fringing; and **Moire reduction**, which lowers Scanlines and Mask strength by up to 50 points over the slider, with a **Decouple from curve** button that turns Follow curve off for both the scanlines and the mask; and a **Dust and scratches** button that adds both to the glass, or clears them) and **Advanced**, which is a list of groups (**Scanlines**, **Phosphor**, **Mask**, **Screen**, **Signal**, **Tuner**, **Glass**, **Cabinet** and **Picture**), each folded open or shut with its arrow like the groups in the Delve menu; **Presets** opens first. It has three groups: **Built-in screens** (Consumer TV, Trinitron, Arcade cabinet, Green terminal, Clean CRT and Subtle scanlines), which never change the cabinet; **Built-in cabinets** (No cabinet, Pro monitor, Trinitron, Terminal, Consumer TV and Arcade cabinet), which set only the cabinet; and **My presets**, your own saved looks: type a name and press Save to store the whole look (every Tube setting except the on switch). The **Overwrite** row at the top of My presets (Both, Cabinet or Screen) decides which part of a saved look a click applies. A click applies a preset, the one matching the current look is lit, × deletes a saved one, and saving under an existing name replaces it. Tube remembers which are shut (Phosphor, Signal, Tuner, Glass, Cabinet and Picture start shut), and the popup scrolls when the window is short. The Scanlines, Mask and Screen sliders run from 0% to 100%:
+A **TUBE** button in the player's key row opens a popup (Tube and [Picture tweaks](#picture-tweaks) cannot be on together: switching one on switches the other off) that redraws the video like an old CRT TV, on a canvas over the video. The popup has three tabs, **Presets**, **Basic** (combo sliders, each moving several Advanced sliders at once; for now **Screen size**, Small to Large, which sets Curve, Corners, Glass thickness and Tint, a small screen being more curved, rounder and thicker with less tint; and **Ambient lighting**, Dark to Bright, which sets Ambient, both Veiling glare sliders, the glare size, Frame glow (high when dark, low when bright) and Shadow sharpness and length (soft and short when dark, crisp and long when bright), and moves your Diffusion, Halation, Tint, Brightness, Saturation and Dim by the amount you slide, a bright room washing the picture out and a dark one boosting it; **Screen brightness**, Dim to Bright, which shifts Brightness, Gamma, Dim, Bloom and Halation together; and **Tube age**, Fresh to Worn, which sets Burn-in and Afterglow and adds to Halation, Diffusion and Color fringing; and **Moire reduction**, which lowers Scanlines and Mask strength by up to 50 points over the slider, with a **Decouple from curve** button that turns Follow curve off for both the scanlines and the mask; and a **Dust and scratches** button that adds both to the glass, or clears them) and **Advanced**, which is a list of groups (**Scanlines**, **Phosphor**, **Mask**, **Screen**, **Signal**, **Tuner**, **Glass**, **Cabinet**, **Lighting**, **Reflection** and **Picture**), each folded open or shut with its arrow like the groups in the Delve menu; **Presets** opens first. It has three groups: **Built-in screens** (Consumer TV, Trinitron, Arcade cabinet, Green terminal, Clean CRT and Subtle scanlines), which never change the cabinet; **Built-in cabinets** (No cabinet, Pro monitor, Trinitron, Terminal, Consumer TV and Arcade cabinet), which set only the cabinet; and **My presets**, your own saved looks: type a name and press Save to store the whole look (every Tube setting except the on switch). The **Overwrite** row at the top of My presets (Both, Cabinet or Screen) decides which part of a saved look a click applies. A click applies a preset, the one matching the current look is lit, × deletes a saved one, and saving under an existing name replaces it. Tube remembers which are shut (Phosphor, Signal, Tuner, Glass, Cabinet, Lighting, Reflection and Picture start shut), and the popup scrolls when the window is short. The Scanlines, Mask and Screen sliders run from 0% to 100%:
 
 While a bump or the up-next card is on screen, the tube redraws it as its picture, so it bends and scans like the show; a bump's music line is shown as a closed caption on the tube. Tuning shows the tube's own static.
 
@@ -311,7 +301,7 @@ About once an hour Delve reads the version number of the published script on Git
 
 ## Your settings
 
-Everything is saved by Tampermonkey, in your browser, and kept between visits: view type, video side, favorites, the favorites-only toggle, hidden channels, sort, window size, volume, mute, the audio settings (boost, leveling and its target, Bumps match tape, night mode, hiss reduction, Mono and its choice, sync), the picture settings, the Hide choice, the watermark settings, the Tube settings, the auto spelunk interval and its All channels / Favorites choice, and the feature switches. Your saved tapes and the stack are stored separately. None of it is sent anywhere.
+Everything is saved by Tampermonkey, in your browser, and kept between visits: view type, video side, skin, palette, mode, which drawer groups are folded, the favorites-only toggle, hidden channels, sort, volume, mute, the audio settings (boost, leveling and its target, Bumps match tape, night mode, hiss reduction, Mono and its choice, sync), the picture settings, the watermark settings, the Tube settings, the auto spelunk interval and its All channels / Favorites choice, and the feature switches. Your saved tapes and the stack are stored separately. None of it is sent anywhere. Favorites are the site's own list (see [Favorites](#favorites)), so the site keeps them, and **Reset all settings** leaves them alone.
 
 ## Troubleshooting
 

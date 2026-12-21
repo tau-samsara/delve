@@ -165,7 +165,6 @@
       ensureTheater();
       ensurePicture();
       ensureAudio();
-      ensureHide();
       ensureAutoSpelunk();
       ensureWatermark();
       ensureCrt();
@@ -179,7 +178,6 @@
 
   applyLayout();
   applyPicture();
-  applyHide();
   applyPalette();
   applySkin();
   if (document.head) applyStyle();

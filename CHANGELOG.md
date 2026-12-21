@@ -4,6 +4,23 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.43.96] - 2026-12-21
+
+### Changed
+
+- Favorites now uses the site's own favorites list, the one on its Profile page that the FAV key flips through. Starring a channel in either place stars it in both, and when you are signed in the list follows your account.
+- Delve's Favorites star in the guide replaces the site's small star next to the channel number.
+- Favorites you starred in Delve before this version are added to the site's list the first time it loads.
+- Reset all settings no longer clears your favorites, since the site keeps them.
+
+### Removed
+
+- Hide options is gone from the drawer. The site's Settings key now has its own REACTIONS and COMMENTS tick boxes. If Hide options was on, your choice is carried over to them the first time this version loads.
+
+### Fixed
+
+- With only Favorites switched on, the guide toolbar no longer shows the Hidden button and the Sort drop-down.
+
 ## [0.43.95] - 2026-12-21
 
 ### Fixed

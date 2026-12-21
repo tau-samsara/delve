@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.95
+// @version      0.43.96
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -52,6 +52,8 @@
   // One object under the single GM key 'settings'. Fields not in DEFAULTS are dropped on save.
   // ---------------------------------------------------------------------------
   const STORAGE_KEY = 'settings';
+  const SITE_FAVORITES_KEY = 'spelunkr-favourites';   // the site's own favorites list, in localStorage
+  const SITE_SETTINGS_EVENT = 'spelunkr:this-tv';     // on this the site re-reads that list and syncs it to a signed-in account
   const LAYOUTS = ['default', 'wide', 'split', 'adaptive'];
   const SIDES = ['left', 'right'];
   const PALETTES = [['site', 'Blue (Default)'], ['teal', 'Teal'], ['pink', 'Pink'], ['dark', 'Graphite'], ['coastal', 'Coastal'], ['stormy-morning', 'Stormy Morning'], ['matinee', 'Matinee'], ['lichen', 'Lichen'], ['driftwood', 'Driftwood']];
@@ -64,7 +66,6 @@
     skin: 'classic',     // look of the elements, SKINS
     mode: 'auto',        // light or dark variant of the palette, MODES
     drawerClosed: [],    // drawer groups folded shut, DRAWER_GROUPS keys
-    favorites: [],       // starred channel ids
     favOnly: false,      // show only favorite channels
     hiddenChannels: [],  // channel ids hidden from the guide
     showHidden: false,   // the Hidden button: hidden channels are shown, dimmed
@@ -101,8 +102,6 @@
     level: false,         // loudness leveling: quiet channels lifted, loud ones trimmed
     levelTarget: -23,     // LUFS, LEVEL_RANGE
     bumpMatch: false,     // leveling brings bumps to the tape's loudness instead of the page's 10.5 dB gap
-    hideOn: false,        // HIDE button opens a popup: off, comments, reactions or both
-    hideMode: 'off',      // HIDE_MODES
     watermarkOn: false,   // WATERMARK button: the channel logo shown over a corner of the picture
     watermarkShow: false, // the popup's On / Off
     watermarkSize: 8,     // percent of the picture height, WATERMARK_SLIDERS
@@ -194,14 +193,13 @@
     tapesOn: false,       // tape stack: Check out tape on program cards, a TAPES tab, and a TAPES channel
   };
   const DRAWER_GROUPS = [['layout', 'Layout'], ['theme', 'Theme'], ['guide', 'Guide'], ['player', 'Player']];
-  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['clock24', '24-hour clock', 'guide'], ['watchers', 'Watcher count', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['hideOn', 'Hide options', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player']];
+  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['clock24', '24-hour clock', 'guide'], ['watchers', 'Watcher count', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player']];
   const AUTO_SPELUNK_INTERVALS = [[0, 'Off'], [15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min']];
   const WATERMARK_SLIDERS = [['watermarkSize', 'Size', { min: 4, max: 20, step: 1 }], ['watermarkOpacity', 'Opacity', { min: 1, max: 50, step: 1 }], ['watermarkAcross', 'In from the side', { min: 0, max: 50, step: 1 }], ['watermarkDown', 'In from the top/bottom', { min: 0, max: 50, step: 1 }]];
   const WATERMARK_CORNERS = [['top-left', '↖', 'Top left'], ['top-right', '↗', 'Top right'], ['bottom-left', '↙', 'Bottom left'], ['bottom-right', '↘', 'Bottom right']];
   const WATERMARK_LOGOS = [['original', 'Original'], ['contrast', 'B&W']];
   const CRT_RANGE = { min: 0, max: 100, step: 1 };
   const CRT_SLIDERS = [['crtScan', 'Scanlines', CRT_RANGE], ['crtBeam', 'Beam width', CRT_RANGE], ['crtBloom', 'Bloom', CRT_RANGE], ['crtFringe', 'Color fringing', CRT_RANGE], ['crtAfterglow', 'Afterglow', { min: 0, max: 500, step: 5, unit: ' ms' }], ['crtBurnIn', 'Burn-in', { min: 0, max: 100, step: 5 }], ['crtMask', 'Mask', CRT_RANGE], ['crtCurve', 'Curvature', CRT_RANGE], ['crtCorner', 'Corners', CRT_RANGE], ['crtVignette', 'Vignette', CRT_RANGE]];
-  const HIDE_MODES = [['off', 'Off'], ['both', 'Both'], ['comments', 'Comments'], ['reactions', 'Reactions']];
   const BOOST_RANGE = { min: 100, max: 300, step: 5 };
   const SYNC_RANGE = { min: -1000, max: 1000, step: 10 };   // ms
   const SYNC_IDLE_MS = 1500;   // pause in slider input after which the stream is refetched
@@ -275,6 +273,7 @@
 
   function load() {
     const out = Object.assign({}, DEFAULTS);
+    let resave = false;   // an old field was carried elsewhere: save once without it
     try {
       const raw = GM_getValue(STORAGE_KEY, null);
       const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
@@ -287,7 +286,10 @@
         if (SKINS.some(([key]) => key === parsed.skin)) out.skin = parsed.skin;
         if (MODES.some(([key]) => key === parsed.mode)) out.mode = parsed.mode;
         if (Array.isArray(parsed.drawerClosed)) out.drawerClosed = DRAWER_GROUPS.map(g => g[0]).filter(key => parsed.drawerClosed.includes(key));
-        if (Array.isArray(parsed.favorites)) out.favorites = parsed.favorites.filter(x => typeof x === 'string');
+        if (Array.isArray(parsed.favorites)) {   // Delve's own list, before favorites moved to the site's list
+          addSiteFavorites(parsed.favorites.filter(x => typeof x === 'string'));
+          resave = true;
+        }
         if (typeof parsed.favOnly === 'boolean') out.favOnly = parsed.favOnly;
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;
@@ -310,7 +312,9 @@
         if (typeof parsed.bumpMatch === 'boolean') out.bumpMatch = parsed.bumpMatch;
         if (typeof parsed.mono === 'boolean') out.mono = parsed.mono;
         if (MONO_SOURCES.some(([key]) => key === parsed.monoSource)) out.monoSource = parsed.monoSource;
-        if (HIDE_MODES.some(([key]) => key === parsed.hideMode)) out.hideMode = parsed.hideMode;
+        // Hide options was removed: the site's own REACTIONS and COMMENTS ticks take over the saved choice
+        if (parsed.hideOn === true) hideOnSite(parsed.hideMode);
+        if ('hideOn' in parsed || 'hideMode' in parsed) resave = true;
         if (typeof parsed.spelunkFavoritesOnly === 'boolean') out.spelunkFavoritesOnly = parsed.spelunkFavoritesOnly;
         if (AUTO_SPELUNK_INTERVALS.some(([seconds]) => seconds === parsed.autoSpelunkSeconds)) out.autoSpelunkSeconds = parsed.autoSpelunkSeconds;
         if (typeof parsed.watermarkShow === 'boolean') out.watermarkShow = parsed.watermarkShow;
@@ -364,7 +368,18 @@
         if (Object.prototype.hasOwnProperty.call(SORTS, parsed.sort)) out.sort = parsed.sort;
       }
     } catch (e) { /* use defaults */ }
+    if (resave) save(out);   // so a later change on the site is not overwritten by the old value
     return out;
+  }
+
+  // The site keeps what its Settings key hides in two localStorage keys, read when the player starts.
+  function hideOnSite(mode) {
+    const parts = { both: 'reactions,comments', comments: 'comments', reactions: 'reactions' }[mode];
+    if (!parts) return;
+    try {
+      localStorage.setItem('spelunkr-hide-parts', parts);
+      localStorage.setItem('spelunkr-popup-comments', mode === 'both' ? 'off' : 'on');
+    } catch (e) { console.warn('[delve] could not carry the Hide choice to the site', e); }
   }
 
   function save(s) {
@@ -382,7 +397,6 @@
     applyLayout();
     applyPicture();
     applyAudio();
-    applyHide();
     applyWatermark();
     applyCrt();
     applyPalette();
@@ -674,7 +688,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     if (!s) {
       s = document.createElement('style');
       s.id = STYLE_ID;
-      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + WATCHERS_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + HIDE_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + allPaletteCss() + MINIMAL_CSS;
+      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + WATCHERS_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + allPaletteCss() + MINIMAL_CSS;
       (document.head || root).appendChild(s);
     }
   }
@@ -1430,6 +1444,7 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
 .delve-bar { position: sticky; top: 0; z-index: 8; flex: 0 0 auto; box-sizing: border-box; height: 52px; padding: 8px; display: flex; align-items: center; gap: 8px; background: inherit; }
 .delve-bar button { min-height: 36px; padding: 0 14px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
 .delve-bar .delve-select { display: inline-block; width: auto; min-width: 190px; }
+.delve-bar > [hidden] { display: none !important; }   /* the site's button classes set a display that beats [hidden] */
 @media (max-width: 480px) {
   .delve-bar button { padding: 0 8px; letter-spacing: 0; }
   .delve-bar .delve-select { min-width: 0; flex: 1 1 0; width: 0; }
@@ -1446,19 +1461,40 @@ html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
 .delve-chan-actions [hidden] { display: none; }
 .delve-star, .delve-hidebtn { flex: 0 0 auto; align-self: center; width: 16px; height: 28px; margin: 0 0 0 -2px; padding: 0; border: 0; background: transparent; cursor: pointer; font-size: 16px; line-height: 28px; color: inherit; opacity: .35; }
 .delve-star:hover, .delve-hidebtn:hover { opacity: 1; }
+html[data-delve-favorites] .grid-channel-fav { display: none; }
 .delve-star.on { opacity: 1; color: var(--8s-yellow, #ffd740); }
 .delve-bar button:focus-visible, .delve-bar select:focus-visible, .delve-star:focus-visible, .delve-hidebtn:focus-visible { outline: 2px solid var(--cyan, #00ccdd); outline-offset: 2px; }
 `;
 
   const guideRows = () => Array.from(document.querySelectorAll(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .grid-row'));
-  const isFav = id => settings.favorites.indexOf(id) !== -1;
+  // Favorites are the site's own list: its Profile page edits the same one, and signed in it follows the account.
+  function siteFavorites() {
+    try {
+      const list = JSON.parse(localStorage.getItem(SITE_FAVORITES_KEY) || '[]');
+      return Array.isArray(list) ? list.filter(id => typeof id === 'string') : [];
+    } catch (e) { return []; }
+  }
+  function setSiteFavorites(list) {
+    try {
+      if (list.length) localStorage.setItem(SITE_FAVORITES_KEY, JSON.stringify(list));
+      else localStorage.removeItem(SITE_FAVORITES_KEY);
+    } catch (e) { console.warn('[delve] could not save favorites', e); return; }
+    window.dispatchEvent(new CustomEvent(SITE_SETTINGS_EVENT));
+  }
+  function addSiteFavorites(ids) {
+    const list = siteFavorites();
+    const added = ids.filter((id, i) => id && !list.includes(id) && ids.indexOf(id) === i);
+    if (added.length) setSiteFavorites(list.concat(added));
+  }
+  const isFav = id => siteFavorites().includes(id);
   function toggleFav(id) {
-    const f = settings.favorites.slice();
-    const i = f.indexOf(id);
-    if (i === -1) f.push(id); else f.splice(i, 1);
-    setSettings({ favorites: f });
+    const list = siteFavorites();
+    setSiteFavorites(list.includes(id) ? list.filter(other => other !== id) : list.concat(id));
     ensureGuide();
   }
+  // The Profile page, another tab or a signed-in account can change the list too.
+  window.addEventListener(SITE_SETTINGS_EVENT, () => ensureGuide());
+  window.addEventListener('storage', e => { if (e.key === SITE_FAVORITES_KEY || e.key === null) ensureGuide(); });
 
   const isHiddenChannel = id => settings.hiddenChannels.indexOf(id) !== -1;
   function toggleHiddenChannel(id) {
@@ -1518,6 +1554,7 @@ html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
   }
 
   function ensureStars(rows) {
+    if (root.hasAttribute('data-delve-favorites') !== settings.favoritesOn) root.toggleAttribute('data-delve-favorites', settings.favoritesOn);   // Delve's star replaces the site's
     if (!settings.favoritesOn) { document.querySelectorAll('.delve-star').forEach(n => n.remove()); return; }
     rows.forEach(row => {
       const info = row.querySelector('.grid-channel-info');
@@ -6203,94 +6240,6 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     swapStreamIfNeeded(video);
   }
   // ---------------------------------------------------------------------------
-  // Hide: Delve's popup on the site's HIDE button picks what to hide (comments, reactions, both or neither), all with CSS.
-  // The site's own HIDE state is kept off: when on, it also removes the reaction strip, so the two could not be told apart.
-  // ---------------------------------------------------------------------------
-  const HIDE_CSS = `
-html[data-delve-hide-comments] .comment-markers-sc, html[data-delve-hide-comments] .comment-seek-ticks, html[data-delve-hide-comments] .popup-comments { display: none; }
-html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { display: none; }
-.delve-hide-panel[hidden] { display: none; }
-.delve-hide-ctl .delve-hide-panel { width: 340px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; }
-@media (max-width: 480px) { :root .delve-hide-ctl .delve-hide-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); } }
-.delve-hide-panel .delve-seg { gap: 4px; }
-:root .delve-hide-panel .delve-seg button { padding-left: 2px; padding-right: 2px; letter-spacing: 0; font-size: 16px; }
-`;
-  const HIDE_BUTTON_SELECTOR = ':scope > .popup-toggle-btn:has(+ .comment-btn-wrap, + .delve-hide-ctl)';
-  const hidesComments = () => settings.hideMode === 'comments' || settings.hideMode === 'both';
-  const hidesReactions = () => settings.hideMode === 'reactions' || settings.hideMode === 'both';
-  let hidePanel = null;
-  let hideClickPassesThrough = false;
-  function applyHide() {
-    root.toggleAttribute('data-delve-hide-comments', settings.hideOn && hidesComments());
-    root.toggleAttribute('data-delve-hide-reactions', settings.hideOn && hidesReactions());
-    syncHidePanel();
-  }
-  function syncHidePanel() {
-    if (!hidePanel) return;
-    hidePanel.querySelectorAll('[data-hide-choice]').forEach(button => {
-      const on = button.dataset.hideChoice === settings.hideMode;
-      button.setAttribute('aria-pressed', String(on));
-      button.classList.toggle('popup-toggle-btn--on', on);
-    });
-  }
-  function buildHidePanel() {
-    hidePanel = document.createElement('div');
-    hidePanel.className = 'cc-panel delve-hide-panel';
-    hidePanel.hidden = true;
-    const head = document.createElement('div');
-    head.className = 'cc-panel-head';
-    head.append('Hide');
-    const choices = document.createElement('div');
-    choices.className = 'delve-seg';
-    HIDE_MODES.forEach(([key, name]) => {
-      const button = document.createElement('button');
-      button.type = 'button'; button.className = 'popup-toggle-btn'; button.dataset.hideChoice = key; button.textContent = name;
-      button.addEventListener('click', () => { setSettings({ hideMode: key }); ensureHide(); });
-      choices.append(button);
-    });
-    hidePanel.append(head, choices);
-    syncHidePanel();
-  }
-  function setHidePanelOpen(open) {
-    if (!hidePanel) return;
-    hidePanel.hidden = !open;
-    hidePanel.parentElement?.classList.toggle('subtitle-ctl--open', open);
-  }
-  const siteHideButton = () => document.querySelector('.app--watch .stage--watch .stage-volume-bar')?.querySelector(HIDE_BUTTON_SELECTOR);
-  document.addEventListener('click', e => {
-    const button = siteHideButton();
-    if (!settings.hideOn || !hidePanel || hideClickPassesThrough || !button || !button.contains(e.target)) return;
-    e.stopPropagation(); e.preventDefault();
-    setHidePanelOpen(hidePanel.hidden);
-  }, true);
-  document.addEventListener('mousedown', e => {
-    if (hidePanel && !hidePanel.hidden && !e.target.closest('.delve-hide-ctl') && !siteHideButton()?.contains(e.target)) setHidePanelOpen(false);
-  }, true);
-  function ensureHide() {
-    const stage = document.querySelector('.app--watch .stage--watch');
-    const bar = stage && stage.querySelector('.stage-volume-bar');
-    const siteButton = bar && bar.querySelector(HIDE_BUTTON_SELECTOR);
-    if (!settings.hideOn || !siteButton) {
-      if (settings.hideOn && stage) warnMissing('.stage-volume-bar HIDE button', 'Hide options');
-      setHidePanelOpen(false);
-      document.querySelector('.delve-hide-ctl')?.remove();
-      return;
-    }
-    if (!hidePanel) buildHidePanel();
-    let ctl = document.querySelector('.delve-hide-ctl');
-    if (!ctl) {
-      ctl = document.createElement('span');
-      ctl.className = 'subtitle-ctl delve-hide-ctl';
-      ctl.append(hidePanel);
-    }
-    if (ctl.previousElementSibling !== siteButton) siteButton.after(ctl);
-    if (siteButton.classList.contains('popup-toggle-btn--on')) {
-      hideClickPassesThrough = true;
-      siteButton.click();
-      hideClickPassesThrough = false;
-    }
-  }
-  // ---------------------------------------------------------------------------
   // Auto spelunk: an AUTO button beside the site's SPELUNK button; its popup picks an interval, and the site's button is clicked on that timer.
   // ---------------------------------------------------------------------------
   const AUTO_SPELUNK_CSS = `
@@ -6381,7 +6330,7 @@ html[data-delve-hide-reactions] :is(.reaction-heat, .reaction-animator) { displa
   function randomSpelunkChannel() {
     const favoritesOnly = settings.autoSpelunkOn && settings.favoritesOn && settings.spelunkFavoritesOnly;
     const hidden = hiddenChannelIds();
-    const pool = favoritesOnly ? settings.favorites : hidden.length ? knownChannelIds : [];
+    const pool = favoritesOnly ? siteFavorites() : hidden.length ? knownChannelIds : [];
     const others = pool.filter(channel => channel !== playingChannelId() && hidden.indexOf(channel) === -1);
     return others[Math.floor(Math.random() * others.length)];
   }
@@ -8351,7 +8300,6 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
       ensureTheater();
       ensurePicture();
       ensureAudio();
-      ensureHide();
       ensureAutoSpelunk();
       ensureWatermark();
       ensureCrt();
@@ -8365,7 +8313,6 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
 
   applyLayout();
   applyPicture();
-  applyHide();
   applyPalette();
   applySkin();
   if (document.head) applyStyle();

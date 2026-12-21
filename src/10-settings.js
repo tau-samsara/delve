@@ -3,6 +3,8 @@
   // One object under the single GM key 'settings'. Fields not in DEFAULTS are dropped on save.
   // ---------------------------------------------------------------------------
   const STORAGE_KEY = 'settings';
+  const SITE_FAVORITES_KEY = 'spelunkr-favourites';   // the site's own favorites list, in localStorage
+  const SITE_SETTINGS_EVENT = 'spelunkr:this-tv';     // on this the site re-reads that list and syncs it to a signed-in account
   const LAYOUTS = ['default', 'wide', 'split', 'adaptive'];
   const SIDES = ['left', 'right'];
   const PALETTES = [['site', 'Blue (Default)'], ['teal', 'Teal'], ['pink', 'Pink'], ['dark', 'Graphite'], ['coastal', 'Coastal'], ['stormy-morning', 'Stormy Morning'], ['matinee', 'Matinee'], ['lichen', 'Lichen'], ['driftwood', 'Driftwood']];
@@ -15,7 +17,6 @@
     skin: 'classic',     // look of the elements, SKINS
     mode: 'auto',        // light or dark variant of the palette, MODES
     drawerClosed: [],    // drawer groups folded shut, DRAWER_GROUPS keys
-    favorites: [],       // starred channel ids
     favOnly: false,      // show only favorite channels
     hiddenChannels: [],  // channel ids hidden from the guide
     showHidden: false,   // the Hidden button: hidden channels are shown, dimmed
@@ -52,8 +53,6 @@
     level: false,         // loudness leveling: quiet channels lifted, loud ones trimmed
     levelTarget: -23,     // LUFS, LEVEL_RANGE
     bumpMatch: false,     // leveling brings bumps to the tape's loudness instead of the page's 10.5 dB gap
-    hideOn: false,        // HIDE button opens a popup: off, comments, reactions or both
-    hideMode: 'off',      // HIDE_MODES
     watermarkOn: false,   // WATERMARK button: the channel logo shown over a corner of the picture
     watermarkShow: false, // the popup's On / Off
     watermarkSize: 8,     // percent of the picture height, WATERMARK_SLIDERS
@@ -145,14 +144,13 @@
     tapesOn: false,       // tape stack: Check out tape on program cards, a TAPES tab, and a TAPES channel
   };
   const DRAWER_GROUPS = [['layout', 'Layout'], ['theme', 'Theme'], ['guide', 'Guide'], ['player', 'Player']];
-  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['clock24', '24-hour clock', 'guide'], ['watchers', 'Watcher count', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['hideOn', 'Hide options', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player']];
+  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['clock24', '24-hour clock', 'guide'], ['watchers', 'Watcher count', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player']];
   const AUTO_SPELUNK_INTERVALS = [[0, 'Off'], [15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min']];
   const WATERMARK_SLIDERS = [['watermarkSize', 'Size', { min: 4, max: 20, step: 1 }], ['watermarkOpacity', 'Opacity', { min: 1, max: 50, step: 1 }], ['watermarkAcross', 'In from the side', { min: 0, max: 50, step: 1 }], ['watermarkDown', 'In from the top/bottom', { min: 0, max: 50, step: 1 }]];
   const WATERMARK_CORNERS = [['top-left', '↖', 'Top left'], ['top-right', '↗', 'Top right'], ['bottom-left', '↙', 'Bottom left'], ['bottom-right', '↘', 'Bottom right']];
   const WATERMARK_LOGOS = [['original', 'Original'], ['contrast', 'B&W']];
   const CRT_RANGE = { min: 0, max: 100, step: 1 };
   const CRT_SLIDERS = [['crtScan', 'Scanlines', CRT_RANGE], ['crtBeam', 'Beam width', CRT_RANGE], ['crtBloom', 'Bloom', CRT_RANGE], ['crtFringe', 'Color fringing', CRT_RANGE], ['crtAfterglow', 'Afterglow', { min: 0, max: 500, step: 5, unit: ' ms' }], ['crtBurnIn', 'Burn-in', { min: 0, max: 100, step: 5 }], ['crtMask', 'Mask', CRT_RANGE], ['crtCurve', 'Curvature', CRT_RANGE], ['crtCorner', 'Corners', CRT_RANGE], ['crtVignette', 'Vignette', CRT_RANGE]];
-  const HIDE_MODES = [['off', 'Off'], ['both', 'Both'], ['comments', 'Comments'], ['reactions', 'Reactions']];
   const BOOST_RANGE = { min: 100, max: 300, step: 5 };
   const SYNC_RANGE = { min: -1000, max: 1000, step: 10 };   // ms
   const SYNC_IDLE_MS = 1500;   // pause in slider input after which the stream is refetched
@@ -226,6 +224,7 @@
 
   function load() {
     const out = Object.assign({}, DEFAULTS);
+    let resave = false;   // an old field was carried elsewhere: save once without it
     try {
       const raw = GM_getValue(STORAGE_KEY, null);
       const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
@@ -238,7 +237,10 @@
         if (SKINS.some(([key]) => key === parsed.skin)) out.skin = parsed.skin;
         if (MODES.some(([key]) => key === parsed.mode)) out.mode = parsed.mode;
         if (Array.isArray(parsed.drawerClosed)) out.drawerClosed = DRAWER_GROUPS.map(g => g[0]).filter(key => parsed.drawerClosed.includes(key));
-        if (Array.isArray(parsed.favorites)) out.favorites = parsed.favorites.filter(x => typeof x === 'string');
+        if (Array.isArray(parsed.favorites)) {   // Delve's own list, before favorites moved to the site's list
+          addSiteFavorites(parsed.favorites.filter(x => typeof x === 'string'));
+          resave = true;
+        }
         if (typeof parsed.favOnly === 'boolean') out.favOnly = parsed.favOnly;
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;
@@ -261,7 +263,9 @@
         if (typeof parsed.bumpMatch === 'boolean') out.bumpMatch = parsed.bumpMatch;
         if (typeof parsed.mono === 'boolean') out.mono = parsed.mono;
         if (MONO_SOURCES.some(([key]) => key === parsed.monoSource)) out.monoSource = parsed.monoSource;
-        if (HIDE_MODES.some(([key]) => key === parsed.hideMode)) out.hideMode = parsed.hideMode;
+        // Hide options was removed: the site's own REACTIONS and COMMENTS ticks take over the saved choice
+        if (parsed.hideOn === true) hideOnSite(parsed.hideMode);
+        if ('hideOn' in parsed || 'hideMode' in parsed) resave = true;
         if (typeof parsed.spelunkFavoritesOnly === 'boolean') out.spelunkFavoritesOnly = parsed.spelunkFavoritesOnly;
         if (AUTO_SPELUNK_INTERVALS.some(([seconds]) => seconds === parsed.autoSpelunkSeconds)) out.autoSpelunkSeconds = parsed.autoSpelunkSeconds;
         if (typeof parsed.watermarkShow === 'boolean') out.watermarkShow = parsed.watermarkShow;
@@ -315,7 +319,18 @@
         if (Object.prototype.hasOwnProperty.call(SORTS, parsed.sort)) out.sort = parsed.sort;
       }
     } catch (e) { /* use defaults */ }
+    if (resave) save(out);   // so a later change on the site is not overwritten by the old value
     return out;
+  }
+
+  // The site keeps what its Settings key hides in two localStorage keys, read when the player starts.
+  function hideOnSite(mode) {
+    const parts = { both: 'reactions,comments', comments: 'comments', reactions: 'reactions' }[mode];
+    if (!parts) return;
+    try {
+      localStorage.setItem('spelunkr-hide-parts', parts);
+      localStorage.setItem('spelunkr-popup-comments', mode === 'both' ? 'off' : 'on');
+    } catch (e) { console.warn('[delve] could not carry the Hide choice to the site', e); }
   }
 
   function save(s) {
@@ -333,7 +348,6 @@
     applyLayout();
     applyPicture();
     applyAudio();
-    applyHide();
     applyWatermark();
     applyCrt();
     applyPalette();

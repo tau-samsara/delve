@@ -89,7 +89,7 @@
   function randomSpelunkChannel() {
     const favoritesOnly = settings.autoSpelunkOn && settings.favoritesOn && settings.spelunkFavoritesOnly;
     const hidden = hiddenChannelIds();
-    const pool = favoritesOnly ? settings.favorites : hidden.length ? knownChannelIds : [];
+    const pool = favoritesOnly ? siteFavorites() : hidden.length ? knownChannelIds : [];
     const others = pool.filter(channel => channel !== playingChannelId() && hidden.indexOf(channel) === -1);
     return others[Math.floor(Math.random() * others.length)];
   }
