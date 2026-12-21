@@ -7,6 +7,9 @@
   // fails, the flag is dropped and the bump plays as the site made it.
   // An element's source can't be undone: once routed, a bump stays in the graph until reload (it passes unchanged with
   // Audio tweaks off). Elements the page already routed (iOS) can't be routed twice and are left alone.
+  // Music from archive.org (channel overlay music, some bump tracks) refuses CORS, and the page treats the failed load as a
+  // bad track. So it is fetched whole through GM_xmlhttpRequest instead and swapped in as a same-origin blob: URL, keeping
+  // its position; until the copy is in, it plays as the site made it (silent if the element is already routed).
   // ---------------------------------------------------------------------------
   const BUMP_AUDIO_PATH = '/bumps/';
   const BUMP_VOLUME_FACTOR = 0.3;
@@ -18,6 +21,37 @@
     && new URL(element.src, location.href).pathname.includes(BUMP_AUDIO_PATH);
   const isPageAudio = element => element instanceof HTMLAudioElement && !!element.src;
   const isSameOriginAudio = element => new URL(element.src, location.href).origin === location.origin;
+  const isArchiveAudio = element => /(^|\.)archive\.org$/.test(new URL(element.src, location.href).hostname);
+  const ARCHIVE_AUDIO_CACHE_SIZE = 4;
+  const ARCHIVE_AUDIO_REVOKE_DELAY_MS = 60000;   // an evicted copy may still be playing
+  const archiveAudioCopies = new Map();   // archive.org URL -> Promise of a blob: URL
+
+  function fetchArchiveAudio(url) {
+    if (!archiveAudioCopies.has(url)) {
+      archiveAudioCopies.set(url, new Promise((resolve, reject) => GM_xmlhttpRequest({
+        method: 'GET', url, responseType: 'arraybuffer',
+        onload: response => (response.status >= 200 && response.status < 300 && response.response
+          ? resolve(URL.createObjectURL(new Blob([response.response]))) : reject(new Error('HTTP ' + response.status))),
+        onerror: () => reject(new Error('request failed')),
+      })));
+      if (archiveAudioCopies.size > ARCHIVE_AUDIO_CACHE_SIZE) {
+        const [oldestUrl, oldestCopy] = archiveAudioCopies.entries().next().value;
+        archiveAudioCopies.delete(oldestUrl);
+        oldestCopy.then(copy => setTimeout(() => URL.revokeObjectURL(copy), ARCHIVE_AUDIO_REVOKE_DELAY_MS), () => {});
+      }
+    }
+    return archiveAudioCopies.get(url);
+  }
+
+  function swapArchiveAudio(element) {
+    const url = element.src;
+    fetchArchiveAudio(url).then(copy => {
+      if (element.src === url) reloadBumpAudio(element, () => { element.src = copy; });
+    }, error => {
+      archiveAudioCopies.delete(url);
+      console.warn('[delve] archive.org music could not be fetched (' + error.message + '); Audio tweaks unavailable for it');
+    });
+  }
 
   // A new load starts from zero and paused, so the start position and play are put back.
   function reloadBumpAudio(element, change) {
@@ -30,6 +64,7 @@
 
   function requestBumpCors(element) {
     if (!(settings.audioOn || audioGraph) || !isPageAudio(element) || element.dataset.level === 'mixer') return;
+    if (isArchiveAudio(element)) { swapArchiveAudio(element); return; }
     if (isSameOriginAudio(element) || element.crossOrigin === 'anonymous' || bumpCorsRefused.has(element)) return;
     reloadBumpAudio(element, () => { element.crossOrigin = 'anonymous'; });
   }

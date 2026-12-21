@@ -11,7 +11,20 @@
 .delve-audio-panel .delve-seg { gap: 4px; }
 :root .delve-audio-panel .delve-seg button { padding-left: 2px; padding-right: 2px; letter-spacing: 0; font-size: 16px; }
 .delve-audio-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
-:root .delve-audio-panel .delve-slider.player-volume-slider { display: block; flex: none; width: 100%; max-width: none; margin: 0 0 4px; box-sizing: border-box; }
+:root .delve-audio-panel .delve-slider.player-volume-slider { display: block; flex: none; width: 100%; max-width: none; margin: 6px 0 0; box-sizing: border-box; }
+.delve-audio-panel [data-audio-section] > .cc-panel-head:not(:first-child) { margin-top: 12px; }
+.delve-audio-panel .delve-eq-bands { display: flex; justify-content: space-between; gap: 4px; margin-top: 10px; }
+.delve-audio-panel .delve-eq-band { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 6px; }
+.delve-audio-panel .delve-eq-track { position: relative; width: 24px; height: 120px; }
+:root .delve-audio-panel .delve-eq-track .delve-slider.player-volume-slider { position: absolute; left: 50%; top: 50%; width: 120px; margin: 0; transform: translate(-50%, -50%) rotate(-90deg); }
+.delve-audio-panel .delve-eq-name { text-align: center; line-height: 1.2; white-space: nowrap; }
+.delve-audio-panel .delve-eq-name small { display: block; font-size: 9px; opacity: .7; }
+.delve-audio-panel .cc-panel-head + .delve-seg { margin-top: 4px; }
+.delve-audio-panel .delve-audio-tabs { margin: 0 0 8px; }
+.delve-audio-panel .delve-audio-tabs button { flex: 1; }
+.delve-audio-panel .popup-toggle-btn:disabled { opacity: .5; cursor: default; }
+.delve-audio-panel .delve-group-head { margin: 12px 0 6px; font-size: 12px; }
+.delve-audio-panel .delve-eq-preset-name { margin-left: auto; padding-right: 6px; color: var(--text, #fff); letter-spacing: 0; text-transform: none; }
 `;
   const STREAM_CHUNK_BYTES = 2 * 1024 * 1024;
   const STREAM_BUFFER_AHEAD_SEC = 15;

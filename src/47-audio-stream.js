@@ -37,10 +37,19 @@
     if (stsd && stsd.entries) stsd.entries.forEach(entry => { if (entry.boxes) entry.boxes = entry.boxes.filter(box => box.type !== 'uuid'); });
   }
 
+  // Audio sync applies only with Audio tweaks on; switching them refetches the running stream at the new offset.
+  const appliedSyncMs = () => (settings.audioOn ? settings.syncMs : 0);
+  let syncAudioOn = null;
+  function resyncOnAudioSwitch() {
+    if (syncAudioOn !== null && syncAudioOn !== settings.audioOn && settings.syncMs) resyncAudioStream(0);
+    syncAudioOn = settings.audioOn;
+  }
+
   function startAudioStream(video, url) {
     stopAudioStream();
-    resetLeveler();
+    resetLeveler(url);
     if (monoDetection) monoDetection.sounds = [];
+    if (humDetection) humDetection = { spectrumSum: null, ticks: 0 };
     const mediaSource = new MediaSource();
     const objectUrl = URL.createObjectURL(mediaSource);
     const mp4 = MP4Box.createFile();
@@ -60,6 +69,7 @@
       URL.revokeObjectURL(objectUrl);
       audioStreamUrl = '';
       stopAudioStream = () => {}; resyncAudioStream = () => {};
+      syncAudioPanel();   // Hold level is only available with a stream
     };
     const fail = (reason, networkFailure) => {
       if (stopped) return;
@@ -79,6 +89,7 @@
     };
     stopAudioStream = stop;
     audioStreamUrl = url;
+    syncAudioPanel();
 
     const appendNext = id => {
       const buffer = sourceBuffers[id], queue = queues[id];
@@ -194,7 +205,7 @@
     const bufferTimer = setInterval(fetchIfNeeded, 500);
 
     // Where each track sits on the timeline: its own start delay, plus the sync setting for audio.
-    const trackOffsetSec = id => (trackStartDelaySec[id] || 0) + (audioTrackIds.includes(id) ? settings.syncMs / 1000 : 0);
+    const trackOffsetSec = id => (trackStartDelaySec[id] || 0) + (audioTrackIds.includes(id) ? appliedSyncMs() / 1000 : 0);
     const seekLeadSec = () => Math.max(0, ...Object.keys(sourceBuffers).map(trackOffsetSec));
 
     // A seek just past the buffered end, into data already fetched, needs no restart. A restart keeps the queued

@@ -43,7 +43,7 @@
     alignY: 0,            // percent of the height the picture is moved down, PICTURE_SLIDERS
     pictureCrop: 'off',   // PICTURE_CROPS
     pictureCropFit: 'fill',   // PICTURE_CROP_FITS: the picture fills the crop box or fits inside it
-    audioOn: false,       // AUDIO button: volume boost above 100%
+    audioOn: false,       // AUDIO button: the audio settings below
     boost: 100,           // percent, BOOST_RANGE
     mono: false,          // play one channel, or both mixed, in both ears
     monoSource: 'mix',    // MONO_SOURCES
@@ -53,6 +53,14 @@
     level: false,         // loudness leveling: quiet channels lifted, loud ones trimmed
     levelTarget: -23,     // LUFS, LEVEL_RANGE
     bumpMatch: false,     // leveling brings bumps to the tape's loudness instead of the page's 10.5 dB gap
+    stereoWidth: 100,     // percent, STEREO_WIDTH_RANGE: 0 mono, 100 as recorded
+    pseudoStereo: false,  // a mono tape spread across both speakers
+    hum: 0,               // Hz of the mains hum cut (50 or 60), 0 off, HUM_FREQUENCIES
+    eqBass: 0,            // dB, EQ_BANDS and EQ_RANGE
+    eqLow: 0,
+    eqMid: 0,
+    eqVoice: 0,
+    eqTreble: 0,
     watermarkOn: false,   // WATERMARK button: the channel logo shown over a corner of the picture
     watermarkShow: false, // the popup's On / Off
     watermarkSize: 8,     // percent of the picture height, WATERMARK_SLIDERS
@@ -151,11 +159,21 @@
   const WATERMARK_LOGOS = [['original', 'Original'], ['contrast', 'B&W']];
   const CRT_RANGE = { min: 0, max: 100, step: 1 };
   const CRT_SLIDERS = [['crtScan', 'Scanlines', CRT_RANGE], ['crtBeam', 'Beam width', CRT_RANGE], ['crtBloom', 'Bloom', CRT_RANGE], ['crtFringe', 'Color fringing', CRT_RANGE], ['crtAfterglow', 'Afterglow', { min: 0, max: 500, step: 5, unit: ' ms' }], ['crtBurnIn', 'Burn-in', { min: 0, max: 100, step: 5 }], ['crtMask', 'Mask', CRT_RANGE], ['crtCurve', 'Curvature', CRT_RANGE], ['crtCorner', 'Corners', CRT_RANGE], ['crtVignette', 'Vignette', CRT_RANGE]];
-  const BOOST_RANGE = { min: 100, max: 300, step: 5 };
-  const SYNC_RANGE = { min: -1000, max: 1000, step: 10 };   // ms
+  const BOOST_RANGE = { min: 50, max: 400, step: 5 };
+  const SYNC_RANGE = { min: -500, max: 500, step: 10 };   // ms
   const SYNC_IDLE_MS = 1500;   // pause in slider input after which the stream is refetched
-  const LEVEL_RANGE = { min: -30, max: -16, step: 1 };
+  const LEVEL_RANGE = { min: -30, max: -10, step: 1 };
   const MONO_SOURCES = [['left', 'Left'], ['mix', 'Mix'], ['right', 'Right']];
+  const HUM_FREQUENCIES = [50, 60];
+  const STEREO_WIDTH_RANGE = { min: 0, max: 200, step: 10 };
+  const EQ_BANDS = [   // key, label, Hz, filter type
+    ['eqBass', 'Bass', 80, 'lowshelf'],
+    ['eqLow', 'Low mids', 250, 'peaking'],
+    ['eqMid', 'Mids', 1000, 'peaking'],
+    ['eqVoice', 'Voice', 3000, 'peaking'],
+    ['eqTreble', 'Treble', 8000, 'highshelf'],
+  ];
+  const EQ_RANGE = { min: -12, max: 12, step: 1 };   // dB
   const PICTURE_SLIDERS = [
     ['brightness', 'Brightness', { min: 50, max: 150, step: 5 }],
     ['contrast', 'Contrast', { min: 50, max: 150, step: 5 }],
@@ -256,11 +274,19 @@
         if (PICTURE_CROP_FITS.some(([key]) => key === parsed.pictureCropFit)) out.pictureCropFit = parsed.pictureCropFit;
         if (Number.isFinite(parsed.boost) && parsed.boost >= BOOST_RANGE.min && parsed.boost <= BOOST_RANGE.max) out.boost = parsed.boost;
         if (Number.isInteger(parsed.syncMs) && parsed.syncMs >= SYNC_RANGE.min && parsed.syncMs <= SYNC_RANGE.max) out.syncMs = parsed.syncMs;
+        else if (Number.isInteger(parsed.syncMs) && Math.abs(parsed.syncMs) <= 1000) out.syncMs = Math.min(SYNC_RANGE.max, Math.max(SYNC_RANGE.min, parsed.syncMs));   // the range was -1000 to 1000 ms
         if (typeof parsed.night === 'boolean') out.night = parsed.night;
         if (typeof parsed.hiss === 'boolean') out.hiss = parsed.hiss;
         if (typeof parsed.level === 'boolean') out.level = parsed.level;
         if (Number.isInteger(parsed.levelTarget) && parsed.levelTarget >= LEVEL_RANGE.min && parsed.levelTarget <= LEVEL_RANGE.max) out.levelTarget = parsed.levelTarget;
         if (typeof parsed.bumpMatch === 'boolean') out.bumpMatch = parsed.bumpMatch;
+        if (HUM_FREQUENCIES.includes(parsed.hum)) out.hum = parsed.hum;
+        if (Number.isInteger(parsed.stereoWidth) && parsed.stereoWidth >= STEREO_WIDTH_RANGE.min && parsed.stereoWidth <= STEREO_WIDTH_RANGE.max) out.stereoWidth = parsed.stereoWidth;
+        if (typeof parsed.pseudoStereo === 'boolean') out.pseudoStereo = parsed.pseudoStereo;
+        EQ_BANDS.forEach(([key]) => {
+          const v = parsed[key];
+          if (Number.isInteger(v) && v >= EQ_RANGE.min && v <= EQ_RANGE.max) out[key] = v;
+        });
         if (typeof parsed.mono === 'boolean') out.mono = parsed.mono;
         if (MONO_SOURCES.some(([key]) => key === parsed.monoSource)) out.monoSource = parsed.monoSource;
         // Hide options was removed: the site's own REACTIONS and COMMENTS ticks take over the saved choice

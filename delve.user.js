@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.97
+// @version      0.43.98
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -102,7 +102,7 @@
     alignY: 0,            // percent of the height the picture is moved down, PICTURE_SLIDERS
     pictureCrop: 'off',   // PICTURE_CROPS
     pictureCropFit: 'fill',   // PICTURE_CROP_FITS: the picture fills the crop box or fits inside it
-    audioOn: false,       // AUDIO button: volume boost above 100%
+    audioOn: false,       // AUDIO button: the audio settings below
     boost: 100,           // percent, BOOST_RANGE
     mono: false,          // play one channel, or both mixed, in both ears
     monoSource: 'mix',    // MONO_SOURCES
@@ -112,6 +112,14 @@
     level: false,         // loudness leveling: quiet channels lifted, loud ones trimmed
     levelTarget: -23,     // LUFS, LEVEL_RANGE
     bumpMatch: false,     // leveling brings bumps to the tape's loudness instead of the page's 10.5 dB gap
+    stereoWidth: 100,     // percent, STEREO_WIDTH_RANGE: 0 mono, 100 as recorded
+    pseudoStereo: false,  // a mono tape spread across both speakers
+    hum: 0,               // Hz of the mains hum cut (50 or 60), 0 off, HUM_FREQUENCIES
+    eqBass: 0,            // dB, EQ_BANDS and EQ_RANGE
+    eqLow: 0,
+    eqMid: 0,
+    eqVoice: 0,
+    eqTreble: 0,
     watermarkOn: false,   // WATERMARK button: the channel logo shown over a corner of the picture
     watermarkShow: false, // the popup's On / Off
     watermarkSize: 8,     // percent of the picture height, WATERMARK_SLIDERS
@@ -210,11 +218,21 @@
   const WATERMARK_LOGOS = [['original', 'Original'], ['contrast', 'B&W']];
   const CRT_RANGE = { min: 0, max: 100, step: 1 };
   const CRT_SLIDERS = [['crtScan', 'Scanlines', CRT_RANGE], ['crtBeam', 'Beam width', CRT_RANGE], ['crtBloom', 'Bloom', CRT_RANGE], ['crtFringe', 'Color fringing', CRT_RANGE], ['crtAfterglow', 'Afterglow', { min: 0, max: 500, step: 5, unit: ' ms' }], ['crtBurnIn', 'Burn-in', { min: 0, max: 100, step: 5 }], ['crtMask', 'Mask', CRT_RANGE], ['crtCurve', 'Curvature', CRT_RANGE], ['crtCorner', 'Corners', CRT_RANGE], ['crtVignette', 'Vignette', CRT_RANGE]];
-  const BOOST_RANGE = { min: 100, max: 300, step: 5 };
-  const SYNC_RANGE = { min: -1000, max: 1000, step: 10 };   // ms
+  const BOOST_RANGE = { min: 50, max: 400, step: 5 };
+  const SYNC_RANGE = { min: -500, max: 500, step: 10 };   // ms
   const SYNC_IDLE_MS = 1500;   // pause in slider input after which the stream is refetched
-  const LEVEL_RANGE = { min: -30, max: -16, step: 1 };
+  const LEVEL_RANGE = { min: -30, max: -10, step: 1 };
   const MONO_SOURCES = [['left', 'Left'], ['mix', 'Mix'], ['right', 'Right']];
+  const HUM_FREQUENCIES = [50, 60];
+  const STEREO_WIDTH_RANGE = { min: 0, max: 200, step: 10 };
+  const EQ_BANDS = [   // key, label, Hz, filter type
+    ['eqBass', 'Bass', 80, 'lowshelf'],
+    ['eqLow', 'Low mids', 250, 'peaking'],
+    ['eqMid', 'Mids', 1000, 'peaking'],
+    ['eqVoice', 'Voice', 3000, 'peaking'],
+    ['eqTreble', 'Treble', 8000, 'highshelf'],
+  ];
+  const EQ_RANGE = { min: -12, max: 12, step: 1 };   // dB
   const PICTURE_SLIDERS = [
     ['brightness', 'Brightness', { min: 50, max: 150, step: 5 }],
     ['contrast', 'Contrast', { min: 50, max: 150, step: 5 }],
@@ -315,11 +333,19 @@
         if (PICTURE_CROP_FITS.some(([key]) => key === parsed.pictureCropFit)) out.pictureCropFit = parsed.pictureCropFit;
         if (Number.isFinite(parsed.boost) && parsed.boost >= BOOST_RANGE.min && parsed.boost <= BOOST_RANGE.max) out.boost = parsed.boost;
         if (Number.isInteger(parsed.syncMs) && parsed.syncMs >= SYNC_RANGE.min && parsed.syncMs <= SYNC_RANGE.max) out.syncMs = parsed.syncMs;
+        else if (Number.isInteger(parsed.syncMs) && Math.abs(parsed.syncMs) <= 1000) out.syncMs = Math.min(SYNC_RANGE.max, Math.max(SYNC_RANGE.min, parsed.syncMs));   // the range was -1000 to 1000 ms
         if (typeof parsed.night === 'boolean') out.night = parsed.night;
         if (typeof parsed.hiss === 'boolean') out.hiss = parsed.hiss;
         if (typeof parsed.level === 'boolean') out.level = parsed.level;
         if (Number.isInteger(parsed.levelTarget) && parsed.levelTarget >= LEVEL_RANGE.min && parsed.levelTarget <= LEVEL_RANGE.max) out.levelTarget = parsed.levelTarget;
         if (typeof parsed.bumpMatch === 'boolean') out.bumpMatch = parsed.bumpMatch;
+        if (HUM_FREQUENCIES.includes(parsed.hum)) out.hum = parsed.hum;
+        if (Number.isInteger(parsed.stereoWidth) && parsed.stereoWidth >= STEREO_WIDTH_RANGE.min && parsed.stereoWidth <= STEREO_WIDTH_RANGE.max) out.stereoWidth = parsed.stereoWidth;
+        if (typeof parsed.pseudoStereo === 'boolean') out.pseudoStereo = parsed.pseudoStereo;
+        EQ_BANDS.forEach(([key]) => {
+          const v = parsed[key];
+          if (Number.isInteger(v) && v >= EQ_RANGE.min && v <= EQ_RANGE.max) out[key] = v;
+        });
         if (typeof parsed.mono === 'boolean') out.mono = parsed.mono;
         if (MONO_SOURCES.some(([key]) => key === parsed.monoSource)) out.monoSource = parsed.monoSource;
         // Hide options was removed: the site's own REACTIONS and COMMENTS ticks take over the saved choice
@@ -5515,7 +5541,20 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
 .delve-audio-panel .delve-seg { gap: 4px; }
 :root .delve-audio-panel .delve-seg button { padding-left: 2px; padding-right: 2px; letter-spacing: 0; font-size: 16px; }
 .delve-audio-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
-:root .delve-audio-panel .delve-slider.player-volume-slider { display: block; flex: none; width: 100%; max-width: none; margin: 0 0 4px; box-sizing: border-box; }
+:root .delve-audio-panel .delve-slider.player-volume-slider { display: block; flex: none; width: 100%; max-width: none; margin: 6px 0 0; box-sizing: border-box; }
+.delve-audio-panel [data-audio-section] > .cc-panel-head:not(:first-child) { margin-top: 12px; }
+.delve-audio-panel .delve-eq-bands { display: flex; justify-content: space-between; gap: 4px; margin-top: 10px; }
+.delve-audio-panel .delve-eq-band { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 6px; }
+.delve-audio-panel .delve-eq-track { position: relative; width: 24px; height: 120px; }
+:root .delve-audio-panel .delve-eq-track .delve-slider.player-volume-slider { position: absolute; left: 50%; top: 50%; width: 120px; margin: 0; transform: translate(-50%, -50%) rotate(-90deg); }
+.delve-audio-panel .delve-eq-name { text-align: center; line-height: 1.2; white-space: nowrap; }
+.delve-audio-panel .delve-eq-name small { display: block; font-size: 9px; opacity: .7; }
+.delve-audio-panel .cc-panel-head + .delve-seg { margin-top: 4px; }
+.delve-audio-panel .delve-audio-tabs { margin: 0 0 8px; }
+.delve-audio-panel .delve-audio-tabs button { flex: 1; }
+.delve-audio-panel .popup-toggle-btn:disabled { opacity: .5; cursor: default; }
+.delve-audio-panel .delve-group-head { margin: 12px 0 6px; font-size: 12px; }
+.delve-audio-panel .delve-eq-preset-name { margin-left: auto; padding-right: 6px; color: var(--text, #fff); letter-spacing: 0; text-transform: none; }
 `;
   const STREAM_CHUNK_BYTES = 2 * 1024 * 1024;
   const STREAM_BUFFER_AHEAD_SEC = 15;
@@ -5551,7 +5590,13 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     nightCompressor.attack.value = 0.01; nightCompressor.release.value = 0.25;
     const hissShelf = context.createBiquadFilter();   // 0 dB (transparent) until hiss reduction is on
     hissShelf.type = 'highshelf'; hissShelf.frequency.value = HISS_SHELF_HZ;
-    gain.connect(hissShelf); hissShelf.connect(context.destination);
+    const equalizer = createEqualizer(context);
+    gain.connect(equalizer[0]); equalizer[equalizer.length - 1].connect(hissShelf);
+    const stereo = createStereoStage(context);
+    hissShelf.connect(stereo.input); stereo.output.connect(context.destination);
+    const humFilter = createHumFilter(context, equalizer[0]);   // switched in between the boost and the equalizer
+    const humMeter = createHumMeter(context);
+    gain.connect(humMeter);
     const weightHighpass = context.createBiquadFilter(), weightShelf = context.createBiquadFilter();   // K-weighting for LUFS
     weightHighpass.type = 'highpass'; weightHighpass.frequency.value = 38.13; weightHighpass.Q.value = -6;
     weightShelf.type = 'highshelf'; weightShelf.frequency.value = 1681.97; weightShelf.gain.value = 4;
@@ -5563,11 +5608,11 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     ['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, resume, true));
     video.addEventListener('play', resume);
     audioGraph = {
-      context, video, gain, hissShelf, monoBus, levelGain, fade, nightCompressor, weightHighpass, meterLeft, meterRight,
+      context, video, gain, humFilter, humMeter, humOn: false, equalizer, hissShelf, stereo, monoBus, levelGain, fade, nightCompressor, weightHighpass, meterLeft, meterRight,
       meterBufferLeft: new Float32Array(4096), meterBufferRight: new Float32Array(4096),
       source: context.createMediaElementSource(video), splitter: context.createChannelSplitter(2), route: '', leveling: false, night: false,
     };
-    setInterval(() => { levelTick(); detectTick(); }, LEVEL_TICK_MS);
+    setInterval(() => { levelTick(); detectTick(); humTick(); }, LEVEL_TICK_MS);
     applyAudio();
     routeBumpAudioElements();
   }
@@ -5591,23 +5636,27 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     if (route === 'left' || route === 'right') graph.splitter.connect(graph.monoBus, route === 'left' ? 0 : 1);
   }
 
-  // Boost gain -> hiss shelf -> night compressor (if on) -> leveling (if on) -> output.
+  // Boost gain -> hum notches (if on) -> equalizer -> hiss shelf -> stereo width -> night compressor (if on) -> leveling (if on) -> output.
   function routeOutput() {
     const graph = audioGraph;
     graph.hissShelf.gain.setTargetAtTime(settings.audioOn && settings.hiss ? HISS_CUT_DB : 0, graph.context.currentTime, 0.01);
+    applyHumFilter();
+    applyEqualizer();
+    applyStereo();
     const leveling = settings.audioOn && settings.level, night = settings.audioOn && settings.night;
     if (leveling === graph.leveling && night === graph.night) return;
     const levelingChanged = leveling !== graph.leveling;
     graph.leveling = leveling; graph.night = night;
-    graph.hissShelf.disconnect(); graph.nightCompressor.disconnect();
+    graph.stereo.output.disconnect(); graph.nightCompressor.disconnect();
     const next = leveling ? graph.levelGain : graph.context.destination;
-    if (night) { graph.hissShelf.connect(graph.nightCompressor); graph.nightCompressor.connect(next); }
-    else graph.hissShelf.connect(next);
+    if (night) { graph.stereo.output.connect(graph.nightCompressor); graph.nightCompressor.connect(next); }
+    else graph.stereo.output.connect(next);
     if (levelingChanged) resetLeveler();
   }
 
   function applyAudio() {
     syncAudioPanel();
+    resyncOnAudioSwitch();
     if (!audioGraph) return;
     const factor = settings.audioOn ? settings.boost / 100 : 1;
     audioGraph.gain.gain.setTargetAtTime(factor, audioGraph.context.currentTime, 0.01);
@@ -5625,17 +5674,26 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
   const levelers = { tape: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0 }, bump: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0 } };
   let levelFadePending = false;
   const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
-  const meanSquare = samples => samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length;
+  function meanSquare(samples) {   // a plain loop: runs on 8192 samples every tick
+    let sum = 0;
+    for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
+    return sum / samples.length;
+  }
   const clampBetween = (value, low, high) => Math.min(high, Math.max(low, value));
 
   // New stream or leveling switched on: start from no gain and fade the sound in once it plays.
-  function resetLeveler() {
+  // A held show that is only restarted (same stream) keeps its gain.
+  function resetLeveler(nextStreamUrl) {
+    const keepTape = levelHoldKeeps(nextStreamUrl);
+    if (!keepTape) releaseLevelHold();
     Object.values(levelers).forEach(leveler => {
+      if (keepTape && leveler === levelers.tape) { leveler.lastTickMs = 0; return; }
       leveler.powers = []; leveler.gainDb = 0; leveler.lastTickMs = 0; leveler.settleUntil = performance.now() + LEVEL_SETTLE_MS;
     });
+    syncAudioPanel();
     if (!audioGraph) return;
     const now = audioGraph.context.currentTime;
-    audioGraph.levelGain.gain.cancelScheduledValues(now); audioGraph.levelGain.gain.setValueAtTime(1, now);
+    audioGraph.levelGain.gain.cancelScheduledValues(now); audioGraph.levelGain.gain.setValueAtTime(keepTape ? Math.pow(10, levelers.tape.gainDb / 20) : 1, now);
     audioGraph.fade.gain.cancelScheduledValues(now); audioGraph.fade.gain.setValueAtTime(audioGraph.leveling ? 0 : 1, now);
     levelFadePending = audioGraph.leveling;
   }
@@ -5721,7 +5779,8 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     const nowMs = performance.now();
     const seconds = clampBetween((nowMs - (leveler.lastTickMs || nowMs - LEVEL_TICK_MS)) / 1000, 0.01, 1);
     leveler.lastTickMs = nowMs;
-    if (context.state === 'running' && !element.paused && !element.muted && !element.ended && volume >= LEVEL_MIN_VOLUME) {
+    const held = leveler === levelers.tape && !!levelHold;
+    if (!held && context.state === 'running' && !element.paused && !element.muted && !element.ended && volume >= LEVEL_MIN_VOLUME) {
       meterLeft.getFloatTimeDomainData(meterBufferLeft); meterRight.getFloatTimeDomainData(meterBufferRight);
       stepLeveler(leveler, (meanSquare(meterBufferLeft) + meanSquare(meterBufferRight)) / (volume * volume), seconds, nowMs);
     }
@@ -5767,10 +5826,19 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     if (stsd && stsd.entries) stsd.entries.forEach(entry => { if (entry.boxes) entry.boxes = entry.boxes.filter(box => box.type !== 'uuid'); });
   }
 
+  // Audio sync applies only with Audio tweaks on; switching them refetches the running stream at the new offset.
+  const appliedSyncMs = () => (settings.audioOn ? settings.syncMs : 0);
+  let syncAudioOn = null;
+  function resyncOnAudioSwitch() {
+    if (syncAudioOn !== null && syncAudioOn !== settings.audioOn && settings.syncMs) resyncAudioStream(0);
+    syncAudioOn = settings.audioOn;
+  }
+
   function startAudioStream(video, url) {
     stopAudioStream();
-    resetLeveler();
+    resetLeveler(url);
     if (monoDetection) monoDetection.sounds = [];
+    if (humDetection) humDetection = { spectrumSum: null, ticks: 0 };
     const mediaSource = new MediaSource();
     const objectUrl = URL.createObjectURL(mediaSource);
     const mp4 = MP4Box.createFile();
@@ -5790,6 +5858,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       URL.revokeObjectURL(objectUrl);
       audioStreamUrl = '';
       stopAudioStream = () => {}; resyncAudioStream = () => {};
+      syncAudioPanel();   // Hold level is only available with a stream
     };
     const fail = (reason, networkFailure) => {
       if (stopped) return;
@@ -5809,6 +5878,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     };
     stopAudioStream = stop;
     audioStreamUrl = url;
+    syncAudioPanel();
 
     const appendNext = id => {
       const buffer = sourceBuffers[id], queue = queues[id];
@@ -5924,7 +5994,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     const bufferTimer = setInterval(fetchIfNeeded, 500);
 
     // Where each track sits on the timeline: its own start delay, plus the sync setting for audio.
-    const trackOffsetSec = id => (trackStartDelaySec[id] || 0) + (audioTrackIds.includes(id) ? settings.syncMs / 1000 : 0);
+    const trackOffsetSec = id => (trackStartDelaySec[id] || 0) + (audioTrackIds.includes(id) ? appliedSyncMs() / 1000 : 0);
     const seekLeadSec = () => Math.max(0, ...Object.keys(sourceBuffers).map(trackOffsetSec));
 
     // A seek just past the buffered end, into data already fetched, needs no restart. A restart keeps the queued
@@ -6030,6 +6100,9 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
   // fails, the flag is dropped and the bump plays as the site made it.
   // An element's source can't be undone: once routed, a bump stays in the graph until reload (it passes unchanged with
   // Audio tweaks off). Elements the page already routed (iOS) can't be routed twice and are left alone.
+  // Music from archive.org (channel overlay music, some bump tracks) refuses CORS, and the page treats the failed load as a
+  // bad track. So it is fetched whole through GM_xmlhttpRequest instead and swapped in as a same-origin blob: URL, keeping
+  // its position; until the copy is in, it plays as the site made it (silent if the element is already routed).
   // ---------------------------------------------------------------------------
   const BUMP_AUDIO_PATH = '/bumps/';
   const BUMP_VOLUME_FACTOR = 0.3;
@@ -6041,6 +6114,37 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     && new URL(element.src, location.href).pathname.includes(BUMP_AUDIO_PATH);
   const isPageAudio = element => element instanceof HTMLAudioElement && !!element.src;
   const isSameOriginAudio = element => new URL(element.src, location.href).origin === location.origin;
+  const isArchiveAudio = element => /(^|\.)archive\.org$/.test(new URL(element.src, location.href).hostname);
+  const ARCHIVE_AUDIO_CACHE_SIZE = 4;
+  const ARCHIVE_AUDIO_REVOKE_DELAY_MS = 60000;   // an evicted copy may still be playing
+  const archiveAudioCopies = new Map();   // archive.org URL -> Promise of a blob: URL
+
+  function fetchArchiveAudio(url) {
+    if (!archiveAudioCopies.has(url)) {
+      archiveAudioCopies.set(url, new Promise((resolve, reject) => GM_xmlhttpRequest({
+        method: 'GET', url, responseType: 'arraybuffer',
+        onload: response => (response.status >= 200 && response.status < 300 && response.response
+          ? resolve(URL.createObjectURL(new Blob([response.response]))) : reject(new Error('HTTP ' + response.status))),
+        onerror: () => reject(new Error('request failed')),
+      })));
+      if (archiveAudioCopies.size > ARCHIVE_AUDIO_CACHE_SIZE) {
+        const [oldestUrl, oldestCopy] = archiveAudioCopies.entries().next().value;
+        archiveAudioCopies.delete(oldestUrl);
+        oldestCopy.then(copy => setTimeout(() => URL.revokeObjectURL(copy), ARCHIVE_AUDIO_REVOKE_DELAY_MS), () => {});
+      }
+    }
+    return archiveAudioCopies.get(url);
+  }
+
+  function swapArchiveAudio(element) {
+    const url = element.src;
+    fetchArchiveAudio(url).then(copy => {
+      if (element.src === url) reloadBumpAudio(element, () => { element.src = copy; });
+    }, error => {
+      archiveAudioCopies.delete(url);
+      console.warn('[delve] archive.org music could not be fetched (' + error.message + '); Audio tweaks unavailable for it');
+    });
+  }
 
   // A new load starts from zero and paused, so the start position and play are put back.
   function reloadBumpAudio(element, change) {
@@ -6053,6 +6157,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
 
   function requestBumpCors(element) {
     if (!(settings.audioOn || audioGraph) || !isPageAudio(element) || element.dataset.level === 'mixer') return;
+    if (isArchiveAudio(element)) { swapArchiveAudio(element); return; }
     if (isSameOriginAudio(element) || element.crossOrigin === 'anonymous' || bumpCorsRefused.has(element)) return;
     reloadBumpAudio(element, () => { element.crossOrigin = 'anonymous'; });
   }
@@ -6090,8 +6195,29 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
   document.addEventListener('error', event => dropBumpCors(event.target), true);
   ['loadedmetadata', 'play'].forEach(type => document.addEventListener(type, event => routeBumpAudio(event.target), true));
   let audioPanel = null;
+  const AUDIO_TABS = [['volume', 'Volume'], ['sound', 'Sound']];
+  const MONO_CHOICE_TIPS = {
+    off: 'Plays both sides as recorded',
+    auto: 'Listen for a silent or weak side, then turn Mono on with Left, Right or Mix',
+    left: 'Plays the left side in both ears',
+    mix: 'Plays both sides mixed together in both ears',
+    right: 'Plays the right side in both ears',
+  };
+  const AUDIO_TAB_TIPS = { volume: 'Boost, leveling and night mode', sound: 'Tape fixes, equalizer, mono, stereo and sync' };
+  let audioTab = 'volume';   // not saved: each page load opens on Volume
+  function setAudioTab(tab) {
+    audioTab = tab;
+    syncAudioPanel();
+    keepPanelInWindow(audioPanel);
+  }
   function syncAudioPanel() {
     if (!audioPanel) return;
+    audioPanel.querySelectorAll('[data-audio-tab]').forEach(button => {
+      const on = button.dataset.audioTab === audioTab;
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
+    });
+    audioPanel.querySelectorAll('[data-audio-section]').forEach(section => { section.hidden = section.dataset.audioSection !== audioTab; });
     const slider = audioPanel.querySelector('input');
     slider.value = settings.boost;
     slider.style.setProperty('--volume-pct', (settings.boost - BOOST_RANGE.min) / (BOOST_RANGE.max - BOOST_RANGE.min) * 100 + '%');
@@ -6126,6 +6252,10 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       button.setAttribute('aria-pressed', String(on));
       button.classList.toggle('popup-toggle-btn--on', on);
     });
+    syncLevelHoldControls(audioPanel);
+    syncHumControls(audioPanel);
+    syncEqualizerControls(audioPanel);
+    syncStereoControls(audioPanel);
   }
   function buildAudioPanel() {
     audioPanel = document.createElement('div');
@@ -6148,7 +6278,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     [['off', 'Off'], ['auto', 'Auto'], ...MONO_SOURCES].forEach(([key, name]) => {
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'popup-toggle-btn'; button.dataset.monoChoice = key; button.textContent = name;
-      if (key === 'auto') button.title = 'Listen for a silent or weak side, then turn Mono on with Left, Right or Mix';
+      button.title = MONO_CHOICE_TIPS[key];
       button.addEventListener('click', () => {
         if (key === 'auto') { startMonoDetection(); return; }
         monoDetection = null;
@@ -6175,7 +6305,6 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     bumpHead.className = 'cc-panel-head';
     const bumpToggle = document.createElement('button');
     bumpToggle.type = 'button'; bumpToggle.className = 'popup-toggle-btn'; bumpToggle.dataset.audioBump = '';
-    bumpToggle.title = 'Leveling brings bumps to the same loudness as the show, not the site\'s 10.5 dB lower';
     bumpToggle.addEventListener('click', () => setSettings({ bumpMatch: !settings.bumpMatch }));
     bumpHead.append('Bumps match tape', bumpToggle);
     const syncLabel = document.createElement('label');
@@ -6201,12 +6330,36 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     hissToggle.type = 'button'; hissToggle.className = 'popup-toggle-btn'; hissToggle.dataset.audioHiss = '';
     hissToggle.addEventListener('click', () => setSettings({ hiss: !settings.hiss }));
     hissHead.append('Hiss reduction', hissToggle);
-    audioPanel.append(label, slider, levelHead, targetLabel, targetSlider, bumpHead, nightHead, hissHead, monoHead, monoChoices, syncLabel, syncSlider);
+    const describe = (text, ...elements) => elements.forEach(element => { element.title = text; });
+    describe('Louder or quieter than the player\'s own volume allows; 100% leaves it as it is', label, slider);
+    describe('Evens out loudness: quiet channels are lifted and loud ones turned down toward the target', levelHead);
+    describe('The loudness Leveling aims for; higher is louder', targetLabel, targetSlider);
+    describe('Leveling brings bumps to the same loudness as the show, not the site\'s 10.5 dB lower', bumpHead);
+    describe('Pulls loud moments down toward quiet ones, for listening at low volume', nightHead);
+    describe('Turns the highs above 6 kHz down to soften tape hiss', hissHead);
+    describe('Plays one side, or both mixed, in both ears, for tapes with sound on one side only', monoHead);
+    describe('Moves the sound earlier (-) or later (+) to match the picture', syncLabel, syncSlider);
+    const tabs = document.createElement('div');
+    tabs.className = 'delve-seg delve-audio-tabs';
+    AUDIO_TABS.forEach(([tab, text]) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = text; button.dataset.audioTab = tab; button.title = AUDIO_TAB_TIPS[tab];
+      button.addEventListener('click', () => setAudioTab(tab));
+      tabs.append(button);
+    });
+    const volumeSection = document.createElement('div');
+    volumeSection.dataset.audioSection = 'volume';
+    volumeSection.append(label, slider, levelHead, ...buildLevelHoldControls(), targetLabel, targetSlider, bumpHead, nightHead);
+    const soundSection = document.createElement('div');
+    soundSection.dataset.audioSection = 'sound';
+    soundSection.append(hissHead, ...buildHumControls(), ...buildEqualizerControls(), monoHead, monoChoices, ...buildStereoControls(), syncLabel, syncSlider);
+    audioPanel.append(tabs, volumeSection, soundSection);
     syncAudioPanel();
   }
   function setAudioPanelOpen(open) {
     if (!audioPanel) return;
     audioPanel.hidden = !open;
+    if (open) keepPanelInWindow(audioPanel);
     audioPanel.parentElement.classList.toggle('subtitle-ctl--open', open);
     audioPanel.parentElement.querySelector('#delve-audio').setAttribute('aria-expanded', open);
   }
@@ -6248,6 +6401,341 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       new MutationObserver(() => { if (settings.audioOn || audioGraph) swapStreamIfNeeded(video); }).observe(video, { attributes: true, attributeFilter: ['src'] });
     }
     swapStreamIfNeeded(video);
+  }
+  // ---------------------------------------------------------------------------
+  // Audio: equalizer. Five filters between the volume boost and the hiss shelf; a band at 0 dB passes the sound unchanged,
+  // as do all bands with Audio tweaks off. Bands and saved values are in EQ_BANDS (settings).
+  // ---------------------------------------------------------------------------
+  const EQ_PEAKING_Q = 0.9;   // about an octave and a half wide
+  const EQ_PRESETS = [   // name, dB for each of EQ_BANDS in order, tooltip
+    ['Flat', [0, 0, 0, 0, 0], 'All bands at 0 dB: the sound as recorded'],
+    ['Voice', [-4, -2, 1, 5, 1], 'Clearer speech, less rumble'],
+    ['Warm', [4, 2, 0, -1, -3], 'Fuller lows, softer highs'],
+    ['Bright', [-1, -1, 0, 2, 5], 'Crisper highs'],
+    ['Bass', [6, 2, 0, 0, 0], 'More low end'],
+  ];
+  const EQ_BAND_TIPS = { eqBass: 'Deep low end', eqLow: 'Body and warmth', eqMid: 'The middle of most sounds', eqVoice: 'Speech clarity', eqTreble: 'Brightness and detail' };
+
+  const presetValues = values => Object.fromEntries(EQ_BANDS.map(([key], i) => [key, values[i]]));
+  const activePresetName = () => (EQ_PRESETS.find(([, values]) => EQ_BANDS.every(([key], i) => settings[key] === values[i])) || [''])[0];
+  const bandFrequencyLabel = hz => (hz >= 1000 ? hz / 1000 + ' kHz' : hz + ' Hz');
+  const decibelLabel = db => (db > 0 ? '+' : '') + db + ' dB';
+
+  function createEqualizer(context) {
+    const filters = EQ_BANDS.map(([, , hz, type]) => {
+      const filter = context.createBiquadFilter();
+      filter.type = type; filter.frequency.value = hz;
+      if (type === 'peaking') filter.Q.value = EQ_PEAKING_Q;
+      return filter;
+    });
+    for (let i = 1; i < filters.length; i++) filters[i - 1].connect(filters[i]);
+    return filters;
+  }
+
+  function applyEqualizer() {
+    const { context, equalizer } = audioGraph;
+    EQ_BANDS.forEach(([key], i) => equalizer[i].gain.setTargetAtTime(settings.audioOn ? settings[key] : 0, context.currentTime, 0.02));
+  }
+
+  // The popup's Equalizer part: a heading that folds it (closed on each page load), then presets and one slider per band.
+  let equalizerOpen = false;
+  function buildEqualizerControls() {
+    const heading = document.createElement('button');
+    heading.type = 'button'; heading.className = 'delve-group-head'; heading.dataset.eqHead = '';
+    heading.title = 'Shapes the tone band by band; click to show or hide';
+    const presetName = document.createElement('span');
+    presetName.className = 'delve-eq-preset-name';
+    heading.append('Equalizer', presetName);
+    heading.insertAdjacentHTML('beforeend', GROUP_ARROW);
+    heading.addEventListener('click', () => {
+      equalizerOpen = !equalizerOpen;
+      syncAudioPanel();
+      keepPanelInWindow(audioPanel);
+    });
+    const body = document.createElement('div');
+    body.className = 'delve-group-body'; body.dataset.eqBody = '';
+    const presets = document.createElement('div');
+    presets.className = 'delve-seg';
+    EQ_PRESETS.forEach(([name, values, tip]) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'popup-toggle-btn'; button.dataset.eqPreset = name; button.textContent = name; button.title = tip;
+      button.addEventListener('click', () => setSettings(presetValues(values)));
+      presets.append(button);
+    });
+    body.append(presets);
+    // Vertical sliders: the site's horizontal slider turned a quarter, so its fill and thumb follow every palette and skin.
+    const bands = document.createElement('div');
+    bands.className = 'delve-eq-bands';
+    EQ_BANDS.forEach(([key, label, hz]) => {
+      const band = document.createElement('label');
+      band.className = 'delve-eq-band'; band.title = EQ_BAND_TIPS[key];
+      const value = document.createElement('span');
+      value.dataset.eqValue = key;
+      const track = document.createElement('span');
+      track.className = 'delve-eq-track';
+      const slider = document.createElement('input');
+      slider.type = 'range'; slider.className = 'player-volume-slider delve-slider'; slider.dataset.eqBand = key;
+      slider.min = EQ_RANGE.min; slider.max = EQ_RANGE.max; slider.step = EQ_RANGE.step;
+      slider.addEventListener('input', () => setSettings({ [key]: Number(slider.value) }));
+      track.append(slider);
+      const name = document.createElement('span');
+      name.className = 'delve-eq-name';
+      const frequency = document.createElement('small');
+      frequency.textContent = bandFrequencyLabel(hz);
+      name.append(label, frequency);
+      band.append(value, track, name);
+      bands.append(band);
+    });
+    body.append(bands);
+    return [heading, body];
+  }
+
+  function syncEqualizerControls(panel) {
+    const preset = activePresetName();
+    panel.querySelector('[data-eq-head]').setAttribute('aria-expanded', String(equalizerOpen));
+    panel.querySelector('[data-eq-body]').hidden = !equalizerOpen;
+    panel.querySelector('.delve-eq-preset-name').textContent = preset || 'Custom';
+    panel.querySelectorAll('[data-eq-preset]').forEach(button => {
+      const on = button.dataset.eqPreset === preset;
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
+    });
+    EQ_BANDS.forEach(([key]) => {
+      const slider = panel.querySelector(`input[data-eq-band="${key}"]`);
+      slider.value = settings[key];
+      slider.style.setProperty('--volume-pct', (settings[key] - EQ_RANGE.min) / (EQ_RANGE.max - EQ_RANGE.min) * 100 + '%');
+      panel.querySelector(`[data-eq-value="${key}"]`).textContent = decibelLabel(settings[key]);
+    });
+  }
+  // ---------------------------------------------------------------------------
+  // Audio: hum filter. Narrow notches on the mains frequency (50 or 60 Hz) and its overtones, switched in between the volume
+  // boost and the equalizer. Auto averages a fine spectrum of the video for a few seconds and compares the peaks at 50 Hz
+  // and its overtones with those at 60 Hz, each against the level just around it; it picks the stronger if it stands out.
+  // ---------------------------------------------------------------------------
+  const HUM_HARMONICS = 5, HUM_NOTCH_Q = 25;
+  const HUM_METER_FFT = 32768;   // about 1.5 Hz per bin at 48 kHz
+  const HUM_LISTEN_TICKS = 60;   // ticks of playing video averaged before deciding
+  const HUM_SCORED_OVERTONES = 4, HUM_NEIGHBOR_HZ = 12, HUM_PEAK_HALF_WIDTH_HZ = 3;
+  const HUM_MIN_PROMINENCE_DB = 8;   // average peak height above its surroundings that counts as hum
+  const HUM_CHOICES = [['off', 'Off'], ['auto', 'Auto'], ...HUM_FREQUENCIES.map(hz => [String(hz), hz + ' Hz'])];
+  let humDetection = null;   // { spectrumSum, ticks } while listening, otherwise null
+
+  function createHumFilter(context, next) {
+    const notches = Array.from({ length: HUM_HARMONICS }, () => {
+      const notch = context.createBiquadFilter();
+      notch.type = 'notch'; notch.Q.value = HUM_NOTCH_Q;
+      return notch;
+    });
+    for (let i = 1; i < notches.length; i++) notches[i - 1].connect(notches[i]);
+    notches[notches.length - 1].connect(next);
+    return notches;
+  }
+
+  function createHumMeter(context) {
+    const meter = context.createAnalyser();
+    meter.fftSize = HUM_METER_FFT; meter.smoothingTimeConstant = 0;
+    return meter;
+  }
+
+  function applyHumFilter() {
+    const graph = audioGraph;
+    const hz = settings.audioOn ? settings.hum : 0;
+    if (hz) graph.humFilter.forEach((notch, i) => { notch.frequency.value = hz * (i + 1); });
+    if (!!hz === graph.humOn) return;
+    graph.humOn = !!hz;
+    graph.gain.disconnect(hz ? graph.equalizer[0] : graph.humFilter[0]);
+    graph.gain.connect(hz ? graph.humFilter[0] : graph.equalizer[0]);
+  }
+
+  function startHumDetection() {
+    humDetection = { spectrumSum: null, ticks: 0 };
+    syncAudioPanel();
+  }
+
+  // How far, on average, the peaks at the base frequency's first overtones rise above the median level around them (dB).
+  function humProminence(spectrum, binHz, baseHz) {
+    let total = 0;
+    for (let overtone = 1; overtone <= HUM_SCORED_OVERTONES; overtone++) {
+      const hz = baseHz * overtone, center = Math.round(hz / binHz);
+      const peak = Math.max(spectrum[center - 1], spectrum[center], spectrum[center + 1]);
+      const around = [];
+      for (let bin = Math.round((hz - HUM_NEIGHBOR_HZ) / binHz); bin <= Math.round((hz + HUM_NEIGHBOR_HZ) / binHz); bin++) {
+        if (Math.abs(bin * binHz - hz) >= HUM_PEAK_HALF_WIDTH_HZ) around.push(spectrum[bin]);
+      }
+      around.sort((a, b) => a - b);
+      total += peak - around[Math.floor(around.length / 2)];
+    }
+    return total / HUM_SCORED_OVERTONES;
+  }
+
+  function humTick() {
+    if (!humDetection || !audioGraph || !settings.audioOn || playingBumpAudio()) return;
+    const { video, context, humMeter } = audioGraph;
+    if (context.state !== 'running' || video.paused || video.muted || video.ended) return;
+    const spectrum = new Float32Array(humMeter.frequencyBinCount);
+    humMeter.getFloatFrequencyData(spectrum);
+    if (!Number.isFinite(spectrum[10])) return;   // silence reads as -Infinity
+    if (!humDetection.spectrumSum) humDetection.spectrumSum = new Float32Array(spectrum.length);
+    for (let i = 0; i < spectrum.length; i++) humDetection.spectrumSum[i] += spectrum[i];
+    if (++humDetection.ticks < HUM_LISTEN_TICKS) return;
+    const average = humDetection.spectrumSum.map(sum => sum / humDetection.ticks);
+    const binHz = context.sampleRate / humMeter.fftSize;
+    const scores = HUM_FREQUENCIES.map(hz => [hz, humProminence(average, binHz, hz)]);
+    const [bestHz, bestScore] = scores.reduce((best, score) => (score[1] > best[1] ? score : best));
+    humDetection = null;
+    if (bestScore >= HUM_MIN_PROMINENCE_DB) setSettings({ hum: bestHz });
+    else syncAudioPanel();
+  }
+
+  // The popup's Hum filter row: Off, Auto and one button per mains frequency.
+  function buildHumControls() {
+    const head = document.createElement('div');
+    head.className = 'cc-panel-head';
+    head.append('Hum filter');
+    head.title = 'Cuts mains hum (a low, steady buzz) and its overtones';
+    const choices = document.createElement('div');
+    choices.className = 'delve-seg';
+    HUM_CHOICES.forEach(([key, name]) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'popup-toggle-btn'; button.dataset.humChoice = key; button.textContent = name;
+      button.title = key === 'off' ? 'No hum filter' : key === 'auto' ? 'Listen for mains hum, then pick 50 or 60 Hz' : 'Cuts hum at ' + name + ' and its overtones';
+      button.addEventListener('click', () => {
+        if (key === 'auto') { startHumDetection(); return; }
+        humDetection = null;
+        setSettings({ hum: key === 'off' ? 0 : Number(key) });
+      });
+      choices.append(button);
+    });
+    return [head, choices];
+  }
+
+  function syncHumControls(panel) {
+    panel.querySelectorAll('[data-hum-choice]').forEach(button => {
+      const choice = button.dataset.humChoice;
+      const on = choice === 'auto' ? !!humDetection : !humDetection && choice === (settings.hum ? String(settings.hum) : 'off');
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
+    });
+  }
+  // ---------------------------------------------------------------------------
+  // Audio: stereo width and pseudo-stereo, between the hiss shelf and night mode. The sound is split into mid (L+R)/2 and
+  // side (L-R)/2; side is scaled by the width, then L = mid + side and R = mid - side. Pseudo-stereo adds a delayed,
+  // band-limited copy of mid to side, so it lands in one speaker and is taken from the other: a mono tape spreads across
+  // both, and the two still add up to the original when played in mono.
+  // ---------------------------------------------------------------------------
+  const PSEUDO_STEREO_AMOUNT = 0.45, PSEUDO_STEREO_DELAY_SEC = 0.013, PSEUDO_STEREO_LOW_HZ = 250, PSEUDO_STEREO_HIGH_HZ = 5000;
+  const PSEUDO_STEREO_MIN_WIDTH = 0.5;   // pseudo-stereo keeps some spread even with the width turned down
+
+  function createStereoStage(context) {
+    const input = context.createGain();
+    input.channelCount = 2; input.channelCountMode = 'explicit'; input.channelInterpretation = 'speakers';   // mono arrives as L = R
+    const splitter = context.createChannelSplitter(2);
+    const mid = context.createGain(), side = context.createGain(), rightInverted = context.createGain();
+    mid.gain.value = 0.5; side.gain.value = 0.5; rightInverted.gain.value = -1;
+    input.connect(splitter);
+    splitter.connect(mid, 0); splitter.connect(mid, 1);
+    splitter.connect(side, 0); splitter.connect(rightInverted, 1); rightInverted.connect(side);
+    const width = context.createGain(), sideSum = context.createGain(), sideInverted = context.createGain();
+    sideInverted.gain.value = -1;
+    side.connect(width); width.connect(sideSum);
+    const pseudoHighpass = context.createBiquadFilter(), pseudoLowpass = context.createBiquadFilter();
+    pseudoHighpass.type = 'highpass'; pseudoHighpass.frequency.value = PSEUDO_STEREO_LOW_HZ;
+    pseudoLowpass.type = 'lowpass'; pseudoLowpass.frequency.value = PSEUDO_STEREO_HIGH_HZ;
+    const pseudoDelay = context.createDelay(0.1), pseudo = context.createGain();
+    pseudoDelay.delayTime.value = PSEUDO_STEREO_DELAY_SEC; pseudo.gain.value = 0;
+    mid.connect(pseudoHighpass); pseudoHighpass.connect(pseudoLowpass); pseudoLowpass.connect(pseudoDelay); pseudoDelay.connect(pseudo); pseudo.connect(sideSum);
+    sideSum.connect(sideInverted);
+    const merger = context.createChannelMerger(2), output = context.createGain();
+    mid.connect(merger, 0, 0); sideSum.connect(merger, 0, 0);
+    mid.connect(merger, 0, 1); sideInverted.connect(merger, 0, 1);
+    merger.connect(output);
+    return { input, output, width, pseudo };
+  }
+
+  function applyStereo() {
+    const { context, stereo } = audioGraph;
+    const width = settings.audioOn ? settings.stereoWidth / 100 : 1;
+    const pseudo = settings.audioOn && settings.pseudoStereo ? PSEUDO_STEREO_AMOUNT * Math.max(width, PSEUDO_STEREO_MIN_WIDTH) : 0;
+    stereo.width.gain.setTargetAtTime(width, context.currentTime, 0.02);
+    stereo.pseudo.gain.setTargetAtTime(pseudo, context.currentTime, 0.02);
+  }
+
+  // The popup's Stereo width slider and Pseudo-stereo toggle.
+  function buildStereoControls() {
+    const widthLabel = document.createElement('label');
+    widthLabel.className = 'cc-panel-head';
+    const widthValue = document.createElement('span');
+    widthValue.dataset.stereoWidthValue = '';
+    widthLabel.append('Stereo width', widthValue);
+    widthLabel.title = 'How far the sound spreads between the speakers: 0% is mono, 100% as recorded';
+    const widthSlider = document.createElement('input');
+    widthSlider.type = 'range'; widthSlider.className = 'player-volume-slider delve-slider'; widthSlider.dataset.stereoWidth = ''; widthSlider.title = widthLabel.title;
+    widthSlider.min = STEREO_WIDTH_RANGE.min; widthSlider.max = STEREO_WIDTH_RANGE.max; widthSlider.step = STEREO_WIDTH_RANGE.step;
+    widthSlider.addEventListener('input', () => setSettings({ stereoWidth: Number(widthSlider.value) }));
+    const pseudoHead = document.createElement('div');
+    pseudoHead.className = 'cc-panel-head';
+    const pseudoToggle = document.createElement('button');
+    pseudoToggle.type = 'button'; pseudoToggle.className = 'popup-toggle-btn'; pseudoToggle.dataset.pseudoStereo = '';
+    pseudoToggle.addEventListener('click', () => setSettings({ pseudoStereo: !settings.pseudoStereo }));
+    pseudoHead.append('Pseudo-stereo', pseudoToggle);
+    pseudoHead.title = 'Spreads a mono tape across both speakers; it still sounds the same in mono';
+    return [widthLabel, widthSlider, pseudoHead];
+  }
+
+  function syncStereoControls(panel) {
+    const slider = panel.querySelector('input[data-stereo-width]');
+    slider.value = settings.stereoWidth;
+    slider.style.setProperty('--volume-pct', (settings.stereoWidth - STEREO_WIDTH_RANGE.min) / (STEREO_WIDTH_RANGE.max - STEREO_WIDTH_RANGE.min) * 100 + '%');
+    panel.querySelector('[data-stereo-width-value]').textContent = settings.stereoWidth + '%';
+    const toggle = panel.querySelector('[data-pseudo-stereo]');
+    toggle.textContent = settings.pseudoStereo ? 'On' : 'Off';
+    toggle.setAttribute('aria-pressed', String(settings.pseudoStereo));
+    toggle.classList.toggle('popup-toggle-btn--on', settings.pseudoStereo);
+  }
+  // ---------------------------------------------------------------------------
+  // Audio: Hold level. Freezes Leveling's gain for the show playing now, until the stream changes or Leveling goes off.
+  // Bumps keep leveling. Not saved: a reload releases it.
+  // ---------------------------------------------------------------------------
+  let levelHold = null;   // { url } of the stream it was set on, otherwise null
+
+  const levelHoldKeeps = nextStreamUrl => !!levelHold && !!audioGraph && audioGraph.leveling && levelHold.url === nextStreamUrl;
+  const formatGainDb = db => (db > 0 ? '+' : '') + db.toFixed(1) + ' dB';
+
+  function releaseLevelHold() {
+    if (!levelHold) return;
+    levelHold = null;
+    syncAudioPanel();
+  }
+
+  function toggleLevelHold() {
+    if (levelHold) { releaseLevelHold(); return; }
+    if (!audioGraph || !audioGraph.leveling || !audioStreamUrl) return;
+    levelHold = { url: audioStreamUrl };
+    syncAudioPanel();
+  }
+
+  // The popup's Hold level row, under Leveling. Its label shows the held gain.
+  function buildLevelHoldControls() {
+    const head = document.createElement('div');
+    head.className = 'cc-panel-head';
+    const label = document.createElement('span');
+    label.dataset.levelHoldLabel = '';
+    const toggle = document.createElement('button');
+    toggle.type = 'button'; toggle.className = 'popup-toggle-btn'; toggle.dataset.levelHold = '';
+    toggle.addEventListener('click', toggleLevelHold);
+    head.append(label, toggle);
+    head.title = 'Keeps the show at the level it has now, until the next show (bumps still level)';
+    return [head];
+  }
+
+  function syncLevelHoldControls(panel) {
+    const held = !!levelHold;
+    panel.querySelector('[data-level-hold-label]').textContent = held ? 'Hold level · ' + formatGainDb(levelers.tape.gainDb) : 'Hold level';
+    const toggle = panel.querySelector('[data-level-hold]');
+    toggle.textContent = held ? 'On' : 'Off';
+    toggle.disabled = !held && !(audioGraph && audioGraph.leveling && audioStreamUrl);
+    toggle.setAttribute('aria-pressed', String(held));
+    toggle.classList.toggle('popup-toggle-btn--on', held);
   }
   // ---------------------------------------------------------------------------
   // Auto spelunk: an AUTO button beside the site's SPELUNK button; its popup picks an interval, and the site's button is clicked on that timer.

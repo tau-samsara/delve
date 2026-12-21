@@ -1,6 +1,27 @@
   let audioPanel = null;
+  const AUDIO_TABS = [['volume', 'Volume'], ['sound', 'Sound']];
+  const MONO_CHOICE_TIPS = {
+    off: 'Plays both sides as recorded',
+    auto: 'Listen for a silent or weak side, then turn Mono on with Left, Right or Mix',
+    left: 'Plays the left side in both ears',
+    mix: 'Plays both sides mixed together in both ears',
+    right: 'Plays the right side in both ears',
+  };
+  const AUDIO_TAB_TIPS = { volume: 'Boost, leveling and night mode', sound: 'Tape fixes, equalizer, mono, stereo and sync' };
+  let audioTab = 'volume';   // not saved: each page load opens on Volume
+  function setAudioTab(tab) {
+    audioTab = tab;
+    syncAudioPanel();
+    keepPanelInWindow(audioPanel);
+  }
   function syncAudioPanel() {
     if (!audioPanel) return;
+    audioPanel.querySelectorAll('[data-audio-tab]').forEach(button => {
+      const on = button.dataset.audioTab === audioTab;
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
+    });
+    audioPanel.querySelectorAll('[data-audio-section]').forEach(section => { section.hidden = section.dataset.audioSection !== audioTab; });
     const slider = audioPanel.querySelector('input');
     slider.value = settings.boost;
     slider.style.setProperty('--volume-pct', (settings.boost - BOOST_RANGE.min) / (BOOST_RANGE.max - BOOST_RANGE.min) * 100 + '%');
@@ -35,6 +56,10 @@
       button.setAttribute('aria-pressed', String(on));
       button.classList.toggle('popup-toggle-btn--on', on);
     });
+    syncLevelHoldControls(audioPanel);
+    syncHumControls(audioPanel);
+    syncEqualizerControls(audioPanel);
+    syncStereoControls(audioPanel);
   }
   function buildAudioPanel() {
     audioPanel = document.createElement('div');
@@ -57,7 +82,7 @@
     [['off', 'Off'], ['auto', 'Auto'], ...MONO_SOURCES].forEach(([key, name]) => {
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'popup-toggle-btn'; button.dataset.monoChoice = key; button.textContent = name;
-      if (key === 'auto') button.title = 'Listen for a silent or weak side, then turn Mono on with Left, Right or Mix';
+      button.title = MONO_CHOICE_TIPS[key];
       button.addEventListener('click', () => {
         if (key === 'auto') { startMonoDetection(); return; }
         monoDetection = null;
@@ -84,7 +109,6 @@
     bumpHead.className = 'cc-panel-head';
     const bumpToggle = document.createElement('button');
     bumpToggle.type = 'button'; bumpToggle.className = 'popup-toggle-btn'; bumpToggle.dataset.audioBump = '';
-    bumpToggle.title = 'Leveling brings bumps to the same loudness as the show, not the site\'s 10.5 dB lower';
     bumpToggle.addEventListener('click', () => setSettings({ bumpMatch: !settings.bumpMatch }));
     bumpHead.append('Bumps match tape', bumpToggle);
     const syncLabel = document.createElement('label');
@@ -110,12 +134,36 @@
     hissToggle.type = 'button'; hissToggle.className = 'popup-toggle-btn'; hissToggle.dataset.audioHiss = '';
     hissToggle.addEventListener('click', () => setSettings({ hiss: !settings.hiss }));
     hissHead.append('Hiss reduction', hissToggle);
-    audioPanel.append(label, slider, levelHead, targetLabel, targetSlider, bumpHead, nightHead, hissHead, monoHead, monoChoices, syncLabel, syncSlider);
+    const describe = (text, ...elements) => elements.forEach(element => { element.title = text; });
+    describe('Louder or quieter than the player\'s own volume allows; 100% leaves it as it is', label, slider);
+    describe('Evens out loudness: quiet channels are lifted and loud ones turned down toward the target', levelHead);
+    describe('The loudness Leveling aims for; higher is louder', targetLabel, targetSlider);
+    describe('Leveling brings bumps to the same loudness as the show, not the site\'s 10.5 dB lower', bumpHead);
+    describe('Pulls loud moments down toward quiet ones, for listening at low volume', nightHead);
+    describe('Turns the highs above 6 kHz down to soften tape hiss', hissHead);
+    describe('Plays one side, or both mixed, in both ears, for tapes with sound on one side only', monoHead);
+    describe('Moves the sound earlier (-) or later (+) to match the picture', syncLabel, syncSlider);
+    const tabs = document.createElement('div');
+    tabs.className = 'delve-seg delve-audio-tabs';
+    AUDIO_TABS.forEach(([tab, text]) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = text; button.dataset.audioTab = tab; button.title = AUDIO_TAB_TIPS[tab];
+      button.addEventListener('click', () => setAudioTab(tab));
+      tabs.append(button);
+    });
+    const volumeSection = document.createElement('div');
+    volumeSection.dataset.audioSection = 'volume';
+    volumeSection.append(label, slider, levelHead, ...buildLevelHoldControls(), targetLabel, targetSlider, bumpHead, nightHead);
+    const soundSection = document.createElement('div');
+    soundSection.dataset.audioSection = 'sound';
+    soundSection.append(hissHead, ...buildHumControls(), ...buildEqualizerControls(), monoHead, monoChoices, ...buildStereoControls(), syncLabel, syncSlider);
+    audioPanel.append(tabs, volumeSection, soundSection);
     syncAudioPanel();
   }
   function setAudioPanelOpen(open) {
     if (!audioPanel) return;
     audioPanel.hidden = !open;
+    if (open) keepPanelInWindow(audioPanel);
     audioPanel.parentElement.classList.toggle('subtitle-ctl--open', open);
     audioPanel.parentElement.querySelector('#delve-audio').setAttribute('aria-expanded', open);
   }

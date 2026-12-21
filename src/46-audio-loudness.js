@@ -8,17 +8,26 @@
   const levelers = { tape: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0 }, bump: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0 } };
   let levelFadePending = false;
   const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
-  const meanSquare = samples => samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length;
+  function meanSquare(samples) {   // a plain loop: runs on 8192 samples every tick
+    let sum = 0;
+    for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
+    return sum / samples.length;
+  }
   const clampBetween = (value, low, high) => Math.min(high, Math.max(low, value));
 
   // New stream or leveling switched on: start from no gain and fade the sound in once it plays.
-  function resetLeveler() {
+  // A held show that is only restarted (same stream) keeps its gain.
+  function resetLeveler(nextStreamUrl) {
+    const keepTape = levelHoldKeeps(nextStreamUrl);
+    if (!keepTape) releaseLevelHold();
     Object.values(levelers).forEach(leveler => {
+      if (keepTape && leveler === levelers.tape) { leveler.lastTickMs = 0; return; }
       leveler.powers = []; leveler.gainDb = 0; leveler.lastTickMs = 0; leveler.settleUntil = performance.now() + LEVEL_SETTLE_MS;
     });
+    syncAudioPanel();
     if (!audioGraph) return;
     const now = audioGraph.context.currentTime;
-    audioGraph.levelGain.gain.cancelScheduledValues(now); audioGraph.levelGain.gain.setValueAtTime(1, now);
+    audioGraph.levelGain.gain.cancelScheduledValues(now); audioGraph.levelGain.gain.setValueAtTime(keepTape ? Math.pow(10, levelers.tape.gainDb / 20) : 1, now);
     audioGraph.fade.gain.cancelScheduledValues(now); audioGraph.fade.gain.setValueAtTime(audioGraph.leveling ? 0 : 1, now);
     levelFadePending = audioGraph.leveling;
   }
@@ -104,7 +113,8 @@
     const nowMs = performance.now();
     const seconds = clampBetween((nowMs - (leveler.lastTickMs || nowMs - LEVEL_TICK_MS)) / 1000, 0.01, 1);
     leveler.lastTickMs = nowMs;
-    if (context.state === 'running' && !element.paused && !element.muted && !element.ended && volume >= LEVEL_MIN_VOLUME) {
+    const held = leveler === levelers.tape && !!levelHold;
+    if (!held && context.state === 'running' && !element.paused && !element.muted && !element.ended && volume >= LEVEL_MIN_VOLUME) {
       meterLeft.getFloatTimeDomainData(meterBufferLeft); meterRight.getFloatTimeDomainData(meterBufferRight);
       stepLeveler(leveler, (meanSquare(meterBufferLeft) + meanSquare(meterBufferRight)) / (volume * volume), seconds, nowMs);
     }

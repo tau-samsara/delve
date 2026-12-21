@@ -27,7 +27,7 @@ The script only runs on `spelunkr.tv`. Outside requests:
 |---|---|---|
 | `data.spelunkr.tv` | Program descriptions (the site's own data host) | When you look up a program |
 | `raw.githubusercontent.com` | The published version number, and the changelog | About once an hour; the changelog when you open **What's new** |
-| `archive.org` | The video streams | Only with Audio tweaks on |
+| `archive.org` | The video streams, and music the site plays from archive.org | Only with Audio tweaks on |
 | `cdn.jsdelivr.net` | The MP4Box library (pinned to one version and checked against a hash by Tampermonkey) | Only with Audio tweaks on |
 
 ## The DELVE menu
@@ -193,19 +193,26 @@ A **PICTURE** button in the player's key row, in watch and channel mode, opens a
 
 ### Audio tweaks
 
-An **AUDIO** button appears just left of the mute button in watch and channel mode. It opens a panel, from top to bottom:
+An **AUDIO** button appears just left of the mute button in watch and channel mode. It opens a panel with two tabs, **Volume** and **Sound**. It opens on Volume after each page load. The controls, Volume tab first:
 
 ![The AUDIO panel](images/audio-panel.png)
 
 | Control | What it does |
 |---|---|
-| **Volume boost** | A slider from 100% to 300%, for channels that play too quietly. |
-| **Leveling** and **Target loudness** | Evens out the volume: quiet channels are lifted and loud ones trimmed toward the target (-30 to -16 LUFS, -23 by default), with a limiter to prevent clipping. The sound fades in when you change channel. |
-| **Bumps match tape** | Only matters with Leveling on. Audio tweaks also apply to the bumps and up-next cards between shows (boost, Night mode, Hiss reduction, Mono and Leveling). The site plays them 10.5 dB quieter than the show; with this Off that gap stays, with it On Leveling brings them to the show's loudness. |
+| *Volume tab* | |
+| **Volume boost** | A slider from 50% to 400%: above 100% for channels that play too quietly, below it for ones that play too loud. |
+| **Leveling** and **Target loudness** | Evens out the volume: quiet channels are lifted and loud ones trimmed toward the target (-30 to -10 LUFS, -23 by default), with a limiter to prevent clipping. The sound fades in when you change channel. |
+| **Hold level** | Only works with Leveling on and running. Freezes the show's leveling at its current gain (shown next to the label) until the next show, or until you turn it or Leveling off. Bumps keep leveling. It is not saved; a reload releases it. |
+| **Bumps match tape** | Only matters with Leveling on. Audio tweaks also apply to the bumps and up-next cards between shows (boost, Night mode, Hiss reduction, Hum filter, Equalizer, Mono, Stereo width, Pseudo-stereo and Leveling). The site plays them 10.5 dB quieter than the show; with this Off that gap stays, with it On Leveling brings them to the show's loudness. |
 | **Night mode** | Compresses the sound: loud moments are pulled down toward the quiet ones, so you can keep the volume low without losing the dialogue. |
+| *Sound tab* | |
 | **Hiss reduction** | Turns the highs above 6 kHz down by 6 dB, which softens tape and stream hiss. It also makes everything sound a little duller. |
+| **Hum filter** | Off, Auto, 50 Hz or 60 Hz. Cuts mains hum and its overtones with narrow notches, leaving the rest of the sound alone. Auto listens to the show for about 6 seconds of play, then picks 50 or 60 Hz; if it hears no hum, the choice you had stays. |
+| **Equalizer** | Five vertical sliders, one per band, each from -12 to +12 dB: Bass (80 Hz), Low mids (250 Hz), Mids (1 kHz), Voice (3 kHz) and Treble (8 kHz). The presets Flat, Voice, Warm, Bright and Bass set all five at once; the matching preset stays lit. The section is folded shut each time the page loads; its heading shows the preset in use, or Custom. |
 | **Mono** | A row of five choices: **Off**, **Auto**, **Left**, **Mix**, **Right**. Left or Right plays that channel in both ears and Mix plays both mixed (at half level), for files with sound in one ear only. |
-| **Audio sync** | -1000 to +1000 ms. Minus plays the sound earlier, plus later, for sources whose sound is out of step with the picture. The buffer reloads once you let go of the slider (or pause for a moment), so the video stalls for a second per adjustment, not per step. |
+| **Stereo width** | 0% to 200%, 100% by default. Lower narrows the sound toward the middle (0% is mono); higher spreads it wider than recorded. |
+| **Pseudo-stereo** | Spreads a mono tape across both speakers by adding a slightly delayed copy of the middle frequencies to one side and taking it from the other. Played in mono, it still sounds the same as the original. |
+| **Audio sync** | -500 to +500 ms. Minus plays the sound earlier, plus later, for sources whose sound is out of step with the picture. The buffer reloads once you let go of the slider (or pause for a moment), so the video stalls for a second per adjustment, not per step. With Audio tweaks off, no offset is applied. |
 
 **Auto** (in the Mono row) listens for about ten seconds of sound and then picks for you:
 
@@ -217,7 +224,7 @@ It decides once. Select Auto again to repeat it, for example on another channel.
 
 All of these are remembered, and they apply to every channel: Delve does not reset Audio sync or Mono when you change channel, so set them back to 0 ms and Off if a channel doesn't need them. Leveling starts fresh on each channel.
 
-**How it works.** The site's video comes straight from archive.org, and a browser won't let a script process the sound of a video from another website. So, while Audio tweaks is on, Delve plays the stream itself: it fetches the video from archive.org in pieces, with audio and video fetched separately, and feeds it to the player. Seeking works as usual. Tampermonkey may ask you once to allow connections to `archive.org`; allow it.
+**How it works.** The site's video comes straight from archive.org, and a browser won't let a script process the sound of a video from another website. So, while Audio tweaks is on, Delve plays the stream itself: it fetches the video from archive.org in pieces, with audio and video fetched separately, and feeds it to the player. Seeking works as usual. Music the site plays from archive.org (channel music and some bump tracks) is downloaded whole the same way and played from that copy, so the audio settings reach it too; until the copy is in, it plays as the site made it. Tampermonkey may ask you once to allow connections to `archive.org`; allow it.
 
 - Channels whose files store the index at the end (very large files) can take a little longer to start.
 - A failed request is retried twice. If a stream still can't be played this way, the site plays it as before, and the audio tweaks do nothing for that stream.
@@ -301,7 +308,7 @@ About once an hour Delve reads the version number of the published script on Git
 
 ## Your settings
 
-Everything is saved by Tampermonkey, in your browser, and kept between visits: view type, video side, skin, palette, mode, which drawer groups are folded, the favorites-only toggle, hidden channels, sort, volume, mute, the audio settings (boost, leveling and its target, Bumps match tape, night mode, hiss reduction, Mono and its choice, sync), the picture settings, the watermark settings, the Tube settings, the auto spelunk interval and its All channels / Favorites choice, and the feature switches. Your saved tapes and the stack are stored separately. None of it is sent anywhere. Favorites are the site's own list (see [Favorites](#favorites)), so the site keeps them, and **Reset all settings** leaves them alone.
+Everything is saved by Tampermonkey, in your browser, and kept between visits: view type, video side, skin, palette, mode, which drawer groups are folded, the favorites-only toggle, hidden channels, sort, volume, mute, the audio settings (boost, leveling and its target, Bumps match tape, night mode, hiss reduction, hum filter, equalizer, Mono and its choice, stereo width, pseudo-stereo, sync), the picture settings, the watermark settings, the Tube settings, the auto spelunk interval and its All channels / Favorites choice, and the feature switches. Your saved tapes and the stack are stored separately. None of it is sent anywhere. Favorites are the site's own list (see [Favorites](#favorites)), so the site keeps them, and **Reset all settings** leaves them alone.
 
 ## Troubleshooting
 

@@ -4,6 +4,31 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.43.98] - 2026-12-21
+
+### Added
+
+- The AUDIO popup has an Equalizer with five vertical band sliders (Bass, Low mids, Mids, Voice, Treble) and the presets Flat, Voice, Warm, Bright and Bass. It is folded shut when the page loads; its heading shows the preset in use.
+- Hum filter in the AUDIO popup: Off, Auto, 50 Hz or 60 Hz. It cuts mains hum and its overtones. Auto listens for a few seconds and picks 50 or 60 Hz if it hears hum.
+- Stereo width in the AUDIO popup, from 0% (mono) to 200% (wider than recorded).
+- Pseudo-stereo in the AUDIO popup spreads a mono tape across both speakers. It still sounds the same when played in mono.
+- Hold level in the AUDIO popup keeps Leveling at its current gain for the show playing, until the next show. Bumps keep leveling. A page reload releases it.
+- With Audio tweaks on, the audio settings also reach music the site plays from archive.org, such as channel music.
+
+### Changed
+
+- The AUDIO popup is split into two tabs, Volume and Sound. It opens on Volume.
+- The AUDIO popup has more space between its rows.
+- Every setting in the AUDIO popup shows a short explanation when you hover over it.
+- Volume boost now goes from 50% to 400%, so it can also turn a loud channel down.
+- Target loudness now goes up to -10 LUFS.
+- Audio sync now goes from -500 to +500 ms. A saved value beyond that is set to the nearest end.
+- Audio sync no longer shifts the sound while Audio tweaks is off. Your setting is kept for when you turn them back on.
+
+### Fixed
+
+- With Audio tweaks on, the site no longer skips music tracks from archive.org as if they had failed to load.
+
 ## [0.43.97] - 2026-12-21
 
 ### Changed
