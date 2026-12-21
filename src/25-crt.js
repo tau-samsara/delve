@@ -1,5 +1,5 @@
   // ---------------------------------------------------------------------------
-  // CRT (lite): ported from the CRT v3 script (docs/reference/raw/spelunkr-crt-v3.user.js) with a reduced effect set.
+  // CRT (lite): ported from the CRT v3 script with a reduced effect set.
   // The video is drawn onto a 2D canvas (the site's stream is cross-origin, so WebGL cannot read it), bent by a mesh of
   // tiles for the curvature, and covered by layers made once by a WebGL pass: scanlines, aperture-grille mask, and the curved
   // frame with its rounded corners. The vignette is a CSS gradient. The video stays underneath, untouched.

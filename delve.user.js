@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.43.94
+// @version      0.43.95
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -1808,7 +1808,7 @@ html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
 `;
 
   // ---------------------------------------------------------------------------
-  // CRT (lite): ported from the CRT v3 script (docs/reference/raw/spelunkr-crt-v3.user.js) with a reduced effect set.
+  // CRT (lite): ported from the CRT v3 script with a reduced effect set.
   // The video is drawn onto a 2D canvas (the site's stream is cross-origin, so WebGL cannot read it), bent by a mesh of
   // tiles for the curvature, and covered by layers made once by a WebGL pass: scanlines, aperture-grille mask, and the curved
   // frame with its rounded corners. The vignette is a CSS gradient. The video stays underneath, untouched.
@@ -5862,7 +5862,9 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     };
 
     // Start each track's fetching at the sample for the playing position (after a seek, a sync change or the index).
+    let fedFromSec = 0;
     const restartAtPlayhead = () => {
+      fedFromSec = video.currentTime;
       mp4.seek(Math.max(0, video.currentTime - seekLeadSec()), true);
       trackIds.forEach(id => { cursor[id] = trackById[id].nextSample; fedUntilSec[id] = video.currentTime; });
     };
@@ -5878,12 +5880,17 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     const trackOffsetSec = id => (trackStartDelaySec[id] || 0) + (audioTrackIds.includes(id) ? settings.syncMs / 1000 : 0);
     const seekLeadSec = () => Math.max(0, ...Object.keys(sourceBuffers).map(trackOffsetSec));
 
+    // A seek just past the buffered end, into data already fetched, needs no restart. A restart keeps the queued
+    // segments: MP4Box doesn't make them again after mp4.seek, so dropping them leaves a hole in the video.
+    const onTheWay = () => {
+      const t = video.currentTime, fedTo = Math.min(...trackIds.map(id => (hasSamplesLeft(id) ? fedUntilSec[id] : Infinity)));
+      return t >= fedFromSec && t < fedTo - 0.5;
+    };
     const onSeeking = () => {
-      if (!ready || flushing || bufferedAheadSec() > 1) return;
+      if (!ready || flushing || bufferedAheadSec() > 1 || onTheWay()) return;
       requestId++;
       if (request && request.abort) request.abort();
       request = null;
-      Object.keys(queues).forEach(id => { queues[id] = []; });
       restartAtPlayhead();
       fetchNextChunk();
     };

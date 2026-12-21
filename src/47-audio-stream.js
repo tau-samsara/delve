@@ -179,7 +179,9 @@
     };
 
     // Start each track's fetching at the sample for the playing position (after a seek, a sync change or the index).
+    let fedFromSec = 0;
     const restartAtPlayhead = () => {
+      fedFromSec = video.currentTime;
       mp4.seek(Math.max(0, video.currentTime - seekLeadSec()), true);
       trackIds.forEach(id => { cursor[id] = trackById[id].nextSample; fedUntilSec[id] = video.currentTime; });
     };
@@ -195,12 +197,17 @@
     const trackOffsetSec = id => (trackStartDelaySec[id] || 0) + (audioTrackIds.includes(id) ? settings.syncMs / 1000 : 0);
     const seekLeadSec = () => Math.max(0, ...Object.keys(sourceBuffers).map(trackOffsetSec));
 
+    // A seek just past the buffered end, into data already fetched, needs no restart. A restart keeps the queued
+    // segments: MP4Box doesn't make them again after mp4.seek, so dropping them leaves a hole in the video.
+    const onTheWay = () => {
+      const t = video.currentTime, fedTo = Math.min(...trackIds.map(id => (hasSamplesLeft(id) ? fedUntilSec[id] : Infinity)));
+      return t >= fedFromSec && t < fedTo - 0.5;
+    };
     const onSeeking = () => {
-      if (!ready || flushing || bufferedAheadSec() > 1) return;
+      if (!ready || flushing || bufferedAheadSec() > 1 || onTheWay()) return;
       requestId++;
       if (request && request.abort) request.abort();
       request = null;
-      Object.keys(queues).forEach(id => { queues[id] = []; });
       restartAtPlayhead();
       fetchNextChunk();
     };
