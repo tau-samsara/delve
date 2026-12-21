@@ -105,7 +105,7 @@
       const details = programDetails(channel, title) || { year: '', description: '' };
       return {
         title: 'Up Next: ' + title, year: details.year,
-        slot: start ? 'Starts ' + clockTime(start) : '', description: details.description,
+        slot: start ? 'Starts at ' + clockTime(start) : '', description: details.description,
       };
     }
 
