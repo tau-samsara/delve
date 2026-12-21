@@ -25,7 +25,7 @@ The script only runs on `spelunkr.tv`. Outside requests:
 
 | Host | Why | When |
 |---|---|---|
-| `data.spelunkr.tv` | Program descriptions (the site's own data host) | When you look up a program |
+| `data.spelunkr.tv` | Program descriptions and the channel list (the site's own data host) | When you look up a program, or open the Cable box |
 | `raw.githubusercontent.com` | The published version number, and the changelog | About once an hour; the changelog when you open **What's new** |
 | `archive.org` | The video streams, and music the site plays from archive.org | Only with Audio tweaks on |
 | `cdn.jsdelivr.net` | The MP4Box library (pinned to one version and checked against a hash by Tampermonkey) | Only with Audio tweaks on |
@@ -36,7 +36,7 @@ Click **DELVE** in the top bar (at the far right, after the clock). It's on ever
 
 The drawer has four groups: **Layout**, **Theme**, **Guide** and **Player**. Click a group's arrow to fold or unfold it; the drawer remembers which are folded. The title and the footer stay in place while the list scrolls. **Reset all settings** in the footer puts every setting back to its default, including your remembered volume; click it twice to confirm. Your favorites (the site keeps them) and your tapes are left alone.
 
-Every feature has an On/Off switch and is **off by default**.
+Every feature has an On/Off switch and is **off by default**. Below the groups, the **CABLE BOX** button opens the [Cable box](#cable-box) in the same tab.
 
 ![The DELVE drawer](images/drawer.png)
 
@@ -49,7 +49,7 @@ Every feature has an On/Off switch and is **off by default**.
 | Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [24-hour clock](#24-hour-clock) · [Watcher count](#watcher-count) · [Tape stack](#tape-stack) |
 | Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Watermark](#watermark) · [Tube](#tube) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) |
 
-Two things work without a switch: [volume and mute](#volume-and-mute) and [updates](#updates).
+Two things work without a switch: [volume and mute](#volume-and-mute) and [updates](#updates). The [Cable box](#cable-box) has its own address instead of a switch.
 
 ## Layout
 
@@ -291,6 +291,10 @@ In the guide's compact player the site shows no volume slider. With this on, hov
 An icon key (a circular arrow, tooltip "Auto spelunk") next to the site's SPELUNK button opens a popup: **Off**, **15 s**, **30 s**, **1 min** or **5 min**. Pick an interval and Delve presses SPELUNK for you each time the fill that grows across the SPELUNK button reaches the end, so you land on a new random channel. Pressing SPELUNK yourself restarts the fill. The chosen interval is remembered, so auto spelunk carries on after you reload.
 
 The popup's **Spelunk among** row switches between **All channels** and **★ Favorites**. With Favorites, both SPELUNK and the timer jump to a random starred channel other than the one you are on. The row only shows while the Favorites switch is on; with Favorites off, SPELUNK and the timer never pick from your stars. If you have no other starred channel, SPELUNK does its usual random jump.
+
+## Cable box
+
+A TV mode modeled on an old cable box, built one piece at a time. Open it with the **CABLE BOX** button at the bottom of the drawer, or at `spelunkr.tv/?cablebox`. So far it plays the site's last channel full-window, the whole picture with black bars at the sides, and **Page Up** and **Page Down** change the channel. They wrap around at the ends of the dial and skip channels you have hidden with [Hide channels](#hide-channels) (while Hide channels is on). The screen goes black while the channel changes. Every other key and every click does nothing, and the mouse pointer hides after 3 seconds without movement. If the browser blocks sound, the site's **TAP FOR SOUND** shows; a click or the first Page Up or Page Down turns sound on. If the last channel is hidden, the next visible channel plays; if every channel is hidden, the screen stays black. The channel is shared with the normal site. None of Delve's other features run in the Cable box. Use the browser's Back button to leave.
 
 ## Always on
 

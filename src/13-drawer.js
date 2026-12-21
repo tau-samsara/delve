@@ -46,6 +46,9 @@ html[data-delve-update] [data-delve-btn] { border-color: var(--gold, #ffd740); a
 @media (prefers-reduced-motion: reduce) {
   html[data-delve-update] [data-delve-btn] { animation: none; box-shadow: 0 0 8px 2px var(--gold, #ffd740); }
 }
+.delve-cablebox-bar { padding: var(--space-3, 12px) var(--space-4, 16px); }
+.delve-cablebox-link { display: block; box-sizing: border-box; width: 100%; text-align: center; text-decoration: none; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+.delve-cablebox-link:focus-visible { outline: 2px solid var(--cyan, #00ccdd); outline-offset: 2px; }
 .delve-footer { padding: var(--space-4, 16px); border-top: 1px solid var(--border-color, rgb(38, 82, 178)); }
 .delve-update-status { display: block; margin-bottom: var(--space-3, 12px); font-size: 12px; }
 .delve-update-btn { display: block; box-sizing: border-box; width: 100%; text-align: center; text-decoration: none; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
@@ -305,7 +308,16 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     newsBtn.addEventListener('click', openChangelog);
     footer.append(updateStatus, updateBtn, newsBtn, resetBtn);
 
-    drawer.append(head, scroll, footer);
+    // Cable box: a link, not a switch; it opens in this tab so Back returns here.
+    const cableBoxBar = document.createElement('div');
+    cableBoxBar.className = 'delve-cablebox-bar';
+    const cableBoxLink = document.createElement('a');
+    cableBoxLink.className = 'delve-cablebox-link bbtn bbtn-outline';
+    cableBoxLink.href = '/?cablebox';
+    cableBoxLink.textContent = 'Cable box';
+    cableBoxBar.append(cableBoxLink);
+
+    drawer.append(head, scroll, cableBoxBar, footer);
     root.append(scrim, drawer);
   }
 

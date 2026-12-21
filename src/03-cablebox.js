@@ -1,0 +1,168 @@
+  // ---------------------------------------------------------------------------
+  // Cable box (?cablebox): the site's video fills the window and Page Up / Page Down change the channel. Every other key
+  // and every click does nothing. Nothing else of Delve runs here.
+  // ---------------------------------------------------------------------------
+  function startCableBox() {
+    const LINEUP_URL = 'https://data.spelunkr.tv/lineup.json';
+    const SITE_LAST_CHANNEL_KEY = 'spelunkr-last-channel';
+    const SITE_DIAL_DIGITS = 3;   // the site tunes at once when this many digits are typed
+    const CURSOR_IDLE_MS = 3000;
+    const CABLE_BOX_CSS = `
+html.delve-cablebox, html.delve-cablebox body { background: #000 !important; overflow: hidden !important; }
+html.delve-cablebox body { visibility: hidden !important; }
+html.delve-cablebox .stage-video-wrap {
+  visibility: visible !important; position: fixed !important; inset: 0 !important; z-index: 2147483646 !important;
+  width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+  box-shadow: none !important; transform: none !important; aspect-ratio: auto !important; background: #000 !important;
+}
+html.delve-cablebox .stage-video-wrap > * { visibility: hidden !important; }
+html.delve-cablebox .stage-video-wrap > :is(.stage-video, .bump-renderer, .up-next-card, .stage-sound-prompt) { visibility: visible !important; }
+html.delve-cablebox .stage-video-wrap > .stage-video {
+  position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
+  object-fit: contain !important; background: #000 !important;
+}
+html.delve-cablebox .stage-video-wrap.switching > .stage-video { visibility: hidden !important; }
+html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle * { cursor: none !important; }
+`;
+
+    root.classList.add('delve-cablebox');
+    const style = document.createElement('style');
+    style.textContent = CABLE_BOX_CSS;
+    root.appendChild(style);
+
+    const currentChannelId = () => decodeURIComponent(location.pathname.split('/')[1] || '');
+    function hiddenChannelIds() {
+      try {
+        const raw = GM_getValue('settings', null);
+        const saved = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (!saved || saved.hideChannelsOn !== true || !Array.isArray(saved.hiddenChannels)) return [];
+        return saved.hiddenChannels.filter(id => typeof id === 'string');
+      } catch (e) { return []; }
+    }
+
+    // Start on the site's Watch screen for its last channel; replacing the address adds no history entry, so Back leaves.
+    let siteLastChannel = null;
+    try { siteLastChannel = localStorage.getItem(SITE_LAST_CHANNEL_KEY); } catch (e) { /* storage blocked */ }
+    if (!currentChannelId() && siteLastChannel) {
+      history.replaceState(history.state, '', '/' + encodeURIComponent(siteLastChannel) + location.search + location.hash);
+    }
+
+    let dialOrder = null;   // [{ id, dial }] in dial order
+    function loadLineup() {
+      return fetch(LINEUP_URL)
+        .then(response => { if (!response.ok) throw new Error('HTTP ' + response.status); return response.json(); })
+        .catch(err => {
+          if (typeof GM_xmlhttpRequest !== 'function') throw err;
+          return new Promise((resolve, reject) => GM_xmlhttpRequest({
+            method: 'GET', url: LINEUP_URL, responseType: 'json',
+            onload: r => {
+              if (r.status >= 300) return reject(new Error('HTTP ' + r.status));
+              try { resolve(typeof r.response === 'string' ? JSON.parse(r.response) : r.response); }
+              catch (e) { reject(e); }
+            },
+            onerror: reject,
+          }));
+        });
+    }
+    loadLineup()
+      .then(lineup => {
+        dialOrder = lineup.channels
+          .filter(channel => channel && typeof channel.id === 'string' && Number.isInteger(channel.dial) && !channel.comingSoon)
+          .sort((a, b) => a.dial - b.dial)
+          .map(channel => ({ id: channel.id, dial: channel.dial }));
+        if (!dialOrder.length) throw new Error('no channels');
+        if (!currentChannelId()) {
+          const first = dialOrder.find(channel => hiddenChannelIds().indexOf(channel.id) === -1);
+          if (first) location.replace('/' + encodeURIComponent(first.id) + location.search + location.hash);
+          return;
+        }
+        guardHiddenChannel();
+      })
+      .catch(() => console.warn('[delve] data.spelunkr.tv lineup.json not loaded; Cable box channel keys unavailable'));
+
+    // The site's own direct dial: typed digits tune that channel.
+    function tune(dial) {
+      for (const key of String(dial).padStart(SITE_DIAL_DIGITS, '0')) {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      }
+    }
+    function nextVisibleChannel(direction) {
+      if (!dialOrder) return null;
+      const hidden = hiddenChannelIds();
+      const count = dialOrder.length;
+      let index = dialOrder.findIndex(channel => channel.id === currentChannelId());
+      if (index === -1) index = direction > 0 ? -1 : 0;
+      for (let step = 1; step <= count; step++) {
+        const channel = dialOrder[((index + direction * step) % count + count) % count];
+        if (hidden.indexOf(channel.id) === -1) return channel;
+      }
+      return null;
+    }
+    function changeChannel(direction) {
+      const channel = nextVisibleChannel(direction);
+      if (channel && channel.id !== currentChannelId()) tune(channel.dial);
+    }
+
+    // A hidden channel never plays: it moves on to the next visible one, or stays black when every channel is hidden.
+    let watchedVideo = null, movedOffChannel = '';
+    function guardHiddenChannel() {
+      const video = document.querySelector('.stage-video');
+      if (video && video !== watchedVideo) {
+        watchedVideo = video;
+        new MutationObserver(guardHiddenChannel).observe(video, { attributes: true, attributeFilter: ['src'] });
+      }
+      const channel = currentChannelId();
+      if (hiddenChannelIds().indexOf(channel) === -1) return;
+      if (video && video.getAttribute('src')) { video.pause(); video.removeAttribute('src'); video.load(); }
+      if (!dialOrder || movedOffChannel === channel) return;
+      movedOffChannel = channel;
+      changeChannel(1);
+    }
+    new MutationObserver(() => {
+      if (document.querySelector('.stage-video') !== watchedVideo) guardHiddenChannel();
+    }).observe(root, { childList: true, subtree: true });
+
+    // The site shows TAP FOR SOUND when the browser blocks sound; the first click or channel key presses it.
+    function turnSoundOn() {
+      const prompt = document.querySelector('.stage-sound-prompt');
+      if (prompt) prompt.click();
+    }
+
+    // Capture on window runs before any of the site's listeners; the site sees only the digits Delve types.
+    const BROWSER_NAVIGATION_KEYS = ['BrowserBack', 'BrowserForward'];
+    function blockKey(event) {
+      if (!event.isTrusted) return;
+      event.stopImmediatePropagation();
+      const browserShortcut = event.ctrlKey || event.altKey || event.metaKey || /^F\d+$/.test(event.key)
+        || BROWSER_NAVIGATION_KEYS.indexOf(event.key) !== -1;
+      if (browserShortcut) return;
+      event.preventDefault();
+      if (event.type !== 'keydown' || (event.key !== 'PageUp' && event.key !== 'PageDown')) return;
+      turnSoundOn();
+      changeChannel(event.key === 'PageUp' ? 1 : -1);
+    }
+    ['keydown', 'keypress', 'keyup'].forEach(type => window.addEventListener(type, blockKey, true));
+
+    function blockPointer(event) {
+      if (!event.isTrusted) return;
+      event.stopImmediatePropagation();
+      if (event.type === 'click') turnSoundOn();
+    }
+    ['click', 'dblclick', 'auxclick', 'contextmenu', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel']
+      .forEach(type => window.addEventListener(type, blockPointer, true));
+
+    let cursorTimer = 0;
+    function showCursor() {
+      root.classList.remove('delve-cablebox-idle');
+      clearTimeout(cursorTimer);
+      cursorTimer = setTimeout(() => root.classList.add('delve-cablebox-idle'), CURSOR_IDLE_MS);
+    }
+    window.addEventListener('mousemove', showCursor, true);
+    showCursor();
+  }
+  if (/[?&]cablebox(=|&|$)/.test(location.search)) {
+    startCableBox();
+    return;
+  }
+

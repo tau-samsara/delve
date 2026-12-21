@@ -4,6 +4,15 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.0] - 2026-12-21
+
+### Added
+
+- Cable box, a TV mode modeled on an old cable box, opened with the CABLE BOX button at the bottom of the DELVE menu or at spelunkr.tv/?cablebox. It is being built in pieces; so far it plays the site's last channel full-window with black bars, and Page Up and Page Down change the channel.
+- In the Cable box, channel changes wrap around at the ends of the dial and skip hidden channels. The screen goes black while the channel changes.
+- In the Cable box, every other key and every click does nothing, and the mouse pointer hides after 3 seconds without movement. Use the browser's Back button to leave.
+- None of Delve's other features run in the Cable box.
+
 ## [0.43.98] - 2026-12-21
 
 ### Added
