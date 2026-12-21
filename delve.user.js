@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.3
+// @version      0.44.4
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -304,8 +304,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       return banner;
     }
 
-    const hourMinute = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0');
-    const meridiem = date => (date.getHours() < 12 ? 'a' : 'p');
+    const clockTime = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0') + (date.getHours() < 12 ? 'a' : 'p');
     const textOf = (scope, selector) => {
       const node = scope.querySelector(selector);
       return node ? node.textContent.trim() : '';
@@ -337,7 +336,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       const remaining = clockSeconds(textOf(info, '.vcr-remaining'));
       const start = elapsed === null ? null : new Date(now - elapsed * 1000);
       const end = siteTime(textOf(info, '.player-upcoming-time'), now) || (remaining === null ? null : new Date(+now + remaining * 1000));
-      const slot = start && end ? hourMinute(start) + ' - ' + hourMinute(end) + meridiem(end) : '';
+      const slot = start && end ? clockTime(start) + ' - ' + clockTime(end) : '';
       return { title, year, slot, description: textOf(info, '.player-info-desc') };
     }
 
@@ -353,7 +352,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       const details = programDetails(channel, title) || { year: '', description: '' };
       return {
         title: 'Up Next: ' + title, year: details.year,
-        slot: start ? 'Starts ' + hourMinute(start) + meridiem(start) : '', description: details.description,
+        slot: start ? 'Starts ' + clockTime(start) : '', description: details.description,
       };
     }
 
@@ -414,7 +413,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       const now = new Date();
       const number = String(shownChannel.dial).padStart(2, '0');
       channelText.textContent = number + ' ' + shownChannel.name;
-      clockText.textContent = hourMinute(now) + meridiem(now) + 'm';
+      clockText.textContent = clockTime(now);
       const program = siteProgram(shownChannel) || siteNextProgram(shownChannel);
       titleText.textContent = program ? program.title : '';
       slotText.textContent = program ? program.slot : '';

@@ -4,6 +4,12 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.4] - 2026-12-21
+
+### Changed
+
+- Every time on the Cable box channel banner ends in a or p: the clock, both ends of the time slot, and the ad break's start time.
+
 ## [0.44.3] - 2026-12-21
 
 ### Added
