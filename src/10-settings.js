@@ -29,7 +29,6 @@
     sortOn: false,        // Sort drop-down
     theater: false,       // THEATER button on the player
     clock24: false,       // times shown as 13:00 instead of 1:00 PM
-    tagTips: false,       // hover text on the guide's REWIND tag
     watchers: false,      // total watcher count beside the nav bar clock and as a card on the home page
     pictureOn: false,     // brightness and contrast sliders for the video
     brightness: 100,      // percent, PICTURE_SLIDERS
@@ -146,7 +145,7 @@
     tapesOn: false,       // tape stack: Check out tape on program cards, a TAPES tab, and a TAPES channel
   };
   const DRAWER_GROUPS = [['layout', 'Layout'], ['theme', 'Theme'], ['guide', 'Guide'], ['player', 'Player']];
-  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['clock24', '24-hour clock', 'guide'], ['tagTips', 'Tag tooltips', 'guide'], ['watchers', 'Watcher count', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['hideOn', 'Hide options', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player']];
+  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['clock24', '24-hour clock', 'guide'], ['watchers', 'Watcher count', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['hideOn', 'Hide options', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player']];
   const AUTO_SPELUNK_INTERVALS = [[0, 'Off'], [15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min']];
   const WATERMARK_SLIDERS = [['watermarkSize', 'Size', { min: 4, max: 20, step: 1 }], ['watermarkOpacity', 'Opacity', { min: 1, max: 50, step: 1 }], ['watermarkAcross', 'In from the side', { min: 0, max: 50, step: 1 }], ['watermarkDown', 'In from the top/bottom', { min: 0, max: 50, step: 1 }]];
   const WATERMARK_CORNERS = [['top-left', '↖', 'Top left'], ['top-right', '↗', 'Top right'], ['bottom-left', '↙', 'Bottom left'], ['bottom-right', '↘', 'Bottom right']];

@@ -234,7 +234,6 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
         ensurePicture();
         ensureAudio();
         ensureClock24();
-        ensureTagTips();
         ensureWatchers();
         ensureTapes();
       });

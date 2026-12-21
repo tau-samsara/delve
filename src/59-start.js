@@ -115,14 +115,6 @@
     });
   }
 
-  const REWIND_TIP = 'Rewind: original broadcasts, with commercials, variety programming and whole blocks.';
-  function ensureTagTips() {
-    document.querySelectorAll('.grid-channel-rewind').forEach(tag => {
-      if (settings.tagTips) { if (!tag.title) { tag.title = REWIND_TIP; tag.dataset.delveTip = ''; } }
-      else if ('delveTip' in tag.dataset) { tag.removeAttribute('title'); delete tag.dataset.delveTip; }
-    });
-  }
-
   // Watcher count. The number is copied from the site's own (hidden) header badge; the home page never loads it, so the
   // last copy is kept until reload.
   let siteWatchers = null;
@@ -178,7 +170,6 @@
       ensureWatermark();
       ensureCrt();
       ensureClock24();
-      ensureTagTips();
       ensureWatchers();
       ensureTapes();
       ensureGuide();
