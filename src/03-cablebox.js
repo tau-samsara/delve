@@ -48,7 +48,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       history.replaceState(history.state, '', '/' + encodeURIComponent(siteLastChannel) + location.search + location.hash);
     }
 
-    let dialOrder = null;   // [{ id, dial }] in dial order
+    const banner = startCableBanner();
+    let dialOrder = null;   // [{ id, dial, name }] in dial order
     function loadLineup() {
       return fetch(LINEUP_URL)
         .then(response => { if (!response.ok) throw new Error('HTTP ' + response.status); return response.json(); })
@@ -70,7 +71,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         dialOrder = lineup.channels
           .filter(channel => channel && typeof channel.id === 'string' && Number.isInteger(channel.dial) && !channel.comingSoon)
           .sort((a, b) => a.dial - b.dial)
-          .map(channel => ({ id: channel.id, dial: channel.dial }));
+          .map(channel => ({ id: channel.id, dial: channel.dial, name: typeof channel.name === 'string' ? channel.name : '' }));
         if (!dialOrder.length) throw new Error('no channels');
         if (!currentChannelId()) {
           const first = dialOrder.find(channel => hiddenChannelIds().indexOf(channel.id) === -1);
@@ -78,6 +79,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
           return;
         }
         guardHiddenChannel();
+        const current = dialOrder.find(channel => channel.id === currentChannelId());
+        if (current && hiddenChannelIds().indexOf(current.id) === -1) banner.show(current);
       })
       .catch(() => console.warn('[delve] data.spelunkr.tv lineup.json not loaded; Cable box channel keys unavailable'));
 
@@ -101,7 +104,9 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     }
     function changeChannel(direction) {
       const channel = nextVisibleChannel(direction);
-      if (channel && channel.id !== currentChannelId()) tune(channel.dial);
+      if (!channel || channel.id === currentChannelId()) return;
+      tune(channel.dial);
+      banner.show(channel);
     }
 
     // A hidden channel never plays: it moves on to the next visible one, or stays black when every channel is hidden.
