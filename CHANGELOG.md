@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.13] - 2026-12-21
+
+### Added
+
+- Cable box Guide Colors Setup: Guide Colors Setup on the Setup page opens a list of 13 color palettes over two pages, with More Choices to show there is another page. Esc goes back to the Setup page.
+- The palettes are placeholders until their colors are added.
+
 ## [0.44.12] - 2026-12-21
 
 ### Added
