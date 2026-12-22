@@ -10,6 +10,7 @@
     const STALE_MS = 30 * 60 * 1000;
     const MAX_LATER_PRESSES = 60;
     const WAIT_MS = 20000;
+    const ROWS_WAIT_MS = 5000;
 
     // { year, description, director, stars, mature } from the channel's data.spelunkr.tv details, or null until found.
     const detailsByProgram = new Map(), versionFiles = new Map();
@@ -99,6 +100,8 @@
       const sixHours = await waitFor(() => doc.querySelector('button.sched-key[aria-label="Show 6 hours"]'), 3000);
       if (sixHours) sixHours.click();
       if (!await waitFor(() => doc.querySelector('.sgrid-row[data-channel] .sgrid-cell'))) throw new Error('no grid cells');
+      // The site fills the rows a few at a time.
+      await waitFor(() => [...doc.querySelectorAll('.sgrid-row[data-channel]')].every(row => row.querySelector('.sgrid-cell')), ROWS_WAIT_MS);
 
       let tickReference = Date.now();
       const blockChannels = new Map();   // channelId -> true / false once its first cell was opened
@@ -143,6 +146,10 @@
             await waitFor(() => !doc.querySelector('.sgrid-card .scard'), 1000);
           }
         }
+        if (!firstReadDone) {   // the grid already holds at least the next six hours; later ones follow
+          firstReadDone = true;
+          listeners.forEach(listener => listener());
+        }
         if (latest >= until) break;
         const later = doc.querySelector('button.sched-key[aria-label="Later"]');
         if (!later || later.disabled) break;
@@ -152,7 +159,6 @@
         await waitFor(() => gridPosition(doc) !== before, 2000);
       }
       loadedAt = Date.now();
-      firstReadDone = true;
       listeners.forEach(listener => listener());
     }
 
@@ -181,7 +187,7 @@
         end: index + 1 < list.length ? list[index + 1].start : program.end,
       })).filter(program => program.start < to && (program.end > from || Number.isNaN(program.end)));
     }
-    // True once the first read has finished, even if it failed.
+    // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;
     return { load, isReady, programs, programDetails, onUpdate: listener => listeners.push(listener) };
   }
