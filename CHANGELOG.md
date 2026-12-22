@@ -4,6 +4,18 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.14] - 2026-12-21
+
+### Added
+
+- Cable box guide color palettes: highlighting one of the 13 palettes on Guide Colors Setup recolors every Cable box screen at once. Enter keeps it and Esc without Enter puts back the one you had.
+- The kept palette is remembered after a reload.
+
+### Changed
+
+- The Cable box now starts in the Topaz Blue palette, a brighter blue than before, with near-white text.
+- Menu buttons take the palette's button color.
+
 ## [0.44.13] - 2026-12-21
 
 ### Added

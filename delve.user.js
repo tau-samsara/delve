@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.13
+// @version      0.44.14
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -69,15 +69,16 @@
     const SCHEDULE_DELAY_MS = 5000;   // the guide's listings load once the channel has had time to start
     const CABLE_BOX_CSS = `
 html.delve-cablebox, html.delve-cablebox body { background: #000 !important; overflow: hidden !important; }
-/* The look of the banner, guide and popup, sampled from an Xfinity guide; --cb-u is 1% of the height, less when narrower than 4:3. */
+/* The look of every Cable box screen; the palette colors here are Topaz Blue's, and the kept palette replaces them.
+   --cb-u is 1% of the height, less when narrower than 4:3. */
 html.delve-cablebox {
   --cb-u: min(1vh, 0.75vw);
   --cb-font: Helvetica, Arial, sans-serif; --cb-weight: bold;
-  --cb-text: #c8e3ea; --cb-shadow: #000;
-  --cb-bar: #13334b; --cb-divider: #03060c; --cb-info-dark: #0b1418; --cb-info-light: #2e6288;
-  --cb-program: #033e6e; --cb-channel: #6aaad9; --cb-channel-text: #040e28; --cb-channel-edge: #aad0de;
-  --cb-line: #7fb0c4; --cb-highlight: #e1eaa6; --cb-highlight-text: #060801;
-  --cb-hints-top: #1a5279; --cb-hints-bottom: #122030;
+  --cb-text: #e6e8ea; --cb-shadow: #000;
+  --cb-bar: #094071; --cb-divider: #03060c; --cb-info-dark: #16272f; --cb-info-light: #376594;
+  --cb-program: #385c95; --cb-channel: #89aad1; --cb-channel-text: #040e28; --cb-channel-edge: #b8cce3;
+  --cb-line: #89aad1; --cb-highlight: #e1eaa6; --cb-highlight-text: #060801;
+  --cb-hints-top: #396192; --cb-hints-bottom: #203649;
   --cb-size-name: calc(var(--cb-u) * 8); --cb-size-large: calc(var(--cb-u) * 3.8);
   --cb-size-body: calc(var(--cb-u) * 3.4); --cb-size-hint: calc(var(--cb-u) * 2.8);
   --cb-divider-width: calc(var(--cb-u) * 0.7); --cb-line-width: calc(var(--cb-u) * 0.35);
@@ -146,7 +147,30 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       schedule, visibleChannels, currentChannelId, watch: watchChannel,
       showInfo: (channel, program) => programView.open(channel, program),
     });
-    const mainMenu = startCableMainMenu();
+    // Guide colors: the kept palette is saved in Delve's settings; Guide Colors Setup previews others on the way.
+    function keptPaletteKey() {
+      try {
+        const raw = GM_getValue('settings', null);
+        const saved = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (saved && cableBoxPalettes().some(palette => palette.key === saved.cableBoxPalette)) return saved.cableBoxPalette;
+      } catch (e) { /* unreadable settings: the default */ }
+      return cableBoxPalettes()[0].key;
+    }
+    function showPalette(key) {
+      const palette = cableBoxPalettes().find(candidate => candidate.key === key) || cableBoxPalettes()[0];
+      for (const name in palette.colors) root.style.setProperty('--cb-' + name, palette.colors[name]);
+    }
+    function keepPalette(key) {
+      try {
+        const raw = GM_getValue('settings', null);
+        const saved = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        GM_setValue('settings', Object.assign(saved && typeof saved === 'object' ? saved : {}, { cableBoxPalette: key }));
+      } catch (e) { console.warn('[delve] could not save the Cable box palette', e); }
+    }
+    showPalette(keptPaletteKey());
+    const mainMenu = startCableMainMenu({
+      palettes: cableBoxPalettes(), keptPalette: keptPaletteKey, previewPalette: showPalette, keepPalette,
+    });
     const quickMenu = startCableQuickMenu({ openMainMenu: () => mainMenu.open(), openGuide: () => guide.open() });
     const programView = startCableProgramView({ schedule, watch: channel => { guide.close(); watchChannel(channel); } });
     getJSON(LINEUP_URL)
@@ -297,6 +321,30 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     }
     window.addEventListener('mousemove', showCursor, true);
     showCursor();
+  }
+  // The 13 guide color palettes, sampled from an Explorer guide's Guide Colors Setup; the first is the default.
+  // Each sets the theme's palette colors; the guide's cells, edges and lines take the menu's button colors.
+  function cableBoxPalettes() {
+    const mix = (color, other, share) => '#' + [1, 3, 5].map(at => Math.round(parseInt(color.substr(at, 2), 16) * (1 - share)
+      + parseInt(other.substr(at, 2), 16) * share).toString(16).padStart(2, '0')).join('');
+    return [   // key (saved), name, top bar, panel top, panel bottom, button fill, button border, bottom strip top and bottom
+      ['topaz-blue', 'Topaz Blue', '#094071', '#16272f', '#376594', '#385c95', '#89aad1', '#396192', '#203649'],
+      ['navy-blue', 'Navy Blue', '#202741', '#0c0f1c', '#272c59', '#333659', '#a1a6bb', '#2a2f53', '#151a2e'],
+      ['big-sky-blue', 'Big Sky Blue', '#205f82', '#051d26', '#195676', '#39799f', '#7aa7bc', '#1a5677', '#0e2f3d'],
+      ['peacock-blue', 'Peacock Blue', '#074151', '#17272f', '#40688e', '#345d81', '#87abc0', '#3d6a8b', '#1e3b4a'],
+      ['pewter', 'Pewter', '#202741', '#0d1017', '#1e2137', '#3a3a4e', '#9ba0b4', '#1d2137', '#0e151c'],
+      ['black-onyx', 'Black Onyx', '#4c5149', '#171c16', '#464b45', '#2e3032', '#a2a7a1', '#454a44', '#282823'],
+      ['eggplant', 'Eggplant', '#2f2b42', '#050c0f', '#17152e', '#3d394d', '#a7a3b5', '#19152a', '#0d0f15'],
+      ['purple-royale', 'Purple Royale', '#3b2251', '#161420', '#473257', '#53396a', '#ad9ec1', '#483059', '#261d33'],
+      ['burgundy', 'Burgundy', '#4a2131', '#140f10', '#482638', '#583340', '#b49ba7', '#492736', '#26161c'],
+      ['mountain-silver', 'Mountain Silver', '#294853', '#141d1b', '#385862', '#435d6b', '#93a8b0', '#3b5662', '#202f35'],
+      ['arctic-silver', 'Arctic Silver', '#495d98', '#202b2f', '#5a70a7', '#6476a8', '#8c9dc2', '#5c70a5', '#343e50'],
+      ['evergreen', 'Evergreen', '#0a514a', '#041d15', '#064b40', '#08584f', '#83b8b4', '#064a40', '#072a22'],
+      ['sage', 'Sage', '#416030', '#151f0f', '#375626', '#5a7640', '#93ab85', '#3a5627', '#1e2e13'],
+    ].map(([key, name, bar, panelTop, panelBottom, button, border, stripTop, stripBottom]) => ({ key, name, colors: {
+      bar, 'info-dark': panelTop, 'info-light': panelBottom, program: button, channel: border,
+      'channel-edge': mix(border, '#ffffff', 0.4), line: border, 'hints-top': stripTop, 'hints-bottom': stripBottom,
+    } }));
   }
   // The Cable box guide reads /schedule in an unseen frame; Delve stays out of it.
   if (window !== window.top && /[?&]delve-schedule(&|$)/.test(location.search)) return;
@@ -1258,9 +1306,10 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
   // ---------------------------------------------------------------------------
   // Cable box Main Menu (from the quick menu) and its Setup and Guide Colors Setup pages: the guide's top bar and picture,
   // a panel naming the highlighted button, and a grid of pill buttons, 10 to a sheet. Placeholder buttons do nothing.
+  // On Guide Colors Setup the highlighted palette is shown at once, Enter keeps it, and Esc puts back the kept one.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableMainMenu() {
+  function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10;
@@ -1297,7 +1346,7 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
 .delve-cablebox-main-more { text-align: center; }
 .delve-cablebox-main-more[hidden] { display: none; }
 .delve-cablebox-main-button {
-  padding: calc(var(--u) * 0.8) 0; text-align: center; background: var(--cb-bar);
+  padding: calc(var(--u) * 0.8) 0; text-align: center; background: var(--cb-program);
   border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px;
 }
 .delve-cablebox-main-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
@@ -1308,19 +1357,21 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
 `;
     const SVG = 'http://www.w3.org/2000/svg';
     const WRENCH = 'M14.5 3.5a5 5 0 0 0-5.6 6.7L3.4 15.7a2 2 0 0 0 2.9 2.9l5.5-5.5a5 5 0 0 0 6.7-5.6l-3 3-2.6-.6-.6-2.6z';
-    const PAGES = {   // back is the page Esc returns to (none: Esc closes); press is null until the button's screen exists
+    // back is the page Esc returns to (none: Esc closes); press is null until the button's screen exists;
+    // highlight runs when a button is highlighted, leave when Esc goes back from the page.
+    const PAGES = {
       main: { heading: 'Main Menu', back: null, buttons: [
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
       ] },
       setup: { heading: 'Setup', icon: WRENCH, back: 'main', buttons: [
         { name: 'Guide Setup', about: 'Configure the general settings for your program guide.', press: null },
         { name: 'Favorite Lists Setup', about: 'Create and edit your lists of favorite channels.', press: null },
-        { name: 'Guide Colors Setup', about: 'Choose the colors for your program guide.', press: () => openSubpage('colors') },
+        { name: 'Guide Colors Setup', about: 'Choose the colors for your program guide.',
+          press: () => openSubpage('colors', palettes.findIndex(palette => palette.key === keptPalette())) },
       ] },
-      colors: { heading: 'Guide Colors Setup', back: 'setup', buttons: [
-        'Topaz Blue', 'Navy Blue', 'Big Sky Blue', 'Peacock Blue', 'Pewter', 'Black Onyx', 'Eggplant', 'Purple Royale', 'Burgundy',
-        'Mountain Silver', 'Arctic Silver', 'Evergreen', 'Sage',
-      ].map(name => ({ name, about: `Change your guide's color palette to ${name}.`, press: null })) },
+      colors: { heading: 'Guide Colors Setup', back: 'setup',
+        highlight: button => previewPalette(button.key), leave: () => previewPalette(keptPalette()),
+        buttons: palettes.map(({ key, name }) => ({ key, name, about: `Change your guide's color palette to ${name}.`, press: () => keepPalette(key) })) },
     };
 
     const clockTime = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0') + (date.getHours() < 12 ? 'a' : 'p');
@@ -1381,11 +1432,11 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
       selected = highlight;
       shownSheet = -1;
       parts.heading.replaceChildren(...iconAndName(PAGES[page].icon, PAGES[page].heading));
-      render();
+      highlightChanged();
     }
-    function openSubpage(name) {
+    function openSubpage(name, highlight = 0) {
       backHighlights.push(selected);
-      showPage(name);
+      showPage(name, Math.max(0, highlight));
     }
     // Buttons are drawn a sheet at a time; More Choices points to the other sheets.
     let shownSheet = -1;
@@ -1397,6 +1448,10 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
         .map(button => node('div', 'delve-cablebox-main-button', button.name)));
       parts.more.hidden = lastSheet === 0;
       parts.more.textContent = sheet < lastSheet ? 'More ▼ Choices' : 'More ▲ Choices';
+    }
+    function highlightChanged() {
+      if (PAGES[page].highlight) PAGES[page].highlight(PAGES[page].buttons[selected]);
+      render();
     }
     function render() {
       if (!isOpen()) return;
@@ -1431,11 +1486,14 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
       const { back, buttons } = PAGES[page];
       if (name === 'Escape') {
         if (!back) close();
-        else showPage(back, backHighlights.pop());
+        else {
+          if (PAGES[page].leave) PAGES[page].leave();
+          showPage(back, backHighlights.pop());
+        }
       } else if (name in MOVES) {
         const next = selected + MOVES[name];
         const sameRow = Math.floor(next / COLUMNS) === Math.floor(selected / COLUMNS);
-        if (next >= 0 && next < buttons.length && (Math.abs(MOVES[name]) === COLUMNS || sameRow)) { selected = next; render(); }
+        if (next >= 0 && next < buttons.length && (Math.abs(MOVES[name]) === COLUMNS || sameRow)) { selected = next; highlightChanged(); }
       } else if (name === 'Enter' && buttons[selected].press) buttons[selected].press();
     }
     return { open, close, isOpen, key };
@@ -1465,6 +1523,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
     sort: 'dial',        // 'dial' | 'name' | 'viewers' | 'favorites'
     volume: 0.5,         // remembered between page loads
     muted: true,         // remembered between page loads
+    cableBoxPalette: 'topaz-blue',   // the Cable box's guide colors, a cableBoxPalettes() key
     // Feature switches in the drawer; all off by default
     programInfo: false,   // click-for-info card and IMDb / Archive links
     favoritesOn: false,   // stars and Favorites button
@@ -1702,6 +1761,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
           resave = true;
         }
         if (typeof parsed.favOnly === 'boolean') out.favOnly = parsed.favOnly;
+        if (cableBoxPalettes().some(palette => palette.key === parsed.cableBoxPalette)) out.cableBoxPalette = parsed.cableBoxPalette;
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;
         if (typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 1) out.volume = parsed.volume;

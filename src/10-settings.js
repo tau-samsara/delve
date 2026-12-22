@@ -23,6 +23,7 @@
     sort: 'dial',        // 'dial' | 'name' | 'viewers' | 'favorites'
     volume: 0.5,         // remembered between page loads
     muted: true,         // remembered between page loads
+    cableBoxPalette: 'topaz-blue',   // the Cable box's guide colors, a cableBoxPalettes() key
     // Feature switches in the drawer; all off by default
     programInfo: false,   // click-for-info card and IMDb / Archive links
     favoritesOn: false,   // stars and Favorites button
@@ -260,6 +261,7 @@
           resave = true;
         }
         if (typeof parsed.favOnly === 'boolean') out.favOnly = parsed.favOnly;
+        if (cableBoxPalettes().some(palette => palette.key === parsed.cableBoxPalette)) out.cableBoxPalette = parsed.cableBoxPalette;
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;
         if (typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 1) out.volume = parsed.volume;

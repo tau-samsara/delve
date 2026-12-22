@@ -1,9 +1,10 @@
   // ---------------------------------------------------------------------------
   // Cable box Main Menu (from the quick menu) and its Setup and Guide Colors Setup pages: the guide's top bar and picture,
   // a panel naming the highlighted button, and a grid of pill buttons, 10 to a sheet. Placeholder buttons do nothing.
+  // On Guide Colors Setup the highlighted palette is shown at once, Enter keeps it, and Esc puts back the kept one.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableMainMenu() {
+  function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10;
@@ -40,7 +41,7 @@
 .delve-cablebox-main-more { text-align: center; }
 .delve-cablebox-main-more[hidden] { display: none; }
 .delve-cablebox-main-button {
-  padding: calc(var(--u) * 0.8) 0; text-align: center; background: var(--cb-bar);
+  padding: calc(var(--u) * 0.8) 0; text-align: center; background: var(--cb-program);
   border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px;
 }
 .delve-cablebox-main-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
@@ -51,19 +52,21 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
 `;
     const SVG = 'http://www.w3.org/2000/svg';
     const WRENCH = 'M14.5 3.5a5 5 0 0 0-5.6 6.7L3.4 15.7a2 2 0 0 0 2.9 2.9l5.5-5.5a5 5 0 0 0 6.7-5.6l-3 3-2.6-.6-.6-2.6z';
-    const PAGES = {   // back is the page Esc returns to (none: Esc closes); press is null until the button's screen exists
+    // back is the page Esc returns to (none: Esc closes); press is null until the button's screen exists;
+    // highlight runs when a button is highlighted, leave when Esc goes back from the page.
+    const PAGES = {
       main: { heading: 'Main Menu', back: null, buttons: [
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
       ] },
       setup: { heading: 'Setup', icon: WRENCH, back: 'main', buttons: [
         { name: 'Guide Setup', about: 'Configure the general settings for your program guide.', press: null },
         { name: 'Favorite Lists Setup', about: 'Create and edit your lists of favorite channels.', press: null },
-        { name: 'Guide Colors Setup', about: 'Choose the colors for your program guide.', press: () => openSubpage('colors') },
+        { name: 'Guide Colors Setup', about: 'Choose the colors for your program guide.',
+          press: () => openSubpage('colors', palettes.findIndex(palette => palette.key === keptPalette())) },
       ] },
-      colors: { heading: 'Guide Colors Setup', back: 'setup', buttons: [
-        'Topaz Blue', 'Navy Blue', 'Big Sky Blue', 'Peacock Blue', 'Pewter', 'Black Onyx', 'Eggplant', 'Purple Royale', 'Burgundy',
-        'Mountain Silver', 'Arctic Silver', 'Evergreen', 'Sage',
-      ].map(name => ({ name, about: `Change your guide's color palette to ${name}.`, press: null })) },
+      colors: { heading: 'Guide Colors Setup', back: 'setup',
+        highlight: button => previewPalette(button.key), leave: () => previewPalette(keptPalette()),
+        buttons: palettes.map(({ key, name }) => ({ key, name, about: `Change your guide's color palette to ${name}.`, press: () => keepPalette(key) })) },
     };
 
     const clockTime = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0') + (date.getHours() < 12 ? 'a' : 'p');
@@ -124,11 +127,11 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
       selected = highlight;
       shownSheet = -1;
       parts.heading.replaceChildren(...iconAndName(PAGES[page].icon, PAGES[page].heading));
-      render();
+      highlightChanged();
     }
-    function openSubpage(name) {
+    function openSubpage(name, highlight = 0) {
       backHighlights.push(selected);
-      showPage(name);
+      showPage(name, Math.max(0, highlight));
     }
     // Buttons are drawn a sheet at a time; More Choices points to the other sheets.
     let shownSheet = -1;
@@ -140,6 +143,10 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
         .map(button => node('div', 'delve-cablebox-main-button', button.name)));
       parts.more.hidden = lastSheet === 0;
       parts.more.textContent = sheet < lastSheet ? 'More ▼ Choices' : 'More ▲ Choices';
+    }
+    function highlightChanged() {
+      if (PAGES[page].highlight) PAGES[page].highlight(PAGES[page].buttons[selected]);
+      render();
     }
     function render() {
       if (!isOpen()) return;
@@ -174,11 +181,14 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
       const { back, buttons } = PAGES[page];
       if (name === 'Escape') {
         if (!back) close();
-        else showPage(back, backHighlights.pop());
+        else {
+          if (PAGES[page].leave) PAGES[page].leave();
+          showPage(back, backHighlights.pop());
+        }
       } else if (name in MOVES) {
         const next = selected + MOVES[name];
         const sameRow = Math.floor(next / COLUMNS) === Math.floor(selected / COLUMNS);
-        if (next >= 0 && next < buttons.length && (Math.abs(MOVES[name]) === COLUMNS || sameRow)) { selected = next; render(); }
+        if (next >= 0 && next < buttons.length && (Math.abs(MOVES[name]) === COLUMNS || sameRow)) { selected = next; highlightChanged(); }
       } else if (name === 'Enter' && buttons[selected].press) buttons[selected].press();
     }
     return { open, close, isOpen, key };
