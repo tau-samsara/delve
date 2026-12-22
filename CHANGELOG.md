@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.12] - 2026-12-21
+
+### Added
+
+- Cable box Setup page: Setup on the Main Menu opens a page with Guide Setup, Favorite Lists Setup and Guide Colors Setup buttons, each with its description above the buttons. Esc goes back to the Main Menu.
+- The three Setup buttons are placeholders for settings screens still to come.
+
 ## [0.44.11] - 2026-12-21
 
 ### Added
