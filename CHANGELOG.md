@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.11] - 2026-12-21
+
+### Added
+
+- Cable box Main Menu: Main Menu in the quick menu opens a menu screen with the picture top right and a Setup button, with its description above the buttons. Esc closes it back to the picture.
+- Setup is a placeholder for a settings screen still to come.
+
 ## [0.44.10] - 2026-12-21
 
 ### Added

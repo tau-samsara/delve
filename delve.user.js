@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.10
+// @version      0.44.11
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -146,7 +146,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       schedule, visibleChannels, currentChannelId, watch: watchChannel,
       showInfo: (channel, program) => programView.open(channel, program),
     });
-    const quickMenu = startCableQuickMenu({ openGuide: () => guide.open() });
+    const mainMenu = startCableMainMenu();
+    const quickMenu = startCableQuickMenu({ openMainMenu: () => mainMenu.open(), openGuide: () => guide.open() });
     const programView = startCableProgramView({ schedule, watch: channel => { guide.close(); watchChannel(channel); } });
     getJSON(LINEUP_URL)
       .then(lineup => {
@@ -248,6 +249,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       const once = !event.repeat;
       if (quickMenu.isOpen()) {
         if (once) quickMenu.key(event.key);
+        return;
+      }
+      if (mainMenu.isOpen()) {
+        if (once) mainMenu.key(event.key);
         return;
       }
       if (programView.isOpen()) {
@@ -1137,10 +1142,10 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
   }
   // ---------------------------------------------------------------------------
   // Cable box quick menu (Tab): a strip across the bottom over the playing picture, with Main Menu, Guide, Search and
-  // Favorites buttons and the highlighted button's label. Only Guide does something so far.
+  // Favorites buttons and the highlighted button's label. Search and Favorites do nothing so far.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableQuickMenu({ openGuide }) {
+  function startCableQuickMenu({ openMainMenu, openGuide }) {
     const MENU_CSS = `
 .delve-cablebox-quick {
   --u: var(--cb-u);
@@ -1168,7 +1173,7 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
 `;
     const SVG = 'http://www.w3.org/2000/svg';
     const BUTTONS = [   // icon shapes as [tag, attributes] on a 24-unit square; press is null until the button's screen exists
-      { label: 'Main Menu - Go to the Main Menu.', press: null,
+      { label: 'Main Menu - Go to the Main Menu.', press: () => openMainMenu(),
         icon: [['rect', { x: 3, y: 3, width: 18, height: 18, rx: 2 }], ['path', { d: 'M7 9h10M7 13h10M7 17h10' }]] },
       { label: 'Guide - Go to the TV Guide.', press: () => openGuide(),
         icon: [['path', { d: 'M3 6h12M3 11h8M3 16h6' }], ['circle', { cx: 17, cy: 16, r: 4.5 }], ['path', { d: 'M17 13.5V16h2' }]] },
@@ -1243,6 +1248,144 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
       else if (name === 'ArrowLeft' || name === 'ArrowRight') {
         selected = Math.max(0, Math.min(BUTTONS.length - 1, selected + (name === 'ArrowRight' ? 1 : -1)));
         render();
+      } else if (name === 'Enter' && BUTTONS[selected].press) {
+        close();
+        BUTTONS[selected].press();
+      }
+    }
+    return { open, close, isOpen, key };
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box Main Menu (from the quick menu): the guide's top bar and picture, a panel naming the highlighted button,
+  // and a grid of pill buttons. Only Setup so far, and it does nothing until its screen exists.
+  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function startCableMainMenu() {
+    const REFRESH_MS = 15000;
+    const COLUMNS = 2;
+    const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
+    const MENU_CSS = `
+.delve-cablebox-main {
+  --u: var(--cb-u);
+  position: fixed; inset: 0; z-index: 2147483645; visibility: visible !important; display: grid; grid-template-rows: 45% 1fr;
+  background: var(--cb-bar); color: var(--cb-text); font: var(--cb-weight) var(--cb-size-large) / 1.25 var(--cb-font);
+  text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow); text-align: left;
+}
+.delve-cablebox-main[hidden] { display: none; }
+.delve-cablebox-main-top { display: grid; grid-template-columns: 57.5% 1fr; min-height: 0; background: #000; }
+.delve-cablebox-main-panel { display: grid; grid-template-rows: 43% 1fr; min-height: 0; }
+.delve-cablebox-main-bar {
+  display: flex; align-items: center; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2.4);
+  background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
+}
+.delve-cablebox-main-name { flex: 1; font-size: var(--cb-size-name); line-height: 1; }
+.delve-cablebox-main-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
+.delve-cablebox-main-about {
+  display: grid; align-content: start; gap: calc(var(--u) * 0.6); padding: calc(var(--u) * 1.2) calc(var(--u) * 2.4);
+  background: linear-gradient(var(--cb-info-dark), var(--cb-info-light)); min-height: 0; overflow: hidden;
+}
+.delve-cablebox-main-heading { text-align: center; }
+.delve-cablebox-main-item { display: flex; align-items: center; gap: calc(var(--u) * 1); color: var(--cb-highlight); }
+.delve-cablebox-main-item > svg { width: 1em; height: 1em; filter: drop-shadow(calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow)); }
+.delve-cablebox-main-buttons {
+  display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); align-content: start; gap: calc(var(--u) * 1.6) calc(var(--u) * 2.4);
+  padding: calc(var(--u) * 3) calc(var(--u) * 6); border-top: var(--cb-divider-width) solid var(--cb-divider);
+}
+.delve-cablebox-main-button {
+  padding: calc(var(--u) * 0.8) 0; text-align: center; background: var(--cb-bar);
+  border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px;
+}
+.delve-cablebox-main-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
+html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
+  left: 57.5vw !important; top: 0 !important; right: auto !important; bottom: auto !important;
+  width: 42.5vw !important; height: 45vh !important; box-sizing: border-box !important;
+}
+`;
+    const SVG = 'http://www.w3.org/2000/svg';
+    const BUTTONS = [   // press is null until the button's screen exists
+      { name: 'Setup', about: 'Access guide, favorites and other settings.', press: null,
+        icon: 'M14.5 3.5a5 5 0 0 0-5.6 6.7L3.4 15.7a2 2 0 0 0 2.9 2.9l5.5-5.5a5 5 0 0 0 6.7-5.6l-3 3-2.6-.6-.6-2.6z' },
+    ];
+
+    const clockTime = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0') + (date.getHours() < 12 ? 'a' : 'p');
+    const node = (tag, className, text) => {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text != null) element.textContent = text;
+      return element;
+    };
+    function icon(path) {
+      const svg = document.createElementNS(SVG, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('aria-hidden', 'true');
+      const shape = document.createElementNS(SVG, 'path');
+      shape.setAttribute('d', path);
+      shape.setAttribute('fill', 'currentColor');
+      svg.appendChild(shape);
+      return svg;
+    }
+
+    let menu = null, parts = null, selected = 0, refreshTimer = 0;
+    function ensureMenu() {
+      if (menu || !document.body) return menu;
+      const style = document.createElement('style');
+      style.textContent = MENU_CSS;
+      root.appendChild(style);
+      parts = {
+        clock: node('span', 'delve-cablebox-main-clock'),
+        item: node('div', 'delve-cablebox-main-item'),
+        about: node('div', 'delve-cablebox-main-text'),
+        buttons: node('div', 'delve-cablebox-main-buttons'),
+      };
+      const logo = node('img', 'delve-cablebox-main-logo');
+      logo.src = LOGO_URL;
+      logo.alt = '';
+      const bar = node('div', 'delve-cablebox-main-bar');
+      bar.append(node('span', 'delve-cablebox-main-name', 'Spelunkr'), parts.clock, logo);
+      const about = node('div', 'delve-cablebox-main-about');
+      about.append(node('div', 'delve-cablebox-main-heading', 'Main Menu'), parts.item, parts.about);
+      const panel = node('div', 'delve-cablebox-main-panel');
+      panel.append(bar, about);
+      const top = node('div', 'delve-cablebox-main-top');
+      top.append(panel, node('div'));
+      parts.buttons.append(...BUTTONS.map(button => node('div', 'delve-cablebox-main-button', button.name)));
+      menu = node('div', 'delve-cablebox-main');
+      menu.hidden = true;
+      menu.append(top, parts.buttons);
+      document.body.appendChild(menu);
+      return menu;
+    }
+    function render() {
+      if (!isOpen()) return;
+      const button = BUTTONS[selected];
+      parts.clock.textContent = clockTime(new Date());
+      parts.item.replaceChildren(icon(button.icon), node('span', '', button.name));
+      parts.about.textContent = button.about;
+      [...parts.buttons.children].forEach((element, index) => element.classList.toggle('delve-cablebox-main-button--on', index === selected));
+    }
+    function open() {
+      if (!ensureMenu()) return;
+      selected = 0;
+      root.classList.add('delve-cablebox-main-open');
+      menu.hidden = false;
+      render();
+      clearInterval(refreshTimer);
+      refreshTimer = setInterval(render, REFRESH_MS);
+    }
+    function close() {
+      clearInterval(refreshTimer);
+      root.classList.remove('delve-cablebox-main-open');
+      if (menu) menu.hidden = true;
+    }
+    const isOpen = () => !!menu && !menu.hidden;
+
+    // A key while the menu is open: arrows move through the grid, row by row.
+    const MOVES = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS, ArrowDown: COLUMNS };
+    function key(name) {
+      if (name === 'Escape') close();
+      else if (name in MOVES) {
+        const next = selected + MOVES[name];
+        if (next >= 0 && next < BUTTONS.length) { selected = next; render(); }
       } else if (name === 'Enter' && BUTTONS[selected].press) {
         close();
         BUTTONS[selected].press();

@@ -1,9 +1,9 @@
   // ---------------------------------------------------------------------------
   // Cable box quick menu (Tab): a strip across the bottom over the playing picture, with Main Menu, Guide, Search and
-  // Favorites buttons and the highlighted button's label. Only Guide does something so far.
+  // Favorites buttons and the highlighted button's label. Search and Favorites do nothing so far.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableQuickMenu({ openGuide }) {
+  function startCableQuickMenu({ openMainMenu, openGuide }) {
     const MENU_CSS = `
 .delve-cablebox-quick {
   --u: var(--cb-u);
@@ -31,7 +31,7 @@
 `;
     const SVG = 'http://www.w3.org/2000/svg';
     const BUTTONS = [   // icon shapes as [tag, attributes] on a 24-unit square; press is null until the button's screen exists
-      { label: 'Main Menu - Go to the Main Menu.', press: null,
+      { label: 'Main Menu - Go to the Main Menu.', press: () => openMainMenu(),
         icon: [['rect', { x: 3, y: 3, width: 18, height: 18, rx: 2 }], ['path', { d: 'M7 9h10M7 13h10M7 17h10' }]] },
       { label: 'Guide - Go to the TV Guide.', press: () => openGuide(),
         icon: [['path', { d: 'M3 6h12M3 11h8M3 16h6' }], ['circle', { cx: 17, cy: 16, r: 4.5 }], ['path', { d: 'M17 13.5V16h2' }]] },
