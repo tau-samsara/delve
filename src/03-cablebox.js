@@ -17,7 +17,8 @@ html.delve-cablebox {
   --cb-font: Helvetica, Arial, sans-serif; --cb-weight: bold;
   --cb-text: #e6e8ea; --cb-shadow: #000;
   --cb-bar: #094071; --cb-divider: #03060c; --cb-info-dark: #16272f; --cb-info-light: #376594;
-  --cb-program: #385c95; --cb-channel: #89aad1; --cb-channel-text: #040e28; --cb-channel-edge: #b8cce3;
+  --cb-program: #033e6e; --cb-button: #385c95; --cb-channel: #89aad1; --cb-channel-text: #040e28;
+  --cb-channel-edge: color-mix(in srgb, var(--cb-channel), #fff 40%);
   --cb-line: #89aad1; --cb-highlight: #e1eaa6; --cb-highlight-text: #060801;
   --cb-hints-top: #396192; --cb-hints-bottom: #203649;
   --cb-size-name: calc(var(--cb-u) * 8); --cb-size-large: calc(var(--cb-u) * 3.8);
@@ -264,10 +265,9 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     showCursor();
   }
   // The 13 guide color palettes, sampled from an Explorer guide's Guide Colors Setup; the first is the default.
-  // Each sets the theme's palette colors; the guide's cells, edges and lines take the menu's button colors.
+  // Each sets the theme's palette colors; the guide's channel cells and grid lines take the menu's button border.
+  // Program cells keep one blue in every palette.
   function cableBoxPalettes() {
-    const mix = (color, other, share) => '#' + [1, 3, 5].map(at => Math.round(parseInt(color.substr(at, 2), 16) * (1 - share)
-      + parseInt(other.substr(at, 2), 16) * share).toString(16).padStart(2, '0')).join('');
     return [   // key (saved), name, top bar, panel top, panel bottom, button fill, button border, bottom strip top and bottom
       ['topaz-blue', 'Topaz Blue', '#094071', '#16272f', '#376594', '#385c95', '#89aad1', '#396192', '#203649'],
       ['navy-blue', 'Navy Blue', '#202741', '#0c0f1c', '#272c59', '#333659', '#a1a6bb', '#2a2f53', '#151a2e'],
@@ -283,8 +283,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       ['evergreen', 'Evergreen', '#0a514a', '#041d15', '#064b40', '#08584f', '#83b8b4', '#064a40', '#072a22'],
       ['sage', 'Sage', '#416030', '#151f0f', '#375626', '#5a7640', '#93ab85', '#3a5627', '#1e2e13'],
     ].map(([key, name, bar, panelTop, panelBottom, button, border, stripTop, stripBottom]) => ({ key, name, colors: {
-      bar, 'info-dark': panelTop, 'info-light': panelBottom, program: button, channel: border,
-      'channel-edge': mix(border, '#ffffff', 0.4), line: border, 'hints-top': stripTop, 'hints-bottom': stripBottom,
+      bar, 'info-dark': panelTop, 'info-light': panelBottom, button, channel: border,
+      line: border, 'hints-top': stripTop, 'hints-bottom': stripBottom,
     } }));
   }
   // The Cable box guide reads /schedule in an unseen frame; Delve stays out of it.

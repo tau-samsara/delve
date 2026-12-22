@@ -199,3 +199,51 @@
     svg.appendChild(path);
     return svg;
   }
+  // A channel's pixel icon from the lineup, drawn as the site draws it; null when the channel has none.
+  function cableChannelIcon(channel, className) {
+    const rows = channel.logomark && channel.logomark.type === 'pixel' && Array.isArray(channel.logomark.rows) ? channel.logomark.rows : null;
+    if (!rows || !rows.length || rows.some(line => typeof line !== 'string' || line.length !== rows.length)) return null;
+    const colors = cableIconColors(channel.color);
+    const SVG = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + rows.length + ' ' + rows.length);
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', className);
+    rows.forEach((line, y) => {
+      for (let x = 0; x < line.length;) {
+        let end = x + 1;
+        while (end < line.length && line[end] === line[x]) end++;
+        if (line[x] !== '.') {
+          const run = document.createElementNS(SVG, 'rect');
+          run.setAttribute('x', x); run.setAttribute('y', y); run.setAttribute('width', end - x); run.setAttribute('height', 1);
+          run.setAttribute('fill', colors[line[x]] || colors.p);
+          svg.appendChild(run);
+        }
+        x = end;
+      }
+    });
+    return svg;
+  }
+  // The site's icon colors by letter: fixed ones, plus the channel color (c), a shade (d) and a light (l) of it.
+  function cableIconColors(color) {
+    const base = /^#[0-9a-f]{6}$/i.test(color || '') ? color.toLowerCase() : '#666666';
+    const [red, green, blue] = [1, 3, 5].map(at => parseInt(base.slice(at, at + 2), 16) / 255);
+    const max = Math.max(red, green, blue), spread = max - Math.min(red, green, blue);
+    let sixth = 0;
+    if (spread) sixth = max === red ? (green - blue) / spread + (green < blue ? 6 : 0) : max === green ? (blue - red) / spread + 2 : (red - green) / spread + 4;
+    const hue = sixth * 60, saturation = max ? spread / max : 0;
+    const hex = (h, s, v) => '#' + [5, 3, 1].map(shift => {
+      const k = (shift + h / 60) % 6;
+      return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0');
+    }).join('');
+    const hueToward = (toward, step) => {
+      const turn = (toward - hue + 540) % 360 - 180;
+      return (hue + Math.sign(turn) * Math.min(step, Math.abs(turn)) + 360) % 360;
+    };
+    return {
+      k: '#0b0f26', n: '#2a3580', s: '#8899cc', p: '#e8eaf0', g: '#ffd740', o: '#d2500c', r: '#c8143c', h: '#1b7a3a', c: base,
+      d: hex(hueToward(255, 14), Math.min(1, saturation * 1.1), max * 0.6),
+      l: hex(hueToward(50, 10), saturation * 0.6, max + (1 - max) * 0.6),
+    };
+  }

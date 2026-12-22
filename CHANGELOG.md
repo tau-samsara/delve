@@ -4,6 +4,20 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.15] - 2026-12-22
+
+### Added
+
+- Cable box guide: each channel shows its icon at the left of its cell.
+- Cable box guide: the strip beside each channel is wider and turns pale yellow on the channel of the selected program.
+
+### Changed
+
+- Cable box guide: program cells stay the same blue in every color palette. Channel cells still follow the palette.
+- Cable box guide: the lines around the channels match the color of the time row.
+- Cable box guide: channel names too long for their cell scroll instead of being cut off.
+- Cable box guide: the heading reads TV Listings.
+
 ## [0.44.14] - 2026-12-21
 
 ### Added

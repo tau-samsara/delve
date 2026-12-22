@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.14
+// @version      0.44.15
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -76,7 +76,8 @@ html.delve-cablebox {
   --cb-font: Helvetica, Arial, sans-serif; --cb-weight: bold;
   --cb-text: #e6e8ea; --cb-shadow: #000;
   --cb-bar: #094071; --cb-divider: #03060c; --cb-info-dark: #16272f; --cb-info-light: #376594;
-  --cb-program: #385c95; --cb-channel: #89aad1; --cb-channel-text: #040e28; --cb-channel-edge: #b8cce3;
+  --cb-program: #033e6e; --cb-button: #385c95; --cb-channel: #89aad1; --cb-channel-text: #040e28;
+  --cb-channel-edge: color-mix(in srgb, var(--cb-channel), #fff 40%);
   --cb-line: #89aad1; --cb-highlight: #e1eaa6; --cb-highlight-text: #060801;
   --cb-hints-top: #396192; --cb-hints-bottom: #203649;
   --cb-size-name: calc(var(--cb-u) * 8); --cb-size-large: calc(var(--cb-u) * 3.8);
@@ -323,10 +324,9 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     showCursor();
   }
   // The 13 guide color palettes, sampled from an Explorer guide's Guide Colors Setup; the first is the default.
-  // Each sets the theme's palette colors; the guide's cells, edges and lines take the menu's button colors.
+  // Each sets the theme's palette colors; the guide's channel cells and grid lines take the menu's button border.
+  // Program cells keep one blue in every palette.
   function cableBoxPalettes() {
-    const mix = (color, other, share) => '#' + [1, 3, 5].map(at => Math.round(parseInt(color.substr(at, 2), 16) * (1 - share)
-      + parseInt(other.substr(at, 2), 16) * share).toString(16).padStart(2, '0')).join('');
     return [   // key (saved), name, top bar, panel top, panel bottom, button fill, button border, bottom strip top and bottom
       ['topaz-blue', 'Topaz Blue', '#094071', '#16272f', '#376594', '#385c95', '#89aad1', '#396192', '#203649'],
       ['navy-blue', 'Navy Blue', '#202741', '#0c0f1c', '#272c59', '#333659', '#a1a6bb', '#2a2f53', '#151a2e'],
@@ -342,8 +342,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       ['evergreen', 'Evergreen', '#0a514a', '#041d15', '#064b40', '#08584f', '#83b8b4', '#064a40', '#072a22'],
       ['sage', 'Sage', '#416030', '#151f0f', '#375626', '#5a7640', '#93ab85', '#3a5627', '#1e2e13'],
     ].map(([key, name, bar, panelTop, panelBottom, button, border, stripTop, stripBottom]) => ({ key, name, colors: {
-      bar, 'info-dark': panelTop, 'info-light': panelBottom, program: button, channel: border,
-      'channel-edge': mix(border, '#ffffff', 0.4), line: border, 'hints-top': stripTop, 'hints-bottom': stripBottom,
+      bar, 'info-dark': panelTop, 'info-light': panelBottom, button, channel: border,
+      line: border, 'hints-top': stripTop, 'hints-bottom': stripBottom,
     } }));
   }
   // The Cable box guide reads /schedule in an unseen frame; Delve stays out of it.
@@ -728,6 +728,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const END_SHARE = END_COLUMN / (100 - CHANNEL_COLUMN - END_COLUMN);   // the end column, as a share of the listings
     const AHEAD_MS = 24 * 3600 * 1000;
     const REFRESH_MS = 15000;
+    const NAME_SCROLL_MS = 4000;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const GUIDE_CSS = `
 .delve-cablebox-guide {
@@ -770,16 +771,21 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 .delve-cablebox-guide-labels > span { padding-left: calc(var(--u) * 1.2); border-left: var(--cb-tick-width) solid var(--cb-line); }
 .delve-cablebox-guide-arrow { grid-area: 1 / 2; justify-self: end; padding-right: calc(var(--u) * 1.2); }
 .delve-cablebox-guide-rows {
-  display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); gap: var(--cb-line-width) 0; background: var(--cb-line); line-height: 1.1;
-  border-top: var(--cb-line-width) solid var(--cb-line); min-height: 0;
+  display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); gap: var(--cb-line-width) 0; padding-top: var(--cb-line-width); line-height: 1.1; min-height: 0;
+  background: linear-gradient(to right, var(--cb-bar) ${CHANNEL_COLUMN}%, var(--cb-line) 0);   /* the lines between rows */
 }
 .delve-cablebox-guide-row { min-height: 0; }
-.delve-cablebox-guide-channel > span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-guide-channel-icon { flex: none; width: calc(var(--u) * 6.4); height: calc(var(--u) * 6.4); }
+.delve-cablebox-guide-channel-text { flex: 1; min-width: 0; }
+.delve-cablebox-guide-channel-text { white-space: nowrap; overflow: hidden; }
+.delve-cablebox-guide-channel-name { display: inline-block; }
 .delve-cablebox-guide-channel {
-  display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; line-height: 1.1;
+  display: flex; align-items: center; gap: calc(var(--u) * 0.8); text-align: center; line-height: 1.1;
   background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
-  border-right: var(--cb-edge-width) solid var(--cb-channel-edge); overflow: hidden;
+  --strip-width: calc(var(--cb-edge-width) * 2); padding: 0 var(--strip-width); overflow: hidden;
+  border-right: var(--cb-edge-width) solid var(--cb-bar); box-shadow: inset calc(var(--strip-width) * -1) 0 var(--cb-channel-edge);
 }
+.delve-cablebox-guide-channel--on { box-shadow: inset calc(var(--strip-width) * -1) 0 var(--cb-highlight); }
 .delve-cablebox-guide-cells { position: relative; background: var(--cb-line); }
 .delve-cablebox-guide-cell {
   position: absolute; top: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; padding: 0 calc(var(--u) * 1.2);
@@ -837,7 +843,7 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
       logo.alt = '';
       const bar = node('div', 'delve-cablebox-guide-bar');
       const heading = node('div', 'delve-cablebox-guide-heading');
-      heading.append(node('span', '', 'TV Guide'), parts.clock);
+      heading.append(node('span', '', 'TV Listings'), parts.clock);
       bar.append(node('span', 'delve-cablebox-guide-name', 'Spelunkr'), heading, logo);
       const info = node('div', 'delve-cablebox-guide-info');
       info.append(parts.title, parts.channel, parts.slot, parts.mature, parts.desc);
@@ -894,7 +900,12 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
         const rowChannel = channelAt(offset);
         const line = node('div', 'delve-cablebox-guide-row');
         const name = node('div', 'delve-cablebox-guide-channel');
-        name.append(node('span', '', String(rowChannel.dial)), node('span', '', rowChannel.name));
+        name.classList.toggle('delve-cablebox-guide-channel--on', offset === row && !!program);
+        const icon = cableChannelIcon(rowChannel, 'delve-cablebox-guide-channel-icon');
+        if (icon) name.appendChild(icon);
+        const text = node('div', 'delve-cablebox-guide-channel-text');
+        text.append(node('div', '', String(rowChannel.dial)), node('span', 'delve-cablebox-guide-channel-name', rowChannel.name));
+        name.appendChild(text);
         const cells = node('div', 'delve-cablebox-guide-cells');
         for (const shown of schedule.programs(rowChannel.id, windowStart, windowEnd)) {
           const from = Math.max(shown.start, windowStart), to = Number.isFinite(shown.end) ? Math.min(shown.end, windowEnd) : windowEnd;
@@ -910,6 +921,18 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
         rows.push(line);
       }
       parts.rows.replaceChildren(...rows);
+      parts.rows.querySelectorAll('.delve-cablebox-guide-channel-name').forEach(scrollLongName);
+    }
+    // A name wider than its space slides to its end and back, with the timing of the site's own guide.
+    function scrollLongName(name) {
+      const overflow = name.offsetWidth - name.parentElement.clientWidth;
+      if (overflow <= 0) return;
+      const start = 'translateX(0)', end = 'translateX(' + -overflow + 'px)';
+      const scrolling = name.animate([
+        { transform: start, offset: 0 }, { transform: start, offset: 0.2 }, { transform: end, offset: 0.45 },
+        { transform: end, offset: 0.55 }, { transform: start, offset: 0.8 }, { transform: start, offset: 1 },
+      ], { duration: NAME_SCROLL_MS, iterations: Infinity });
+      scrolling.startTime = 0;   // one shared clock, so redrawing the rows doesn't restart it
     }
 
     // Left / Right: the program before or after the highlighted one, scrolling the half-hours at the edges.
@@ -1188,6 +1211,54 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
     svg.appendChild(path);
     return svg;
   }
+  // A channel's pixel icon from the lineup, drawn as the site draws it; null when the channel has none.
+  function cableChannelIcon(channel, className) {
+    const rows = channel.logomark && channel.logomark.type === 'pixel' && Array.isArray(channel.logomark.rows) ? channel.logomark.rows : null;
+    if (!rows || !rows.length || rows.some(line => typeof line !== 'string' || line.length !== rows.length)) return null;
+    const colors = cableIconColors(channel.color);
+    const SVG = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + rows.length + ' ' + rows.length);
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', className);
+    rows.forEach((line, y) => {
+      for (let x = 0; x < line.length;) {
+        let end = x + 1;
+        while (end < line.length && line[end] === line[x]) end++;
+        if (line[x] !== '.') {
+          const run = document.createElementNS(SVG, 'rect');
+          run.setAttribute('x', x); run.setAttribute('y', y); run.setAttribute('width', end - x); run.setAttribute('height', 1);
+          run.setAttribute('fill', colors[line[x]] || colors.p);
+          svg.appendChild(run);
+        }
+        x = end;
+      }
+    });
+    return svg;
+  }
+  // The site's icon colors by letter: fixed ones, plus the channel color (c), a shade (d) and a light (l) of it.
+  function cableIconColors(color) {
+    const base = /^#[0-9a-f]{6}$/i.test(color || '') ? color.toLowerCase() : '#666666';
+    const [red, green, blue] = [1, 3, 5].map(at => parseInt(base.slice(at, at + 2), 16) / 255);
+    const max = Math.max(red, green, blue), spread = max - Math.min(red, green, blue);
+    let sixth = 0;
+    if (spread) sixth = max === red ? (green - blue) / spread + (green < blue ? 6 : 0) : max === green ? (blue - red) / spread + 2 : (red - green) / spread + 4;
+    const hue = sixth * 60, saturation = max ? spread / max : 0;
+    const hex = (h, s, v) => '#' + [5, 3, 1].map(shift => {
+      const k = (shift + h / 60) % 6;
+      return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0');
+    }).join('');
+    const hueToward = (toward, step) => {
+      const turn = (toward - hue + 540) % 360 - 180;
+      return (hue + Math.sign(turn) * Math.min(step, Math.abs(turn)) + 360) % 360;
+    };
+    return {
+      k: '#0b0f26', n: '#2a3580', s: '#8899cc', p: '#e8eaf0', g: '#ffd740', o: '#d2500c', r: '#c8143c', h: '#1b7a3a', c: base,
+      d: hex(hueToward(255, 14), Math.min(1, saturation * 1.1), max * 0.6),
+      l: hex(hueToward(50, 10), saturation * 0.6, max + (1 - max) * 0.6),
+    };
+  }
   // ---------------------------------------------------------------------------
   // Cable box quick menu (Tab): a strip across the bottom over the playing picture, with Main Menu, Guide, Search and
   // Favorites buttons and the highlighted button's label. Search and Favorites do nothing so far.
@@ -1346,7 +1417,7 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
 .delve-cablebox-main-more { text-align: center; }
 .delve-cablebox-main-more[hidden] { display: none; }
 .delve-cablebox-main-button {
-  padding: calc(var(--u) * 0.8) 0; text-align: center; background: var(--cb-program);
+  padding: calc(var(--u) * 0.8) 0; text-align: center; background: var(--cb-button);
   border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px;
 }
 .delve-cablebox-main-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }

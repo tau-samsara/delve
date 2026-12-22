@@ -41,7 +41,7 @@
 .delve-cablebox-main-more { text-align: center; }
 .delve-cablebox-main-more[hidden] { display: none; }
 .delve-cablebox-main-button {
-  padding: calc(var(--u) * 0.8) 0; text-align: center; background: var(--cb-program);
+  padding: calc(var(--u) * 0.8) 0; text-align: center; background: var(--cb-button);
   border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px;
 }
 .delve-cablebox-main-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
