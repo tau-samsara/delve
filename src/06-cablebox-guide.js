@@ -26,7 +26,7 @@
 .delve-cablebox-guide-top { display: grid; grid-template-columns: 57.5% 1fr; min-height: 0; }
 .delve-cablebox-guide-panel { display: grid; grid-template-rows: 43% 1fr; min-height: 0; }
 .delve-cablebox-guide-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2.4);
+  display: flex; align-items: last baseline; justify-content: space-between; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2.4) calc(var(--u) * 1.2);
   background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
 .delve-cablebox-guide-name { flex: 1; font-size: var(--cb-size-name); line-height: 1; }

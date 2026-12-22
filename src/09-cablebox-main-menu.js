@@ -20,7 +20,7 @@
 .delve-cablebox-main-top { display: grid; grid-template-columns: 57.5% 1fr; min-height: 0; background: #000; }
 .delve-cablebox-main-panel { display: grid; grid-template-rows: 43% 1fr; min-height: 0; }
 .delve-cablebox-main-bar {
-  display: flex; align-items: center; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2.4);
+  display: flex; align-items: last baseline; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2.4) calc(var(--u) * 1.2);
   background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
 .delve-cablebox-main-name { flex: 1; font-size: var(--cb-size-name); line-height: 1; }
