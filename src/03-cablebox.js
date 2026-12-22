@@ -87,6 +87,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       schedule, visibleChannels, currentChannelId, watch: watchChannel,
       showInfo: (channel, program) => programView.open(channel, program),
     });
+    const quickMenu = startCableQuickMenu({ openGuide: () => guide.open() });
     const programView = startCableProgramView({ schedule, watch: channel => { guide.close(); watchChannel(channel); } });
     getJSON(LINEUP_URL)
       .then(lineup => {
@@ -186,12 +187,20 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       event.preventDefault();
       if (event.type !== 'keydown') return;
       const once = !event.repeat;
+      if (quickMenu.isOpen()) {
+        if (once) quickMenu.key(event.key);
+        return;
+      }
       if (programView.isOpen()) {
         if (once) programView.key(event.key);
         return;
       }
       if (guide.isOpen()) {
         if (once || event.key.startsWith('Arrow') || event.key.startsWith('Page')) guide.key(event.key);
+        return;
+      }
+      if (event.key === 'Tab') {
+        if (once) { turnSoundOn(); banner.hide(); quickMenu.open(); }
         return;
       }
       if (event.key === 'g' || event.key === 'G') {

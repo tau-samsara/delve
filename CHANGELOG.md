@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.10] - 2026-12-21
+
+### Added
+
+- Cable box quick menu: Tab opens a strip across the bottom over the picture with Main Menu, Guide, Search and Favorites buttons. Left and Right pick a button, Enter presses it, and Tab or Esc close the menu.
+- Guide in the quick menu opens the grid guide. The other buttons are placeholders for screens still to come.
+
 ## [0.44.9] - 2026-12-21
 
 ### Changed
