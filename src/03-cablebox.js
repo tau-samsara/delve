@@ -113,7 +113,11 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const mainMenu = startCableMainMenu({
       palettes: cableBoxPalettes(), keptPalette: keptPaletteKey, previewPalette: showPalette, keepPalette,
     });
-    const quickMenu = startCableQuickMenu({ openMainMenu: () => mainMenu.open(), openGuide: () => guide.open() });
+    const quickMenu = startCableQuickMenu({ openMainMenu: () => switchTo(mainMenu), openGuide: () => switchTo(guide) });
+    function switchTo(screen) {
+      [programView, guide, mainMenu].forEach(openScreen => openScreen.close());
+      screen.open();
+    }
     const programView = startCableProgramView({ schedule, watch: channel => { guide.close(); watchChannel(channel); } });
     getJSON(LINEUP_URL)
       .then(lineup => {
@@ -217,6 +221,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         if (once) quickMenu.key(event.key);
         return;
       }
+      if (event.key === 'Tab') {
+        if (once) { turnSoundOn(); banner.hide(); quickMenu.open(); }
+        return;
+      }
       if (mainMenu.isOpen()) {
         if (once) mainMenu.key(event.key);
         return;
@@ -227,10 +235,6 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       }
       if (guide.isOpen()) {
         if (once || event.key.startsWith('Arrow') || event.key.startsWith('Page')) guide.key(event.key);
-        return;
-      }
-      if (event.key === 'Tab') {
-        if (once) { turnSoundOn(); banner.hide(); quickMenu.open(); }
         return;
       }
       if (event.key === 'g' || event.key === 'G') {

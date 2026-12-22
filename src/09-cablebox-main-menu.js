@@ -53,7 +53,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
     const SVG = 'http://www.w3.org/2000/svg';
     const WRENCH = 'M14.5 3.5a5 5 0 0 0-5.6 6.7L3.4 15.7a2 2 0 0 0 2.9 2.9l5.5-5.5a5 5 0 0 0 6.7-5.6l-3 3-2.6-.6-.6-2.6z';
     // back is the page Esc returns to (none: Esc closes); press is null until the button's screen exists;
-    // highlight runs when a button is highlighted, leave when Esc goes back from the page.
+    // highlight runs when a button is highlighted, leave when the page is left.
     const PAGES = {
       main: { heading: 'Main Menu', back: null, buttons: [
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
@@ -169,6 +169,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
       refreshTimer = setInterval(render, REFRESH_MS);
     }
     function close() {
+      if (isOpen() && PAGES[page].leave) PAGES[page].leave();
       clearInterval(refreshTimer);
       root.classList.remove('delve-cablebox-main-open');
       if (menu) menu.hidden = true;

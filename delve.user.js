@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.16
+// @version      0.44.17
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -172,7 +172,11 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const mainMenu = startCableMainMenu({
       palettes: cableBoxPalettes(), keptPalette: keptPaletteKey, previewPalette: showPalette, keepPalette,
     });
-    const quickMenu = startCableQuickMenu({ openMainMenu: () => mainMenu.open(), openGuide: () => guide.open() });
+    const quickMenu = startCableQuickMenu({ openMainMenu: () => switchTo(mainMenu), openGuide: () => switchTo(guide) });
+    function switchTo(screen) {
+      [programView, guide, mainMenu].forEach(openScreen => openScreen.close());
+      screen.open();
+    }
     const programView = startCableProgramView({ schedule, watch: channel => { guide.close(); watchChannel(channel); } });
     getJSON(LINEUP_URL)
       .then(lineup => {
@@ -276,6 +280,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         if (once) quickMenu.key(event.key);
         return;
       }
+      if (event.key === 'Tab') {
+        if (once) { turnSoundOn(); banner.hide(); quickMenu.open(); }
+        return;
+      }
       if (mainMenu.isOpen()) {
         if (once) mainMenu.key(event.key);
         return;
@@ -286,10 +294,6 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       }
       if (guide.isOpen()) {
         if (once || event.key.startsWith('Arrow') || event.key.startsWith('Page')) guide.key(event.key);
-        return;
-      }
-      if (event.key === 'Tab') {
-        if (once) { turnSoundOn(); banner.hide(); quickMenu.open(); }
         return;
       }
       if (event.key === 'g' || event.key === 'G') {
@@ -1261,7 +1265,7 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
     };
   }
   // ---------------------------------------------------------------------------
-  // Cable box quick menu (Tab): a strip across the bottom over the playing picture, with Main Menu, Guide, Search and
+  // Cable box quick menu (Tab): a strip across the bottom over any Cable box screen, with Main Menu, Guide, Search and
   // Favorites buttons and the highlighted button's label. Search and Favorites do nothing so far.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
@@ -1269,7 +1273,7 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
     const MENU_CSS = `
 .delve-cablebox-quick {
   --u: var(--cb-u);
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147483647; visibility: visible !important;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147483647; visibility: visible !important; background: var(--cb-divider);
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-large) / 1.25 var(--cb-font);
   text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow); text-align: center;
 }
@@ -1430,7 +1434,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
     const SVG = 'http://www.w3.org/2000/svg';
     const WRENCH = 'M14.5 3.5a5 5 0 0 0-5.6 6.7L3.4 15.7a2 2 0 0 0 2.9 2.9l5.5-5.5a5 5 0 0 0 6.7-5.6l-3 3-2.6-.6-.6-2.6z';
     // back is the page Esc returns to (none: Esc closes); press is null until the button's screen exists;
-    // highlight runs when a button is highlighted, leave when Esc goes back from the page.
+    // highlight runs when a button is highlighted, leave when the page is left.
     const PAGES = {
       main: { heading: 'Main Menu', back: null, buttons: [
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
@@ -1546,6 +1550,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
       refreshTimer = setInterval(render, REFRESH_MS);
     }
     function close() {
+      if (isOpen() && PAGES[page].leave) PAGES[page].leave();
       clearInterval(refreshTimer);
       root.classList.remove('delve-cablebox-main-open');
       if (menu) menu.hidden = true;

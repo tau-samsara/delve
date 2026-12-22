@@ -1,5 +1,5 @@
   // ---------------------------------------------------------------------------
-  // Cable box quick menu (Tab): a strip across the bottom over the playing picture, with Main Menu, Guide, Search and
+  // Cable box quick menu (Tab): a strip across the bottom over any Cable box screen, with Main Menu, Guide, Search and
   // Favorites buttons and the highlighted button's label. Search and Favorites do nothing so far.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
@@ -7,7 +7,7 @@
     const MENU_CSS = `
 .delve-cablebox-quick {
   --u: var(--cb-u);
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147483647; visibility: visible !important;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147483647; visibility: visible !important; background: var(--cb-divider);
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-large) / 1.25 var(--cb-font);
   text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow); text-align: center;
 }
