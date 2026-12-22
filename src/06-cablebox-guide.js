@@ -86,7 +86,7 @@
 html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
   left: 57.5vw !important; top: 0 !important; right: auto !important; bottom: auto !important;
   width: 42.5vw !important; height: 45vh !important;
-  box-sizing: border-box !important; border: var(--cb-divider-width) solid var(--cb-divider) !important;
+  box-sizing: border-box !important;
 }
 `;
 

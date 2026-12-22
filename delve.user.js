@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.8
+// @version      0.44.9
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -740,7 +740,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
   left: 57.5vw !important; top: 0 !important; right: auto !important; bottom: auto !important;
   width: 42.5vw !important; height: 45vh !important;
-  box-sizing: border-box !important; border: var(--cb-divider-width) solid var(--cb-divider) !important;
+  box-sizing: border-box !important;
 }
 `;
 
