@@ -36,8 +36,9 @@
 .delve-cablebox-guide-info {
   display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr; gap: calc(var(--u) * 0.4) calc(var(--u) * 2);
   padding: calc(var(--u) * 1.2) calc(var(--u) * 2.4); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
-  font-size: var(--cb-size-body); min-height: 0; overflow: hidden;
+  color: var(--cb-info-text); font-size: var(--cb-size-body); min-height: 0; overflow: hidden;
 }
+.delve-cablebox-guide-info-title { color: var(--cb-highlight); }
 .delve-cablebox-guide-info-title, .delve-cablebox-guide-info-slot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-guide-info-channel { text-align: right; white-space: nowrap; }
 .delve-cablebox-guide-mature { justify-self: end; width: 1.2em; height: 1.2em; filter: drop-shadow(calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow)); }

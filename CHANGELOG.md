@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.16] - 2026-12-22
+
+### Changed
+
+- Cable box: text takes the color palette's own tint instead of the same near-white in every palette.
+- Cable box: the info panel on the guide, the program screen and the menus keeps near-white text in every palette, and the program title in it is pale yellow.
+
 ## [0.44.15] - 2026-12-22
 
 ### Added

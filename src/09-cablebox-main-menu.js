@@ -27,7 +27,7 @@
 .delve-cablebox-main-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
 .delve-cablebox-main-about {
   display: grid; align-content: start; gap: calc(var(--u) * 0.6); padding: calc(var(--u) * 1.2) calc(var(--u) * 2.4);
-  background: linear-gradient(var(--cb-info-dark), var(--cb-info-light)); min-height: 0; overflow: hidden;
+  background: linear-gradient(var(--cb-info-dark), var(--cb-info-light)); color: var(--cb-info-text); min-height: 0; overflow: hidden;
 }
 .delve-cablebox-main-heading, .delve-cablebox-main-item { display: flex; align-items: center; gap: calc(var(--u) * 1); }
 .delve-cablebox-main-heading { justify-content: center; }

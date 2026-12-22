@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.15
+// @version      0.44.16
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -74,8 +74,8 @@ html.delve-cablebox, html.delve-cablebox body { background: #000 !important; ove
 html.delve-cablebox {
   --cb-u: min(1vh, 0.75vw);
   --cb-font: Helvetica, Arial, sans-serif; --cb-weight: bold;
-  --cb-text: #e6e8ea; --cb-shadow: #000;
-  --cb-bar: #094071; --cb-divider: #03060c; --cb-info-dark: #16272f; --cb-info-light: #376594;
+  --cb-text: #cfe9f6; --cb-shadow: #000;
+  --cb-bar: #094071; --cb-divider: #03060c; --cb-info-dark: #16272f; --cb-info-light: #376594; --cb-info-text: #e6e8ea;
   --cb-program: #033e6e; --cb-button: #385c95; --cb-channel: #89aad1; --cb-channel-text: #040e28;
   --cb-channel-edge: color-mix(in srgb, var(--cb-channel), #fff 40%);
   --cb-line: #89aad1; --cb-highlight: #e1eaa6; --cb-highlight-text: #060801;
@@ -327,23 +327,23 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
   // Each sets the theme's palette colors; the guide's channel cells and grid lines take the menu's button border.
   // Program cells keep one blue in every palette.
   function cableBoxPalettes() {
-    return [   // key (saved), name, top bar, panel top, panel bottom, button fill, button border, bottom strip top and bottom
-      ['topaz-blue', 'Topaz Blue', '#094071', '#16272f', '#376594', '#385c95', '#89aad1', '#396192', '#203649'],
-      ['navy-blue', 'Navy Blue', '#202741', '#0c0f1c', '#272c59', '#333659', '#a1a6bb', '#2a2f53', '#151a2e'],
-      ['big-sky-blue', 'Big Sky Blue', '#205f82', '#051d26', '#195676', '#39799f', '#7aa7bc', '#1a5677', '#0e2f3d'],
-      ['peacock-blue', 'Peacock Blue', '#074151', '#17272f', '#40688e', '#345d81', '#87abc0', '#3d6a8b', '#1e3b4a'],
-      ['pewter', 'Pewter', '#202741', '#0d1017', '#1e2137', '#3a3a4e', '#9ba0b4', '#1d2137', '#0e151c'],
-      ['black-onyx', 'Black Onyx', '#4c5149', '#171c16', '#464b45', '#2e3032', '#a2a7a1', '#454a44', '#282823'],
-      ['eggplant', 'Eggplant', '#2f2b42', '#050c0f', '#17152e', '#3d394d', '#a7a3b5', '#19152a', '#0d0f15'],
-      ['purple-royale', 'Purple Royale', '#3b2251', '#161420', '#473257', '#53396a', '#ad9ec1', '#483059', '#261d33'],
-      ['burgundy', 'Burgundy', '#4a2131', '#140f10', '#482638', '#583340', '#b49ba7', '#492736', '#26161c'],
-      ['mountain-silver', 'Mountain Silver', '#294853', '#141d1b', '#385862', '#435d6b', '#93a8b0', '#3b5662', '#202f35'],
-      ['arctic-silver', 'Arctic Silver', '#495d98', '#202b2f', '#5a70a7', '#6476a8', '#8c9dc2', '#5c70a5', '#343e50'],
-      ['evergreen', 'Evergreen', '#0a514a', '#041d15', '#064b40', '#08584f', '#83b8b4', '#064a40', '#072a22'],
-      ['sage', 'Sage', '#416030', '#151f0f', '#375626', '#5a7640', '#93ab85', '#3a5627', '#1e2e13'],
-    ].map(([key, name, bar, panelTop, panelBottom, button, border, stripTop, stripBottom]) => ({ key, name, colors: {
+    return [   // key (saved), name, top bar, panel top, panel bottom, button fill, button border, bottom strip top and bottom, text
+      ['topaz-blue', 'Topaz Blue', '#094071', '#16272f', '#376594', '#385c95', '#89aad1', '#396192', '#203649', '#cfe9f6'],
+      ['navy-blue', 'Navy Blue', '#202741', '#0c0f1c', '#272c59', '#333659', '#a1a6bb', '#2a2f53', '#151a2e', '#e0e2f0'],
+      ['big-sky-blue', 'Big Sky Blue', '#205f82', '#051d26', '#195676', '#39799f', '#7aa7bc', '#1a5677', '#0e2f3d', '#cbe9f3'],
+      ['peacock-blue', 'Peacock Blue', '#074151', '#17272f', '#40688e', '#345d81', '#87abc0', '#3d6a8b', '#1e3b4a', '#cee8ed'],
+      ['pewter', 'Pewter', '#202741', '#0d1017', '#1e2137', '#3a3a4e', '#9ba0b4', '#1d2137', '#0e151c', '#dfe2ed'],
+      ['black-onyx', 'Black Onyx', '#4c5149', '#171c16', '#464b45', '#2e3032', '#a2a7a1', '#454a44', '#282823', '#e6e6e2'],
+      ['eggplant', 'Eggplant', '#2f2b42', '#050c0f', '#17152e', '#3d394d', '#a7a3b5', '#19152a', '#0d0f15', '#e5e2ec'],
+      ['purple-royale', 'Purple Royale', '#3b2251', '#161420', '#473257', '#53396a', '#ad9ec1', '#483059', '#261d33', '#e9ddf1'],
+      ['burgundy', 'Burgundy', '#4a2131', '#140f10', '#482638', '#583340', '#b49ba7', '#492736', '#26161c', '#eedbe5'],
+      ['mountain-silver', 'Mountain Silver', '#294853', '#141d1b', '#385862', '#435d6b', '#93a8b0', '#3b5662', '#202f35', '#d6e7ec'],
+      ['arctic-silver', 'Arctic Silver', '#495d98', '#202b2f', '#5a70a7', '#6476a8', '#8c9dc2', '#5c70a5', '#343e50', '#d7e4f6'],
+      ['evergreen', 'Evergreen', '#0a514a', '#041d15', '#064b40', '#08584f', '#83b8b4', '#064a40', '#072a22', '#c8eae6'],
+      ['sage', 'Sage', '#416030', '#151f0f', '#375626', '#5a7640', '#93ab85', '#3a5627', '#1e2e13', '#e2ebd1'],
+    ].map(([key, name, bar, panelTop, panelBottom, button, border, stripTop, stripBottom, text]) => ({ key, name, colors: {
       bar, 'info-dark': panelTop, 'info-light': panelBottom, button, channel: border,
-      line: border, 'hints-top': stripTop, 'hints-bottom': stripBottom,
+      line: border, 'hints-top': stripTop, 'hints-bottom': stripBottom, text,
     } }));
   }
   // The Cable box guide reads /schedule in an unseen frame; Delve stays out of it.
@@ -752,8 +752,9 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 .delve-cablebox-guide-info {
   display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr; gap: calc(var(--u) * 0.4) calc(var(--u) * 2);
   padding: calc(var(--u) * 1.2) calc(var(--u) * 2.4); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
-  font-size: var(--cb-size-body); min-height: 0; overflow: hidden;
+  color: var(--cb-info-text); font-size: var(--cb-size-body); min-height: 0; overflow: hidden;
 }
+.delve-cablebox-guide-info-title { color: var(--cb-highlight); }
 .delve-cablebox-guide-info-title, .delve-cablebox-guide-info-slot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-guide-info-channel { text-align: right; white-space: nowrap; }
 .delve-cablebox-guide-mature { justify-self: end; width: 1.2em; height: 1.2em; filter: drop-shadow(calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow)); }
@@ -1038,10 +1039,10 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
 .delve-cablebox-program-info {
   display: grid; grid-template-columns: 1fr auto; align-content: start; gap: calc(var(--u) * 0.4) calc(var(--u) * 2);
   padding: calc(var(--u) * 1.2) calc(var(--u) * 2.4); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
-  font-size: var(--cb-size-large); min-height: 0; overflow: hidden;
+  color: var(--cb-info-text); font-size: var(--cb-size-large); min-height: 0; overflow: hidden;
 }
 .delve-cablebox-program-info > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.delve-cablebox-program-title { grid-column: 1 / 3; }
+.delve-cablebox-program-title { grid-column: 1 / 3; color: var(--cb-highlight); }
 .delve-cablebox-program-mature { width: 1.2em; height: 1.2em; filter: drop-shadow(calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow)); }
 .delve-cablebox-program-mature[hidden] { display: none; }
 .delve-cablebox-program-channel { grid-column: 1 / 3; }
@@ -1403,7 +1404,7 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
 .delve-cablebox-main-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
 .delve-cablebox-main-about {
   display: grid; align-content: start; gap: calc(var(--u) * 0.6); padding: calc(var(--u) * 1.2) calc(var(--u) * 2.4);
-  background: linear-gradient(var(--cb-info-dark), var(--cb-info-light)); min-height: 0; overflow: hidden;
+  background: linear-gradient(var(--cb-info-dark), var(--cb-info-light)); color: var(--cb-info-text); min-height: 0; overflow: hidden;
 }
 .delve-cablebox-main-heading, .delve-cablebox-main-item { display: flex; align-items: center; gap: calc(var(--u) * 1); }
 .delve-cablebox-main-heading { justify-content: center; }

@@ -26,10 +26,10 @@
 .delve-cablebox-program-info {
   display: grid; grid-template-columns: 1fr auto; align-content: start; gap: calc(var(--u) * 0.4) calc(var(--u) * 2);
   padding: calc(var(--u) * 1.2) calc(var(--u) * 2.4); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
-  font-size: var(--cb-size-large); min-height: 0; overflow: hidden;
+  color: var(--cb-info-text); font-size: var(--cb-size-large); min-height: 0; overflow: hidden;
 }
 .delve-cablebox-program-info > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.delve-cablebox-program-title { grid-column: 1 / 3; }
+.delve-cablebox-program-title { grid-column: 1 / 3; color: var(--cb-highlight); }
 .delve-cablebox-program-mature { width: 1.2em; height: 1.2em; filter: drop-shadow(calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow)); }
 .delve-cablebox-program-mature[hidden] { display: none; }
 .delve-cablebox-program-channel { grid-column: 1 / 3; }
