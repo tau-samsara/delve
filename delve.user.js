@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.18
+// @version      0.44.19
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -787,7 +787,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 .delve-cablebox-guide-channel {
   display: flex; align-items: center; gap: calc(var(--u) * 0.8); text-align: center; line-height: 1.1;
   background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
-  --strip-width: calc(var(--cb-edge-width) * 2); padding: 0 var(--strip-width); overflow: hidden;
+  --strip-width: calc(var(--cb-edge-width) * 2); padding: 0 calc(var(--strip-width) + var(--u) * 0.8) 0 var(--strip-width); overflow: hidden;
   border-right: var(--cb-edge-width) solid var(--cb-bar); box-shadow: inset calc(var(--strip-width) * -1) 0 var(--cb-channel-edge);
 }
 .delve-cablebox-guide-channel--on { box-shadow: inset calc(var(--strip-width) * -1) 0 var(--cb-highlight); }

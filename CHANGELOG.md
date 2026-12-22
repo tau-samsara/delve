@@ -4,6 +4,12 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.19] - 2026-12-22
+
+### Changed
+
+- Cable box guide: channel names keep a margin from the strip at their right.
+
 ## [0.44.18] - 2026-12-22
 
 ### Changed
