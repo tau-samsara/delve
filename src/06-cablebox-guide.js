@@ -39,7 +39,8 @@
 }
 .delve-cablebox-guide-info-title, .delve-cablebox-guide-info-slot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-guide-info-channel { text-align: right; white-space: nowrap; }
-.delve-cablebox-guide-mature { justify-self: end; padding: 0 calc(var(--u) * 0.6); background: var(--cb-mature); font-size: var(--cb-size-hint); }
+.delve-cablebox-guide-mature { justify-self: end; width: 1.2em; height: 1.2em; filter: drop-shadow(calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow)); }
+.delve-cablebox-guide-mature[hidden] { display: none; }
 .delve-cablebox-guide-info-desc {
   grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;
 }
@@ -109,7 +110,7 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
         title: node('div', 'delve-cablebox-guide-info-title'),
         channel: node('div', 'delve-cablebox-guide-info-channel'),
         slot: node('div', 'delve-cablebox-guide-info-slot'),
-        mature: node('div', 'delve-cablebox-guide-mature', 'TV-MA'),
+        mature: cableMatureIcon('delve-cablebox-guide-mature'),
         desc: node('div', 'delve-cablebox-guide-info-desc'),
         day: node('span', 'delve-cablebox-guide-day'),
         labels: node('div', 'delve-cablebox-guide-labels'),
@@ -169,7 +170,7 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
       parts.title.textContent = program ? program.title : '';
       parts.slot.textContent = program && Number.isFinite(program.end) ? clockTime(new Date(program.start)) + ' - ' + clockTime(new Date(program.end)) : '';
       const details = channel && program ? schedule.programDetails(channel, program.title, render) : null;
-      parts.mature.hidden = !(details && details.mature);
+      parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property
       parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
 
       const rows = [];

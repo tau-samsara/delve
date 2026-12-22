@@ -4,6 +4,14 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.8] - 2026-12-21
+
+### Changed
+
+- In the Cable box guide, I now opens a full-screen view of the highlighted program in place of the info box: its title, time slot, channel and rating, and its whole description with the year, director and stars, while the picture keeps playing top right.
+- The program view has buttons along the bottom: Back returns to the guide, and Watch, shown while the program is on, tunes its channel and closes the guide. Left and Right pick a button, Enter presses it, and I or Esc go back.
+- Mature programs show the TV-MA rating icon instead of a red TV-MA tag.
+
 ## [0.44.7] - 2026-12-21
 
 ### Changed

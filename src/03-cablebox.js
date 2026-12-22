@@ -18,7 +18,7 @@ html.delve-cablebox {
   --cb-bar: #13334b; --cb-divider: #03060c; --cb-info-dark: #0b1418; --cb-info-light: #2e6288;
   --cb-program: #033e6e; --cb-channel: #6aaad9; --cb-channel-text: #040e28; --cb-channel-edge: #aad0de;
   --cb-line: #7fb0c4; --cb-highlight: #e1eaa6; --cb-highlight-text: #060801;
-  --cb-hints-top: #1a5279; --cb-hints-bottom: #122030; --cb-mature: #c00;
+  --cb-hints-top: #1a5279; --cb-hints-bottom: #122030;
   --cb-size-name: calc(var(--cb-u) * 8); --cb-size-large: calc(var(--cb-u) * 3.8);
   --cb-size-body: calc(var(--cb-u) * 3.4); --cb-size-hint: calc(var(--cb-u) * 2.8);
   --cb-divider-width: calc(var(--cb-u) * 0.7); --cb-line-width: calc(var(--cb-u) * 0.35);
@@ -83,11 +83,11 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const banner = startCableBanner(schedule);
     let dialOrder = null;   // [{ id, dial, name, versions, description, color, logomark }] in dial order
     const visibleChannels = () => (dialOrder ? dialOrder.filter(channel => hiddenChannelIds().indexOf(channel.id) === -1) : []);
-    const guideInfo = startCableGuideInfo({ schedule });
     const guide = startCableGuide({
       schedule, visibleChannels, currentChannelId, watch: watchChannel,
-      showInfo: (channel, program) => guideInfo.open(channel, program),
+      showInfo: (channel, program) => programView.open(channel, program),
     });
+    const programView = startCableProgramView({ schedule, watch: channel => { guide.close(); watchChannel(channel); } });
     getJSON(LINEUP_URL)
       .then(lineup => {
         dialOrder = lineup.channels
@@ -186,8 +186,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       event.preventDefault();
       if (event.type !== 'keydown') return;
       const once = !event.repeat;
-      if (guideInfo.isOpen()) {
-        if (once && ['i', 'I', 'Escape'].indexOf(event.key) !== -1) guideInfo.close();
+      if (programView.isOpen()) {
+        if (once) programView.key(event.key);
         return;
       }
       if (guide.isOpen()) {
