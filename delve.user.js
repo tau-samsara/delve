@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.22
+// @version      0.44.23
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -1414,8 +1414,9 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
     return { open, close, isOpen, key };
   }
   // ---------------------------------------------------------------------------
-  // Cable box Main Menu (from the quick menu) and its Setup and Guide Colors Setup pages: the guide's top bar and picture,
-  // a panel naming the highlighted button, and a grid of pill buttons, 10 to a sheet. Placeholder buttons do nothing.
+  // Cable box Main Menu (from the quick menu) and its Setup, Guide Colors Setup and Cable Box Setup pages: the guide's top bar and
+  // picture, a panel naming the highlighted button, and a grid of pill buttons, 10 to a sheet. Placeholder buttons do nothing.
+  // Cable Box Setup lists settings instead: Left and Right pick a value. Aspect Ratio changes nothing so far.
   // On Guide Colors Setup the highlighted palette is shown at once, Enter keeps it, and Esc puts back the kept one.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
@@ -1460,6 +1461,8 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
   border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px;
 }
 .delve-cablebox-main-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
+.delve-cablebox-main-setting { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 42% auto; align-items: center; gap: calc(var(--u) * 1); }
+.delve-cablebox-main-arrow--off { visibility: hidden; }
 html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
   left: 57.5vw !important; top: 0 !important; right: auto !important; bottom: auto !important;
   width: 42.5vw !important; height: 45vh !important; box-sizing: border-box !important;
@@ -1469,6 +1472,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
     const WRENCH = 'M14.5 3.5a5 5 0 0 0-5.6 6.7L3.4 15.7a2 2 0 0 0 2.9 2.9l5.5-5.5a5 5 0 0 0 6.7-5.6l-3 3-2.6-.6-.6-2.6z';
     // back is the page Esc returns to (none: Esc closes); press is null until the button's screen exists;
     // highlight runs when a button is highlighted, leave when the page is left.
+    // A button with choices is a setting; chosen is the index of its value.
     const PAGES = {
       main: { heading: 'Main Menu', back: null, buttons: [
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
@@ -1478,6 +1482,10 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
         { name: 'Favorite Lists Setup', about: 'Create and edit your lists of favorite channels.', press: null },
         { name: 'Guide Colors Setup', about: 'Choose the colors for your program guide.',
           press: () => openSubpage('colors', palettes.findIndex(palette => palette.key === keptPalette())) },
+        { name: 'Cable Box Setup', about: 'Configure the settings for your cable box.', press: () => openSubpage('cableBox') },
+      ] },
+      cableBox: { heading: 'Cable Box Setup', icon: WRENCH, back: 'setup', buttons: [
+        { name: 'Aspect Ratio', about: 'Choose the shape of the picture.', choices: ['Auto', '16:9', '4:3'], chosen: 0 },
       ] },
       colors: { heading: 'Guide Colors Setup', back: 'setup',
         highlight: button => previewPalette(button.key), leave: () => previewPalette(keptPalette()),
@@ -1548,6 +1556,13 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
       backHighlights.push(selected);
       showPage(name, Math.max(0, highlight));
     }
+    function settingRow({ name, choices, chosen }) {
+      const arrow = (symbol, available) => node('span', available ? '' : 'delve-cablebox-main-arrow--off', symbol);
+      const row = node('div', 'delve-cablebox-main-setting');
+      row.append(node('span', '', name + ':'), arrow('◀', chosen > 0),
+        node('div', 'delve-cablebox-main-button', choices[chosen]), arrow('▶', chosen < choices.length - 1));
+      return row;
+    }
     // Buttons are drawn a sheet at a time; More Choices points to the other sheets.
     let shownSheet = -1;
     function drawSheet(sheet) {
@@ -1555,7 +1570,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
       const lastSheet = Math.ceil(buttons.length / SHEET_SIZE) - 1;
       shownSheet = sheet;
       parts.buttons.replaceChildren(...buttons.slice(sheet * SHEET_SIZE, (sheet + 1) * SHEET_SIZE)
-        .map(button => node('div', 'delve-cablebox-main-button', button.name)));
+        .map(button => button.choices ? settingRow(button) : node('div', 'delve-cablebox-main-button', button.name)));
       parts.more.hidden = lastSheet === 0;
       parts.more.textContent = sheet < lastSheet ? 'More ▼ Choices' : 'More ▲ Choices';
     }
@@ -1571,7 +1586,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
       parts.about.textContent = button.about;
       const sheet = Math.floor(selected / SHEET_SIZE);
       if (sheet !== shownSheet) drawSheet(sheet);
-      [...parts.buttons.children].forEach((element, index) =>
+      parts.buttons.querySelectorAll('.delve-cablebox-main-button').forEach((element, index) =>
         element.classList.toggle('delve-cablebox-main-button--on', sheet * SHEET_SIZE + index === selected));
     }
     function open() {
@@ -1593,6 +1608,12 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
 
     // A key while the menu is open: arrows move through the grid, Up and Down across sheets; Left and Right stay in the row.
     const MOVES = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS, ArrowDown: COLUMNS };
+    function changeSetting(setting, step) {
+      if (!setting.choices[setting.chosen + step]) return;
+      setting.chosen += step;
+      drawSheet(shownSheet);
+      render();
+    }
     function key(name) {
       const { back, buttons } = PAGES[page];
       if (name === 'Escape') {
@@ -1601,6 +1622,8 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
           if (PAGES[page].leave) PAGES[page].leave();
           showPage(back, backHighlights.pop());
         }
+      } else if (buttons[selected].choices && (name === 'ArrowLeft' || name === 'ArrowRight')) {
+        changeSetting(buttons[selected], MOVES[name]);
       } else if (name in MOVES) {
         const next = selected + MOVES[name];
         const sameRow = Math.floor(next / COLUMNS) === Math.floor(selected / COLUMNS);
