@@ -4,6 +4,16 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.20] - 2026-12-22
+
+### Added
+
+- Cable box program screen: the channel's icon beside its number and name, with the channel's description below.
+
+### Changed
+
+- Cable box program screen: the text in the info panel is slightly smaller.
+
 ## [0.44.19] - 2026-12-22
 
 ### Changed
