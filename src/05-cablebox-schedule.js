@@ -77,7 +77,7 @@
     });
 
     // channelId -> Map(start ms -> { title, start, end })
-    let byChannel = new Map(), loadedAt = 0, loading = null;
+    let byChannel = new Map(), loadedAt = 0, loading = null, firstReadDone = false;
     const listeners = [];
     function addProgram(channelId, title, start, end) {
       if (!title || !Number.isFinite(start)) return;
@@ -152,6 +152,7 @@
         await waitFor(() => gridPosition(doc) !== before, 2000);
       }
       loadedAt = Date.now();
+      firstReadDone = true;
       listeners.forEach(listener => listener());
     }
 
@@ -168,7 +169,7 @@
         (document.body || root).appendChild(frame);
       })
         .catch(() => console.warn('[delve] spelunkr.tv/schedule grid not read; Cable box guide listings unavailable'))
-        .finally(() => { frame.remove(); loading = null; });
+        .finally(() => { frame.remove(); loading = null; firstReadDone = true; });
       return loading;
     }
 
@@ -180,6 +181,8 @@
         end: index + 1 < list.length ? list[index + 1].start : program.end,
       })).filter(program => program.start < to && (program.end > from || Number.isNaN(program.end)));
     }
-    return { load, programs, programDetails, onUpdate: listener => listeners.push(listener) };
+    // True once the first read has finished, even if it failed.
+    const isReady = () => firstReadDone;
+    return { load, isReady, programs, programDetails, onUpdate: listener => listeners.push(listener) };
   }
 

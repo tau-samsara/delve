@@ -130,6 +130,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
             description: typeof channel.description === 'string' ? channel.description : '',
             color: typeof channel.color === 'string' ? channel.color : '', logomark: channel.logomark || null,
           }));
+        guide.render();
         setTimeout(() => schedule.load(), SCHEDULE_DELAY_MS);
         if (!dialOrder.length) throw new Error('no channels');
         if (!currentChannelId()) {

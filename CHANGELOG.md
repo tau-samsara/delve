@@ -4,6 +4,16 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.21] - 2026-12-22
+
+### Changed
+
+- Cable box guide: until the channels and listings have loaded, the guide shows only its top bar, the picture and the time row.
+
+### Fixed
+
+- Cable box guide: a guide opened before the channels have loaded no longer stays empty.
+
 ## [0.44.20] - 2026-12-22
 
 ### Added
