@@ -4,6 +4,21 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.7] - 2026-12-21
+
+### Changed
+
+- Cable box colors now follow the Xfinity guide: navy bars, a dark-to-blue program panel, deep blue listings with sky blue channel numbers, light cyan grid lines and a pale yellow highlight. The channel banner and the I box use the same colors.
+- The Cable box banner, guide and I box share one set of text sizes and line widths, scaled to the screen height, and use bold Helvetica.
+- The guide lists five channels at a time, each two lines tall, and Page Up and Page Down move five channels.
+- Long program titles in the guide wrap onto a second line between words; anything that still does not fit ends in ….
+- Programs too short for a title show a short line instead.
+- The time row ends with a mark after the last half-hour, and a program still running there carries on to the right edge without a dividing line.
+
+### Removed
+
+- The arrows beside program titles that start before or run past the guide's time row.
+
 ## [0.44.6] - 2026-12-21
 
 ### Added

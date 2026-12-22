@@ -6,27 +6,28 @@
   function startCableGuideInfo({ schedule }) {
     const INFO_CSS = `
 .delve-cablebox-guide-info-popup {
-  --gw: 100vw; --gh: 100vh; --gu: min(1vh, 0.75vw);
+  --u: var(--cb-u);
   position: fixed; inset: 0; z-index: 2147483647; visibility: visible !important; display: flex; align-items: center; justify-content: center;
   background: rgba(0, 0, 0, 0.6);
-  color: #fff; font: 400 calc(var(--gu) * 3.4) / 1.3 'Arial Rounded MT Bold', 'Arial Rounded MT', 'Helvetica Rounded', 'Arial Black', Arial, sans-serif;
-  text-shadow: calc(var(--gu) * 0.25) calc(var(--gu) * 0.25) 0 #000; text-align: left;
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-body) / 1.3 var(--cb-font);
+  text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow); text-align: left;
 }
 .delve-cablebox-guide-info-popup[hidden] { display: none; }
 .delve-cablebox-guide-info-card {
-  width: calc(var(--gw) * 0.7); max-height: calc(var(--gh) * 0.9); display: flex; flex-direction: column; overflow: hidden;
-  background: #1d4068; border: 1px solid #fff; border-radius: calc(var(--gu) * 2.4);
+  width: 70vw; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--cb-bar); border: 1px solid var(--cb-channel-edge); border-radius: calc(var(--u) * 2.4);
 }
 .delve-cablebox-guide-info-channel-part {
-  display: grid; grid-template-columns: auto 1fr; gap: calc(var(--gu) * 0.6) calc(var(--gu) * 2.4); align-items: center;
-  padding: calc(var(--gu) * 2) calc(var(--gu) * 2.8); background: linear-gradient(#2a3f78, #4d6e9e); border-bottom: calc(var(--gu) * 0.4) solid #0d2140;
+  display: grid; grid-template-columns: auto 1fr; gap: calc(var(--u) * 0.6) calc(var(--u) * 2.4); align-items: center;
+  padding: calc(var(--u) * 2) calc(var(--u) * 2.8); background: linear-gradient(var(--cb-info-light), var(--cb-info-dark));
+  border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
-.delve-cablebox-guide-info-logomark { grid-row: span 2; width: calc(var(--gu) * 8); height: calc(var(--gu) * 8); }
-.delve-cablebox-guide-info-big { font-size: calc(var(--gu) * 4.4); }
-.delve-cablebox-guide-info-program { display: grid; gap: calc(var(--gu) * 1); padding: calc(var(--gu) * 2) calc(var(--gu) * 2.8); overflow: hidden; }
-.delve-cablebox-guide-info-tag { margin-left: calc(var(--gu) * 1.6); padding: 0 calc(var(--gu) * 0.6); background: #c00; font-size: calc(var(--gu) * 2.6); vertical-align: middle; }
-.delve-cablebox-guide-info-label { color: #b5c4dd; }
-.delve-cablebox-guide-info-keys { padding: 0 calc(var(--gu) * 2.8) calc(var(--gu) * 2); font-size: calc(var(--gu) * 2.8); }
+.delve-cablebox-guide-info-logomark { grid-row: span 2; width: calc(var(--u) * 8); height: calc(var(--u) * 8); }
+.delve-cablebox-guide-info-big { font-size: var(--cb-size-large); }
+.delve-cablebox-guide-info-program { display: grid; gap: calc(var(--u) * 1); padding: calc(var(--u) * 2) calc(var(--u) * 2.8); overflow: hidden; }
+.delve-cablebox-guide-info-tag { margin-left: calc(var(--u) * 1.6); padding: 0 calc(var(--u) * 0.6); background: var(--cb-mature); font-size: var(--cb-size-hint); vertical-align: middle; }
+.delve-cablebox-guide-info-label { color: var(--cb-line); }
+.delve-cablebox-guide-info-keys { padding: 0 calc(var(--u) * 2.8) calc(var(--u) * 2); font-size: var(--cb-size-hint); }
 `;
     // The site's logo colors: fixed letters, plus the channel color (c), a shade (d) and a light (l) of it.
     const LOGO_COLORS = { k: '#0b0f26', n: '#2a3580', s: '#8899cc', p: '#e8eaf0', g: '#ffd740', o: '#d2500c', r: '#c8143c', h: '#1b7a3a' };

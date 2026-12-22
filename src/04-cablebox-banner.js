@@ -9,21 +9,22 @@
     const REFRESH_MS = 250;   // the clock ticks, late program info fills in, and the tape is watched for
     const BANNER_CSS = `
 .delve-cablebox-banner {
-  --u: min(1vh, 0.5625vw);
+  --u: var(--cb-u);
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147483647; visibility: visible !important;
-  color: #fff; font: 400 calc(var(--u) * 3.6) / 1.25 'Arial Rounded MT Bold', 'Arial Rounded MT', 'Helvetica Rounded', 'Arial Black', Arial, sans-serif;
-  text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 #000; text-align: left;
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-body) / 1.25 var(--cb-font);
+  text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow); text-align: left;
 }
 .delve-cablebox-banner[hidden] { display: none; }
 .delve-cablebox-banner-top {
   display: flex; align-items: center; gap: calc(var(--u) * 2.4); box-sizing: border-box; min-height: calc(var(--u) * 7.5);
-  padding: 0 calc(var(--u) * 3); background: linear-gradient(#2a3f78, #4d6e9e); border-bottom: calc(var(--u) * 0.4) solid #0d2140;
+  padding: 0 calc(var(--u) * 3); background: linear-gradient(var(--cb-info-light), var(--cb-info-dark));
+  border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
 .delve-cablebox-banner-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-banner-channel { flex: none; }
-.delve-cablebox-banner-clock { flex: none; padding-left: calc(var(--u) * 2.4); border-left: calc(var(--u) * 0.3) solid #fff; line-height: 1.1; }
-.delve-cablebox-banner-body { padding: calc(var(--u) * 2) calc(var(--u) * 3) calc(var(--u) * 1.6); background: #1d4068; }
-.delve-cablebox-banner-keys { padding: 0 calc(var(--u) * 3) calc(var(--u) * 2.4); background: #1d4068; font-size: calc(var(--u) * 2.6); }
+.delve-cablebox-banner-clock { flex: none; padding-left: calc(var(--u) * 2.4); border-left: calc(var(--u) * 0.3) solid var(--cb-text); line-height: 1.1; }
+.delve-cablebox-banner-body { padding: calc(var(--u) * 2) calc(var(--u) * 3) calc(var(--u) * 1.6); background: var(--cb-bar); }
+.delve-cablebox-banner-keys { padding: 0 calc(var(--u) * 3) calc(var(--u) * 2.4); background: var(--cb-bar); font-size: var(--cb-size-hint); }
 .delve-cablebox-banner-body > div { min-height: 1.25em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-banner-expanded :is(.delve-cablebox-banner-title, .delve-cablebox-banner-body > div) { white-space: normal; overflow: visible; }
 .delve-cablebox-banner-expanded .delve-cablebox-banner-top { padding-block: calc(var(--u) * 1.6); }

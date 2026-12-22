@@ -10,6 +10,20 @@
     const SCHEDULE_DELAY_MS = 5000;   // the guide's listings load once the channel has had time to start
     const CABLE_BOX_CSS = `
 html.delve-cablebox, html.delve-cablebox body { background: #000 !important; overflow: hidden !important; }
+/* The look of the banner, guide and popup, sampled from an Xfinity guide; --cb-u is 1% of the height, less when narrower than 4:3. */
+html.delve-cablebox {
+  --cb-u: min(1vh, 0.75vw);
+  --cb-font: Helvetica, Arial, sans-serif; --cb-weight: bold;
+  --cb-text: #c8e3ea; --cb-shadow: #000;
+  --cb-bar: #13334b; --cb-divider: #03060c; --cb-info-dark: #0b1418; --cb-info-light: #2e6288;
+  --cb-program: #033e6e; --cb-channel: #6aaad9; --cb-channel-text: #040e28; --cb-channel-edge: #aad0de;
+  --cb-line: #7fb0c4; --cb-highlight: #e1eaa6; --cb-highlight-text: #060801;
+  --cb-hints-top: #1a5279; --cb-hints-bottom: #122030; --cb-mature: #c00;
+  --cb-size-name: calc(var(--cb-u) * 8); --cb-size-large: calc(var(--cb-u) * 3.8);
+  --cb-size-body: calc(var(--cb-u) * 3.4); --cb-size-hint: calc(var(--cb-u) * 2.8);
+  --cb-divider-width: calc(var(--cb-u) * 0.7); --cb-line-width: calc(var(--cb-u) * 0.35);
+  --cb-edge-width: calc(var(--cb-u) * 0.55); --cb-tick-width: calc(var(--cb-u) * 0.4);
+}
 html.delve-cablebox body { visibility: hidden !important; }
 html.delve-cablebox .stage-video-wrap {
   visibility: visible !important; position: fixed !important; inset: 0 !important; z-index: 2147483646 !important;

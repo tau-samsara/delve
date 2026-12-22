@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.6
+// @version      0.44.7
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -69,6 +69,20 @@
     const SCHEDULE_DELAY_MS = 5000;   // the guide's listings load once the channel has had time to start
     const CABLE_BOX_CSS = `
 html.delve-cablebox, html.delve-cablebox body { background: #000 !important; overflow: hidden !important; }
+/* The look of the banner, guide and popup, sampled from an Xfinity guide; --cb-u is 1% of the height, less when narrower than 4:3. */
+html.delve-cablebox {
+  --cb-u: min(1vh, 0.75vw);
+  --cb-font: Helvetica, Arial, sans-serif; --cb-weight: bold;
+  --cb-text: #c8e3ea; --cb-shadow: #000;
+  --cb-bar: #13334b; --cb-divider: #03060c; --cb-info-dark: #0b1418; --cb-info-light: #2e6288;
+  --cb-program: #033e6e; --cb-channel: #6aaad9; --cb-channel-text: #040e28; --cb-channel-edge: #aad0de;
+  --cb-line: #7fb0c4; --cb-highlight: #e1eaa6; --cb-highlight-text: #060801;
+  --cb-hints-top: #1a5279; --cb-hints-bottom: #122030; --cb-mature: #c00;
+  --cb-size-name: calc(var(--cb-u) * 8); --cb-size-large: calc(var(--cb-u) * 3.8);
+  --cb-size-body: calc(var(--cb-u) * 3.4); --cb-size-hint: calc(var(--cb-u) * 2.8);
+  --cb-divider-width: calc(var(--cb-u) * 0.7); --cb-line-width: calc(var(--cb-u) * 0.35);
+  --cb-edge-width: calc(var(--cb-u) * 0.55); --cb-tick-width: calc(var(--cb-u) * 0.4);
+}
 html.delve-cablebox body { visibility: hidden !important; }
 html.delve-cablebox .stage-video-wrap {
   visibility: visible !important; position: fixed !important; inset: 0 !important; z-index: 2147483646 !important;
@@ -288,21 +302,22 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const REFRESH_MS = 250;   // the clock ticks, late program info fills in, and the tape is watched for
     const BANNER_CSS = `
 .delve-cablebox-banner {
-  --u: min(1vh, 0.5625vw);
+  --u: var(--cb-u);
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147483647; visibility: visible !important;
-  color: #fff; font: 400 calc(var(--u) * 3.6) / 1.25 'Arial Rounded MT Bold', 'Arial Rounded MT', 'Helvetica Rounded', 'Arial Black', Arial, sans-serif;
-  text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 #000; text-align: left;
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-body) / 1.25 var(--cb-font);
+  text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow); text-align: left;
 }
 .delve-cablebox-banner[hidden] { display: none; }
 .delve-cablebox-banner-top {
   display: flex; align-items: center; gap: calc(var(--u) * 2.4); box-sizing: border-box; min-height: calc(var(--u) * 7.5);
-  padding: 0 calc(var(--u) * 3); background: linear-gradient(#2a3f78, #4d6e9e); border-bottom: calc(var(--u) * 0.4) solid #0d2140;
+  padding: 0 calc(var(--u) * 3); background: linear-gradient(var(--cb-info-light), var(--cb-info-dark));
+  border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
 .delve-cablebox-banner-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-banner-channel { flex: none; }
-.delve-cablebox-banner-clock { flex: none; padding-left: calc(var(--u) * 2.4); border-left: calc(var(--u) * 0.3) solid #fff; line-height: 1.1; }
-.delve-cablebox-banner-body { padding: calc(var(--u) * 2) calc(var(--u) * 3) calc(var(--u) * 1.6); background: #1d4068; }
-.delve-cablebox-banner-keys { padding: 0 calc(var(--u) * 3) calc(var(--u) * 2.4); background: #1d4068; font-size: calc(var(--u) * 2.6); }
+.delve-cablebox-banner-clock { flex: none; padding-left: calc(var(--u) * 2.4); border-left: calc(var(--u) * 0.3) solid var(--cb-text); line-height: 1.1; }
+.delve-cablebox-banner-body { padding: calc(var(--u) * 2) calc(var(--u) * 3) calc(var(--u) * 1.6); background: var(--cb-bar); }
+.delve-cablebox-banner-keys { padding: 0 calc(var(--u) * 3) calc(var(--u) * 2.4); background: var(--cb-bar); font-size: var(--cb-size-hint); }
 .delve-cablebox-banner-body > div { min-height: 1.25em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-banner-expanded :is(.delve-cablebox-banner-title, .delve-cablebox-banner-body > div) { white-space: normal; overflow: visible; }
 .delve-cablebox-banner-expanded .delve-cablebox-banner-top { padding-block: calc(var(--u) * 1.6); }
@@ -638,81 +653,93 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
   }
 
   // ---------------------------------------------------------------------------
-  // Cable box grid guide (G): program info top left, the playing channel top right, four channel rows by three half-hours,
+  // Cable box grid guide (G): program info top left, the playing channel top right, five channel rows by three half-hours,
   // and a line of key hints. Listings come from startCableSchedule; keys come from 03-cablebox.js.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableGuide({ schedule, visibleChannels, currentChannelId, watch, showInfo }) {
-    const ROWS = 4;
+    const ROWS = 5;
     const COLUMNS = 3;
     const COLUMN_MS = 30 * 60 * 1000;
     const WINDOW_MS = COLUMNS * COLUMN_MS;
+    const CHANNEL_COLUMN = 20.5, END_COLUMN = 5;   // % of the guide width
+    const END_SHARE = END_COLUMN / (100 - CHANNEL_COLUMN - END_COLUMN);   // the end column, as a share of the listings
     const AHEAD_MS = 24 * 3600 * 1000;
     const REFRESH_MS = 15000;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
-    // The guide fills the window; --gu (text and borders) is 1% of the height, or less when the window is narrower than 4:3.
-    const BOX = '--gw: 100vw; --gh: 100vh; --gu: min(1vh, 0.75vw);';
     const GUIDE_CSS = `
 .delve-cablebox-guide {
-  ${BOX}
+  --u: var(--cb-u);
   position: fixed; inset: 0; z-index: 2147483645; visibility: visible !important; background: #000;
-  color: #fff; font: 400 calc(var(--gu) * 3.4) / 1.2 'Arial Rounded MT Bold', 'Arial Rounded MT', 'Helvetica Rounded', 'Arial Black', Arial, sans-serif;
-  text-shadow: calc(var(--gu) * 0.25) calc(var(--gu) * 0.25) 0 #000; text-align: left;
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-large) / 1.2 var(--cb-font);
+  text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow); text-align: left;
 }
 .delve-cablebox-guide[hidden] { display: none; }
-.delve-cablebox-guide-box {
-  position: absolute; left: calc((100vw - var(--gw)) / 2); top: calc((100vh - var(--gh)) / 2); width: var(--gw); height: var(--gh);
-  display: grid; grid-template-rows: 45% 6.5% 1fr 6%;
-}
+.delve-cablebox-guide-box { position: absolute; inset: 0; display: grid; grid-template-rows: 45% 4.5% 1fr 6%; }
 .delve-cablebox-guide-top { display: grid; grid-template-columns: 57.5% 1fr; min-height: 0; }
 .delve-cablebox-guide-panel { display: grid; grid-template-rows: 43% 1fr; min-height: 0; }
 .delve-cablebox-guide-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: calc(var(--gu) * 2); padding: 0 calc(var(--gu) * 2.4);
-  background: #1d4068; border-bottom: calc(var(--gu) * 0.4) solid #0d2140;
+  display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2.4);
+  background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
-.delve-cablebox-guide-name { flex: 1; font-size: calc(var(--gu) * 5.4); }
+.delve-cablebox-guide-name { flex: 1; font-size: var(--cb-size-name); line-height: 1; }
 .delve-cablebox-guide-heading { display: flex; flex-direction: column; line-height: 1.15; }
 .delve-cablebox-guide-heading > .delve-cablebox-guide-clock { align-self: flex-end; }
-.delve-cablebox-guide-logo { height: calc(var(--gu) * 8); image-rendering: pixelated; }
+.delve-cablebox-guide-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
 .delve-cablebox-guide-info {
-  display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr; gap: calc(var(--gu) * 0.4) calc(var(--gu) * 2);
-  padding: calc(var(--gu) * 1.2) calc(var(--gu) * 2.4); background: linear-gradient(#2a3f78, #4d6e9e); min-height: 0; overflow: hidden;
+  display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr; gap: calc(var(--u) * 0.4) calc(var(--u) * 2);
+  padding: calc(var(--u) * 1.2) calc(var(--u) * 2.4); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
+  font-size: var(--cb-size-body); min-height: 0; overflow: hidden;
 }
 .delve-cablebox-guide-info-title, .delve-cablebox-guide-info-slot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-guide-info-channel { text-align: right; white-space: nowrap; }
-.delve-cablebox-guide-mature { justify-self: end; padding: 0 calc(var(--gu) * 0.6); background: #c00; font-size: calc(var(--gu) * 2.6); }
+.delve-cablebox-guide-mature { justify-self: end; padding: 0 calc(var(--u) * 0.6); background: var(--cb-mature); font-size: var(--cb-size-hint); }
 .delve-cablebox-guide-info-desc {
   grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;
 }
-.delve-cablebox-guide-times, .delve-cablebox-guide-row { display: grid; grid-template-columns: 20.5% 1fr 5%; }
-.delve-cablebox-guide-times { align-items: center; background: #1a3d6a; border-top: calc(var(--gu) * 0.4) solid #0d2140; }
+.delve-cablebox-guide-times, .delve-cablebox-guide-row { display: grid; grid-template-columns: ${CHANNEL_COLUMN}% 1fr ${END_COLUMN}%; }
+.delve-cablebox-guide-times { align-items: center; background: var(--cb-bar); border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: 1; min-height: 0; }
 .delve-cablebox-guide-day { text-align: center; }
-.delve-cablebox-guide-labels { display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); height: 100%; align-items: center; }
-.delve-cablebox-guide-labels > span { padding-left: calc(var(--gu) * 1.2); border-left: calc(var(--gu) * 0.2) solid #9ab; }
-.delve-cablebox-guide-arrow { text-align: center; }
-.delve-cablebox-guide-rows { display: grid; grid-template-rows: repeat(${ROWS}, 1fr); gap: calc(var(--gu) * 0.4) 0; background: #999; min-height: 0; }
+.delve-cablebox-guide-labels {
+  grid-area: 1 / 2; display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); height: 100%; align-items: center;
+  border-right: var(--cb-tick-width) solid var(--cb-line);
+}
+.delve-cablebox-guide-labels > span { padding-left: calc(var(--u) * 1.2); border-left: var(--cb-tick-width) solid var(--cb-line); }
+.delve-cablebox-guide-arrow { grid-area: 1 / 2; justify-self: end; padding-right: calc(var(--u) * 1.2); }
+.delve-cablebox-guide-rows {
+  display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); gap: var(--cb-line-width) 0; background: var(--cb-line); line-height: 1.1;
+  border-top: var(--cb-line-width) solid var(--cb-line); min-height: 0;
+}
+.delve-cablebox-guide-row { min-height: 0; }
+.delve-cablebox-guide-channel > span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-guide-channel {
   display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; line-height: 1.1;
-  background: #6178d6; border-right: calc(var(--gu) * 0.6) solid #fff; overflow: hidden;
+  background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
+  border-right: var(--cb-edge-width) solid var(--cb-channel-edge); overflow: hidden;
 }
-.delve-cablebox-guide-cells { position: relative; background: #999; overflow: hidden; }
+.delve-cablebox-guide-cells { position: relative; background: var(--cb-line); }
 .delve-cablebox-guide-cell {
-  position: absolute; top: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; padding: 0 calc(var(--gu) * 1.2);
-  background: #1a3a50; border-right: calc(var(--gu) * 0.4) solid #999; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  position: absolute; top: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; padding: 0 calc(var(--u) * 1.2);
+  background: var(--cb-program); border-right: var(--cb-line-width) solid var(--cb-line); overflow: hidden;
 }
-.delve-cablebox-guide-cell > span { overflow: hidden; text-overflow: ellipsis; }
-.delve-cablebox-guide-cell > .delve-cablebox-guide-edge { flex: none; overflow: visible; }
-.delve-cablebox-guide-cell--on { background: #d4e6a6; color: #1a2a10; text-shadow: none; }
-.delve-cablebox-guide-end { background: #1a3a50; }
+.delve-cablebox-guide-cell > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-guide-cell { container-type: inline-size; }
+@container (max-width: 4ch) {
+  .delve-cablebox-guide-cell > span { font-size: 0; margin-left: calc(var(--u) * -1.2); }   /* the underscore starts at the cell line */
+  .delve-cablebox-guide-cell > span::before {
+    content: '_'; font-size: var(--cb-size-large); font-weight: bold;
+  }
+}
+.delve-cablebox-guide-cell--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
+.delve-cablebox-guide-end { background: var(--cb-program); }
 .delve-cablebox-guide-keys {
-  display: flex; align-items: center; padding: 0 calc(var(--gu) * 2.4); background: linear-gradient(#3a4f88, #1c2668);
-  font-size: calc(var(--gu) * 2.8); white-space: pre;
+  display: flex; align-items: center; padding: 0 calc(var(--u) * 2.4); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
+  font-size: var(--cb-size-hint); white-space: pre;
 }
 html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
-  ${BOX}
-  left: calc((100vw - var(--gw)) / 2 + var(--gw) * 0.575) !important; top: calc((100vh - var(--gh)) / 2) !important;
-  right: auto !important; bottom: auto !important; width: calc(var(--gw) * 0.425) !important; height: calc(var(--gh) * 0.45) !important;
-  box-sizing: border-box !important; border: calc(var(--gu) * 0.6) solid #0d2140 !important;
+  left: 57.5vw !important; top: 0 !important; right: auto !important; bottom: auto !important;
+  width: 42.5vw !important; height: 45vh !important;
+  box-sizing: border-box !important; border: var(--cb-divider-width) solid var(--cb-divider) !important;
 }
 `;
 
@@ -810,10 +837,9 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
           const from = Math.max(shown.start, windowStart), to = Number.isFinite(shown.end) ? Math.min(shown.end, windowEnd) : windowEnd;
           const cell = node('div', 'delve-cablebox-guide-cell');
           cell.style.left = (from - windowStart) / WINDOW_MS * 100 + '%';
-          cell.style.width = (to - from) / WINDOW_MS * 100 + '%';
-          if (shown.start < windowStart) cell.appendChild(node('span', 'delve-cablebox-guide-edge', '\u25C0\u00A0'));
+          const pastEnd = !(shown.end <= windowEnd);   // runs on into the end column, with no line at the edge
+          cell.style.width = ((to - from) / WINDOW_MS + (pastEnd ? END_SHARE : 0)) * 100 + '%';
           cell.appendChild(node('span', '', shown.title));
-          if (!(shown.end <= windowEnd)) cell.appendChild(node('span', 'delve-cablebox-guide-edge', '\u00A0\u25B6'));
           if (offset === row && program && shown.start === program.start) cell.classList.add('delve-cablebox-guide-cell--on');
           cells.appendChild(cell);
         }
@@ -906,27 +932,28 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
   function startCableGuideInfo({ schedule }) {
     const INFO_CSS = `
 .delve-cablebox-guide-info-popup {
-  --gw: 100vw; --gh: 100vh; --gu: min(1vh, 0.75vw);
+  --u: var(--cb-u);
   position: fixed; inset: 0; z-index: 2147483647; visibility: visible !important; display: flex; align-items: center; justify-content: center;
   background: rgba(0, 0, 0, 0.6);
-  color: #fff; font: 400 calc(var(--gu) * 3.4) / 1.3 'Arial Rounded MT Bold', 'Arial Rounded MT', 'Helvetica Rounded', 'Arial Black', Arial, sans-serif;
-  text-shadow: calc(var(--gu) * 0.25) calc(var(--gu) * 0.25) 0 #000; text-align: left;
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-body) / 1.3 var(--cb-font);
+  text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow); text-align: left;
 }
 .delve-cablebox-guide-info-popup[hidden] { display: none; }
 .delve-cablebox-guide-info-card {
-  width: calc(var(--gw) * 0.7); max-height: calc(var(--gh) * 0.9); display: flex; flex-direction: column; overflow: hidden;
-  background: #1d4068; border: 1px solid #fff; border-radius: calc(var(--gu) * 2.4);
+  width: 70vw; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--cb-bar); border: 1px solid var(--cb-channel-edge); border-radius: calc(var(--u) * 2.4);
 }
 .delve-cablebox-guide-info-channel-part {
-  display: grid; grid-template-columns: auto 1fr; gap: calc(var(--gu) * 0.6) calc(var(--gu) * 2.4); align-items: center;
-  padding: calc(var(--gu) * 2) calc(var(--gu) * 2.8); background: linear-gradient(#2a3f78, #4d6e9e); border-bottom: calc(var(--gu) * 0.4) solid #0d2140;
+  display: grid; grid-template-columns: auto 1fr; gap: calc(var(--u) * 0.6) calc(var(--u) * 2.4); align-items: center;
+  padding: calc(var(--u) * 2) calc(var(--u) * 2.8); background: linear-gradient(var(--cb-info-light), var(--cb-info-dark));
+  border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
-.delve-cablebox-guide-info-logomark { grid-row: span 2; width: calc(var(--gu) * 8); height: calc(var(--gu) * 8); }
-.delve-cablebox-guide-info-big { font-size: calc(var(--gu) * 4.4); }
-.delve-cablebox-guide-info-program { display: grid; gap: calc(var(--gu) * 1); padding: calc(var(--gu) * 2) calc(var(--gu) * 2.8); overflow: hidden; }
-.delve-cablebox-guide-info-tag { margin-left: calc(var(--gu) * 1.6); padding: 0 calc(var(--gu) * 0.6); background: #c00; font-size: calc(var(--gu) * 2.6); vertical-align: middle; }
-.delve-cablebox-guide-info-label { color: #b5c4dd; }
-.delve-cablebox-guide-info-keys { padding: 0 calc(var(--gu) * 2.8) calc(var(--gu) * 2); font-size: calc(var(--gu) * 2.8); }
+.delve-cablebox-guide-info-logomark { grid-row: span 2; width: calc(var(--u) * 8); height: calc(var(--u) * 8); }
+.delve-cablebox-guide-info-big { font-size: var(--cb-size-large); }
+.delve-cablebox-guide-info-program { display: grid; gap: calc(var(--u) * 1); padding: calc(var(--u) * 2) calc(var(--u) * 2.8); overflow: hidden; }
+.delve-cablebox-guide-info-tag { margin-left: calc(var(--u) * 1.6); padding: 0 calc(var(--u) * 0.6); background: var(--cb-mature); font-size: var(--cb-size-hint); vertical-align: middle; }
+.delve-cablebox-guide-info-label { color: var(--cb-line); }
+.delve-cablebox-guide-info-keys { padding: 0 calc(var(--u) * 2.8) calc(var(--u) * 2); font-size: var(--cb-size-hint); }
 `;
     // The site's logo colors: fixed letters, plus the channel color (c), a shade (d) and a light (l) of it.
     const LOGO_COLORS = { k: '#0b0f26', n: '#2a3580', s: '#8899cc', p: '#e8eaf0', g: '#ffd740', o: '#d2500c', r: '#c8143c', h: '#1b7a3a' };
