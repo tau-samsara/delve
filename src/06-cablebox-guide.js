@@ -49,12 +49,9 @@
 .delve-cablebox-guide-times, .delve-cablebox-guide-row { display: grid; grid-template-columns: ${CHANNEL_COLUMN}% 1fr ${END_COLUMN}%; }
 .delve-cablebox-guide-times { align-items: center; background: var(--cb-bar); border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: 1; min-height: 0; }
 .delve-cablebox-guide-day { text-align: center; }
-.delve-cablebox-guide-labels {
-  grid-area: 1 / 2; display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); height: 100%; align-items: center;
-  border-right: var(--cb-tick-width) solid var(--cb-line);
-}
-.delve-cablebox-guide-labels > span { padding-left: calc(var(--u) * 1.2); border-left: var(--cb-tick-width) solid var(--cb-line); }
-.delve-cablebox-guide-arrow { grid-area: 1 / 2; justify-self: end; padding-right: calc(var(--u) * 1.2); }
+.delve-cablebox-guide-labels { display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); text-align: center; }
+.delve-cablebox-guide-labels > span, .delve-cablebox-guide-arrow { border-left: var(--cb-tick-width) solid; line-height: calc(var(--u) * 3); }
+.delve-cablebox-guide-arrow { padding-left: calc(var(--u) * 0.8); }
 .delve-cablebox-guide-rows {
   display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); gap: var(--cb-line-width) 0; padding-top: var(--cb-line-width); line-height: 1.1; min-height: 0;
   background: linear-gradient(to right, var(--cb-bar) ${CHANNEL_COLUMN}%, var(--cb-line) 0);   /* the lines between rows */

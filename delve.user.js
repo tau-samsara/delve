@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.26
+// @version      0.44.27
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -86,7 +86,7 @@ html.delve-cablebox {
   --cb-size-name: calc(var(--cb-u) * 8); --cb-size-text: calc(var(--cb-u) * 3.8);
   --cb-size-hint: calc(var(--cb-u) * 2.8);
   --cb-divider-width: calc(var(--cb-u) * 0.7); --cb-line-width: calc(var(--cb-u) * 0.35);
-  --cb-edge-width: calc(var(--cb-u) * 0.55); --cb-tick-width: calc(var(--cb-u) * 0.4);
+  --cb-edge-width: calc(var(--cb-u) * 0.55); --cb-tick-width: calc(var(--cb-u) * 0.5);
 }
 html.delve-cablebox.delve-cablebox-aspect { --cb-width: min(100vw, 100vh * var(--cb-aspect)); --cb-height: min(100vh, 100vw / var(--cb-aspect)); }
 html.delve-cablebox body { visibility: hidden !important; }
@@ -818,12 +818,9 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 .delve-cablebox-guide-times, .delve-cablebox-guide-row { display: grid; grid-template-columns: ${CHANNEL_COLUMN}% 1fr ${END_COLUMN}%; }
 .delve-cablebox-guide-times { align-items: center; background: var(--cb-bar); border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: 1; min-height: 0; }
 .delve-cablebox-guide-day { text-align: center; }
-.delve-cablebox-guide-labels {
-  grid-area: 1 / 2; display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); height: 100%; align-items: center;
-  border-right: var(--cb-tick-width) solid var(--cb-line);
-}
-.delve-cablebox-guide-labels > span { padding-left: calc(var(--u) * 1.2); border-left: var(--cb-tick-width) solid var(--cb-line); }
-.delve-cablebox-guide-arrow { grid-area: 1 / 2; justify-self: end; padding-right: calc(var(--u) * 1.2); }
+.delve-cablebox-guide-labels { display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); text-align: center; }
+.delve-cablebox-guide-labels > span, .delve-cablebox-guide-arrow { border-left: var(--cb-tick-width) solid; line-height: calc(var(--u) * 3); }
+.delve-cablebox-guide-arrow { padding-left: calc(var(--u) * 0.8); }
 .delve-cablebox-guide-rows {
   display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); gap: var(--cb-line-width) 0; padding-top: var(--cb-line-width); line-height: 1.1; min-height: 0;
   background: linear-gradient(to right, var(--cb-bar) ${CHANNEL_COLUMN}%, var(--cb-line) 0);   /* the lines between rows */
