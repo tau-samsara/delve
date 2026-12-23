@@ -59,6 +59,8 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
     const LISTINGS = 'M2 4h7v2.6H2zM10.5 4H22v2.6H10.5zM2 8.5h10v2.6H2zM13.5 8.5H22v2.6h-8.5zM2 13h5v2.6H2zM8.5 13H22v2.6H8.5zM2 17.5h9v2.6H2zM12.5 17.5H22v2.6h-9.5z';
     const LISTINGS_CLOCK = 'M2 4h20v2.6H2zM2 8.5h10.5v2.6H2zM2 13h7.5v2.6H2zM2 17.5h8v2.6H2z'
       + 'M16.5 10a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11zM15.8 12H17.2V16.4H14V15H15.8z';
+    const LISTINGS_BY_CHANNEL = { name: 'TV Listings By Channel', about: 'View a list of TV shows by channel and time.',
+      icon: cableListByChannelPath(), press: () => openChannelList() };
     // back is the page Esc returns to (none, or the menu opened on this page: Esc closes); press is null until the button's screen exists;
     // highlight runs when a button is highlighted, leave when the page is left.
     // A button with choices is a setting; chosen is the index of its value, change applies it.
@@ -66,7 +68,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
       main: { heading: 'Main Menu', back: null, buttons: [
         { name: 'Find Shows', about: 'Search for shows.', icon: cableMagnifierPath(), press: () => openSubpage('search') },
         { name: 'TV Listings', about: 'View the TV listings grid.', icon: LISTINGS_CLOCK, press: () => openGuide() },
-        { name: 'TV Listings By Channel', about: 'View a list of TV shows by channel and time.', icon: cableListByChannelPath(), press: () => openChannelList() },
+        LISTINGS_BY_CHANNEL,
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
       ] },
       setup: { heading: 'Setup', icon: WRENCH, back: 'main', buttons: [
@@ -78,6 +80,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
       ] },
       search: { heading: 'Search Menu', icon: cableMagnifierPath(), back: 'main', buttons: [
         { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: LISTINGS, press: () => openTitleSearch() },
+        LISTINGS_BY_CHANNEL,
       ] },
       cableBox: { heading: 'Cable Box Setup', icon: WRENCH, back: 'setup', buttons: [
         { name: 'Aspect Ratio', about: 'Choose the shape of your screen.', choices: aspects.map(aspect => aspect.name),
