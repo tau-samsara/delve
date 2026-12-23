@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.33
+// @version      0.44.34
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -187,7 +187,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       keepPalette: key => keepSetting('cableBoxPalette', key),
       aspects: cableBoxAspects(), keptAspect: keptAspectKey,
       changeAspect: key => { showAspect(key); keepSetting('cableBoxAspect', key); },
-      openTitleSearch: () => titleSearch.open(),
+      openTitleSearch: () => titleSearch.open(), openGuide: () => switchTo(guide),
     });
     const quickMenu = startCableQuickMenu({
       openMainMenu: () => switchTo(mainMenu), openGuide: () => switchTo(guide),
@@ -1393,7 +1393,7 @@ html.delve-cablebox.delve-cablebox-program-open .stage-video-wrap {
   // On Guide Colors Setup the highlighted palette is shown at once, Enter keeps it, and Esc puts back the kept one.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect, openTitleSearch }) {
+  function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect, openTitleSearch, openGuide }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10;
@@ -1444,12 +1444,15 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
     const SVG = 'http://www.w3.org/2000/svg';
     const WRENCH = 'M14.5 3.5a5 5 0 0 0-5.6 6.7L3.4 15.7a2 2 0 0 0 2.9 2.9l5.5-5.5a5 5 0 0 0 6.7-5.6l-3 3-2.6-.6-.6-2.6z';
     const LISTINGS = 'M2 4h7v2.6H2zM10.5 4H22v2.6H10.5zM2 8.5h10v2.6H2zM13.5 8.5H22v2.6h-8.5zM2 13h5v2.6H2zM8.5 13H22v2.6H8.5zM2 17.5h9v2.6H2zM12.5 17.5H22v2.6h-9.5z';
+    const LISTINGS_CLOCK = 'M2 4h20v2.6H2zM2 8.5h10.5v2.6H2zM2 13h7.5v2.6H2zM2 17.5h8v2.6H2z'
+      + 'M16.5 10a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11zM15.8 12H17.2V16.4H14V15H15.8z';
     // back is the page Esc returns to (none, or the menu opened on this page: Esc closes); press is null until the button's screen exists;
     // highlight runs when a button is highlighted, leave when the page is left.
     // A button with choices is a setting; chosen is the index of its value, change applies it.
     const PAGES = {
       main: { heading: 'Main Menu', back: null, buttons: [
         { name: 'Find Shows', about: 'Search for shows.', icon: cableMagnifierPath(), press: () => openSubpage('search') },
+        { name: 'TV Listings', about: 'View the TV listings grid.', icon: LISTINGS_CLOCK, press: () => openGuide() },
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
       ] },
       setup: { heading: 'Setup', icon: WRENCH, back: 'main', buttons: [
