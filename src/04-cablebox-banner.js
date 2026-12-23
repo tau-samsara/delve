@@ -11,8 +11,8 @@
 .delve-cablebox-banner {
   --u: var(--cb-u);
   position: fixed; left: var(--cb-left); right: var(--cb-left); bottom: var(--cb-top); z-index: 2147483647; visibility: visible !important;
-  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-body) / 1.25 var(--cb-font);
-  text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow); text-align: left;
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font);
+  text-align: left;
 }
 .delve-cablebox-banner[hidden] { display: none; }
 .delve-cablebox-banner-top {

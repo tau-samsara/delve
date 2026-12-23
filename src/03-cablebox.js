@@ -18,14 +18,14 @@ html.delve-cablebox {
   --cb-left: calc((100vw - var(--cb-width)) / 2); --cb-top: calc((100vh - var(--cb-height)) / 2);
   --cb-u: min(var(--cb-height) / 100, var(--cb-width) * 0.0075);
   --cb-font: Helvetica, Arial, sans-serif; --cb-weight: bold;
-  --cb-text: #cfe9f6; --cb-shadow: #000;
+  --cb-text: #cfe9f6;
   --cb-bar: #094071; --cb-divider: #03060c; --cb-info-dark: #16272f; --cb-info-light: #376594; --cb-info-text: #e6e8ea;
   --cb-program: #033e6e; --cb-button: #385c95; --cb-channel: #89aad1; --cb-channel-text: #040e28;
   --cb-channel-edge: color-mix(in srgb, var(--cb-channel), #fff 40%);
   --cb-line: #89aad1; --cb-highlight: #e1eaa6; --cb-highlight-text: #060801;
   --cb-hints-top: #396192; --cb-hints-bottom: #203649;
-  --cb-size-name: calc(var(--cb-u) * 8); --cb-size-large: calc(var(--cb-u) * 3.8);
-  --cb-size-body: calc(var(--cb-u) * 3.4); --cb-size-hint: calc(var(--cb-u) * 2.8);
+  --cb-size-name: calc(var(--cb-u) * 8); --cb-size-text: calc(var(--cb-u) * 3.8);
+  --cb-size-hint: calc(var(--cb-u) * 2.8);
   --cb-divider-width: calc(var(--cb-u) * 0.7); --cb-line-width: calc(var(--cb-u) * 0.35);
   --cb-edge-width: calc(var(--cb-u) * 0.55); --cb-tick-width: calc(var(--cb-u) * 0.4);
 }

@@ -18,8 +18,8 @@
 .delve-cablebox-guide {
   --u: var(--cb-u);
   position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; background: #000;
-  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-large) / 1.2 var(--cb-font);
-  text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow); text-align: left;
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font);
+  text-align: left;
 }
 .delve-cablebox-guide[hidden] { display: none; }
 .delve-cablebox-guide-box { position: absolute; inset: 0; display: grid; grid-template-rows: 45% 4.5% 1fr 6%; }
@@ -35,13 +35,13 @@
 .delve-cablebox-guide-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
 .delve-cablebox-guide-info {
   display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr; gap: calc(var(--u) * 0.4) calc(var(--u) * 2);
-  padding: calc(var(--u) * 1.2) calc(var(--u) * 2.4); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
-  color: var(--cb-info-text); font-size: var(--cb-size-body); min-height: 0; overflow: hidden;
+  padding: calc(var(--u) * 0.8) calc(var(--u) * 2.4); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
+  color: var(--cb-info-text); min-height: 0; overflow: hidden;
 }
 .delve-cablebox-guide-info-title { color: var(--cb-highlight); }
 .delve-cablebox-guide-info-title, .delve-cablebox-guide-info-slot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-guide-info-channel { text-align: right; white-space: nowrap; }
-.delve-cablebox-guide-mature { justify-self: end; width: 1.2em; height: 1.2em; filter: drop-shadow(calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow)); }
+.delve-cablebox-guide-mature { justify-self: end; width: 1.2em; height: 1.2em; }
 .delve-cablebox-guide-mature[hidden] { display: none; }
 .delve-cablebox-guide-info-desc {
   grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;
@@ -66,7 +66,7 @@
 .delve-cablebox-guide-channel-name { display: inline-block; }
 .delve-cablebox-guide-channel {
   display: flex; align-items: center; gap: calc(var(--u) * 0.8); text-align: center; line-height: 1.1;
-  background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
+  background: var(--cb-channel); color: var(--cb-channel-text);
   --strip-width: calc(var(--cb-edge-width) * 2); padding: 0 calc(var(--strip-width) + var(--u) * 0.8) 0 var(--strip-width); overflow: hidden;
   border-right: var(--cb-edge-width) solid var(--cb-bar); box-shadow: inset calc(var(--strip-width) * -1) 0 var(--cb-channel-edge);
 }
@@ -81,10 +81,10 @@
 @container (max-width: 4ch) {
   .delve-cablebox-guide-cell > span { font-size: 0; margin-left: calc(var(--u) * -1.2); }   /* the underscore starts at the cell line */
   .delve-cablebox-guide-cell > span::before {
-    content: '_'; font-size: var(--cb-size-large); font-weight: bold;
+    content: '_'; font-size: var(--cb-size-text); font-weight: bold;
   }
 }
-.delve-cablebox-guide-cell--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
+.delve-cablebox-guide-cell--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
 .delve-cablebox-guide-end { background: var(--cb-program); }
 .delve-cablebox-guide-keys {
   display: flex; align-items: center; padding: 0 calc(var(--u) * 2.4); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
@@ -93,7 +93,7 @@
 /* Until the channels and listings are in: only the top bar and the time row. */
 .delve-cablebox-guide--loading .delve-cablebox-guide-rows { background: var(--cb-bar); }
 .delve-cablebox-guide--loading .delve-cablebox-guide-info > * { visibility: hidden; }
-.delve-cablebox-guide--loading .delve-cablebox-guide-keys { color: transparent; text-shadow: none; }
+.delve-cablebox-guide--loading .delve-cablebox-guide-keys { color: transparent; }
 html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
   left: calc(var(--cb-left) + var(--cb-width) * 0.575) !important; top: var(--cb-top) !important; right: auto !important; bottom: auto !important;
   width: calc(var(--cb-width) * 0.425) !important; height: calc(var(--cb-height) * 0.45) !important;

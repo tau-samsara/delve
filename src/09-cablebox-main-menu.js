@@ -14,8 +14,8 @@
 .delve-cablebox-main {
   --u: var(--cb-u);
   position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; display: grid; grid-template-rows: 45% 1fr;
-  background: var(--cb-bar); color: var(--cb-text); font: var(--cb-weight) var(--cb-size-large) / 1.25 var(--cb-font);
-  text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow); text-align: left;
+  background: var(--cb-bar); color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font);
+  text-align: left;
 }
 .delve-cablebox-main[hidden] { display: none; }
 .delve-cablebox-main-top { display: grid; grid-template-columns: 57.5% 1fr; min-height: 0; background: #000; }
@@ -33,7 +33,7 @@
 .delve-cablebox-main-heading, .delve-cablebox-main-item { display: flex; align-items: center; gap: calc(var(--u) * 1); }
 .delve-cablebox-main-heading { justify-content: center; }
 .delve-cablebox-main-item { color: var(--cb-highlight); }
-.delve-cablebox-main-heading > svg, .delve-cablebox-main-item > svg { width: 1em; height: 1em; filter: drop-shadow(calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow)); }
+.delve-cablebox-main-heading > svg, .delve-cablebox-main-item > svg { width: 1em; height: 1em; }
 .delve-cablebox-main-lower {
   display: flex; flex-direction: column; justify-content: space-between; min-height: 0;
   padding: calc(var(--u) * 3) calc(var(--u) * 6) calc(var(--u) * 2); border-top: var(--cb-divider-width) solid var(--cb-divider);
@@ -45,7 +45,7 @@
   padding: calc(var(--u) * 0.8) 0; text-align: center; background: var(--cb-button);
   border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px;
 }
-.delve-cablebox-main-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
+.delve-cablebox-main-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
 .delve-cablebox-main-setting { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 42% auto; align-items: center; gap: calc(var(--u) * 1); }
 .delve-cablebox-main-arrow--off { visibility: hidden; }
 html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {

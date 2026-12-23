@@ -8,8 +8,8 @@
 .delve-cablebox-quick {
   --u: var(--cb-u);
   position: fixed; left: var(--cb-left); right: var(--cb-left); bottom: var(--cb-top); z-index: 2147483647; visibility: visible !important; background: var(--cb-divider);
-  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-large) / 1.25 var(--cb-font);
-  text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow); text-align: center;
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font);
+  text-align: center;
 }
 .delve-cablebox-quick[hidden] { display: none; }
 .delve-cablebox-quick-title {
@@ -24,7 +24,6 @@
 .delve-cablebox-quick-button {
   display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: calc(var(--u) * 9.5); height: calc(var(--u) * 8.5);
   background: var(--cb-bar); border: var(--cb-line-width) solid var(--cb-divider); border-radius: calc(var(--u) * 1);
-  filter: drop-shadow(calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow));
 }
 .delve-cablebox-quick-button > svg { width: 60%; height: 60%; }
 .delve-cablebox-quick-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }

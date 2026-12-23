@@ -10,8 +10,8 @@
 .delve-cablebox-program {
   --u: var(--cb-u);
   position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; display: grid; grid-template-rows: 45% 1fr 24%;
-  background: var(--cb-bar); color: var(--cb-text); font: var(--cb-weight) var(--cb-size-body) / 1.25 var(--cb-font);
-  text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow); text-align: left;
+  background: var(--cb-bar); color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font);
+  text-align: left;
 }
 .delve-cablebox-program[hidden] { display: none; }
 .delve-cablebox-program-top { display: grid; grid-template-columns: 57.5% 1fr; min-height: 0; background: #000; }
@@ -21,16 +21,15 @@
   background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
 .delve-cablebox-program-name { flex: 1; font-size: var(--cb-size-name); line-height: 1; }
-.delve-cablebox-program-clock { font-size: var(--cb-size-large); }
 .delve-cablebox-program-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
 .delve-cablebox-program-info {
-  display: grid; grid-template-columns: 1fr auto; align-content: start; gap: calc(var(--u) * 0.4) calc(var(--u) * 2);
-  padding: calc(var(--u) * 1) calc(var(--u) * 2.4); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
-  color: var(--cb-info-text); font-size: var(--cb-size-body); line-height: 1.1; min-height: 0; overflow: hidden;
+  display: grid; grid-template-columns: 1fr auto; align-content: start; gap: calc(var(--u) * 0.2) calc(var(--u) * 2);
+  padding: calc(var(--u) * 0.8) calc(var(--u) * 2.4); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
+  color: var(--cb-info-text); line-height: 1.1; min-height: 0; overflow: hidden;
 }
 .delve-cablebox-program-title, .delve-cablebox-program-slot, .delve-cablebox-program-channel-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-program-title { grid-column: 1 / 3; color: var(--cb-highlight); }
-.delve-cablebox-program-mature { width: 1.2em; height: 1.2em; filter: drop-shadow(calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow)); }
+.delve-cablebox-program-mature { width: 1.2em; height: 1.2em; }
 .delve-cablebox-program-mature[hidden] { display: none; }
 .delve-cablebox-program-channel { grid-column: 1 / 3; display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
 .delve-cablebox-program-channel-icon { flex: none; width: calc(var(--u) * 7.2); height: calc(var(--u) * 7.2); }
@@ -42,7 +41,7 @@
 @media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-program-channel-desc { -webkit-line-clamp: none; } }
 .delve-cablebox-program-desc {
   padding: calc(var(--u) * 2) calc(var(--u) * 2.4); border-top: var(--cb-divider-width) solid var(--cb-divider);
-  font-size: var(--cb-size-large); min-height: 0; overflow: hidden;
+  min-height: 0; overflow: hidden;
 }
 .delve-cablebox-program-actions {
   display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 1.2); padding: 0 calc(var(--u) * 2.4);
@@ -52,11 +51,9 @@
 .delve-cablebox-program-button {
   display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: calc(var(--u) * 9.5); height: calc(var(--u) * 8.5);
   background: var(--cb-bar); border: var(--cb-line-width) solid var(--cb-divider); border-radius: calc(var(--u) * 1);
-  filter: drop-shadow(calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow));
 }
 .delve-cablebox-program-button > svg { width: 60%; height: 60%; }
 .delve-cablebox-program-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
-.delve-cablebox-program-label { font-size: var(--cb-size-large); }
 `;
     const SVG = 'http://www.w3.org/2000/svg';
     const ICONS = {   // [tag, attributes] on a 24-unit square
