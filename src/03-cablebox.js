@@ -133,7 +133,12 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       [programView, guide, mainMenu].forEach(openScreen => openScreen.close());
       screen.open();
     }
-    const programView = startCableProgramView({ schedule, watch: channel => { guide.close(); watchChannel(channel); } });
+    const programView = startCableProgramView({ schedule, watch: channel => { guide.close(); miniGuide.close(); watchChannel(channel); } });
+    const miniGuide = startCableMiniGuide({
+      schedule, visibleChannels, currentChannelId, watch: watchChannel,
+      showInfo: (channel, program) => programView.open(channel, program),
+      openGuide: () => guide.open(), isCovered: () => programView.isOpen(),
+    });
     getJSON(LINEUP_URL)
       .then(lineup => {
         dialOrder = lineup.channels
@@ -191,7 +196,11 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     }
 
     const channelInput = startCableChannelInput({
-      maxDigits: SITE_DIAL_DIGITS, banner, guide,
+      maxDigits: SITE_DIAL_DIGITS, banner,
+      guide: {
+        isOpen: () => guide.isOpen() || miniGuide.isOpen(),
+        highlight: channel => (miniGuide.isOpen() ? miniGuide : guide).highlight(channel),
+      },
       channelNumbered: number => visibleChannels().find(channel => channel.dial === number),
       watch: channel => { turnSoundOn(); watchChannel(channel); },
     });
@@ -245,7 +254,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return;
       }
       if (event.key === 'Tab') {
-        if (once) { turnSoundOn(); channelInput.cancel(); banner.hide(); quickMenu.open(); }
+        if (once) { turnSoundOn(); channelInput.cancel(); banner.hide(); miniGuide.close(); quickMenu.open(); }
         return;
       }
       if (mainMenu.isOpen()) {
@@ -256,9 +265,18 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         if (once) programView.key(event.key);
         return;
       }
+      if (miniGuide.isOpen()) miniGuide.keepOpen();
       if (once && canTypeChannel() && channelInput.key(event.key)) return;
       if (guide.isOpen()) {
         if (once || event.key.startsWith('Arrow') || event.key.startsWith('Page')) guide.key(event.key);
+        return;
+      }
+      if (miniGuide.isOpen()) {
+        if (once || event.key.startsWith('Arrow') || event.key.startsWith('Page')) miniGuide.key(event.key);
+        return;
+      }
+      if (event.key === 'Enter') {
+        if (once && miniGuide.open()) { turnSoundOn(); banner.hide(); }
         return;
       }
       if (event.key === 'g' || event.key === 'G') {

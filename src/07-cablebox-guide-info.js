@@ -53,6 +53,10 @@
   background: var(--cb-bar); border: var(--cb-line-width) solid var(--cb-divider); border-radius: calc(var(--u) * 1);
 }
 .delve-cablebox-program-button > svg { width: 60%; height: 60%; }
+html.delve-cablebox.delve-cablebox-program-open .stage-video-wrap {
+  left: calc(var(--cb-left) + var(--cb-width) * 0.575) !important; top: var(--cb-top) !important; right: auto !important; bottom: auto !important;
+  width: calc(var(--cb-width) * 0.425) !important; height: calc(var(--cb-height) * 0.45) !important; box-sizing: border-box !important;
+}
 .delve-cablebox-program-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
 `;
     const SVG = 'http://www.w3.org/2000/svg';
@@ -162,6 +166,7 @@
       if (!ensureView()) return;
       shown = { channel, program };
       selected = 0;
+      root.classList.add('delve-cablebox-program-open');
       view.hidden = false;
       render();
       clearInterval(refreshTimer);
@@ -170,6 +175,7 @@
     function close() {
       clearInterval(refreshTimer);
       shown = null;
+      root.classList.remove('delve-cablebox-program-open');
       if (view) view.hidden = true;
     }
     const isOpen = () => !!view && !view.hidden;

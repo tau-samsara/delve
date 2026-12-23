@@ -1,7 +1,8 @@
   // ---------------------------------------------------------------------------
   // Cable box guide rows: the time row and the channel rows by three half-hours, with the highlighted program and the
-  // moves between programs. 06-cablebox-guide.js places them on its screen.
-  // 03-cablebox.js returns before this file runs; the guide calls this hoisted function, so nothing here may sit outside it.
+  // moves between programs. The guide (06) and the mini-guide (12) each
+  // make their own set.
+  // 03-cablebox.js returns before this file runs; the guides call this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function createCableGuideRows({ rowCount, schedule, visibleChannels, currentChannelId }) {
     const COLUMNS = 3;
@@ -69,7 +70,9 @@
     const times = node('div', 'delve-cablebox-guide-times');
     times.append(parts.day, parts.labels, node('span', 'delve-cablebox-guide-arrow', '\u25B8'));
     function addStyle() {
+      if (root.querySelector('.delve-cablebox-guide-rows-style')) return;
       const style = document.createElement('style');
+      style.className = 'delve-cablebox-guide-rows-style';
       style.textContent = ROWS_CSS;
       root.appendChild(style);
     }
