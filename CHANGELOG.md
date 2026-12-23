@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.35] - 2026-12-23
+
+### Added
+
+- Cable box Main Menu: a TV Listings By Channel button opens List by Channel, which lists one channel's programs for the next 24 hours with their start times.
+- Cable box List by Channel: Left and Right or a typed number change the channel, Up, Down, Page Up and Page Down move through the programs, and Enter opens the program screen. Esc returns to the Main Menu.
+
 ## [0.44.34] - 2026-12-23
 
 ### Added

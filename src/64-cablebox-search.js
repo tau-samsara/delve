@@ -98,7 +98,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open)
       logo.src = LOGO_URL;
       logo.alt = '';
       const heading = node('span', 'delve-cablebox-search-heading');
-      heading.append(cableMagnifierIcon(), 'Title Search');
+      heading.append(cablePathIcon(cableMagnifierPath()), 'Title Search');
       const bar = node('div', 'delve-cablebox-search-bar');
       bar.append(node('span', 'delve-cablebox-search-name', 'Spelunkr'), heading, parts.clock, logo);
       const info = node('div', 'delve-cablebox-search-info');
@@ -281,13 +281,13 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open)
   function cableMagnifierPath() {
     return 'M10 2.5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15zM10 5.3a4.7 4.7 0 1 1 0 9.4a4.7 4.7 0 1 1 0-9.4zM16 13.6l6 6-2.4 2.4-6-6z';
   }
-  function cableMagnifierIcon() {
+  function cablePathIcon(shape) {
     const SVG = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(SVG, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('aria-hidden', 'true');
     const path = document.createElementNS(SVG, 'path');
-    path.setAttribute('d', cableMagnifierPath());
+    path.setAttribute('d', shape);
     path.setAttribute('fill', 'currentColor');
     svg.appendChild(path);
     return svg;

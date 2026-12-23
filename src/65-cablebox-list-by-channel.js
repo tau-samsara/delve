@@ -1,0 +1,194 @@
+  // ---------------------------------------------------------------------------
+  // Cable box List by Channel (TV Listings By Channel on the Main Menu): one channel's programs for the next 24 hours, a row
+  // each, under the guide's program panel and picture. It opens over the Main Menu, which keeps the picture small.
+  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function startCableChannelList({ schedule, visibleChannels, currentChannelId, showInfo }) {
+    const REFRESH_MS = 15000;
+    const AHEAD_MS = 24 * 3600 * 1000;
+    const ROWS = 6;
+    const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
+    const LIST_CSS = `
+.delve-cablebox-list {
+  --u: var(--cb-u);
+  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important;
+  display: grid; grid-template-rows: 45% 6.5% minmax(0, 1fr) 8%; background: var(--cb-bar);
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
+}
+.delve-cablebox-list[hidden], html.delve-cablebox-program-open .delve-cablebox-list { display: none; }
+.delve-cablebox-list-top { display: grid; grid-template-columns: 57.5% 1fr; min-height: 0; background: #000; }
+.delve-cablebox-list-panel { display: grid; grid-template-rows: 43% 1fr; min-height: 0; min-width: 0; }
+.delve-cablebox-list-bar {
+  display: flex; align-items: last baseline; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2.4) calc(var(--u) * 1.2);
+  background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
+}
+.delve-cablebox-list-name { flex: 1; font-size: var(--cb-size-name); line-height: 1; }
+.delve-cablebox-list-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
+.delve-cablebox-list-info {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; gap: calc(var(--u) * 0.4) calc(var(--u) * 2);
+  padding: calc(var(--u) * 0.8) calc(var(--u) * 2.4); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
+  color: var(--cb-info-text); min-height: 0; overflow: hidden;
+}
+.delve-cablebox-list-info-title { color: var(--cb-highlight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-list-info-channel { text-align: right; white-space: nowrap; }
+.delve-cablebox-list-mature { justify-self: end; width: 1.2em; height: 1.2em; }
+.delve-cablebox-list-mature[hidden] { display: none; }
+.delve-cablebox-list-info-desc {
+  grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;
+}
+.delve-cablebox-list-head {
+  display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--u) * 6) 0 calc(var(--u) * 2.4);
+  background: var(--cb-bar); border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: calc(var(--u) * 4); white-space: nowrap;
+}
+.delve-cablebox-list-heading > svg { width: 1.3em; height: 1.3em; margin-right: 0.4em; vertical-align: -0.3em; }
+.delve-cablebox-list-channel {
+  display: flex; justify-content: space-between; gap: calc(var(--u) * 1); width: 56%; padding: 0 calc(var(--u) * 0.8);
+  border: solid; border-width: 0 var(--cb-tick-width);
+}
+.delve-cablebox-list-channel-name { overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-list-rows { display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); min-height: 0; }
+.delve-cablebox-list-row {
+  display: grid; grid-template-columns: calc(var(--u) * 15) minmax(0, 1fr); align-items: center; padding: 0 calc(var(--u) * 2.4);
+  background: var(--cb-program); border-bottom: var(--cb-line-width) solid var(--cb-line); min-width: 0;
+}
+.delve-cablebox-list-row > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-list-row--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
+.delve-cablebox-list-foot { background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
+`;
+
+    const clockTime = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0') + (date.getHours() < 12 ? 'a' : 'p');
+    const node = (tag, className, text) => {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text != null) element.textContent = text;
+      return element;
+    };
+
+    let screen = null, parts = null, refreshTimer = 0;
+    function ensureScreen() {
+      if (screen || !document.body) return screen;
+      const style = document.createElement('style');
+      style.textContent = LIST_CSS;
+      root.appendChild(style);
+      parts = {
+        clock: node('span', 'delve-cablebox-list-clock'),
+        title: node('div', 'delve-cablebox-list-info-title'),
+        infoChannel: node('div', 'delve-cablebox-list-info-channel'),
+        slot: node('div', 'delve-cablebox-list-info-slot'),
+        mature: cableMatureIcon('delve-cablebox-list-mature'),
+        desc: node('div', 'delve-cablebox-list-info-desc'),
+        channel: node('span', 'delve-cablebox-list-channel-name'),
+        rows: node('div', 'delve-cablebox-list-rows'),
+      };
+      const logo = node('img', 'delve-cablebox-list-logo');
+      logo.src = LOGO_URL;
+      logo.alt = '';
+      const bar = node('div', 'delve-cablebox-list-bar');
+      bar.append(node('span', 'delve-cablebox-list-name', 'Spelunkr'), parts.clock, logo);
+      const info = node('div', 'delve-cablebox-list-info');
+      info.append(parts.title, parts.infoChannel, parts.slot, parts.mature, parts.desc);
+      const panel = node('div', 'delve-cablebox-list-panel');
+      panel.append(bar, info);
+      const top = node('div', 'delve-cablebox-list-top');
+      top.append(panel, node('div'));
+      const heading = node('span', 'delve-cablebox-list-heading');
+      heading.append(cablePathIcon(cableListByChannelPath()), 'List by Channel');
+      const channel = node('div', 'delve-cablebox-list-channel');
+      channel.append(node('span', '', '\u25C2'), parts.channel, node('span', '', '\u25B8'));
+      const head = node('div', 'delve-cablebox-list-head');
+      head.append(heading, channel);
+      screen = node('div', 'delve-cablebox-list');
+      screen.hidden = true;
+      screen.append(top, head, parts.rows, node('div', 'delve-cablebox-list-foot'));
+      document.body.appendChild(screen);
+      return screen;
+    }
+
+    // channel: the listed one; programs: from the one on now; selected and firstShown are indexes in programs.
+    let channel = null, programs = [], selected = 0, firstShown = 0;
+    function select(index) {
+      selected = Math.max(0, Math.min(programs.length - 1, index));
+      firstShown = Math.max(selected - ROWS + 1, Math.min(firstShown, selected));
+    }
+    function readPrograms() {
+      programs = channel ? schedule.programs(channel.id, Date.now(), Date.now() + AHEAD_MS) : [];
+    }
+    function showChannel(shown) {
+      channel = shown;
+      readPrograms();
+      select(0);
+      render();
+    }
+    function showCurrentChannel() {
+      const channels = visibleChannels();
+      showChannel(channels.find(candidate => candidate.id === currentChannelId()) || channels[0] || null);
+    }
+    // New listings, or time passing: the highlighted program stays highlighted until it ends.
+    function refresh() {
+      if (!isOpen()) return;
+      if (!channel) { showCurrentChannel(); return; }   // opened before the lineup arrived
+      const highlighted = programs[selected];
+      readPrograms();
+      select(highlighted ? programs.findIndex(program => program.start === highlighted.start) : 0);
+      render();
+    }
+    function changeChannel(direction) {
+      const channels = visibleChannels();
+      if (!channel || !channels.length) return;
+      const index = channels.findIndex(candidate => candidate.id === channel.id);
+      showChannel(channels[(index + direction + channels.length) % channels.length]);
+    }
+
+    function render() {
+      if (!isOpen()) return;
+      const program = programs[selected];
+      const details = program && schedule.programDetails(channel, program.title, render);
+      const channelText = channel ? channel.dial + ' ' + channel.name : '';
+      parts.clock.textContent = clockTime(new Date());
+      parts.title.textContent = program ? program.title : '';
+      parts.infoChannel.textContent = parts.channel.textContent = channelText;
+      parts.slot.textContent = !program ? ''
+        : clockTime(new Date(program.start)) + (Number.isFinite(program.end) ? ' - ' + clockTime(new Date(program.end)) : '');
+      parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property
+      parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
+      parts.rows.replaceChildren(...programs.slice(firstShown, firstShown + ROWS).map((listed, offset) => {
+        const row = node('div', 'delve-cablebox-list-row');
+        row.classList.toggle('delve-cablebox-list-row--on', firstShown + offset === selected);
+        row.append(node('span', '', clockTime(new Date(listed.start))), node('span', '', listed.title));
+        return row;
+      }));
+    }
+
+    function open() {
+      if (!ensureScreen()) return;
+      screen.hidden = false;
+      showCurrentChannel();
+      clearInterval(refreshTimer);
+      refreshTimer = setInterval(refresh, REFRESH_MS);
+      schedule.load().then(refresh);
+    }
+    function close() {
+      clearInterval(refreshTimer);
+      if (screen) screen.hidden = true;
+    }
+    const isOpen = () => !!screen && !screen.hidden;
+
+    // A key while the list is open.
+    const ROW_MOVES = { ArrowUp: -1, ArrowDown: 1, PageUp: -ROWS, PageDown: ROWS };
+    function key(name) {
+      if (name === 'Escape') close();
+      else if (name === 'ArrowLeft' || name === 'ArrowRight') changeChannel(name === 'ArrowRight' ? 1 : -1);
+      else if (name in ROW_MOVES) {
+        select(selected + ROW_MOVES[name]);
+        render();
+      } else if (name === 'Enter' && programs[selected]) showInfo(channel, programs[selected]);
+    }
+    schedule.onUpdate(refresh);
+    return { open, close, isOpen, highlight: showChannel, key };
+  }
+  // Listing lines with a 2, on a 24-unit square.
+  function cableListByChannelPath() {
+    return 'M2 4h20v2.6H2zM2 8.5h9v2.6H2zM2 13h9v2.6H2zM2 17.5h9v2.6H2z'
+      + 'M13 10H21V16.4H15.6V18H21V20.6H13V13.9H18.4V12.6H13z';
+  }
+
