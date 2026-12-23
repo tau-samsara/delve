@@ -37,23 +37,40 @@
   grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;
 }
 .delve-cablebox-list-head {
-  display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--u) * 6) 0 calc(var(--u) * 2.4);
-  background: var(--cb-bar); border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: calc(var(--u) * 4); white-space: nowrap;
+  display: grid; grid-template-columns: 57.5% 1fr; align-items: center; background: var(--cb-bar);
+  border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: calc(var(--u) * 4); white-space: nowrap;
 }
+.delve-cablebox-list-heading { padding-left: calc(var(--u) * 2.4); }
 .delve-cablebox-list-heading > svg { width: 1.3em; height: 1.3em; margin-right: 0.4em; vertical-align: -0.3em; }
 .delve-cablebox-list-channel {
-  display: flex; justify-content: space-between; gap: calc(var(--u) * 1); width: 56%; padding: 0 calc(var(--u) * 0.8);
-  border: solid; border-width: 0 var(--cb-tick-width);
+  position: relative; align-self: stretch; margin-right: calc(var(--u) * 8); min-width: 0;
+  background: var(--cb-channel); color: var(--cb-channel-text);
 }
-.delve-cablebox-list-channel-name { overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-list-channel-label {
+  display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1); height: 100%; padding: 0 calc(var(--u) * 1); box-sizing: border-box;
+}
+.delve-cablebox-list-channel-icon { flex: none; width: calc(var(--u) * 5); height: calc(var(--u) * 5); }
+.delve-cablebox-list-channel-space { min-width: 0; overflow: hidden; }
+.delve-cablebox-list-channel-name { display: inline-block; }
+.delve-cablebox-list-arrow {
+  position: absolute; top: 50%; width: calc(var(--u) * 1.3); height: calc(var(--u) * 2.8); transform: translateY(-50%); background: var(--cb-text);
+}
+.delve-cablebox-list-arrow--left { right: calc(100% + var(--u) * 0.8); clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+.delve-cablebox-list-arrow--right { left: calc(100% + var(--u) * 0.8); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .delve-cablebox-list-rows { display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); min-height: 0; }
-.delve-cablebox-list-row {
-  display: grid; grid-template-columns: calc(var(--u) * 15) minmax(0, 1fr); align-items: center; padding: 0 calc(var(--u) * 2.4);
-  background: var(--cb-program); border-bottom: var(--cb-line-width) solid var(--cb-line); min-width: 0;
+.delve-cablebox-list-row { display: grid; grid-template-columns: 20% minmax(0, 1fr); min-width: 0; }
+.delve-cablebox-list-row > span {
+  display: flex; align-items: center; min-width: 0; border-bottom: var(--cb-line-width) solid var(--cb-line);
 }
-.delve-cablebox-list-row > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.delve-cablebox-list-row--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
-.delve-cablebox-list-foot { background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
+.delve-cablebox-list-row > .delve-cablebox-list-time {
+  justify-content: flex-end; padding-right: calc(var(--u) * 2.4); background: var(--cb-channel); color: var(--cb-channel-text);
+  border-bottom-color: var(--cb-bar); border-right: var(--cb-edge-width) solid var(--cb-bar);
+  box-shadow: inset calc(var(--u) * -0.8) 0 var(--cb-channel-edge);
+}
+.delve-cablebox-list-title { padding: 0 calc(var(--u) * 1.6); background: var(--cb-program); }
+.delve-cablebox-list-title > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-list-row--on > .delve-cablebox-list-title { background: var(--cb-highlight); color: var(--cb-highlight-text); }
+.delve-cablebox-list-foot { display: grid; place-items: center; background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
 `;
 
     const clockTime = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0') + (date.getHours() < 12 ? 'a' : 'p');
@@ -77,8 +94,9 @@
         slot: node('div', 'delve-cablebox-list-info-slot'),
         mature: cableMatureIcon('delve-cablebox-list-mature'),
         desc: node('div', 'delve-cablebox-list-info-desc'),
-        channel: node('span', 'delve-cablebox-list-channel-name'),
+        channel: node('div', 'delve-cablebox-list-channel-label'),
         rows: node('div', 'delve-cablebox-list-rows'),
+        foot: node('div', 'delve-cablebox-list-foot'),
       };
       const logo = node('img', 'delve-cablebox-list-logo');
       logo.src = LOGO_URL;
@@ -94,12 +112,13 @@
       const heading = node('span', 'delve-cablebox-list-heading');
       heading.append(cablePathIcon(cableListByChannelPath()), 'List by Channel');
       const channel = node('div', 'delve-cablebox-list-channel');
-      channel.append(node('span', '', '\u25C2'), parts.channel, node('span', '', '\u25B8'));
+      channel.append(node('span', 'delve-cablebox-list-arrow delve-cablebox-list-arrow--left'), parts.channel,
+        node('span', 'delve-cablebox-list-arrow delve-cablebox-list-arrow--right'));
       const head = node('div', 'delve-cablebox-list-head');
       head.append(heading, channel);
       screen = node('div', 'delve-cablebox-list');
       screen.hidden = true;
-      screen.append(top, head, parts.rows, node('div', 'delve-cablebox-list-foot'));
+      screen.append(top, head, parts.rows, parts.foot);
       document.body.appendChild(screen);
       return screen;
     }
@@ -143,10 +162,10 @@
       if (!isOpen()) return;
       const program = programs[selected];
       const details = program && schedule.programDetails(channel, program.title, render);
-      const channelText = channel ? channel.dial + ' ' + channel.name : '';
       parts.clock.textContent = clockTime(new Date());
       parts.title.textContent = program ? program.title : '';
-      parts.infoChannel.textContent = parts.channel.textContent = channelText;
+      parts.infoChannel.textContent = channel ? channel.dial + ' ' + channel.name : '';
+      renderChannel();
       parts.slot.textContent = !program ? ''
         : clockTime(new Date(program.start)) + (Number.isFinite(program.end) ? ' - ' + clockTime(new Date(program.end)) : '');
       parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property
@@ -154,9 +173,23 @@
       parts.rows.replaceChildren(...programs.slice(firstShown, firstShown + ROWS).map((listed, offset) => {
         const row = node('div', 'delve-cablebox-list-row');
         row.classList.toggle('delve-cablebox-list-row--on', firstShown + offset === selected);
-        row.append(node('span', '', clockTime(new Date(listed.start))), node('span', '', listed.title));
+        const title = node('span', 'delve-cablebox-list-title');
+        title.append(node('span', '', listed.title));
+        row.append(node('span', 'delve-cablebox-list-time', clockTime(new Date(listed.start))), title);
         return row;
       }));
+      parts.foot.textContent = firstShown + ROWS < programs.length ? '\u25BC' : '';
+    }
+
+    // The name scrolls when it is too long; the icon and number stay put.
+    function renderChannel() {
+      if (!channel) { parts.channel.replaceChildren(); return; }
+      const name = node('span', 'delve-cablebox-list-channel-name', channel.name);
+      const space = node('div', 'delve-cablebox-list-channel-space');
+      space.append(name);
+      const icon = cableChannelIcon(channel, 'delve-cablebox-list-channel-icon');
+      parts.channel.replaceChildren(...[icon, node('span', '', String(channel.dial)), space].filter(Boolean));
+      scrollLongCableName(name);
     }
 
     function open() {

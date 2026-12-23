@@ -11,7 +11,6 @@
     const CHANNEL_COLUMN = 20.5, END_COLUMN = 5;   // % of the guide width
     const END_SHARE = END_COLUMN / (100 - CHANNEL_COLUMN - END_COLUMN);   // the end column, as a share of the listings
     const AHEAD_MS = 24 * 3600 * 1000;
-    const NAME_SCROLL_MS = 4000;
     const ROWS_CSS = `
 .delve-cablebox-guide-times, .delve-cablebox-guide-row { display: grid; grid-template-columns: ${CHANNEL_COLUMN}% 1fr ${END_COLUMN}%; }
 .delve-cablebox-guide-times { align-items: center; background: var(--cb-bar); border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: 1; min-height: 0; }
@@ -150,18 +149,7 @@
         rows.push(blank);
       }
       parts.rows.replaceChildren(...rows);
-      parts.rows.querySelectorAll('.delve-cablebox-guide-channel-name').forEach(scrollLongName);
-    }
-    // A name wider than its space slides to its end and back, with the timing of the site's own guide.
-    function scrollLongName(name) {
-      const overflow = name.offsetWidth - name.parentElement.clientWidth;
-      if (overflow <= 0) return;
-      const start = 'translateX(0)', end = 'translateX(' + -overflow + 'px)';
-      const scrolling = name.animate([
-        { transform: start, offset: 0 }, { transform: start, offset: 0.2 }, { transform: end, offset: 0.45 },
-        { transform: end, offset: 0.55 }, { transform: start, offset: 0.8 }, { transform: start, offset: 1 },
-      ], { duration: NAME_SCROLL_MS, iterations: Infinity });
-      scrolling.startTime = 0;   // one shared clock, so redrawing the rows doesn't restart it
+      parts.rows.querySelectorAll('.delve-cablebox-guide-channel-name').forEach(scrollLongCableName);
     }
 
     // Left / Right: the program before or after the highlighted one, scrolling the half-hours at the edges.
@@ -218,5 +206,18 @@
       return true;
     }
     return { times, list: parts.rows, addStyle, startNow, isLoading, render, highlight, refreshChannels, move, selectedChannel, selectedProgram };
+  }
+
+  // A name wider than its space slides to its end and back, with the timing of the site's own guide.
+  function scrollLongCableName(name) {
+    const NAME_SCROLL_MS = 4000;
+    const overflow = name.offsetWidth - name.parentElement.clientWidth;
+    if (overflow <= 0) return;
+    const start = 'translateX(0)', end = 'translateX(' + -overflow + 'px)';
+    const scrolling = name.animate([
+      { transform: start, offset: 0 }, { transform: start, offset: 0.2 }, { transform: end, offset: 0.45 },
+      { transform: end, offset: 0.55 }, { transform: start, offset: 0.8 }, { transform: start, offset: 1 },
+    ], { duration: NAME_SCROLL_MS, iterations: Infinity });
+    scrolling.startTime = 0;   // one shared clock, so redrawing the rows doesn't restart it
   }
 

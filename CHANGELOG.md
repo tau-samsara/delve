@@ -4,6 +4,17 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.36] - 2026-12-23
+
+### Added
+
+- Cable box List by Channel: the channel box shows the channel's icon, and a name too long for the box scrolls.
+- Cable box List by Channel: a down arrow at the bottom shows when more programs follow.
+
+### Changed
+
+- Cable box List by Channel: start times sit in their own light column, the highlight covers only the program title, and the channel sits in a filled box between two arrows.
+
 ## [0.44.35] - 2026-12-23
 
 ### Added
