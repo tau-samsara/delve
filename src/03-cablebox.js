@@ -238,6 +238,17 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       if (prompt) prompt.click();
     }
 
+    // The volume Delve remembers for the normal site.
+    function keptVolume() {
+      try {
+        const raw = GM_getValue('settings', null);
+        const saved = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (saved && typeof saved.volume === 'number' && saved.volume >= 0 && saved.volume <= 1) return saved.volume;
+      } catch (e) { /* unreadable settings: the default */ }
+      return 0.5;
+    }
+    const volume = startCableVolume({ keptVolume, keepVolume: value => keepSetting('volume', value), turnSoundOn });
+
     // Capture on window runs before any of the site's listeners; the site sees only the digits Delve types.
     const BROWSER_NAVIGATION_KEYS = ['BrowserBack', 'BrowserForward'];
     function blockKey(event) {
@@ -249,6 +260,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       event.preventDefault();
       if (event.type !== 'keydown') return;
       const once = !event.repeat;
+      if (miniGuide.isOpen()) miniGuide.keepOpen();
+      if (volume.key(event.key, once)) return;
       if (quickMenu.isOpen()) {
         if (once) quickMenu.key(event.key);
         return;
@@ -265,7 +278,6 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         if (once) programView.key(event.key);
         return;
       }
-      if (miniGuide.isOpen()) miniGuide.keepOpen();
       if (once && canTypeChannel() && channelInput.key(event.key)) return;
       if (guide.isOpen()) {
         if (once || event.key.startsWith('Arrow') || event.key.startsWith('Page')) guide.key(event.key);
