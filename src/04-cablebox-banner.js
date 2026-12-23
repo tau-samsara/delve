@@ -10,7 +10,7 @@
     const BANNER_CSS = `
 .delve-cablebox-banner {
   --u: var(--cb-u);
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147483647; visibility: visible !important;
+  position: fixed; left: var(--cb-left); right: var(--cb-left); bottom: var(--cb-top); z-index: 2147483647; visibility: visible !important;
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-body) / 1.25 var(--cb-font);
   text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow); text-align: left;
 }

@@ -1,11 +1,11 @@
   // ---------------------------------------------------------------------------
   // Cable box Main Menu (from the quick menu) and its Setup, Guide Colors Setup and Cable Box Setup pages: the guide's top bar and
   // picture, a panel naming the highlighted button, and a grid of pill buttons, 10 to a sheet. Placeholder buttons do nothing.
-  // Cable Box Setup lists settings instead: Left and Right pick a value. Aspect Ratio changes nothing so far.
+  // Cable Box Setup lists settings instead: Left and Right pick a value. A change applies and is saved at once.
   // On Guide Colors Setup the highlighted palette is shown at once, Enter keeps it, and Esc puts back the kept one.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette }) {
+  function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10;
@@ -13,7 +13,7 @@
     const MENU_CSS = `
 .delve-cablebox-main {
   --u: var(--cb-u);
-  position: fixed; inset: 0; z-index: 2147483645; visibility: visible !important; display: grid; grid-template-rows: 45% 1fr;
+  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; display: grid; grid-template-rows: 45% 1fr;
   background: var(--cb-bar); color: var(--cb-text); font: var(--cb-weight) var(--cb-size-large) / 1.25 var(--cb-font);
   text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow); text-align: left;
 }
@@ -49,15 +49,15 @@
 .delve-cablebox-main-setting { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 42% auto; align-items: center; gap: calc(var(--u) * 1); }
 .delve-cablebox-main-arrow--off { visibility: hidden; }
 html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
-  left: 57.5vw !important; top: 0 !important; right: auto !important; bottom: auto !important;
-  width: 42.5vw !important; height: 45vh !important; box-sizing: border-box !important;
+  left: calc(var(--cb-left) + var(--cb-width) * 0.575) !important; top: var(--cb-top) !important; right: auto !important; bottom: auto !important;
+  width: calc(var(--cb-width) * 0.425) !important; height: calc(var(--cb-height) * 0.45) !important; box-sizing: border-box !important;
 }
 `;
     const SVG = 'http://www.w3.org/2000/svg';
     const WRENCH = 'M14.5 3.5a5 5 0 0 0-5.6 6.7L3.4 15.7a2 2 0 0 0 2.9 2.9l5.5-5.5a5 5 0 0 0 6.7-5.6l-3 3-2.6-.6-.6-2.6z';
     // back is the page Esc returns to (none: Esc closes); press is null until the button's screen exists;
     // highlight runs when a button is highlighted, leave when the page is left.
-    // A button with choices is a setting; chosen is the index of its value.
+    // A button with choices is a setting; chosen is the index of its value, change applies it.
     const PAGES = {
       main: { heading: 'Main Menu', back: null, buttons: [
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
@@ -67,10 +67,11 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
         { name: 'Favorite Lists Setup', about: 'Create and edit your lists of favorite channels.', press: null },
         { name: 'Guide Colors Setup', about: 'Choose the colors for your program guide.',
           press: () => openSubpage('colors', palettes.findIndex(palette => palette.key === keptPalette())) },
-        { name: 'Cable Box Setup', about: 'Configure the settings for your cable box.', press: () => openSubpage('cableBox') },
+        { name: 'Cable Box Setup', about: 'Configure the general settings for your cable box.', press: () => openSubpage('cableBox') },
       ] },
       cableBox: { heading: 'Cable Box Setup', icon: WRENCH, back: 'setup', buttons: [
-        { name: 'Aspect Ratio', about: 'Choose the shape of the picture.', choices: ['Auto', '16:9', '4:3'], chosen: 0 },
+        { name: 'Aspect Ratio', about: 'Choose the shape of your screen.', choices: aspects.map(aspect => aspect.name),
+          chosen: aspects.findIndex(aspect => aspect.key === keptAspect), change: index => changeAspect(aspects[index].key) },
       ] },
       colors: { heading: 'Guide Colors Setup', back: 'setup',
         highlight: button => previewPalette(button.key), leave: () => previewPalette(keptPalette()),
@@ -196,6 +197,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
     function changeSetting(setting, step) {
       if (!setting.choices[setting.chosen + step]) return;
       setting.chosen += step;
+      setting.change(setting.chosen);
       drawSheet(shownSheet);
       render();
     }

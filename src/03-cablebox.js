@@ -11,9 +11,12 @@
     const CABLE_BOX_CSS = `
 html.delve-cablebox, html.delve-cablebox body { background: #000 !important; overflow: hidden !important; }
 /* The look of every Cable box screen; the palette colors here are Topaz Blue's, and the kept palette replaces them.
-   --cb-u is 1% of the height, less when narrower than 4:3. */
+   The Cable box screen is --cb-width by --cb-height, centered in the window: all of it, or the chosen aspect ratio.
+   --cb-u is 1% of its height, less when narrower than 4:3. */
 html.delve-cablebox {
-  --cb-u: min(1vh, 0.75vw);
+  --cb-width: 100vw; --cb-height: 100vh;
+  --cb-left: calc((100vw - var(--cb-width)) / 2); --cb-top: calc((100vh - var(--cb-height)) / 2);
+  --cb-u: min(var(--cb-height) / 100, var(--cb-width) * 0.0075);
   --cb-font: Helvetica, Arial, sans-serif; --cb-weight: bold;
   --cb-text: #cfe9f6; --cb-shadow: #000;
   --cb-bar: #094071; --cb-divider: #03060c; --cb-info-dark: #16272f; --cb-info-light: #376594; --cb-info-text: #e6e8ea;
@@ -26,10 +29,11 @@ html.delve-cablebox {
   --cb-divider-width: calc(var(--cb-u) * 0.7); --cb-line-width: calc(var(--cb-u) * 0.35);
   --cb-edge-width: calc(var(--cb-u) * 0.55); --cb-tick-width: calc(var(--cb-u) * 0.4);
 }
+html.delve-cablebox.delve-cablebox-aspect { --cb-width: min(100vw, 100vh * var(--cb-aspect)); --cb-height: min(100vh, 100vw / var(--cb-aspect)); }
 html.delve-cablebox body { visibility: hidden !important; }
 html.delve-cablebox .stage-video-wrap {
-  visibility: visible !important; position: fixed !important; inset: 0 !important; z-index: 2147483646 !important;
-  width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important;
+  visibility: visible !important; position: fixed !important; inset: var(--cb-top) var(--cb-left) !important; z-index: 2147483646 !important;
+  width: var(--cb-width) !important; height: var(--cb-height) !important; max-width: none !important; max-height: none !important;
   margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
   box-shadow: none !important; transform: none !important; aspect-ratio: auto !important; background: #000 !important;
 }
@@ -90,28 +94,39 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       showInfo: (channel, program) => programView.open(channel, program),
     });
     // Guide colors: the kept palette is saved in Delve's settings; Guide Colors Setup previews others on the way.
-    function keptPaletteKey() {
+    function keptKey(name, choices) {
       try {
         const raw = GM_getValue('settings', null);
         const saved = typeof raw === 'string' ? JSON.parse(raw) : raw;
-        if (saved && cableBoxPalettes().some(palette => palette.key === saved.cableBoxPalette)) return saved.cableBoxPalette;
+        if (saved && choices.some(choice => choice.key === saved[name])) return saved[name];
       } catch (e) { /* unreadable settings: the default */ }
-      return cableBoxPalettes()[0].key;
+      return choices[0].key;
     }
+    const keptPaletteKey = () => keptKey('cableBoxPalette', cableBoxPalettes());
     function showPalette(key) {
       const palette = cableBoxPalettes().find(candidate => candidate.key === key) || cableBoxPalettes()[0];
       for (const name in palette.colors) root.style.setProperty('--cb-' + name, palette.colors[name]);
     }
-    function keepPalette(key) {
+    function keepSetting(name, value) {
       try {
         const raw = GM_getValue('settings', null);
         const saved = typeof raw === 'string' ? JSON.parse(raw) : raw;
-        GM_setValue('settings', Object.assign(saved && typeof saved === 'object' ? saved : {}, { cableBoxPalette: key }));
-      } catch (e) { console.warn('[delve] could not save the Cable box palette', e); }
+        GM_setValue('settings', Object.assign(saved && typeof saved === 'object' ? saved : {}, { [name]: value }));
+      } catch (e) { console.warn('[delve] could not save the Cable box setting ' + name, e); }
     }
     showPalette(keptPaletteKey());
+    const keptAspectKey = keptKey('cableBoxAspect', cableBoxAspects());
+    function showAspect(key) {
+      const { ratio } = cableBoxAspects().find(aspect => aspect.key === key);
+      root.classList.toggle('delve-cablebox-aspect', ratio !== null);
+      if (ratio !== null) root.style.setProperty('--cb-aspect', ratio);
+    }
+    showAspect(keptAspectKey);
     const mainMenu = startCableMainMenu({
-      palettes: cableBoxPalettes(), keptPalette: keptPaletteKey, previewPalette: showPalette, keepPalette,
+      palettes: cableBoxPalettes(), keptPalette: keptPaletteKey, previewPalette: showPalette,
+      keepPalette: key => keepSetting('cableBoxPalette', key),
+      aspects: cableBoxAspects(), keptAspect: keptAspectKey,
+      changeAspect: key => { showAspect(key); keepSetting('cableBoxAspect', key); },
     });
     const quickMenu = startCableQuickMenu({ openMainMenu: () => switchTo(mainMenu), openGuide: () => switchTo(guide) });
     function switchTo(screen) {
@@ -268,6 +283,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     }
     window.addEventListener('mousemove', showCursor, true);
     showCursor();
+  }
+  // Cable Box Setup's aspect ratios; the first is the default and fills the window.
+  function cableBoxAspects() {
+    return [{ key: 'auto', name: 'Auto', ratio: null }, { key: '16:9', name: '16:9', ratio: 16 / 9 }, { key: '4:3', name: '4:3', ratio: 4 / 3 }];
   }
   // The 13 guide color palettes, sampled from an Explorer guide's Guide Colors Setup; the first is the default.
   // Each sets the theme's palette colors; the guide's channel cells and grid lines take the menu's button border.

@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.24] - 2026-12-22
+
+### Changed
+
+- Cable box: the Aspect Ratio setting now works and is remembered. Auto fills the window; 16:9 and 4:3 fit the whole Cable box screen to that shape, with black around it.
+- Cable box: Cable Box Setup has a new description in the Setup page.
+
 ## [0.44.23] - 2026-12-22
 
 ### Added

@@ -9,7 +9,7 @@
     const VIEW_CSS = `
 .delve-cablebox-program {
   --u: var(--cb-u);
-  position: fixed; inset: 0; z-index: 2147483645; visibility: visible !important; display: grid; grid-template-rows: 45% 1fr 24%;
+  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; display: grid; grid-template-rows: 45% 1fr 24%;
   background: var(--cb-bar); color: var(--cb-text); font: var(--cb-weight) var(--cb-size-body) / 1.25 var(--cb-font);
   text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow); text-align: left;
 }
@@ -39,7 +39,7 @@
   grid-column: 1 / 3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   font-size: var(--cb-size-hint); line-height: 1.15;
 }
-@media (max-aspect-ratio: 1) { .delve-cablebox-program-channel-desc { -webkit-line-clamp: none; } }
+@media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-program-channel-desc { -webkit-line-clamp: none; } }
 .delve-cablebox-program-desc {
   padding: calc(var(--u) * 2) calc(var(--u) * 2.4); border-top: var(--cb-divider-width) solid var(--cb-divider);
   font-size: var(--cb-size-large); min-height: 0; overflow: hidden;

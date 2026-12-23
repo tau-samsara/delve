@@ -17,7 +17,7 @@
     const GUIDE_CSS = `
 .delve-cablebox-guide {
   --u: var(--cb-u);
-  position: fixed; inset: 0; z-index: 2147483645; visibility: visible !important; background: #000;
+  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; background: #000;
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-large) / 1.2 var(--cb-font);
   text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow); text-align: left;
 }
@@ -95,8 +95,8 @@
 .delve-cablebox-guide--loading .delve-cablebox-guide-info > * { visibility: hidden; }
 .delve-cablebox-guide--loading .delve-cablebox-guide-keys { color: transparent; text-shadow: none; }
 html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
-  left: 57.5vw !important; top: 0 !important; right: auto !important; bottom: auto !important;
-  width: 42.5vw !important; height: 45vh !important;
+  left: calc(var(--cb-left) + var(--cb-width) * 0.575) !important; top: var(--cb-top) !important; right: auto !important; bottom: auto !important;
+  width: calc(var(--cb-width) * 0.425) !important; height: calc(var(--cb-height) * 0.45) !important;
   box-sizing: border-box !important;
 }
 `;
