@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box Main Menu (from the quick menu) and its Setup, Guide Colors Setup and Cable Box Setup pages, plus
-  // the Search Menu, which the quick menu opens directly: the guide's top bar and
+  // the Search Menu, which the quick menu also opens directly: the guide's top bar and
   // picture, a panel naming the highlighted button, and a grid of pill buttons, 10 to a sheet. Placeholder buttons do nothing.
   // Cable Box Setup lists settings instead: Left and Right pick a value. A change applies and is saved at once.
   // On Guide Colors Setup the highlighted palette is shown at once, Enter keeps it, and Esc puts back the kept one.
@@ -57,11 +57,12 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
     const SVG = 'http://www.w3.org/2000/svg';
     const WRENCH = 'M14.5 3.5a5 5 0 0 0-5.6 6.7L3.4 15.7a2 2 0 0 0 2.9 2.9l5.5-5.5a5 5 0 0 0 6.7-5.6l-3 3-2.6-.6-.6-2.6z';
     const LISTINGS = 'M2 4h7v2.6H2zM10.5 4H22v2.6H10.5zM2 8.5h10v2.6H2zM13.5 8.5H22v2.6h-8.5zM2 13h5v2.6H2zM8.5 13H22v2.6H8.5zM2 17.5h9v2.6H2zM12.5 17.5H22v2.6h-9.5z';
-    // back is the page Esc returns to (none: Esc closes); press is null until the button's screen exists;
+    // back is the page Esc returns to (none, or the menu opened on this page: Esc closes); press is null until the button's screen exists;
     // highlight runs when a button is highlighted, leave when the page is left.
     // A button with choices is a setting; chosen is the index of its value, change applies it.
     const PAGES = {
       main: { heading: 'Main Menu', back: null, buttons: [
+        { name: 'Find Shows', about: 'Search for shows.', icon: cableMagnifierPath(), press: () => openSubpage('search') },
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
       ] },
       setup: { heading: 'Setup', icon: WRENCH, back: 'main', buttons: [
@@ -71,7 +72,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
           press: () => openSubpage('colors', palettes.findIndex(palette => palette.key === keptPalette())) },
         { name: 'Cable Box Setup', about: 'Configure the general settings for your cable box.', press: () => openSubpage('cableBox') },
       ] },
-      search: { heading: 'Search Menu', icon: cableMagnifierPath(), back: null, buttons: [
+      search: { heading: 'Search Menu', icon: cableMagnifierPath(), back: 'main', buttons: [
         { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: LISTINGS, press: () => openTitleSearch() },
       ] },
       cableBox: { heading: 'Cable Box Setup', icon: WRENCH, back: 'setup', buttons: [
@@ -209,7 +210,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
     function key(name) {
       const { back, buttons } = PAGES[page];
       if (name === 'Escape') {
-        if (!back) close();
+        if (!back || !backHighlights.length) close();
         else {
           if (PAGES[page].leave) PAGES[page].leave();
           showPage(back, backHighlights.pop());
