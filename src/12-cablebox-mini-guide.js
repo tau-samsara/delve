@@ -3,7 +3,7 @@
   // channel keeps playing. It closes after 10 seconds without a key. Keys come from 03-cablebox.js.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableMiniGuide({ schedule, visibleChannels, currentChannelId, watch, showInfo, openGuide, isCovered }) {
+  function startCableMiniGuide({ schedule, visibleChannels, currentChannelId, favorites, watch, showInfo, openGuide, isCovered }) {
     const ROWS = 2;
     const IDLE_MS = 10000;
     const TICK_MS = 1000;
@@ -17,7 +17,7 @@
 .delve-cablebox-mini[hidden], html.delve-cablebox-program-open .delve-cablebox-mini { display: none; }
 `;
 
-    const rows = createCableGuideRows({ rowCount: ROWS, schedule, visibleChannels, currentChannelId });
+    const rows = createCableGuideRows({ rowCount: ROWS, schedule, visibleChannels, currentChannelId, favorites });
     let strip = null, idleSince = 0, tickTimer = 0;
     function ensureStrip() {
       if (strip || !document.body) return strip;

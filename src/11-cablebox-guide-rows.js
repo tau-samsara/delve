@@ -4,7 +4,7 @@
   // make their own set.
   // 03-cablebox.js returns before this file runs; the guides call this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function createCableGuideRows({ rowCount, schedule, visibleChannels, currentChannelId }) {
+  function createCableGuideRows({ rowCount, schedule, visibleChannels, currentChannelId, favorites }) {
     const COLUMNS = 3;
     const COLUMN_MS = 30 * 60 * 1000;
     const WINDOW_MS = COLUMNS * COLUMN_MS;
@@ -49,6 +49,8 @@
   }
 }
 .delve-cablebox-guide-cell--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
+.delve-cablebox-guide-heart { width: 0.75em; height: 0.75em; margin-left: 0.3em; }
+.delve-cablebox-guide-blank { background: var(--cb-bar); }   /* below the last of fewer channels than rows */
 .delve-cablebox-guide-end { background: var(--cb-program); }
 `;
 
@@ -124,7 +126,9 @@
         const icon = cableChannelIcon(rowChannel, 'delve-cablebox-guide-channel-icon');
         if (icon) name.appendChild(icon);
         const text = node('div', 'delve-cablebox-guide-channel-text');
-        text.append(node('div', '', String(rowChannel.dial)), node('span', 'delve-cablebox-guide-channel-name', rowChannel.name));
+        const number = node('div', '', String(rowChannel.dial));
+        if (favorites.has(rowChannel.id)) number.appendChild(cableHeartMark('delve-cablebox-guide-heart'));
+        text.append(number, node('span', 'delve-cablebox-guide-channel-name', rowChannel.name));
         name.appendChild(text);
         const cells = node('div', 'delve-cablebox-guide-cells');
         for (const shown of schedule.programs(rowChannel.id, windowStart, windowEnd)) {
@@ -139,6 +143,11 @@
         }
         line.append(name, cells, node('div', 'delve-cablebox-guide-end'));
         rows.push(line);
+      }
+      if (rows.length < rowCount) {
+        const blank = node('div', 'delve-cablebox-guide-blank');
+        blank.style.gridRow = rows.length + 1 + ' / -1';
+        rows.push(blank);
       }
       parts.rows.replaceChildren(...rows);
       parts.rows.querySelectorAll('.delve-cablebox-guide-channel-name').forEach(scrollLongName);
@@ -189,6 +198,14 @@
       row = 0;
     }
 
+    // Reads the channels again; when the highlighted one is gone, the next one takes its place.
+    function refreshChannels() {
+      const inOrder = channels.map((_, offset) => channelAt(offset));
+      channels = visibleChannels();
+      top = Math.max(0, channels.indexOf(inOrder.find(channel => channels.includes(channel))));
+      row = Math.max(0, Math.min(row, rowCount - 1, channels.length - 1));
+    }
+
     // True when the key moved the highlight.
     function move(name) {
       if (name === 'ArrowUp') moveDown(-1);
@@ -200,6 +217,6 @@
       else return false;
       return true;
     }
-    return { times, list: parts.rows, addStyle, startNow, isLoading, render, highlight, move, selectedChannel, selectedProgram };
+    return { times, list: parts.rows, addStyle, startNow, isLoading, render, highlight, refreshChannels, move, selectedChannel, selectedProgram };
   }
 

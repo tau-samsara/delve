@@ -89,8 +89,9 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const banner = startCableBanner(schedule);
     let dialOrder = null;   // [{ id, dial, name, versions, description, color, logomark }] in dial order
     const visibleChannels = () => (dialOrder ? dialOrder.filter(channel => hiddenChannelIds().indexOf(channel.id) === -1) : []);
+    const favorites = createCableFavorites();
     const guide = startCableGuide({
-      schedule, visibleChannels, currentChannelId, watch: watchChannel,
+      schedule, visibleChannels, currentChannelId, favorites, watch: watchChannel,
       showInfo: (channel, program) => programView.open(channel, program),
     });
     // Guide colors: the kept palette is saved in Delve's settings; Guide Colors Setup previews others on the way.
@@ -128,14 +129,20 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       aspects: cableBoxAspects(), keptAspect: keptAspectKey,
       changeAspect: key => { showAspect(key); keepSetting('cableBoxAspect', key); },
     });
-    const quickMenu = startCableQuickMenu({ openMainMenu: () => switchTo(mainMenu), openGuide: () => switchTo(guide) });
-    function switchTo(screen) {
+    const quickMenu = startCableQuickMenu({
+      openMainMenu: () => switchTo(mainMenu), openGuide: () => switchTo(guide),
+      openFavorites: () => switchTo(guide, { favoritesOnly: true }),
+    });
+    function switchTo(screen, options) {
       [programView, guide, mainMenu].forEach(openScreen => openScreen.close());
-      screen.open();
+      screen.open(options);
     }
-    const programView = startCableProgramView({ schedule, watch: channel => { guide.close(); miniGuide.close(); watchChannel(channel); } });
+    const programView = startCableProgramView({
+      schedule, favorites, closed: () => guide.refreshChannels(),
+      watch: channel => { guide.close(); miniGuide.close(); watchChannel(channel); },
+    });
     const miniGuide = startCableMiniGuide({
-      schedule, visibleChannels, currentChannelId, watch: watchChannel,
+      schedule, visibleChannels, currentChannelId, favorites, watch: watchChannel,
       showInfo: (channel, program) => programView.open(channel, program),
       openGuide: () => guide.open(), isCovered: () => programView.isOpen(),
     });
@@ -201,7 +208,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         isOpen: () => guide.isOpen() || miniGuide.isOpen(),
         highlight: channel => (miniGuide.isOpen() ? miniGuide : guide).highlight(channel),
       },
-      channelNumbered: number => visibleChannels().find(channel => channel.dial === number),
+      channelNumbered: number => (guide.isOpen() ? guide.listedChannels() : visibleChannels()).find(channel => channel.dial === number),
       watch: channel => { turnSoundOn(); watchChannel(channel); },
     });
     const canTypeChannel = () => !!dialOrder && !(guide.isOpen() && guide.isLoading());

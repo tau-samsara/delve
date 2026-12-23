@@ -1,9 +1,9 @@
   // ---------------------------------------------------------------------------
   // Cable box program view (I in the guide): the guide's top bar and picture, the highlighted program's title, time
-  // slot, channel and rating, its whole description, and a strip of action buttons (Back, and Watch while it airs).
+  // slot, channel and rating, its whole description, and a strip of action buttons (Back, Watch while it airs, and Favorite).
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableProgramView({ schedule, watch }) {
+  function startCableProgramView({ schedule, favorites, watch, closed }) {
     const REFRESH_MS = 15000;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const VIEW_CSS = `
@@ -63,10 +63,18 @@ html.delve-cablebox.delve-cablebox-program-open .stage-video-wrap {
     const ICONS = {   // [tag, attributes] on a 24-unit square
       back: [['path', { d: 'M9 13L4 8l5-5' }], ['path', { d: 'M4 8h10.5a5.5 5.5 0 0 1 0 11H11' }]],
       watch: [['path', { d: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z' }], ['circle', { cx: 12, cy: 12, r: 3, fill: 'currentColor' }]],
+      favorite: [['path', { d: cableHeartPath(), fill: 'currentColor' }]],
     };
     const ACTIONS = {
       back: { label: 'Go back to the guide', press: () => close() },
       watch: { label: 'Watch this channel', press: () => { const channel = shown.channel; close(); watch(channel); } },
+      favorite: {
+        get label() {
+          const { id, name, dial } = shown.channel, channelName = name || 'channel ' + dial;
+          return favorites.has(id) ? 'Remove ' + channelName + ' from favorites' : 'Add ' + channelName + ' to favorites';
+        },
+        press: () => { favorites.toggle(shown.channel.id); render(); },
+      },
     };
 
     const clockTime = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0') + (date.getHours() < 12 ? 'a' : 'p');
@@ -93,7 +101,7 @@ html.delve-cablebox.delve-cablebox-program-open .stage-video-wrap {
       return svg;
     }
 
-    let view = null, parts = null, shown = null, selected = 0, refreshTimer = 0;
+    let view = null, parts = null, shown = null, selected = 'back', refreshTimer = 0;
     function ensureView() {
       if (view || !document.body) return view;
       const style = document.createElement('style');
@@ -130,7 +138,7 @@ html.delve-cablebox.delve-cablebox-program-open .stage-video-wrap {
       return view;
     }
     const airing = program => !!program && program.start <= Date.now() && !(program.end <= Date.now());
-    const buttonNames = () => (airing(shown.program) ? ['back', 'watch'] : ['back']);
+    const buttonNames = () => (airing(shown.program) ? ['back', 'watch', 'favorite'] : ['back', 'favorite']);
     // The description, then the year, director and stars in brackets.
     function description(details) {
       const extras = [];
@@ -154,18 +162,18 @@ html.delve-cablebox.delve-cablebox-program-open .stage-video-wrap {
       parts.channelDesc.textContent = channel.description;
       parts.desc.textContent = description(details);
       const names = buttonNames();
-      selected = Math.min(selected, names.length - 1);
-      parts.buttons.replaceChildren(...names.map((name, index) => {
-        const button = node('div', 'delve-cablebox-program-button' + (index === selected ? ' delve-cablebox-program-button--on' : ''));
+      if (!names.includes(selected)) selected = 'back';   // Watch goes when the program ends
+      parts.buttons.replaceChildren(...names.map(name => {
+        const button = node('div', 'delve-cablebox-program-button' + (name === selected ? ' delve-cablebox-program-button--on' : ''));
         button.appendChild(icon(name));
         return button;
       }));
-      parts.label.textContent = ACTIONS[names[selected]].label;
+      parts.label.textContent = ACTIONS[selected].label;
     }
     function open(channel, program) {
       if (!ensureView()) return;
       shown = { channel, program };
-      selected = 0;
+      selected = 'back';
       root.classList.add('delve-cablebox-program-open');
       view.hidden = false;
       render();
@@ -173,10 +181,12 @@ html.delve-cablebox.delve-cablebox-program-open .stage-video-wrap {
       refreshTimer = setInterval(render, REFRESH_MS);
     }
     function close() {
+      if (!isOpen()) return;
       clearInterval(refreshTimer);
       shown = null;
       root.classList.remove('delve-cablebox-program-open');
-      if (view) view.hidden = true;
+      view.hidden = true;
+      closed();
     }
     const isOpen = () => !!view && !view.hidden;
 
@@ -184,10 +194,10 @@ html.delve-cablebox.delve-cablebox-program-open .stage-video-wrap {
     function key(name) {
       if (name === 'i' || name === 'I' || name === 'Escape') close();
       else if (name === 'ArrowLeft' || name === 'ArrowRight') {
-        const count = buttonNames().length;
-        selected = Math.max(0, Math.min(count - 1, selected + (name === 'ArrowRight' ? 1 : -1)));
+        const names = buttonNames();
+        selected = names[names.indexOf(selected) + (name === 'ArrowRight' ? 1 : -1)] || selected;
         render();
-      } else if (name === 'Enter') ACTIONS[buttonNames()[selected]].press();
+      } else if (name === 'Enter') ACTIONS[selected].press();
     }
     return { open, close, isOpen, key };
   }

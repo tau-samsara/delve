@@ -1,10 +1,11 @@
   // ---------------------------------------------------------------------------
   // Cable box grid guide (G): program info top left, the playing channel top right, five channel rows by three half-hours,
-  // and a line of key hints. Listings come from startCableSchedule; keys come from 03-cablebox.js.
+  // and a line of key hints. Opened from Favorites it lists only favorite channels. Listings come from startCableSchedule; keys come from 03-cablebox.js.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableGuide({ schedule, visibleChannels, currentChannelId, watch, showInfo }) {
+  function startCableGuide({ schedule, visibleChannels, currentChannelId, favorites, watch, showInfo }) {
     const ROWS = 5;
+    const NO_FAVORITES = 'You have no favorite channels. To add one, press I on a program in the guide, then choose the heart.';
     const REFRESH_MS = 15000;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const GUIDE_CSS = `
@@ -43,6 +44,7 @@
   display: flex; align-items: center; padding: 0 calc(var(--u) * 2.4); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
   font-size: var(--cb-size-hint); white-space: pre;
 }
+.delve-cablebox-guide-empty { grid-row: 1 / -1; align-self: center; padding: 0 calc(var(--u) * 8); text-align: center; line-height: 1.3; }
 /* Until the channels and listings are in: only the top bar and the time row. */
 .delve-cablebox-guide--loading .delve-cablebox-guide-rows { background: var(--cb-bar); }
 .delve-cablebox-guide--loading .delve-cablebox-guide-info > * { visibility: hidden; }
@@ -62,8 +64,12 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
       return element;
     };
 
-    const rows = createCableGuideRows({ rowCount: ROWS, schedule, visibleChannels, currentChannelId });
-    const { isLoading, selectedChannel, selectedProgram } = rows;
+    let favoritesOnly = false;
+    const listedChannels = () => (favoritesOnly ? visibleChannels().filter(channel => favorites.has(channel.id)) : visibleChannels());
+    const noFavorites = () => favoritesOnly && visibleChannels().length > 0 && !listedChannels().length;
+    const rows = createCableGuideRows({ rowCount: ROWS, schedule, visibleChannels: listedChannels, currentChannelId, favorites });
+    const isLoading = () => rows.isLoading() && !noFavorites();
+    const { selectedChannel, selectedProgram } = rows;
     let guide = null, parts = null, refreshTimer = 0;
     function ensureGuide() {
       if (guide || !document.body) return guide;
@@ -72,6 +78,7 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
       root.appendChild(style);
       rows.addStyle();
       parts = {
+        heading: node('span'),
         clock: node('span', 'delve-cablebox-guide-clock'),
         title: node('div', 'delve-cablebox-guide-info-title'),
         channel: node('div', 'delve-cablebox-guide-info-channel'),
@@ -84,7 +91,7 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
       logo.alt = '';
       const bar = node('div', 'delve-cablebox-guide-bar');
       const heading = node('div', 'delve-cablebox-guide-heading');
-      heading.append(node('span', '', 'TV Listings'), parts.clock);
+      heading.append(parts.heading, parts.clock);
       bar.append(node('span', 'delve-cablebox-guide-name', 'Spelunkr'), heading, logo);
       const info = node('div', 'delve-cablebox-guide-info');
       info.append(parts.title, parts.channel, parts.slot, parts.mature, parts.desc);
@@ -105,9 +112,11 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
     function render() {
       if (!guide || guide.hidden) return;
       parts.clock.textContent = clockTime(new Date());
+      parts.heading.textContent = favoritesOnly ? 'Favorites' : 'TV Listings';
       rows.render();
-      guide.classList.toggle('delve-cablebox-guide--loading', isLoading());
-      if (isLoading()) return;
+      if (noFavorites()) rows.list.replaceChildren(node('div', 'delve-cablebox-guide-empty', NO_FAVORITES));
+      guide.classList.toggle('delve-cablebox-guide--loading', rows.isLoading());
+      if (rows.isLoading()) return;
       const channel = selectedChannel(), program = selectedProgram();
       parts.channel.textContent = channel ? channel.dial + ' ' + channel.name : '';
       parts.title.textContent = program ? program.title : '';
@@ -117,8 +126,9 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
       parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
     }
 
-    function open() {
+    function open(options) {
       if (!ensureGuide()) return;
+      favoritesOnly = !!options && options.favoritesOnly;
       rows.startNow();
       root.classList.add('delve-cablebox-guide-open');
       guide.hidden = false;
@@ -139,10 +149,17 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
       render();
     }
 
+    // After the program screen, where a favorite can be removed.
+    function refreshChannels() {
+      if (!isOpen() || rows.isLoading()) return;
+      rows.refreshChannels();
+      render();
+    }
+
     // A key while the guide is open; true when the guide used it.
     function key(name) {
       if (name === 'g' || name === 'G' || name === 'Escape') close();
-      else if (isLoading()) return false;
+      else if (rows.isLoading()) return false;
       else if (name === 'Enter') {
         const channel = selectedChannel();
         close();
@@ -157,6 +174,6 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
       return true;
     }
     schedule.onUpdate(render);
-    return { open, close, isOpen, isLoading, highlight, key, render };
+    return { open, close, isOpen, isLoading, listedChannels, highlight, refreshChannels, key, render };
   }
 
