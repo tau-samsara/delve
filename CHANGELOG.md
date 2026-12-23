@@ -4,6 +4,14 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.25] - 2026-12-22
+
+### Added
+
+- Cable box: type a channel number to tune it. Three digits tune at once; a shorter number tunes after 2 seconds or with Enter, and Esc cancels.
+- Cable box: typing a channel number in the guide shows it in a box at the top and moves the highlight to that channel.
+- Cable box: a number with no channel, or a hidden one, shows "Channel not available".
+
 ## [0.44.24] - 2026-12-22
 
 ### Changed

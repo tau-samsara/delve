@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.24
+// @version      0.44.25
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -249,6 +249,13 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       banner.show(channel, channel.id !== currentChannelId());
     }
 
+    const channelInput = startCableChannelInput({
+      maxDigits: SITE_DIAL_DIGITS, banner, guide,
+      channelNumbered: number => visibleChannels().find(channel => channel.dial === number),
+      watch: channel => { turnSoundOn(); watchChannel(channel); },
+    });
+    const canTypeChannel = () => !!dialOrder && !(guide.isOpen() && guide.isLoading());
+
     function showInfo() {
       const current = dialOrder && dialOrder.find(channel => channel.id === currentChannelId());
       if (!current || hiddenChannelIds().indexOf(current.id) !== -1) return;
@@ -297,7 +304,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return;
       }
       if (event.key === 'Tab') {
-        if (once) { turnSoundOn(); banner.hide(); quickMenu.open(); }
+        if (once) { turnSoundOn(); channelInput.cancel(); banner.hide(); quickMenu.open(); }
         return;
       }
       if (mainMenu.isOpen()) {
@@ -308,6 +315,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         if (once) programView.key(event.key);
         return;
       }
+      if (once && canTypeChannel() && channelInput.key(event.key)) return;
       if (guide.isOpen()) {
         if (once || event.key.startsWith('Arrow') || event.key.startsWith('Page')) guide.key(event.key);
         return;
@@ -550,7 +558,19 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       else if (!banner.classList.contains('delve-cablebox-banner-expanded')) expand();
       else hide();
     }
-    return { show, info, hide };
+    // A channel number being typed, or one with no channel.
+    function showInput(number, message) {
+      if (!ensureBanner()) return;
+      hide();
+      banner.classList.remove('delve-cablebox-banner-expanded');
+      channelText.textContent = number;
+      titleText.textContent = message;
+      clockText.textContent = clockTime(new Date());
+      slotText.textContent = descText.textContent = '';
+      keysText.textContent = '\u00A0';   // keeps the line's height
+      banner.hidden = false;
+    }
+    return { show, info, hide, showInput };
   }
 
   // ---------------------------------------------------------------------------
@@ -1030,6 +1050,14 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
     }
     const isOpen = () => !!guide && !guide.hidden;
 
+    // A typed channel number: that channel becomes the top row, highlighted at the same time of day.
+    function highlight(channel) {
+      top = channels.findIndex(candidate => candidate.id === channel.id);
+      if (top === -1) startAtCurrentChannel();
+      row = 0;
+      render();
+    }
+
     // A key while the guide is open; true when the guide used it.
     function key(name) {
       if (name === 'g' || name === 'G' || name === 'Escape') close();
@@ -1054,7 +1082,7 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
       return true;
     }
     schedule.onUpdate(render);
-    return { open, close, isOpen, key, render };
+    return { open, close, isOpen, isLoading, highlight, key, render };
   }
 
   // ---------------------------------------------------------------------------
@@ -1653,6 +1681,95 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
     }
     return { open, close, isOpen, key };
   }
+  // ---------------------------------------------------------------------------
+  // Cable box channel number input: typed digits tune a channel, or highlight it in the guide. They show in the channel
+  // banner while watching and in a box at the top center over the guide. Keys come from 03-cablebox.js.
+  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function startCableChannelInput({ maxDigits, channelNumbered, watch, banner, guide }) {
+    const ENTRY_MS = 2000;
+    const MESSAGE_MS = 3000;
+    const UNAVAILABLE = 'Channel not available';
+    const INPUT_CSS = `
+.delve-cablebox-input {
+  --u: var(--cb-u);
+  position: fixed; top: calc(var(--cb-top) + var(--u) * 4); left: 50%; transform: translateX(-50%); z-index: 2147483647; visibility: visible !important;
+  box-sizing: border-box; min-width: calc(var(--u) * 24); padding: calc(var(--u) * 1.6) calc(var(--u) * 3); white-space: nowrap; text-align: center;
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-body) / 1.2 var(--cb-font);
+  text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 var(--cb-shadow);
+  background: linear-gradient(var(--cb-info-light), var(--cb-info-dark)); border: calc(var(--u) * 0.5) solid var(--cb-line);
+}
+.delve-cablebox-input[hidden] { display: none; }
+.delve-cablebox-input-number { font-size: var(--cb-size-name); line-height: 1; }
+`;
+
+    let box = null, numberText, messageText;
+    function showBox(number, message) {
+      if (!box) {
+        const style = document.createElement('style');
+        style.textContent = INPUT_CSS;
+        root.appendChild(style);
+        box = document.createElement('div');
+        box.className = 'delve-cablebox-input';
+        numberText = document.createElement('div');
+        numberText.className = 'delve-cablebox-input-number';
+        messageText = document.createElement('div');
+        box.append(numberText, messageText);
+        document.body.appendChild(box);
+      }
+      numberText.textContent = number;
+      messageText.textContent = message;
+      box.hidden = false;
+    }
+
+    let digits = '', showing = false, timer = 0;
+    function show(number, message) {
+      showing = true;
+      if (guide.isOpen()) showBox(number, message);
+      else banner.showInput(number, message);
+    }
+    function cancel() {
+      if (!showing) return;
+      clearTimeout(timer);
+      digits = '';
+      showing = false;
+      if (box) box.hidden = true;
+      banner.hide();
+    }
+    function addDigit(digit) {
+      clearTimeout(timer);
+      digits += digit;
+      show(digits.padEnd(maxDigits, '-'), '');
+      if (digits.length === maxDigits) finish();
+      else timer = setTimeout(finish, ENTRY_MS);
+    }
+    function finish() {
+      const number = digits, channel = channelNumbered(Number(number));
+      cancel();
+      if (!channel) {
+        show(number, UNAVAILABLE);
+        timer = setTimeout(cancel, MESSAGE_MS);
+      } else if (guide.isOpen()) guide.highlight(channel);
+      else watch(channel);
+    }
+
+    // True when the key was used. Any other key drops the number and does its usual job.
+    function key(name) {
+      if (/^\d$/.test(name)) {
+        addDigit(name);
+        return true;
+      }
+      if (name === 'Enter' && digits) {
+        finish();
+        return true;
+      }
+      const cancelled = name === 'Escape' && showing;
+      cancel();
+      return cancelled;
+    }
+    return { key, cancel };
+  }
+
   // ---------------------------------------------------------------------------
   // Settings
   // One object under the single GM key 'settings'. Fields not in DEFAULTS are dropped on save.

@@ -171,6 +171,18 @@
       else if (!banner.classList.contains('delve-cablebox-banner-expanded')) expand();
       else hide();
     }
-    return { show, info, hide };
+    // A channel number being typed, or one with no channel.
+    function showInput(number, message) {
+      if (!ensureBanner()) return;
+      hide();
+      banner.classList.remove('delve-cablebox-banner-expanded');
+      channelText.textContent = number;
+      titleText.textContent = message;
+      clockText.textContent = clockTime(new Date());
+      slotText.textContent = descText.textContent = '';
+      keysText.textContent = '\u00A0';   // keeps the line's height
+      banner.hidden = false;
+    }
+    return { show, info, hide, showInput };
   }
 

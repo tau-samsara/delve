@@ -190,6 +190,13 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       banner.show(channel, channel.id !== currentChannelId());
     }
 
+    const channelInput = startCableChannelInput({
+      maxDigits: SITE_DIAL_DIGITS, banner, guide,
+      channelNumbered: number => visibleChannels().find(channel => channel.dial === number),
+      watch: channel => { turnSoundOn(); watchChannel(channel); },
+    });
+    const canTypeChannel = () => !!dialOrder && !(guide.isOpen() && guide.isLoading());
+
     function showInfo() {
       const current = dialOrder && dialOrder.find(channel => channel.id === currentChannelId());
       if (!current || hiddenChannelIds().indexOf(current.id) !== -1) return;
@@ -238,7 +245,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return;
       }
       if (event.key === 'Tab') {
-        if (once) { turnSoundOn(); banner.hide(); quickMenu.open(); }
+        if (once) { turnSoundOn(); channelInput.cancel(); banner.hide(); quickMenu.open(); }
         return;
       }
       if (mainMenu.isOpen()) {
@@ -249,6 +256,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         if (once) programView.key(event.key);
         return;
       }
+      if (once && canTypeChannel() && channelInput.key(event.key)) return;
       if (guide.isOpen()) {
         if (once || event.key.startsWith('Arrow') || event.key.startsWith('Page')) guide.key(event.key);
         return;

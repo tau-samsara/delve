@@ -281,6 +281,14 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
     }
     const isOpen = () => !!guide && !guide.hidden;
 
+    // A typed channel number: that channel becomes the top row, highlighted at the same time of day.
+    function highlight(channel) {
+      top = channels.findIndex(candidate => candidate.id === channel.id);
+      if (top === -1) startAtCurrentChannel();
+      row = 0;
+      render();
+    }
+
     // A key while the guide is open; true when the guide used it.
     function key(name) {
       if (name === 'g' || name === 'G' || name === 'Escape') close();
@@ -305,6 +313,6 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
       return true;
     }
     schedule.onUpdate(render);
-    return { open, close, isOpen, key, render };
+    return { open, close, isOpen, isLoading, highlight, key, render };
   }
 
