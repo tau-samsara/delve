@@ -66,7 +66,7 @@ html.delve-cablebox.delve-cablebox-program-open .stage-video-wrap {
       favorite: [['path', { d: cableHeartPath(), fill: 'currentColor' }]],
     };
     const ACTIONS = {
-      back: { label: 'Go back to the guide', press: () => close() },
+      back: { get label() { return shown.backLabel; }, press: () => close() },
       watch: { label: 'Watch this channel', press: () => { const channel = shown.channel; close(); watch(channel); } },
       favorite: {
         get label() {
@@ -170,9 +170,9 @@ html.delve-cablebox.delve-cablebox-program-open .stage-video-wrap {
       }));
       parts.label.textContent = ACTIONS[selected].label;
     }
-    function open(channel, program) {
+    function open(channel, program, backLabel = 'Go back to the guide') {
       if (!ensureView()) return;
-      shown = { channel, program };
+      shown = { channel, program, backLabel };
       selected = 'back';
       root.classList.add('delve-cablebox-program-open');
       view.hidden = false;

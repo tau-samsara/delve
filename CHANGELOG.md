@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.32] - 2026-12-23
+
+### Added
+
+- Cable box: Search in the quick menu opens a Search Menu with TV Title Search, which finds programs of the next 24 hours by any part of their title.
+- Cable box Title Search: pick letters on the screen or type on the keyboard, and matching titles are listed as you go. Enter on a title opens its program screen.
+
 ## [0.44.31] - 2026-12-22
 
 ### Added

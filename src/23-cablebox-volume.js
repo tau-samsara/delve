@@ -19,6 +19,10 @@ html.delve-cablebox:is(.delve-cablebox-guide-open, .delve-cablebox-program-open,
   --u: calc(var(--cb-u) * 0.75);
   left: calc(var(--cb-left) + var(--cb-width) * 0.575 + var(--u) * 3); bottom: calc(var(--cb-top) + var(--cb-height) * 0.55 + var(--u) * 3);
 }
+/* Title Search has no picture: in its bottom strip */
+html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open) .delve-cablebox-volume {
+  --u: calc(var(--cb-u) * 0.6); left: calc(var(--cb-left) + var(--cb-u) * 2.4); bottom: calc(var(--cb-top) + var(--cb-u) * 1.2);
+}
 .delve-cablebox-volume-line { display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
 .delve-cablebox-volume-line[hidden] { display: none; }
 .delve-cablebox-volume-bar { width: calc(var(--u) * 1.4); height: calc(var(--u) * 0.7); background: currentColor; }

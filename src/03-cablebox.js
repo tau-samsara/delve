@@ -128,18 +128,27 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       keepPalette: key => keepSetting('cableBoxPalette', key),
       aspects: cableBoxAspects(), keptAspect: keptAspectKey,
       changeAspect: key => { showAspect(key); keepSetting('cableBoxAspect', key); },
+      openTitleSearch: () => titleSearch.open(),
     });
     const quickMenu = startCableQuickMenu({
       openMainMenu: () => switchTo(mainMenu), openGuide: () => switchTo(guide),
+      openSearch: () => switchTo(mainMenu, { page: 'search' }),
       openFavorites: () => switchTo(guide, { favoritesOnly: true }),
     });
     function switchTo(screen, options) {
-      [programView, guide, mainMenu].forEach(openScreen => openScreen.close());
+      [programView, titleSearch, guide, mainMenu].forEach(openScreen => openScreen.close());
       screen.open(options);
     }
     const programView = startCableProgramView({
       schedule, favorites, closed: () => guide.refreshChannels(),
-      watch: channel => { guide.close(); miniGuide.close(); watchChannel(channel); },
+      watch: channel => {
+        [guide, miniGuide, titleSearch, mainMenu].forEach(screen => screen.close());
+        watchChannel(channel);
+      },
+    });
+    const titleSearch = startCableTitleSearch({
+      schedule, visibleChannels,
+      showInfo: (channel, program) => programView.open(channel, program, 'Go back to the previous screen'),
     });
     const miniGuide = startCableMiniGuide({
       schedule, visibleChannels, currentChannelId, favorites, watch: watchChannel,
@@ -268,7 +277,9 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       if (event.type !== 'keydown') return;
       const once = !event.repeat;
       if (miniGuide.isOpen()) miniGuide.keepOpen();
-      if (volume.key(event.key, once)) return;
+      const typingTitle = titleSearch.isOpen() && !programView.isOpen() && !quickMenu.isOpen();
+      const typesM = typingTitle && event.key.toUpperCase() === 'M';
+      if (!typesM && volume.key(event.key, once)) return;
       if (quickMenu.isOpen()) {
         if (once) quickMenu.key(event.key);
         return;
@@ -277,12 +288,16 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         if (once) { turnSoundOn(); channelInput.cancel(); banner.hide(); miniGuide.close(); quickMenu.open(); }
         return;
       }
-      if (mainMenu.isOpen()) {
-        if (once) mainMenu.key(event.key);
-        return;
-      }
       if (programView.isOpen()) {
         if (once) programView.key(event.key);
+        return;
+      }
+      if (typingTitle) {
+        if (once || event.key === 'Backspace' || event.key.startsWith('Arrow') || event.key.startsWith('Page')) titleSearch.key(event.key);
+        return;
+      }
+      if (mainMenu.isOpen()) {
+        if (once) mainMenu.key(event.key);
         return;
       }
       if (once && canTypeChannel() && channelInput.key(event.key)) return;

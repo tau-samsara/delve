@@ -1,9 +1,9 @@
   // ---------------------------------------------------------------------------
   // Cable box quick menu (Tab): a strip across the bottom over any Cable box screen, with Main Menu, Guide, Search and
-  // Favorites buttons and the highlighted button's label. Search does nothing so far.
+  // Favorites buttons and the highlighted button's label.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableQuickMenu({ openMainMenu, openGuide, openFavorites }) {
+  function startCableQuickMenu({ openMainMenu, openGuide, openSearch, openFavorites }) {
     const MENU_CSS = `
 .delve-cablebox-quick {
   --u: var(--cb-u);
@@ -29,12 +29,12 @@
 .delve-cablebox-quick-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
 `;
     const SVG = 'http://www.w3.org/2000/svg';
-    const BUTTONS = [   // icon shapes as [tag, attributes] on a 24-unit square; press is null until the button's screen exists
+    const BUTTONS = [   // icon shapes as [tag, attributes] on a 24-unit square
       { label: 'Main Menu - Go to the Main Menu.', press: () => openMainMenu(),
         icon: [['rect', { x: 3, y: 3, width: 18, height: 18, rx: 2 }], ['path', { d: 'M7 9h10M7 13h10M7 17h10' }]] },
       { label: 'Guide - Go to the TV Guide.', press: () => openGuide(),
         icon: [['path', { d: 'M3 6h12M3 11h8M3 16h6' }], ['circle', { cx: 17, cy: 16, r: 4.5 }], ['path', { d: 'M17 13.5V16h2' }]] },
-      { label: 'Search - Search for programs.', press: null,
+      { label: 'Search - Search for programs.', press: () => openSearch(),
         icon: [['circle', { cx: 10.5, cy: 10.5, r: 6.5 }], ['path', { d: 'M15.5 15.5L21 21' }]] },
       { label: 'Favorites - Go to your favorite channels.', press: () => openFavorites(),
         icon: [['path', { d: cableHeartPath(), fill: 'currentColor' }]] },

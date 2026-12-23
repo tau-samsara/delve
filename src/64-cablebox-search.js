@@ -1,0 +1,295 @@
+  // ---------------------------------------------------------------------------
+  // Cable box Title Search (from the Search Menu): letters on the left, picked with the arrows or typed on the keyboard, and
+  // the matching program titles of the next 24 hours on the right. Enter on a title opens its program screen.
+  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function startCableTitleSearch({ schedule, visibleChannels, showInfo }) {
+    const REFRESH_MS = 15000;
+    const AHEAD_MS = 24 * 3600 * 1000;
+    const RESULT_ROWS = 7;
+    const MAX_LENGTH = 40;
+    const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
+    const BACKSPACE = 'Backspace', SPACE = ' ';
+    const LETTER_ROWS = ['ABCDEF', 'GHIJKL', 'MNOPQR', 'STUVWX', 'YZ1234', '567890'];
+    const COLUMNS = 6;
+    // Backspace and Sp are three columns wide.
+    const KEY_ROWS = [[BACKSPACE, BACKSPACE, BACKSPACE, SPACE, SPACE, SPACE], ...LETTER_ROWS.map(letters => [...letters])];
+    const KEY_LABELS = { [BACKSPACE]: '\u25C2', [SPACE]: 'Sp' };
+    const SEARCH_CSS = `
+.delve-cablebox-search {
+  --u: var(--cb-u); --search-columns: 6.5% 28% 1fr;
+  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important;
+  display: grid; grid-template-rows: 20% 17% 6.5% minmax(0, 1fr) 9.5%; background: #000;
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
+}
+.delve-cablebox-search[hidden], html.delve-cablebox-program-open .delve-cablebox-search { display: none; }
+/* No picture on this screen: the search covers it. */
+html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open) .stage-video-wrap { z-index: 2147483644 !important; }
+.delve-cablebox-search-bar {
+  display: flex; align-items: last baseline; justify-content: space-between; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2.4) calc(var(--u) * 1.2);
+  background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
+}
+.delve-cablebox-search-name { font-size: var(--cb-size-name); line-height: 1; }
+.delve-cablebox-search-heading { flex: 1; text-align: center; color: var(--cb-highlight); }
+.delve-cablebox-search-heading > svg { width: 1.2em; height: 1.2em; margin-right: 0.3em; vertical-align: -0.25em; }
+.delve-cablebox-search-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
+.delve-cablebox-search-info {
+  display: grid; grid-template-columns: 1fr auto; grid-template-rows: repeat(3, auto); align-content: start; gap: calc(var(--u) * 0.3) calc(var(--u) * 2);
+  padding: calc(var(--u) * 0.8) calc(var(--u) * 2.4); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
+  border-bottom: var(--cb-divider-width) solid var(--cb-divider); color: var(--cb-info-text); min-height: 0; overflow: hidden;
+}
+.delve-cablebox-search-info > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-search-info-title { color: var(--cb-highlight); }
+.delve-cablebox-search-info-channel { text-align: right; }
+.delve-cablebox-search-info-desc { grid-column: 1 / 3; }
+.delve-cablebox-search-mature { justify-self: end; width: 1.2em; height: 1.2em; }
+.delve-cablebox-search-mature[hidden] { display: none; }
+.delve-cablebox-search-heads, .delve-cablebox-search-body { display: grid; grid-template-columns: var(--search-columns); min-height: 0; }
+.delve-cablebox-search-heads { align-items: center; background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider); }
+.delve-cablebox-search-heads > span { padding-left: calc(var(--u) * 1.2); border-left: var(--cb-tick-width) solid; line-height: calc(var(--u) * 4); }
+.delve-cablebox-search-entry {
+  grid-column: 2; display: grid; grid-template-rows: 14% 13% minmax(0, 1fr); min-height: 0; min-width: 0;
+  border: solid var(--cb-line); border-width: 0 var(--cb-tick-width);
+}
+.delve-cablebox-search-text {
+  display: flex; align-items: center; padding: 0 calc(var(--u) * 1); background: var(--cb-button); white-space: pre; overflow: hidden;
+  border-bottom: var(--cb-line-width) solid var(--cb-line);
+}
+.delve-cablebox-search-text > span { flex: none; }
+.delve-cablebox-search-keys { display: grid; grid-template-columns: 1fr 1fr; gap: var(--cb-line-width); background: var(--cb-line); border-bottom: var(--cb-line-width) solid var(--cb-line); }
+.delve-cablebox-search-keys > .delve-cablebox-search-key { background: var(--cb-program); }
+.delve-cablebox-search-letters { display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); grid-auto-rows: minmax(0, 1fr); min-height: 0; }
+.delve-cablebox-search-key { display: grid; place-items: center; line-height: 1; min-height: 0; }
+.delve-cablebox-search-key--on { box-shadow: inset 0 0 0 calc(var(--u) * 0.7) var(--cb-highlight); }
+.delve-cablebox-search-results { display: grid; grid-template-rows: repeat(${RESULT_ROWS}, minmax(0, 1fr)); min-height: 0; min-width: 0; }
+.delve-cablebox-search-result, .delve-cablebox-search-none { display: flex; align-items: center; padding: 0 calc(var(--u) * 2.4); min-width: 0; }
+.delve-cablebox-search-result { background: var(--cb-program); border-bottom: var(--cb-line-width) solid var(--cb-line); }
+.delve-cablebox-search-result > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-search-result--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
+.delve-cablebox-search-more { display: grid; place-items: center; background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
+`;
+
+    const clockTime = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0') + (date.getHours() < 12 ? 'a' : 'p');
+    const node = (tag, className, text) => {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text != null) element.textContent = text;
+      return element;
+    };
+
+    let screen = null, parts = null, refreshTimer = 0;
+    function ensureScreen() {
+      if (screen || !document.body) return screen;
+      const style = document.createElement('style');
+      style.textContent = SEARCH_CSS;
+      root.appendChild(style);
+      parts = {
+        clock: node('span', 'delve-cablebox-search-clock'),
+        title: node('div', 'delve-cablebox-search-info-title'),
+        channel: node('div', 'delve-cablebox-search-info-channel'),
+        slot: node('div', 'delve-cablebox-search-info-slot'),
+        mature: cableMatureIcon('delve-cablebox-search-mature'),
+        desc: node('div', 'delve-cablebox-search-info-desc'),
+        text: node('div', 'delve-cablebox-search-text'),
+        results: node('div', 'delve-cablebox-search-results'),
+        more: node('div', 'delve-cablebox-search-more'),
+      };
+      const logo = node('img', 'delve-cablebox-search-logo');
+      logo.src = LOGO_URL;
+      logo.alt = '';
+      const heading = node('span', 'delve-cablebox-search-heading');
+      heading.append(cableMagnifierIcon(), 'Title Search');
+      const bar = node('div', 'delve-cablebox-search-bar');
+      bar.append(node('span', 'delve-cablebox-search-name', 'Spelunkr'), heading, parts.clock, logo);
+      const info = node('div', 'delve-cablebox-search-info');
+      info.append(parts.title, parts.channel, parts.slot, parts.mature, parts.desc);
+      const heads = node('div', 'delve-cablebox-search-heads');
+      heads.append(node('div'), node('span', '', 'Title'), node('span', '', 'Results'));
+
+      const keyElement = name => {
+        const element = node('div', 'delve-cablebox-search-key', KEY_LABELS[name] || name);
+        element.dataset.key = name;
+        return element;
+      };
+      const wideKeys = node('div', 'delve-cablebox-search-keys');
+      wideKeys.append(keyElement(BACKSPACE), keyElement(SPACE));
+      const letters = node('div', 'delve-cablebox-search-letters');
+      letters.append(...LETTER_ROWS.flatMap(row => [...row]).map(keyElement));
+      const entry = node('div', 'delve-cablebox-search-entry');
+      entry.append(parts.text, wideKeys, letters);
+      const body = node('div', 'delve-cablebox-search-body');
+      body.append(entry, parts.results);
+
+      screen = node('div', 'delve-cablebox-search');
+      screen.hidden = true;
+      screen.append(bar, info, heads, body, parts.more);
+      document.body.appendChild(screen);
+      return screen;
+    }
+
+    // Lower case, without accents and punctuation: the letters have neither.
+    const plainWords = title => title.normalize('NFD').replace(/[\u0300-\u036f'\u2019]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ');
+    // Every title once, with its current or next showing: [{ title, words, sortKey, channel, program }], A to Z.
+    function readTitles() {
+      const now = Date.now(), byTitle = new Map();
+      for (const channel of visibleChannels()) {
+        for (const program of schedule.programs(channel.id, now, now + AHEAD_MS)) {
+          const known = byTitle.get(program.title);
+          if (!known || program.start < known.program.start) byTitle.set(program.title, { title: program.title, channel, program });
+        }
+      }
+      return [...byTitle.values()].map(entry => {
+        const words = plainWords(entry.title).trim() + ' ';
+        return { ...entry, words, sortKey: words.replace(/^(the|an|a) (?=.)/, '') };
+      }).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+    }
+
+    let text = '', titles = [], results = [];
+    let onResults = false, resultIndex = 0, firstShown = 0, keyRow = 1, keyColumn = 0;
+    let justTyped = false;   // on the keyboard: Enter then goes to the results
+    function findResults() {
+      const wanted = plainWords(text).trimStart();
+      results = wanted ? titles.filter(entry => entry.words.includes(wanted)) : [];
+    }
+    function setText(changed) {
+      text = changed.slice(0, MAX_LENGTH);
+      onResults = false;
+      resultIndex = firstShown = 0;
+      findResults();
+    }
+    // New listings, or time passing: the highlighted title stays highlighted while it is listed.
+    function refresh() {
+      if (!isOpen()) return;
+      const highlighted = results[resultIndex];
+      titles = readTitles();
+      findResults();
+      const index = highlighted ? results.findIndex(entry => entry.title === highlighted.title) : 0;
+      highlightResult(index === -1 ? resultIndex : index);
+      if (!results.length) onResults = false;
+      render();
+    }
+    function highlightResult(index) {
+      resultIndex = Math.max(0, Math.min(results.length - 1, index));
+      firstShown = Math.max(resultIndex - RESULT_ROWS + 1, Math.min(firstShown, resultIndex));
+    }
+
+    function renderInfo() {
+      const entry = onResults ? results[resultIndex] : null;
+      const details = entry && schedule.programDetails(entry.channel, entry.title, render);
+      parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property
+      if (!entry) {
+        parts.title.textContent = 'Title: ' + text;
+        parts.channel.textContent = '';
+        parts.slot.textContent = results.length ? 'Select any listing to see program information.' : '';
+        parts.desc.textContent = results.length ? 'You may change your title entry at any time.' : '';
+        return;
+      }
+      const { start, end } = entry.program;
+      parts.title.textContent = entry.title;
+      parts.channel.textContent = entry.channel.dial + ' ' + entry.channel.name;
+      parts.slot.textContent = clockTime(new Date(start)) + (Number.isFinite(end) ? ' - ' + clockTime(new Date(end)) : '');
+      parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
+    }
+    function renderResults() {
+      const shown = results.slice(firstShown, firstShown + RESULT_ROWS).map((entry, offset) => {
+        const row = node('div', 'delve-cablebox-search-result');
+        row.classList.toggle('delve-cablebox-search-result--on', onResults && firstShown + offset === resultIndex);
+        row.appendChild(node('span', '', entry.title));
+        return row;
+      });
+      if (!results.length && text.trim() && schedule.isReady()) shown.push(node('div', 'delve-cablebox-search-none', 'No titles found'));
+      parts.results.replaceChildren(...shown);
+      parts.more.textContent = firstShown + RESULT_ROWS < results.length ? '\u25BC' : '';
+    }
+    function render() {
+      if (!isOpen()) return;
+      parts.clock.textContent = clockTime(new Date());
+      parts.text.replaceChildren(node('span', '', text + '_'));
+      parts.text.scrollLeft = parts.text.scrollWidth;   // a long entry shows its end
+      const highlightedKey = onResults ? null : KEY_ROWS[keyRow][keyColumn];
+      screen.querySelectorAll('.delve-cablebox-search-key').forEach(element =>
+        element.classList.toggle('delve-cablebox-search-key--on', element.dataset.key === highlightedKey));
+      renderInfo();
+      renderResults();
+    }
+
+    function open() {
+      if (!ensureScreen()) return;
+      root.classList.add('delve-cablebox-search-open');
+      screen.hidden = false;
+      keyRow = 1;
+      keyColumn = 0;
+      justTyped = false;
+      titles = readTitles();
+      setText('');
+      render();
+      clearInterval(refreshTimer);
+      refreshTimer = setInterval(refresh, REFRESH_MS);
+      schedule.load().then(refresh);
+    }
+    function close() {
+      clearInterval(refreshTimer);
+      root.classList.remove('delve-cablebox-search-open');
+      if (screen) screen.hidden = true;
+    }
+    const isOpen = () => !!screen && !screen.hidden;
+
+    function press(name) {
+      setText(name === BACKSPACE ? text.slice(0, -1) : text + name);
+    }
+    function typeOnKeyboard(name) {
+      press(name);
+      keyRow = KEY_ROWS.findIndex(row => row.includes(name));
+      keyColumn = KEY_ROWS[keyRow].indexOf(name);
+      justTyped = true;
+    }
+    function goToResults() {
+      if (!results.length) return;
+      onResults = true;
+      justTyped = false;
+    }
+    function moveOnLetters(name) {
+      const step = keyRow === 0 ? COLUMNS / 2 : 1;
+      if (name === 'ArrowUp') keyRow = Math.max(0, keyRow - 1);
+      else if (name === 'ArrowDown') keyRow = Math.min(KEY_ROWS.length - 1, keyRow + 1);
+      else if (name === 'ArrowLeft') keyColumn = Math.max(0, keyColumn - step);
+      else if (name === 'ArrowRight' && keyColumn + step < COLUMNS) keyColumn += step;
+      else if (name === 'ArrowRight') goToResults();
+    }
+    const RESULT_MOVES = { ArrowUp: -1, ArrowDown: 1, PageUp: -RESULT_ROWS, PageDown: RESULT_ROWS };
+
+    // A key while the search is open.
+    function key(name) {
+      const character = name.length === 1 ? name.normalize('NFD')[0].toUpperCase() : name;
+      if (name === 'Escape') { close(); return; }
+      if (KEY_ROWS.some(row => row.includes(character))) typeOnKeyboard(character);
+      else if (name === 'Enter' && onResults) showInfo(results[resultIndex].channel, results[resultIndex].program);
+      else if (name === 'Enter' && justTyped) goToResults();
+      else if (name === 'Enter') press(KEY_ROWS[keyRow][keyColumn]);
+      else if (onResults && name === 'ArrowLeft') onResults = false;
+      else if (onResults && name in RESULT_MOVES) highlightResult(resultIndex + RESULT_MOVES[name]);
+      else if (!onResults && name.startsWith('Arrow')) {
+        justTyped = false;
+        moveOnLetters(name);
+      }
+      render();
+    }
+    schedule.onUpdate(refresh);
+    return { open, close, isOpen, key };
+  }
+  // A filled magnifying glass, on a 24-unit square.
+  function cableMagnifierPath() {
+    return 'M10 2.5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15zM10 5.3a4.7 4.7 0 1 1 0 9.4a4.7 4.7 0 1 1 0-9.4zM16 13.6l6 6-2.4 2.4-6-6z';
+  }
+  function cableMagnifierIcon() {
+    const SVG = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(SVG, 'path');
+    path.setAttribute('d', cableMagnifierPath());
+    path.setAttribute('fill', 'currentColor');
+    svg.appendChild(path);
+    return svg;
+  }
+
