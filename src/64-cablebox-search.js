@@ -69,7 +69,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open)
 .delve-cablebox-search-more { display: grid; place-items: center; background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
 `;
 
-    const clockTime = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0') + (date.getHours() < 12 ? 'a' : 'p');
+    const clockTime = cableClockTime;
     const node = (tag, className, text) => {
       const element = document.createElement(tag);
       if (className) element.className = className;

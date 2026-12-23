@@ -6,7 +6,8 @@
   // On Guide Colors Setup the highlighted palette is shown at once, Enter keeps it, and Esc puts back the kept one.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect, openTitleSearch, openGuide, openChannelList }) {
+  function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
+    isClock24, changeClock24, sleepTimer, openTitleSearch, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10;
@@ -84,14 +85,22 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
       ] },
       cableBox: { heading: 'Cable Box Setup', icon: WRENCH, back: 'setup', buttons: [
         { name: 'Aspect Ratio', about: 'Choose the shape of your screen.', choices: aspects.map(aspect => aspect.name),
-          chosen: aspects.findIndex(aspect => aspect.key === keptAspect), change: index => changeAspect(aspects[index].key) },
+          get chosen() { return aspects.findIndex(aspect => aspect.key === keptAspect()); }, change: index => changeAspect(aspects[index].key) },
+        { name: 'Clock', about: 'Choose 12-hour or 24-hour times.', choices: ['12-Hour', '24-Hour'],
+          get chosen() { return isClock24() ? 1 : 0; }, change: index => changeClock24(index === 1) },
+        { name: 'Sleep Timer', choices: sleepTimer.choices,
+          get about() {
+            const left = sleepTimer.minutesLeft();
+            return 'Turn off after a set time.' + (left ? ' ' + left + ' min left.' : '');
+          },
+          get chosen() { return sleepTimer.chosenIndex(); }, change: sleepTimer.choose },
       ] },
       colors: { heading: 'Guide Colors Setup', back: 'setup',
         highlight: button => previewPalette(button.key), leave: () => previewPalette(keptPalette()),
         buttons: palettes.map(({ key, name }) => ({ key, name, about: `Change your guide's color palette to ${name}.`, press: () => keepPalette(key) })) },
     };
 
-    const clockTime = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0') + (date.getHours() < 12 ? 'a' : 'p');
+    const clockTime = cableClockTime;
     const node = (tag, className, text) => {
       const element = document.createElement(tag);
       if (className) element.className = className;
@@ -184,7 +193,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
       parts.item.replaceChildren(...iconAndName(button.icon, button.name));
       parts.about.textContent = button.about;
       const sheet = Math.floor(selected / SHEET_SIZE);
-      if (sheet !== shownSheet) drawSheet(sheet);
+      if (sheet !== shownSheet || button.choices) drawSheet(sheet);   // a setting can change by itself
       parts.buttons.querySelectorAll('.delve-cablebox-main-button').forEach((element, index) =>
         element.classList.toggle('delve-cablebox-main-button--on', sheet * SHEET_SIZE + index === selected));
     }
@@ -208,10 +217,9 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
     // A key while the menu is open: arrows move through the grid, Up and Down across sheets; Left and Right stay in the row.
     const MOVES = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS, ArrowDown: COLUMNS };
     function changeSetting(setting, step) {
-      if (!setting.choices[setting.chosen + step]) return;
-      setting.chosen += step;
-      setting.change(setting.chosen);
-      drawSheet(shownSheet);
+      const next = setting.chosen + step;
+      if (!setting.choices[next]) return;
+      setting.change(next);
       render();
     }
     function key(name) {
@@ -224,11 +232,14 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
         }
       } else if (buttons[selected].choices && (name === 'ArrowLeft' || name === 'ArrowRight')) {
         changeSetting(buttons[selected], MOVES[name]);
+      } else if (buttons[selected].choices && name in MOVES) {   // one setting to a row
+        const next = selected + Math.sign(MOVES[name]);
+        if (buttons[next]) { selected = next; highlightChanged(); }
       } else if (name in MOVES) {
         const next = selected + MOVES[name];
         const sameRow = Math.floor(next / COLUMNS) === Math.floor(selected / COLUMNS);
         if (next >= 0 && next < buttons.length && (Math.abs(MOVES[name]) === COLUMNS || sameRow)) { selected = next; highlightChanged(); }
       } else if (name === 'Enter' && buttons[selected].press) buttons[selected].press();
     }
-    return { open, close, isOpen, key };
+    return { open, close, isOpen, key, render };
   }

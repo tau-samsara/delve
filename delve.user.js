@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.37
+// @version      0.44.38
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -175,18 +175,25 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       } catch (e) { console.warn('[delve] could not save the Cable box setting ' + name, e); }
     }
     showPalette(keptPaletteKey());
-    const keptAspectKey = keptKey('cableBoxAspect', cableBoxAspects());
+    let aspectKey = keptKey('cableBoxAspect', cableBoxAspects());
     function showAspect(key) {
       const { ratio } = cableBoxAspects().find(aspect => aspect.key === key);
       root.classList.toggle('delve-cablebox-aspect', ratio !== null);
       if (ratio !== null) root.style.setProperty('--cb-aspect', ratio);
     }
-    showAspect(keptAspectKey);
+    showAspect(aspectKey);
+    // The clock is Delve's own 24-hour clock setting.
+    const showClock24 = on => root.classList.toggle('delve-cablebox-clock24', on);
+    showClock24(keptKey('clock24', [{ key: false }, { key: true }]));
+    const sleepTimer = startCableSleepTimer({ ended: () => mainMenu.render() });
     const mainMenu = startCableMainMenu({
       palettes: cableBoxPalettes(), keptPalette: keptPaletteKey, previewPalette: showPalette,
       keepPalette: key => keepSetting('cableBoxPalette', key),
-      aspects: cableBoxAspects(), keptAspect: keptAspectKey,
-      changeAspect: key => { showAspect(key); keepSetting('cableBoxAspect', key); },
+      aspects: cableBoxAspects(), keptAspect: () => aspectKey,
+      changeAspect: key => { aspectKey = key; showAspect(key); keepSetting('cableBoxAspect', key); },
+      isClock24: () => root.classList.contains('delve-cablebox-clock24'),
+      changeClock24: on => { showClock24(on); keepSetting('clock24', on); },
+      sleepTimer,
       openTitleSearch: () => titleSearch.open(), openGuide: () => switchTo(guide), openChannelList: () => channelList.open(),
     });
     const quickMenu = startCableQuickMenu({
@@ -327,7 +334,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     // Capture on window runs before any of the site's listeners; the site sees only the digits Delve types.
     const BROWSER_NAVIGATION_KEYS = ['BrowserBack', 'BrowserForward'];
     function blockKey(event) {
-      if (!event.isTrusted) return;
+      if (!event.isTrusted || sleepTimer.takesInput(event)) return;
       event.stopImmediatePropagation();
       const browserShortcut = event.ctrlKey || event.altKey || event.metaKey || /^F\d+$/.test(event.key)
         || BROWSER_NAVIGATION_KEYS.indexOf(event.key) !== -1;
@@ -391,7 +398,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     ['keydown', 'keypress', 'keyup'].forEach(type => window.addEventListener(type, blockKey, true));
 
     function blockPointer(event) {
-      if (!event.isTrusted) return;
+      if (!event.isTrusted || sleepTimer.takesInput(event)) return;
       event.stopImmediatePropagation();
       if (event.type === 'click') turnSoundOn();
     }
@@ -500,7 +507,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       return banner;
     }
 
-    const clockTime = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0') + (date.getHours() < 12 ? 'a' : 'p');
+    const clockTime = cableClockTime;
     const textOf = (scope, selector) => {
       const node = scope.querySelector(selector);
       return node ? node.textContent.trim() : '';
@@ -881,7 +888,7 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
 }
 `;
 
-    const clockTime = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0') + (date.getHours() < 12 ? 'a' : 'p');
+    const clockTime = cableClockTime;
     const node = (tag, className, text) => {
       const element = document.createElement(tag);
       if (className) element.className = className;
@@ -1081,7 +1088,7 @@ html.delve-cablebox.delve-cablebox-program-open .stage-video-wrap {
       },
     };
 
-    const clockTime = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0') + (date.getHours() < 12 ? 'a' : 'p');
+    const clockTime = cableClockTime;
     const node = (tag, className, text) => {
       const element = document.createElement(tag);
       if (className) element.className = className;
@@ -1397,7 +1404,8 @@ html.delve-cablebox.delve-cablebox-program-open .stage-video-wrap {
   // On Guide Colors Setup the highlighted palette is shown at once, Enter keeps it, and Esc puts back the kept one.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect, openTitleSearch, openGuide, openChannelList }) {
+  function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
+    isClock24, changeClock24, sleepTimer, openTitleSearch, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10;
@@ -1475,14 +1483,22 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
       ] },
       cableBox: { heading: 'Cable Box Setup', icon: WRENCH, back: 'setup', buttons: [
         { name: 'Aspect Ratio', about: 'Choose the shape of your screen.', choices: aspects.map(aspect => aspect.name),
-          chosen: aspects.findIndex(aspect => aspect.key === keptAspect), change: index => changeAspect(aspects[index].key) },
+          get chosen() { return aspects.findIndex(aspect => aspect.key === keptAspect()); }, change: index => changeAspect(aspects[index].key) },
+        { name: 'Clock', about: 'Choose 12-hour or 24-hour times.', choices: ['12-Hour', '24-Hour'],
+          get chosen() { return isClock24() ? 1 : 0; }, change: index => changeClock24(index === 1) },
+        { name: 'Sleep Timer', choices: sleepTimer.choices,
+          get about() {
+            const left = sleepTimer.minutesLeft();
+            return 'Turn off after a set time.' + (left ? ' ' + left + ' min left.' : '');
+          },
+          get chosen() { return sleepTimer.chosenIndex(); }, change: sleepTimer.choose },
       ] },
       colors: { heading: 'Guide Colors Setup', back: 'setup',
         highlight: button => previewPalette(button.key), leave: () => previewPalette(keptPalette()),
         buttons: palettes.map(({ key, name }) => ({ key, name, about: `Change your guide's color palette to ${name}.`, press: () => keepPalette(key) })) },
     };
 
-    const clockTime = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0') + (date.getHours() < 12 ? 'a' : 'p');
+    const clockTime = cableClockTime;
     const node = (tag, className, text) => {
       const element = document.createElement(tag);
       if (className) element.className = className;
@@ -1575,7 +1591,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
       parts.item.replaceChildren(...iconAndName(button.icon, button.name));
       parts.about.textContent = button.about;
       const sheet = Math.floor(selected / SHEET_SIZE);
-      if (sheet !== shownSheet) drawSheet(sheet);
+      if (sheet !== shownSheet || button.choices) drawSheet(sheet);   // a setting can change by itself
       parts.buttons.querySelectorAll('.delve-cablebox-main-button').forEach((element, index) =>
         element.classList.toggle('delve-cablebox-main-button--on', sheet * SHEET_SIZE + index === selected));
     }
@@ -1599,10 +1615,9 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
     // A key while the menu is open: arrows move through the grid, Up and Down across sheets; Left and Right stay in the row.
     const MOVES = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS, ArrowDown: COLUMNS };
     function changeSetting(setting, step) {
-      if (!setting.choices[setting.chosen + step]) return;
-      setting.chosen += step;
-      setting.change(setting.chosen);
-      drawSheet(shownSheet);
+      const next = setting.chosen + step;
+      if (!setting.choices[next]) return;
+      setting.change(next);
       render();
     }
     function key(name) {
@@ -1615,13 +1630,16 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
         }
       } else if (buttons[selected].choices && (name === 'ArrowLeft' || name === 'ArrowRight')) {
         changeSetting(buttons[selected], MOVES[name]);
+      } else if (buttons[selected].choices && name in MOVES) {   // one setting to a row
+        const next = selected + Math.sign(MOVES[name]);
+        if (buttons[next]) { selected = next; highlightChanged(); }
       } else if (name in MOVES) {
         const next = selected + MOVES[name];
         const sameRow = Math.floor(next / COLUMNS) === Math.floor(selected / COLUMNS);
         if (next >= 0 && next < buttons.length && (Math.abs(MOVES[name]) === COLUMNS || sameRow)) { selected = next; highlightChanged(); }
       } else if (name === 'Enter' && buttons[selected].press) buttons[selected].press();
     }
-    return { open, close, isOpen, key };
+    return { open, close, isOpen, key, render };
   }
   // ---------------------------------------------------------------------------
   // Cable box channel number input: typed digits tune a channel, or highlight it in the guide. They show in the channel
@@ -1766,7 +1784,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
 .delve-cablebox-guide-end { background: var(--cb-program); }
 `;
 
-    const clockTime = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0') + (date.getHours() < 12 ? 'a' : 'p');
+    const clockTime = cableClockTime;
     const halfHourFloor = ms => Math.floor(ms / COLUMN_MS) * COLUMN_MS;
     const node = (tag, className, text) => {
       const element = document.createElement(tag);
@@ -11070,7 +11088,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open)
 .delve-cablebox-search-more { display: grid; place-items: center; background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
 `;
 
-    const clockTime = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0') + (date.getHours() < 12 ? 'a' : 'p');
+    const clockTime = cableClockTime;
     const node = (tag, className, text) => {
       const element = document.createElement(tag);
       if (className) element.className = className;
@@ -11369,7 +11387,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open)
 .delve-cablebox-list-foot { display: grid; place-items: center; background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
 `;
 
-    const clockTime = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0') + (date.getHours() < 12 ? 'a' : 'p');
+    const clockTime = cableClockTime;
     const node = (tag, className, text) => {
       const element = document.createElement(tag);
       if (className) element.className = className;
@@ -11519,6 +11537,110 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open)
   function cableListByChannelPath() {
     return 'M2 4h20v2.6H2zM2 8.5h9v2.6H2zM2 13h9v2.6H2zM2 17.5h9v2.6H2z'
       + 'M13 10H21V16.4H15.6V18H21V20.6H13V13.9H18.4V12.6H13z';
+  }
+
+  // ---------------------------------------------------------------------------
+  // Cable box Sleep Timer (Cable Box Setup): the site's own sleep timer, set by pressing the buttons in its settings panel.
+  // When it runs out, the site's fade and GOODNIGHT screen cover the Cable box, and any key or click wakes it.
+  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function startCableSleepTimer({ ended }) {
+    const CHOICES = [0, 15, 30, 45, 60];   // the site's minutes; 0 is off
+    const RETRY_MS = 1000;
+    const TRIES_BEFORE_WARNING = 10;
+    const PANEL_WAIT_MS = 1000;
+    const SLEEP_CSS = `
+/* the site's fade, drawn last so that it covers every Cable box screen */
+html.delve-cablebox.sleep-fading body::after {
+  content: ''; position: fixed; inset: 0; z-index: 2147483647; visibility: visible; background: #000; opacity: 0;
+  animation: sleep-fade-in 6s linear forwards;
+}
+html.delve-cablebox .sign-off { visibility: visible !important; z-index: 2147483647 !important; }
+html.delve-cablebox:has(.sign-off) body > [class*="delve-cablebox-"] { display: none !important; }
+`;
+    const style = document.createElement('style');
+    style.textContent = SLEEP_CSS;
+    root.appendChild(style);
+
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    async function appears(selector) {
+      for (const start = Date.now(); Date.now() - start < PANEL_WAIT_MS; await wait(20)) {
+        const element = document.querySelector(selector);
+        if (element) return element;
+      }
+      return null;
+    }
+
+    // Settings, then SLEEP, then the minutes, which closes the panel.
+    async function pressSiteButtons(minutes) {
+      const settingsButton = document.querySelector('#stage-key-cog');
+      if (!settingsButton) return false;
+      if (!document.querySelector('#stage-key-cog-panel')) settingsButton.click();
+      const sleepRow = await appears('#stage-key-sleep');
+      if (!sleepRow) return false;
+      if (!document.querySelector('#stage-key-sleep-panel')) sleepRow.click();
+      const choice = await appears(`#stage-key-sleep-panel [data-minutes="${minutes}"]`);
+      if (!choice) return false;
+      choice.click();
+      return true;
+    }
+
+    let chosen = 0, running = 0, endsAt = 0, pressing = false;
+    async function setSiteTimer() {
+      if (pressing) return;
+      pressing = true;
+      for (let tries = 1; running !== chosen; tries++) {
+        const minutes = chosen;
+        if (await pressSiteButtons(minutes)) {
+          running = minutes;
+          endsAt = Date.now() + minutes * 60000;
+          continue;
+        }
+        if (tries === TRIES_BEFORE_WARNING) console.warn('[delve] #stage-key-cog sleep buttons not found; Cable box Sleep Timer unavailable');
+        await wait(RETRY_MS);   // the site takes its buttons away at times
+      }
+      pressing = false;
+    }
+
+    const isFading = () => root.classList.contains('sleep-fading');
+    let wasFading = false;
+    new MutationObserver(() => {
+      if (wasFading && !isFading()) {   // run out or woken: the site's timer is off
+        chosen = running = 0;
+        ended();
+      }
+      wasFading = isFading();
+    }).observe(root, { attributes: true, attributeFilter: ['class'] });
+
+    // The site wakes on the next key or click, so those go to it, along with the release of the waking key.
+    let wakingKeyIsDown = false;
+    function takesInput(event) {
+      if (isFading() || document.querySelector('.sign-off')) {
+        if (event.type === 'keydown') wakingKeyIsDown = true;
+        return true;
+      }
+      if (event.type !== 'keyup' || !wakingKeyIsDown) return false;
+      wakingKeyIsDown = false;
+      return true;
+    }
+
+    return {
+      choices: CHOICES.map(minutes => (minutes ? minutes + ' Minutes' : 'Off')),
+      chosenIndex: () => CHOICES.indexOf(chosen),
+      choose: index => { chosen = CHOICES[index]; setSiteTimer(); },
+      minutesLeft: () => (running && running === chosen ? Math.max(1, Math.ceil((endsAt - Date.now()) / 60000)) : 0),
+      takesInput,
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Cable box clock: every time on its screens, 12-hour or 24-hour (Clock in Cable Box Setup, shared with Delve's 24-hour clock).
+  // 03-cablebox.js returns before this file runs; its screens call this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function cableClockTime(date) {
+    const hours = date.getHours(), minutes = String(date.getMinutes()).padStart(2, '0');
+    if (root.classList.contains('delve-cablebox-clock24')) return String(hours).padStart(2, '0') + ':' + minutes;
+    return (hours % 12 || 12) + ':' + minutes + (hours < 12 ? 'a' : 'p');
   }
 
 })();

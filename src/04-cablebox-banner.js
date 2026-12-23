@@ -57,7 +57,7 @@
       return banner;
     }
 
-    const clockTime = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0') + (date.getHours() < 12 ? 'a' : 'p');
+    const clockTime = cableClockTime;
     const textOf = (scope, selector) => {
       const node = scope.querySelector(selector);
       return node ? node.textContent.trim() : '';

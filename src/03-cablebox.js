@@ -116,18 +116,25 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       } catch (e) { console.warn('[delve] could not save the Cable box setting ' + name, e); }
     }
     showPalette(keptPaletteKey());
-    const keptAspectKey = keptKey('cableBoxAspect', cableBoxAspects());
+    let aspectKey = keptKey('cableBoxAspect', cableBoxAspects());
     function showAspect(key) {
       const { ratio } = cableBoxAspects().find(aspect => aspect.key === key);
       root.classList.toggle('delve-cablebox-aspect', ratio !== null);
       if (ratio !== null) root.style.setProperty('--cb-aspect', ratio);
     }
-    showAspect(keptAspectKey);
+    showAspect(aspectKey);
+    // The clock is Delve's own 24-hour clock setting.
+    const showClock24 = on => root.classList.toggle('delve-cablebox-clock24', on);
+    showClock24(keptKey('clock24', [{ key: false }, { key: true }]));
+    const sleepTimer = startCableSleepTimer({ ended: () => mainMenu.render() });
     const mainMenu = startCableMainMenu({
       palettes: cableBoxPalettes(), keptPalette: keptPaletteKey, previewPalette: showPalette,
       keepPalette: key => keepSetting('cableBoxPalette', key),
-      aspects: cableBoxAspects(), keptAspect: keptAspectKey,
-      changeAspect: key => { showAspect(key); keepSetting('cableBoxAspect', key); },
+      aspects: cableBoxAspects(), keptAspect: () => aspectKey,
+      changeAspect: key => { aspectKey = key; showAspect(key); keepSetting('cableBoxAspect', key); },
+      isClock24: () => root.classList.contains('delve-cablebox-clock24'),
+      changeClock24: on => { showClock24(on); keepSetting('clock24', on); },
+      sleepTimer,
       openTitleSearch: () => titleSearch.open(), openGuide: () => switchTo(guide), openChannelList: () => channelList.open(),
     });
     const quickMenu = startCableQuickMenu({
@@ -268,7 +275,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     // Capture on window runs before any of the site's listeners; the site sees only the digits Delve types.
     const BROWSER_NAVIGATION_KEYS = ['BrowserBack', 'BrowserForward'];
     function blockKey(event) {
-      if (!event.isTrusted) return;
+      if (!event.isTrusted || sleepTimer.takesInput(event)) return;
       event.stopImmediatePropagation();
       const browserShortcut = event.ctrlKey || event.altKey || event.metaKey || /^F\d+$/.test(event.key)
         || BROWSER_NAVIGATION_KEYS.indexOf(event.key) !== -1;
@@ -332,7 +339,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     ['keydown', 'keypress', 'keyup'].forEach(type => window.addEventListener(type, blockKey, true));
 
     function blockPointer(event) {
-      if (!event.isTrusted) return;
+      if (!event.isTrusted || sleepTimer.takesInput(event)) return;
       event.stopImmediatePropagation();
       if (event.type === 'click') turnSoundOn();
     }

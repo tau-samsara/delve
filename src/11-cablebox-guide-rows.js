@@ -53,7 +53,7 @@
 .delve-cablebox-guide-end { background: var(--cb-program); }
 `;
 
-    const clockTime = date => (date.getHours() % 12 || 12) + ':' + String(date.getMinutes()).padStart(2, '0') + (date.getHours() < 12 ? 'a' : 'p');
+    const clockTime = cableClockTime;
     const halfHourFloor = ms => Math.floor(ms / COLUMN_MS) * COLUMN_MS;
     const node = (tag, className, text) => {
       const element = document.createElement(tag);

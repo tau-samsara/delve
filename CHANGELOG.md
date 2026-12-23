@@ -4,6 +4,17 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.38] - 2026-12-23
+
+### Added
+
+- Cable Box Setup: Sleep Timer uses the site's own sleep timer, with 15, 30, 45 or 60 minutes. The picture and sound fade out, and any key or click tunes back in.
+- Cable Box Setup: Clock shows every Cable box time as 12-hour or 24-hour. It is the same setting as the 24-hour clock in the Delve menu.
+
+### Changed
+
+- Cable box: a 24-hour clock already turned on in the Delve menu now applies to the Cable box too.
+
 ## [0.44.37] - 2026-12-23
 
 ### Added
