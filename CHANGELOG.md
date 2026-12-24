@@ -4,6 +4,17 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.39] - 2026-12-23
+
+### Changed
+
+- Cable box: the GOODNIGHT and STILL WATCHING? screens match the Cable box and follow its colors.
+
+### Fixed
+
+- Cable box: the picture no longer goes black without explanation after 4 hours on one channel. The site's STILL WATCHING? question now shows, and any key or click answers it.
+- Cable box: key presses, clicks and scrolling count as watching, so the question only comes up after 4 hours without any.
+
 ## [0.44.38] - 2026-12-23
 
 ### Added

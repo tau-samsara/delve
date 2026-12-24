@@ -1,6 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box Sleep Timer (Cable Box Setup): the site's own sleep timer, set by pressing the buttons in its settings panel.
   // When it runs out, the site's fade and GOODNIGHT screen cover the Cable box, and any key or click wakes it.
+  // The same goes for the site's STILL WATCHING? screen, which comes up after four hours without a key.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableSleepTimer({ ended }) {
@@ -14,8 +15,25 @@ html.delve-cablebox.sleep-fading body::after {
   content: ''; position: fixed; inset: 0; z-index: 2147483647; visibility: visible; background: #000; opacity: 0;
   animation: sleep-fade-in 6s linear forwards;
 }
-html.delve-cablebox .sign-off { visibility: visible !important; z-index: 2147483647 !important; }
-html.delve-cablebox:has(.sign-off) body > [class*="delve-cablebox-"] { display: none !important; }
+html.delve-cablebox :is(.sign-off, .still-watching) { visibility: visible !important; z-index: 2147483647 !important; }
+html.delve-cablebox:has(.sign-off, .still-watching) body > [class*="delve-cablebox-"] { display: none !important; }
+/* both in the look of the channel number box, with the menus' highlighted button */
+html.delve-cablebox :is(.sign-off, .still-watching) { background: #000; }
+html.delve-cablebox :is(.sign-off-card, .still-watching-card) {
+  --u: var(--cb-u);
+  box-sizing: border-box; width: min(calc(var(--u) * 80), 100%); gap: calc(var(--u) * 2); padding: calc(var(--u) * 3);
+  background: linear-gradient(var(--cb-info-light), var(--cb-info-dark)) !important; border: calc(var(--u) * 0.5) solid var(--cb-line) !important;
+  border-radius: 0 !important; box-shadow: none !important;
+}
+html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(span, button) {
+  color: var(--cb-info-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font); letter-spacing: normal; text-shadow: none; text-wrap: balance;
+}
+html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-glyph, .sign-off-title, .still-watching-title) { color: var(--cb-highlight); }
+html.delve-cablebox .sign-off-glyph { width: calc(var(--u) * 10); height: calc(var(--u) * 7.5); filter: none; }
+html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-key, .still-watching-key) {
+  min-width: 0; min-height: 0; height: auto; font-size: var(--cb-size-text); padding: calc(var(--u) * 0.8) calc(var(--u) * 4);
+  background: var(--cb-highlight); color: var(--cb-highlight-text); border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px; box-shadow: none; outline: none;
+}
 `;
     const style = document.createElement('style');
     style.textContent = SLEEP_CSS;
@@ -74,7 +92,7 @@ html.delve-cablebox:has(.sign-off) body > [class*="delve-cablebox-"] { display: 
     // The site wakes on the next key or click, so those go to it, along with the release of the waking key.
     let wakingKeyIsDown = false;
     function takesInput(event) {
-      if (isFading() || document.querySelector('.sign-off')) {
+      if (isFading() || document.querySelector('.sign-off, .still-watching')) {
         if (event.type === 'keydown') wakingKeyIsDown = true;
         return true;
       }
@@ -83,12 +101,18 @@ html.delve-cablebox:has(.sign-off) body > [class*="delve-cablebox-"] { display: 
       return true;
     }
 
+    // The Cable box keeps input from the site, so its four-hour wait is restarted with a wheel event, which does nothing else there.
+    function countAsActivity(event) {
+      if (['keydown', 'pointerdown', 'wheel'].includes(event.type)) window.dispatchEvent(new Event('wheel'));
+    }
+
     return {
       choices: CHOICES.map(minutes => (minutes ? minutes + ' Minutes' : 'Off')),
       chosenIndex: () => CHOICES.indexOf(chosen),
       choose: index => { chosen = CHOICES[index]; setSiteTimer(); },
       minutesLeft: () => (running && running === chosen ? Math.max(1, Math.ceil((endsAt - Date.now()) / 60000)) : 0),
       takesInput,
+      countAsActivity,
     };
   }
 

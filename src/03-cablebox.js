@@ -277,6 +277,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     function blockKey(event) {
       if (!event.isTrusted || sleepTimer.takesInput(event)) return;
       event.stopImmediatePropagation();
+      sleepTimer.countAsActivity(event);
       const browserShortcut = event.ctrlKey || event.altKey || event.metaKey || /^F\d+$/.test(event.key)
         || BROWSER_NAVIGATION_KEYS.indexOf(event.key) !== -1;
       if (browserShortcut) return;
@@ -341,6 +342,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     function blockPointer(event) {
       if (!event.isTrusted || sleepTimer.takesInput(event)) return;
       event.stopImmediatePropagation();
+      sleepTimer.countAsActivity(event);
       if (event.type === 'click') turnSoundOn();
     }
     ['click', 'dblclick', 'auxclick', 'contextmenu', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel']
