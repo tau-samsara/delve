@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.64
+// @version      0.44.65
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -273,7 +273,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
       }
     }
-    function nextVisibleChannel(direction) {
+    function nextVisibleChannel(direction, isWanted = () => true) {
       if (!dialOrder) return null;
       const hidden = hiddenChannelIds();
       const count = dialOrder.length;
@@ -281,7 +281,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       if (index === -1) index = direction > 0 ? -1 : 0;
       for (let step = 1; step <= count; step++) {
         const channel = dialOrder[((index + direction * step) % count + count) % count];
-        if (hidden.indexOf(channel.id) === -1) return channel;
+        if (hidden.indexOf(channel.id) === -1 && isWanted(channel)) return channel;
       }
       return null;
     }
@@ -296,6 +296,13 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     function watchChannel(channel) {
       if (channel.id !== currentChannelId()) tune(channel.dial);
       banner.show(channel, channel.id !== currentChannelId());
+    }
+
+    function nextFavorite() {
+      const favorite = nextVisibleChannel(1, channel => favorites.has(channel.id));
+      const current = visibleChannels().find(channel => channel.id === currentChannelId());
+      if (favorite) watchChannel(favorite);
+      else if (current) banner.showMessage(current, 'No favorite channels');
     }
 
     const openListings = () => [channelList, miniGuide, guide].find(screen => screen.isOpen());
@@ -419,6 +426,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       }
       if (event.key === 'i' || event.key === 'I') {
         if (!event.repeat) showInfo();
+        return;
+      }
+      if (event.key === 'f' || event.key === 'F') {
+        if (once) nextFavorite();
         return;
       }
       if (event.key !== 'PageUp' && event.key !== 'PageDown') return;
@@ -659,7 +670,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     }
     // INFO: banner hidden shows it, banner showing expands it, expanded hides it.
     function info(channel) {
-      if (!banner || banner.hidden) show(channel);
+      if (!banner || banner.hidden || !shownChannel) show(channel);
       else if (!banner.classList.contains('delve-cablebox-banner-expanded')) expand();
       else hide();
     }
@@ -676,7 +687,11 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       keysText.textContent = '\u00A0';   // keeps the line's height
       banner.hidden = false;
     }
-    return { show, info, hide, showInput };
+    function showMessage(channel, message) {
+      showInput(cableChannelNumber(channel) + ' ' + channel.name, message);
+      hideTimer = setTimeout(hide, BANNER_MS);
+    }
+    return { show, info, hide, showInput, showMessage };
   }
 
   // ---------------------------------------------------------------------------
@@ -900,7 +915,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 
   // ---------------------------------------------------------------------------
   // Cable box grid guide (G): program info top left, the playing channel top right, five channel rows by three half-hours,
-  // and a line of key hints. Opened from Favorites it lists only favorite channels. Listings come from startCableSchedule; keys come from 03-cablebox.js.
+  // and a line of key hints. Opened from Favorites, or after F, it lists only favorite channels. Listings come from startCableSchedule; keys come from 03-cablebox.js.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableGuide({ schedule, visibleChannels, currentChannelId, favorites, watch, showInfo }) {
@@ -916,7 +931,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
   text-align: left;
 }
 .delve-cablebox-guide[hidden] { display: none; }
-.delve-cablebox-guide-box { position: absolute; inset: 0; display: grid; grid-template-rows: var(--cb-header-height) 5.7% 1fr 6.6%; }
+.delve-cablebox-guide-box { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--cb-header-height) 5.7% 1fr 6.6%; }
 .delve-cablebox-guide-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; }
 .delve-cablebox-guide-bar {
   display: flex; align-items: last baseline; justify-content: space-between; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
@@ -946,7 +961,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 .delve-cablebox-guide-about-text { min-width: 0; }
 .delve-cablebox-guide-about-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-guide-keys {
-  display: flex; align-items: center; padding: 0 var(--cb-text-left); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
+  display: flex; align-items: center; padding-left: var(--cb-text-left); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
   font-size: var(--cb-size-hint); white-space: pre;
 }
 /* On a tall window the rows have room to keep a cut-off third title line out of view. */
@@ -955,7 +970,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 /* Until the channels and listings are in: only the top bar and the time row. */
 .delve-cablebox-guide--loading .delve-cablebox-guide-rows { background: var(--cb-bar); }
 .delve-cablebox-guide--loading .delve-cablebox-guide-info > * { visibility: hidden; }
-.delve-cablebox-guide--loading .delve-cablebox-guide-keys { color: transparent; text-shadow: none; }
+.delve-cablebox-guide--loading:not(.delve-cablebox-guide--no-favorites) .delve-cablebox-guide-keys { color: transparent; text-shadow: none; }
 `;
 
     const node = (tag, className, text) => {
@@ -988,6 +1003,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         about: node('div', 'delve-cablebox-guide-about'),
         desc: node('div', 'delve-cablebox-guide-info-desc'),
         info: node('div', 'delve-cablebox-guide-info'),
+        keys: node('div', 'delve-cablebox-guide-keys'),
       };
       const logo = node('img', 'delve-cablebox-guide-logo');
       logo.src = LOGO_URL;
@@ -999,9 +1015,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       parts.info.append(parts.title, parts.channel, parts.slot, parts.mature, parts.about, parts.desc);
       const panel = node('div', 'delve-cablebox-guide-panel');
       panel.append(bar, parts.info);
-      const keys = node('div', 'delve-cablebox-guide-keys', 'Arrows - Move    PgUp/PgDn - Page    Enter - Watch    G/Esc - Close');
       const box = node('div', 'delve-cablebox-guide-box');
-      box.append(panel, rows.times, rows.list, keys);
+      box.append(panel, rows.times, rows.list, parts.keys);
       guide = node('div', 'delve-cablebox-guide');
       guide.hidden = true;
       guide.appendChild(box);
@@ -1009,13 +1024,19 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       return guide;
     }
 
+    function keyHints() {
+      const channelKeys = noFavorites() ? [] : ['Arrows - Move', 'PgUp/PgDn - Page', 'Enter - Watch'];
+      return [...channelKeys, favoritesOnly ? 'F - All Channels' : 'F - Favorites', 'G/Esc - Close'].join('    ');
+    }
     function render() {
       if (!guide || guide.hidden) return;
       parts.clock.textContent = cableTimeNow();
       parts.heading.textContent = favoritesOnly ? 'Favorites' : 'TV Listings';
+      parts.keys.textContent = keyHints();
       rows.render();
       if (noFavorites()) rows.list.replaceChildren(node('div', 'delve-cablebox-guide-empty', NO_FAVORITES));
       guide.classList.toggle('delve-cablebox-guide--loading', rows.isLoading());
+      guide.classList.toggle('delve-cablebox-guide--no-favorites', noFavorites());
       if (rows.isLoading()) return;
       const channel = selectedChannel(), program = selectedProgram();
       const showsChannel = !!channel && rows.isOnChannel();
@@ -1069,7 +1090,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     // A key while the guide is open; true when the guide used it.
     function key(name) {
       if (name === 'g' || name === 'G' || name === 'Escape') close();
-      else if (rows.isLoading()) return false;
+      else if ((name === 'f' || name === 'F') && !isLoading()) {
+        favoritesOnly = !favoritesOnly;
+        rows.changeList();
+      } else if (rows.isLoading()) return false;
       else if (name === 'Enter') {
         const channel = selectedChannel();
         close();
@@ -1959,6 +1983,13 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       focus = Date.now();
       onChannel = false;
     }
+    // The row's programs. The site's schedule may leave out one that just finished: an untitled block stands in for it.
+    function rowPrograms(channel, windowEnd) {
+      const programs = schedule.programs(channel.id, windowStart, windowEnd);
+      const first = programs[0];
+      if (first && first.start > windowStart && first.start <= Date.now()) programs.unshift({ title: '', start: windowStart, end: first.start });
+      return programs;
+    }
     function render() {
       if (!channels.length) startAtCurrentChannel();   // opened before the lineup arrived
       const now = new Date();
@@ -1986,15 +2017,18 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         text.append(number, node('span', 'delve-cablebox-guide-channel-name', rowChannel.name));
         name.appendChild(text);
         const cells = node('div', 'delve-cablebox-guide-cells');
-        for (const shown of schedule.programs(rowChannel.id, windowStart, windowEnd)) {
+        for (const shown of rowPrograms(rowChannel, windowEnd)) {
           const from = Math.max(shown.start, windowStart), to = Number.isFinite(shown.end) ? Math.min(shown.end, windowEnd) : windowEnd;
           const cell = node('div', 'delve-cablebox-guide-cell');
           cell.style.left = (from - windowStart) / WINDOW_MS * 100 + '%';
           const pastEnd = !(shown.end <= windowEnd);   // runs on into the end column, with no line at the edge
           cell.classList.toggle('delve-cablebox-guide-cell--past-end', pastEnd);
           cell.style.width = ((to - from) / WINDOW_MS + (pastEnd ? END_SHARE : 0)) * 100 + '%';
-          cell.classList.toggle('delve-cablebox-guide-cell--movie', schedule.isMovieTitle(rowChannel, shown.title, onDetails));
-          cell.appendChild(node('span', '', shown.title));
+          const finished = shown.end <= now;
+          if (!finished) {
+            cell.classList.toggle('delve-cablebox-guide-cell--movie', schedule.isMovieTitle(rowChannel, shown.title, onDetails));
+            cell.appendChild(node('span', '', shown.title));
+          }
           if (offset === row && program && shown.start === program.start) cell.classList.add('delve-cablebox-guide-cell--on');
           cells.appendChild(cell);
         }
@@ -2064,6 +2098,14 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       scrollTo(next === -1 ? Math.max(0, channels.length - 1) : next);
     }
 
+    // After switching to another list: the highlighted channel stays, or the next one in dial order takes its place.
+    function changeList() {
+      const fromHighlighted = [...channels.slice(top + row), ...channels.slice(0, top + row)];
+      startAtCurrentChannel();
+      const index = channels.indexOf(fromHighlighted.find(channel => channels.includes(channel)));
+      if (index !== -1) openAt(index);
+    }
+
     // True when the key moved the highlight.
     function move(name) {
       if (name === 'ArrowUp') moveDown(-1);
@@ -2075,7 +2117,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       else return false;
       return true;
     }
-    return { times, list: parts.rows, addStyle, startNow, isLoading, render, highlight, refreshChannels, move, selectedChannel, selectedProgram, isOnChannel: () => onChannel };
+    return { times, list: parts.rows, addStyle, startNow, isLoading, render, highlight, refreshChannels, changeList, move, selectedChannel, selectedProgram, isOnChannel: () => onChannel };
   }
 
   // A name wider than its space slides to its end and back, with the timing of the site's own guide.

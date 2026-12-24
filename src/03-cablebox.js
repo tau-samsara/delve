@@ -214,7 +214,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
       }
     }
-    function nextVisibleChannel(direction) {
+    function nextVisibleChannel(direction, isWanted = () => true) {
       if (!dialOrder) return null;
       const hidden = hiddenChannelIds();
       const count = dialOrder.length;
@@ -222,7 +222,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       if (index === -1) index = direction > 0 ? -1 : 0;
       for (let step = 1; step <= count; step++) {
         const channel = dialOrder[((index + direction * step) % count + count) % count];
-        if (hidden.indexOf(channel.id) === -1) return channel;
+        if (hidden.indexOf(channel.id) === -1 && isWanted(channel)) return channel;
       }
       return null;
     }
@@ -237,6 +237,13 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     function watchChannel(channel) {
       if (channel.id !== currentChannelId()) tune(channel.dial);
       banner.show(channel, channel.id !== currentChannelId());
+    }
+
+    function nextFavorite() {
+      const favorite = nextVisibleChannel(1, channel => favorites.has(channel.id));
+      const current = visibleChannels().find(channel => channel.id === currentChannelId());
+      if (favorite) watchChannel(favorite);
+      else if (current) banner.showMessage(current, 'No favorite channels');
     }
 
     const openListings = () => [channelList, miniGuide, guide].find(screen => screen.isOpen());
@@ -360,6 +367,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       }
       if (event.key === 'i' || event.key === 'I') {
         if (!event.repeat) showInfo();
+        return;
+      }
+      if (event.key === 'f' || event.key === 'F') {
+        if (once) nextFavorite();
         return;
       }
       if (event.key !== 'PageUp' && event.key !== 'PageDown') return;

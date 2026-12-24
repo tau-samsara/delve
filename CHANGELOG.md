@@ -4,6 +4,17 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.65] - 2026-12-24
+
+### Added
+
+- Cable box: F jumps to your next favorite channel while watching.
+- Cable box: F in the guide switches between all channels and your favorites.
+
+### Changed
+
+- Cable box: programs that have finished show a blank block in the guide and mini-guide.
+
 ## [0.44.64] - 2026-12-24
 
 ### Changed

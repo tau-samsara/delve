@@ -179,7 +179,7 @@
     }
     // INFO: banner hidden shows it, banner showing expands it, expanded hides it.
     function info(channel) {
-      if (!banner || banner.hidden) show(channel);
+      if (!banner || banner.hidden || !shownChannel) show(channel);
       else if (!banner.classList.contains('delve-cablebox-banner-expanded')) expand();
       else hide();
     }
@@ -196,6 +196,10 @@
       keysText.textContent = '\u00A0';   // keeps the line's height
       banner.hidden = false;
     }
-    return { show, info, hide, showInput };
+    function showMessage(channel, message) {
+      showInput(cableChannelNumber(channel) + ' ' + channel.name, message);
+      hideTimer = setTimeout(hide, BANNER_MS);
+    }
+    return { show, info, hide, showInput, showMessage };
   }
 

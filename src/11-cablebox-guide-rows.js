@@ -126,6 +126,13 @@
       focus = Date.now();
       onChannel = false;
     }
+    // The row's programs. The site's schedule may leave out one that just finished: an untitled block stands in for it.
+    function rowPrograms(channel, windowEnd) {
+      const programs = schedule.programs(channel.id, windowStart, windowEnd);
+      const first = programs[0];
+      if (first && first.start > windowStart && first.start <= Date.now()) programs.unshift({ title: '', start: windowStart, end: first.start });
+      return programs;
+    }
     function render() {
       if (!channels.length) startAtCurrentChannel();   // opened before the lineup arrived
       const now = new Date();
@@ -153,15 +160,18 @@
         text.append(number, node('span', 'delve-cablebox-guide-channel-name', rowChannel.name));
         name.appendChild(text);
         const cells = node('div', 'delve-cablebox-guide-cells');
-        for (const shown of schedule.programs(rowChannel.id, windowStart, windowEnd)) {
+        for (const shown of rowPrograms(rowChannel, windowEnd)) {
           const from = Math.max(shown.start, windowStart), to = Number.isFinite(shown.end) ? Math.min(shown.end, windowEnd) : windowEnd;
           const cell = node('div', 'delve-cablebox-guide-cell');
           cell.style.left = (from - windowStart) / WINDOW_MS * 100 + '%';
           const pastEnd = !(shown.end <= windowEnd);   // runs on into the end column, with no line at the edge
           cell.classList.toggle('delve-cablebox-guide-cell--past-end', pastEnd);
           cell.style.width = ((to - from) / WINDOW_MS + (pastEnd ? END_SHARE : 0)) * 100 + '%';
-          cell.classList.toggle('delve-cablebox-guide-cell--movie', schedule.isMovieTitle(rowChannel, shown.title, onDetails));
-          cell.appendChild(node('span', '', shown.title));
+          const finished = shown.end <= now;
+          if (!finished) {
+            cell.classList.toggle('delve-cablebox-guide-cell--movie', schedule.isMovieTitle(rowChannel, shown.title, onDetails));
+            cell.appendChild(node('span', '', shown.title));
+          }
           if (offset === row && program && shown.start === program.start) cell.classList.add('delve-cablebox-guide-cell--on');
           cells.appendChild(cell);
         }
@@ -231,6 +241,14 @@
       scrollTo(next === -1 ? Math.max(0, channels.length - 1) : next);
     }
 
+    // After switching to another list: the highlighted channel stays, or the next one in dial order takes its place.
+    function changeList() {
+      const fromHighlighted = [...channels.slice(top + row), ...channels.slice(0, top + row)];
+      startAtCurrentChannel();
+      const index = channels.indexOf(fromHighlighted.find(channel => channels.includes(channel)));
+      if (index !== -1) openAt(index);
+    }
+
     // True when the key moved the highlight.
     function move(name) {
       if (name === 'ArrowUp') moveDown(-1);
@@ -242,7 +260,7 @@
       else return false;
       return true;
     }
-    return { times, list: parts.rows, addStyle, startNow, isLoading, render, highlight, refreshChannels, move, selectedChannel, selectedProgram, isOnChannel: () => onChannel };
+    return { times, list: parts.rows, addStyle, startNow, isLoading, render, highlight, refreshChannels, changeList, move, selectedChannel, selectedProgram, isOnChannel: () => onChannel };
   }
 
   // A name wider than its space slides to its end and back, with the timing of the site's own guide.
