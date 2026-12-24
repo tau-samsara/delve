@@ -40,6 +40,11 @@
 .delve-cablebox-guide-info-desc {
   grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;
 }
+.delve-cablebox-guide-info--channel > :not(.delve-cablebox-guide-about, .delve-cablebox-guide-info-desc), .delve-cablebox-guide-about[hidden] { display: none; }
+.delve-cablebox-guide-about { grid-column: 1 / 3; display: flex; align-items: center; gap: calc(var(--u) * 1.2); line-height: 1.1; color: var(--cb-highlight); }
+.delve-cablebox-guide-about-icon { flex: none; width: calc(var(--u) * 7.2); height: calc(var(--u) * 7.2); }
+.delve-cablebox-guide-about-text { min-width: 0; }
+.delve-cablebox-guide-about-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-guide-keys {
   display: flex; align-items: center; padding: 0 calc(var(--u) * 2.4); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
   font-size: var(--cb-size-hint); white-space: pre;
@@ -84,7 +89,9 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
         channel: node('div', 'delve-cablebox-guide-info-channel'),
         slot: node('div', 'delve-cablebox-guide-info-slot'),
         mature: cableMatureIcon('delve-cablebox-guide-mature'),
+        about: node('div', 'delve-cablebox-guide-about'),
         desc: node('div', 'delve-cablebox-guide-info-desc'),
+        info: node('div', 'delve-cablebox-guide-info'),
       };
       const logo = node('img', 'delve-cablebox-guide-logo');
       logo.src = LOGO_URL;
@@ -93,10 +100,9 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
       const heading = node('div', 'delve-cablebox-guide-heading');
       heading.append(parts.heading, parts.clock);
       bar.append(node('span', 'delve-cablebox-guide-name', 'Spelunkr'), heading, logo);
-      const info = node('div', 'delve-cablebox-guide-info');
-      info.append(parts.title, parts.channel, parts.slot, parts.mature, parts.desc);
+      parts.info.append(parts.title, parts.channel, parts.slot, parts.mature, parts.about, parts.desc);
       const panel = node('div', 'delve-cablebox-guide-panel');
-      panel.append(bar, info);
+      panel.append(bar, parts.info);
       const top = node('div', 'delve-cablebox-guide-top');
       top.append(panel, node('div'));
       const keys = node('div', 'delve-cablebox-guide-keys', 'Arrows - Move    PgUp/PgDn - Page    Enter - Watch    G/Esc - Close');
@@ -118,6 +124,16 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
       guide.classList.toggle('delve-cablebox-guide--loading', rows.isLoading());
       if (rows.isLoading()) return;
       const channel = selectedChannel(), program = selectedProgram();
+      const showsChannel = !!channel && rows.isOnChannel();
+      parts.info.classList.toggle('delve-cablebox-guide-info--channel', showsChannel);
+      parts.about.hidden = !showsChannel;
+      if (showsChannel) {
+        const text = node('div', 'delve-cablebox-guide-about-text');
+        text.append(node('div', '', String(channel.dial)), node('div', '', channel.name));
+        parts.about.replaceChildren(...[cableChannelIcon(channel, 'delve-cablebox-guide-about-icon'), text].filter(Boolean));
+        parts.desc.textContent = channel.description;
+        return;
+      }
       parts.channel.textContent = channel ? channel.dial + ' ' + channel.name : '';
       parts.title.textContent = program ? program.title : '';
       parts.slot.textContent = program && Number.isFinite(program.end) ? clockTime(new Date(program.start)) + ' - ' + clockTime(new Date(program.end)) : '';

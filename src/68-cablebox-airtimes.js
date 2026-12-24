@@ -30,16 +30,14 @@
   display: flex; align-items: center; min-width: 0; border-bottom: var(--cb-line-width) solid var(--cb-line);
 }
 .delve-cablebox-airtimes-channel {
-  --strip-width: calc(var(--u) * 0.8);
   gap: calc(var(--u) * 1); padding: 0 calc(var(--u) * 1.8) 0 calc(var(--u) * 2.4); background: var(--cb-channel); color: var(--cb-channel-text);
   border-bottom-color: var(--cb-bar); border-right: var(--cb-edge-width) solid var(--cb-bar);
-  box-shadow: inset calc(var(--strip-width) * -1) 0 var(--cb-channel-edge);
+  box-shadow: inset calc(var(--u) * -0.8) 0 var(--cb-channel-edge);
 }
 .delve-cablebox-airtimes-channel-icon { flex: none; width: calc(var(--u) * 5); height: calc(var(--u) * 5); }
 .delve-cablebox-airtimes-channel-space { min-width: 0; overflow: hidden; }
 .delve-cablebox-airtimes-channel-name { display: inline-block; white-space: nowrap; }
 .delve-cablebox-airtimes-time { padding: 0 calc(var(--u) * 1.6); background: var(--cb-program); }
-.delve-cablebox-airtimes-row--chosen > .delve-cablebox-airtimes-channel { box-shadow: inset calc(var(--strip-width) * -1) 0 var(--cb-highlight); }
 .delve-cablebox-airtimes-line-icon path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .delve-cablebox-airtimes-row--on > .delve-cablebox-airtimes-time { background: var(--cb-highlight); color: var(--cb-highlight-text); }
 `;
@@ -153,9 +151,7 @@
       const start = pageStart();
       parts.rows.replaceChildren(...airings.slice(start, start + ROWS).map((airing, offset) => {
         const row = node('div', 'delve-cablebox-airtimes-row');
-        const isChosen = start + offset === selected;
-        row.classList.toggle('delve-cablebox-airtimes-row--chosen', isChosen);
-        row.classList.toggle('delve-cablebox-airtimes-row--on', isChosen && focus === 'rows');
+        row.classList.toggle('delve-cablebox-airtimes-row--on', start + offset === selected && focus === 'rows');
         row.append(channelCell(airing.channel), node('div', 'delve-cablebox-airtimes-time', slotText(airing.program)));
         return row;
       }));

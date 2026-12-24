@@ -1,6 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box program view (I in the guide): the guide's top bar and picture, the highlighted program's title, time
   // slot, channel and rating, its whole description, and a strip of action buttons (Back, Other Airtimes, Watch while it airs, and Favorite).
+  // Opened without a program it is the channel's own screen, with the channel's whole description.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableProgramView({ schedule, favorites, watch, openAirtimes, closed }) {
@@ -147,7 +148,7 @@ html.delve-cablebox:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-op
       return view;
     }
     const airing = program => !!program && program.start <= Date.now() && !(program.end <= Date.now());
-    const buttonNames = () => ['back', shown.program && 'airtimes', airing(shown.program) && 'watch', 'favorite'].filter(Boolean);
+    const buttonNames = () => ['back', shown.program && 'airtimes', (!shown.program || airing(shown.program)) && 'watch', 'favorite'].filter(Boolean);
     // The description, then the year, director and stars in brackets.
     function description(details) {
       const extras = [];
@@ -168,8 +169,8 @@ html.delve-cablebox:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-op
       const channelText = node('div', 'delve-cablebox-program-channel-text');
       channelText.append(node('div', '', String(channel.dial)), node('div', '', channel.name));
       parts.channel.replaceChildren(...[cableChannelIcon(channel, 'delve-cablebox-program-channel-icon'), channelText].filter(Boolean));
-      parts.channelDesc.textContent = channel.description;
-      parts.desc.textContent = description(details);
+      parts.channelDesc.textContent = program ? channel.description : '';
+      parts.desc.textContent = program ? description(details) : channel.description;
       const names = buttonNames();
       if (!names.includes(selected)) selected = 'back';   // Watch goes when the program ends
       parts.buttons.replaceChildren(...names.map(name => {

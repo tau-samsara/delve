@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
-  // Cable box guide rows: the time row and the channel rows by three half-hours, with the highlighted program and the
-  // moves between programs. The guide (06) and the mini-guide (12) each
+  // Cable box guide rows: the time row and the channel rows by three half-hours, with the highlighted program or
+  // channel and the moves between them. The guide (06) and the mini-guide (12) each
   // make their own set.
   // 03-cablebox.js returns before this file runs; the guides call this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
@@ -33,7 +33,7 @@
   --strip-width: calc(var(--cb-edge-width) * 2); padding: 0 calc(var(--strip-width) + var(--u) * 0.8) 0 var(--strip-width); overflow: hidden;
   border-right: var(--cb-edge-width) solid var(--cb-bar); box-shadow: inset calc(var(--strip-width) * -1) 0 var(--cb-channel-edge);
 }
-.delve-cablebox-guide-channel--on { box-shadow: inset calc(var(--strip-width) * -1) 0 var(--cb-highlight); }
+.delve-cablebox-guide-channel--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
 .delve-cablebox-guide-cells { position: relative; background: var(--cb-line); }
 .delve-cablebox-guide-cell {
   position: absolute; top: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; padding: 0 calc(var(--u) * 1.2);
@@ -79,8 +79,9 @@
     }
 
     // channels: the visible channels when the guide opened; top: the first row's index; row: the highlighted one;
-    // windowStart: the first column's time; focus: a time inside the highlighted program.
-    let channels = [], top = 0, row = 0, windowStart = 0, focus = 0;
+    // windowStart: the first column's time; focus: a time inside the highlighted program;
+    // onChannel: the channel cell is highlighted instead.
+    let channels = [], top = 0, row = 0, windowStart = 0, focus = 0, onChannel = false;
     const firstColumn = () => halfHourFloor(Date.now());
     const lastStart = () => firstColumn() + AHEAD_MS;
     const channelAt = offset => channels[((top + offset) % channels.length + channels.length) % channels.length];
@@ -89,7 +90,7 @@
       const list = schedule.programs(channel.id, time, time + 1);
       return list.find(program => program.start <= time) || null;
     }
-    const selectedProgram = () => (selectedChannel() ? programAt(selectedChannel(), focus) : null);
+    const selectedProgram = () => (selectedChannel() && !onChannel ? programAt(selectedChannel(), focus) : null);
 
     const isLoading = () => !channels.length || !schedule.isReady();
     function startAtCurrentChannel() {
@@ -102,6 +103,7 @@
       startAtCurrentChannel();
       windowStart = firstColumn();
       focus = Date.now();
+      onChannel = false;
     }
     function render() {
       if (!channels.length) startAtCurrentChannel();   // opened before the lineup arrived
@@ -121,7 +123,7 @@
         const rowChannel = channelAt(offset);
         const line = node('div', 'delve-cablebox-guide-row');
         const name = node('div', 'delve-cablebox-guide-channel');
-        name.classList.toggle('delve-cablebox-guide-channel--on', offset === row && !!program);
+        name.classList.toggle('delve-cablebox-guide-channel--on', offset === row && onChannel);
         const icon = cableChannelIcon(rowChannel, 'delve-cablebox-guide-channel-icon');
         if (icon) name.appendChild(icon);
         const text = node('div', 'delve-cablebox-guide-channel-text');
@@ -153,9 +155,14 @@
     }
 
     // Left / Right: the program before or after the highlighted one, scrolling the half-hours at the edges.
+    // Left of the program on now is the channel cell.
     function moveAcross(direction) {
       const channel = selectedChannel();
       if (!channel) return;
+      if (onChannel) {
+        onChannel = direction < 0;
+        return;
+      }
       const program = selectedProgram();
       let target;
       if (direction > 0) {
@@ -163,7 +170,10 @@
         target = next ? next.start : (program && Number.isFinite(program.end) ? program.end : focus + COLUMN_MS);
         if (target >= lastStart()) return;
       } else {
-        if (program && program.start <= Date.now()) return;
+        if ((program ? program.start : focus) <= Date.now()) {
+          onChannel = true;
+          return;
+        }
         const previous = program ? programAt(channel, program.start - 1) : null;
         target = previous ? Math.max(previous.start, Date.now()) : Math.max(focus - COLUMN_MS, Date.now());
         if (program && target >= program.start) return;
@@ -205,7 +215,7 @@
       else return false;
       return true;
     }
-    return { times, list: parts.rows, addStyle, startNow, isLoading, render, highlight, refreshChannels, move, selectedChannel, selectedProgram };
+    return { times, list: parts.rows, addStyle, startNow, isLoading, render, highlight, refreshChannels, move, selectedChannel, selectedProgram, isOnChannel: () => onChannel };
   }
 
   // A name wider than its space slides to its end and back, with the timing of the site's own guide.

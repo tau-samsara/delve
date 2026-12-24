@@ -4,6 +4,18 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.41] - 2026-12-23
+
+### Added
+
+- Cable box guide and mini-guide: Left from the program on now highlights the channel. Up and Down move through the channels, and Right returns to the programs.
+- Cable box guide: the top shows the highlighted channel's icon, number, name and description.
+- I on a highlighted channel opens the channel's own screen, with its whole description and Back, Watch and favorite buttons.
+
+### Changed
+
+- The line beside a channel in the Cable box guides and Other Airtimes no longer changes color with the highlight.
+
 ## [0.44.40] - 2026-12-23
 
 ### Added
