@@ -139,7 +139,7 @@
       }
     }
     function fill() {
-      const number = String(shownChannel.dial).padStart(2, '0');
+      const number = cableChannelNumber(shownChannel);
       channelText.textContent = number + ' ' + shownChannel.name;
       clockText.textContent = cableTimeNow();
       const program = siteProgram(shownChannel) || siteNextProgram(shownChannel);

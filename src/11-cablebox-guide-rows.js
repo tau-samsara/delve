@@ -141,7 +141,7 @@
         const icon = cableChannelIcon(rowChannel, 'delve-cablebox-guide-channel-icon');
         if (icon) name.appendChild(icon);
         const text = node('div', 'delve-cablebox-guide-channel-text');
-        const number = node('div', '', String(rowChannel.dial));
+        const number = node('div', '', cableChannelNumber(rowChannel));
         if (favorites.has(rowChannel.id)) number.appendChild(cableHeartMark('delve-cablebox-guide-heart'));
         text.append(number, node('span', 'delve-cablebox-guide-channel-name', rowChannel.name));
         name.appendChild(text);

@@ -49,6 +49,8 @@
   display: flex; align-items: center; padding: 0 var(--cb-text-left); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
   font-size: var(--cb-size-hint); white-space: pre;
 }
+/* On a tall window the rows have room to keep a cut-off third title line out of view. */
+@media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-guide .delve-cablebox-guide-cell > span { line-height: 1.2; padding-bottom: 0; } }
 .delve-cablebox-guide-empty { grid-row: 1 / -1; align-self: center; padding: 0 calc(var(--u) * 8); text-align: center; line-height: 1.3; }
 /* Until the channels and listings are in: only the top bar and the time row. */
 .delve-cablebox-guide--loading .delve-cablebox-guide-rows { background: var(--cb-bar); }
@@ -121,12 +123,12 @@
       parts.about.hidden = !showsChannel;
       if (showsChannel) {
         const text = node('div', 'delve-cablebox-guide-about-text');
-        text.append(node('div', '', String(channel.dial)), node('div', '', channel.name));
+        text.append(node('div', '', cableChannelNumber(channel)), node('div', '', channel.name));
         parts.about.replaceChildren(...[cableChannelIcon(channel, 'delve-cablebox-guide-about-icon'), text].filter(Boolean));
         parts.desc.textContent = channel.description;
         return;
       }
-      parts.channel.textContent = channel ? channel.dial + ' ' + channel.name : '';
+      parts.channel.textContent = channel ? cableChannelNumber(channel) + ' ' + channel.name : '';
       parts.title.textContent = program ? program.title : '';
       parts.slot.textContent = program && Number.isFinite(program.end) ? cableTimeSlot(program.start, program.end) : '';
       const details = channel && program ? schedule.programDetails(channel, program.title, render) : null;

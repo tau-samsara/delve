@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.61] - 2026-12-24
+
+### Fixed
+
+- Cable box: channels 0 to 9 show two digits, 00 to 09, on every screen, as in the channel banner and on the site.
+- Cable box: in a window taller than it is wide, the guide no longer shows stray marks under two-line program titles.
+
 ## [0.44.60] - 2026-12-24
 
 ### Changed

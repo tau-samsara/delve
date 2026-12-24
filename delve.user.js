@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.60
+// @version      0.44.61
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -617,7 +617,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       }
     }
     function fill() {
-      const number = String(shownChannel.dial).padStart(2, '0');
+      const number = cableChannelNumber(shownChannel);
       channelText.textContent = number + ' ' + shownChannel.name;
       clockText.textContent = cableTimeNow();
       const program = siteProgram(shownChannel) || siteNextProgram(shownChannel);
@@ -947,6 +947,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
   display: flex; align-items: center; padding: 0 var(--cb-text-left); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
   font-size: var(--cb-size-hint); white-space: pre;
 }
+/* On a tall window the rows have room to keep a cut-off third title line out of view. */
+@media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-guide .delve-cablebox-guide-cell > span { line-height: 1.2; padding-bottom: 0; } }
 .delve-cablebox-guide-empty { grid-row: 1 / -1; align-self: center; padding: 0 calc(var(--u) * 8); text-align: center; line-height: 1.3; }
 /* Until the channels and listings are in: only the top bar and the time row. */
 .delve-cablebox-guide--loading .delve-cablebox-guide-rows { background: var(--cb-bar); }
@@ -1019,12 +1021,12 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       parts.about.hidden = !showsChannel;
       if (showsChannel) {
         const text = node('div', 'delve-cablebox-guide-about-text');
-        text.append(node('div', '', String(channel.dial)), node('div', '', channel.name));
+        text.append(node('div', '', cableChannelNumber(channel)), node('div', '', channel.name));
         parts.about.replaceChildren(...[cableChannelIcon(channel, 'delve-cablebox-guide-about-icon'), text].filter(Boolean));
         parts.desc.textContent = channel.description;
         return;
       }
-      parts.channel.textContent = channel ? channel.dial + ' ' + channel.name : '';
+      parts.channel.textContent = channel ? cableChannelNumber(channel) + ' ' + channel.name : '';
       parts.title.textContent = program ? program.title : '';
       parts.slot.textContent = program && Number.isFinite(program.end) ? cableTimeSlot(program.start, program.end) : '';
       const details = channel && program ? schedule.programDetails(channel, program.title, render) : null;
@@ -1159,7 +1161,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       watch: { label: 'Watch this channel', press: () => { const channel = shown.channel; close(); watch(channel); } },
       favorite: {
         get label() {
-          const { id, name, dial } = shown.channel, channelName = name || 'channel ' + dial;
+          const { id, name } = shown.channel, channelName = name || 'channel ' + cableChannelNumber(shown.channel);
           return favorites.has(id) ? 'Remove ' + channelName + ' from favorites' : 'Add ' + channelName + ' to favorites';
         },
         press: () => { favorites.toggle(shown.channel.id); render(); },
@@ -1241,7 +1243,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       parts.slot.textContent = program ? cableTimeSlot(program.start, program.end) : '';
       parts.mature.toggleAttribute('hidden', !details.mature);   // an svg has no .hidden property
       const channelText = node('div', 'delve-cablebox-program-channel-text');
-      channelText.append(node('div', '', String(channel.dial)), node('div', '', channel.name));
+      channelText.append(node('div', '', cableChannelNumber(channel)), node('div', '', channel.name));
       parts.channel.replaceChildren(...[cableChannelIcon(channel, 'delve-cablebox-program-channel-icon'), channelText].filter(Boolean));
       parts.desc.textContent = program ? description(details) : channel.description;
       const names = buttonNames();
@@ -1319,6 +1321,9 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       shape('path', { d: letters, fill: '#0b0d14', 'fill-rule': 'evenodd' }));
     return svg;
   }
+  // At least two digits, as on the site: "01".
+  function cableChannelNumber(channel) { return String(channel.dial).padStart(2, '0'); }
+
   // A channel's pixel icon from the lineup, drawn as the site draws it; null when the channel has none.
   function cableChannelIcon(channel, className) {
     const rows = channel.logomark && channel.logomark.type === 'pixel' && Array.isArray(channel.logomark.rows) ? channel.logomark.rows : null;
@@ -1967,7 +1972,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         const icon = cableChannelIcon(rowChannel, 'delve-cablebox-guide-channel-icon');
         if (icon) name.appendChild(icon);
         const text = node('div', 'delve-cablebox-guide-channel-text');
-        const number = node('div', '', String(rowChannel.dial));
+        const number = node('div', '', cableChannelNumber(rowChannel));
         if (favorites.has(rowChannel.id)) number.appendChild(cableHeartMark('delve-cablebox-guide-heart'));
         text.append(number, node('span', 'delve-cablebox-guide-channel-name', rowChannel.name));
         name.appendChild(text);
@@ -11335,7 +11340,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       }
       const { start, end } = entry.program;
       parts.title.textContent = entry.title;
-      parts.channel.textContent = entry.channel.dial + ' ' + entry.channel.name;
+      parts.channel.textContent = cableChannelNumber(entry.channel) + ' ' + entry.channel.name;
       parts.slot.textContent = cableTimeSlot(start, end);
       parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
     }
@@ -11609,7 +11614,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       const details = program && schedule.programDetails(channel, program.title, render);
       parts.clock.textContent = cableTimeNow();
       parts.title.textContent = program ? program.title : '';
-      parts.infoChannel.textContent = channel ? channel.dial + ' ' + channel.name : '';
+      parts.infoChannel.textContent = channel ? cableChannelNumber(channel) + ' ' + channel.name : '';
       renderChannel();
       parts.slot.textContent = program ? cableTimeSlot(program.start, program.end) : '';
       parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property
@@ -11633,7 +11638,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       const space = node('div', 'delve-cablebox-list-channel-space');
       space.append(name);
       const icon = cableChannelIcon(channel, 'delve-cablebox-list-channel-icon');
-      parts.channel.replaceChildren(...[icon, node('span', '', String(channel.dial)), space].filter(Boolean));
+      parts.channel.replaceChildren(...[icon, node('span', '', cableChannelNumber(channel)), space].filter(Boolean));
       scrollLongCableName(name);
     }
 
@@ -11981,7 +11986,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       const space = node('div', 'delve-cablebox-airtimes-channel-space');
       space.append(name);
       const cell = node('div', 'delve-cablebox-airtimes-channel');
-      cell.append(...[cableChannelIcon(channel, 'delve-cablebox-airtimes-channel-icon'), node('span', 'delve-cablebox-airtimes-channel-number', String(channel.dial)), space].filter(Boolean));
+      cell.append(...[cableChannelIcon(channel, 'delve-cablebox-airtimes-channel-icon'), node('span', 'delve-cablebox-airtimes-channel-number', cableChannelNumber(channel)), space].filter(Boolean));
       return cell;
     }
     function render() {

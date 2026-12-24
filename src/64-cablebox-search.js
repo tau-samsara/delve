@@ -194,7 +194,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       }
       const { start, end } = entry.program;
       parts.title.textContent = entry.title;
-      parts.channel.textContent = entry.channel.dial + ' ' + entry.channel.name;
+      parts.channel.textContent = cableChannelNumber(entry.channel) + ' ' + entry.channel.name;
       parts.slot.textContent = cableTimeSlot(start, end);
       parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
     }

@@ -148,7 +148,7 @@
       const space = node('div', 'delve-cablebox-airtimes-channel-space');
       space.append(name);
       const cell = node('div', 'delve-cablebox-airtimes-channel');
-      cell.append(...[cableChannelIcon(channel, 'delve-cablebox-airtimes-channel-icon'), node('span', 'delve-cablebox-airtimes-channel-number', String(channel.dial)), space].filter(Boolean));
+      cell.append(...[cableChannelIcon(channel, 'delve-cablebox-airtimes-channel-icon'), node('span', 'delve-cablebox-airtimes-channel-number', cableChannelNumber(channel)), space].filter(Boolean));
       return cell;
     }
     function render() {

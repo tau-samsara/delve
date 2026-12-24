@@ -164,7 +164,7 @@
       const details = program && schedule.programDetails(channel, program.title, render);
       parts.clock.textContent = cableTimeNow();
       parts.title.textContent = program ? program.title : '';
-      parts.infoChannel.textContent = channel ? channel.dial + ' ' + channel.name : '';
+      parts.infoChannel.textContent = channel ? cableChannelNumber(channel) + ' ' + channel.name : '';
       renderChannel();
       parts.slot.textContent = program ? cableTimeSlot(program.start, program.end) : '';
       parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property
@@ -188,7 +188,7 @@
       const space = node('div', 'delve-cablebox-list-channel-space');
       space.append(name);
       const icon = cableChannelIcon(channel, 'delve-cablebox-list-channel-icon');
-      parts.channel.replaceChildren(...[icon, node('span', '', String(channel.dial)), space].filter(Boolean));
+      parts.channel.replaceChildren(...[icon, node('span', '', cableChannelNumber(channel)), space].filter(Boolean));
       scrollLongCableName(name);
     }
 

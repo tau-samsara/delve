@@ -74,7 +74,7 @@
       watch: { label: 'Watch this channel', press: () => { const channel = shown.channel; close(); watch(channel); } },
       favorite: {
         get label() {
-          const { id, name, dial } = shown.channel, channelName = name || 'channel ' + dial;
+          const { id, name } = shown.channel, channelName = name || 'channel ' + cableChannelNumber(shown.channel);
           return favorites.has(id) ? 'Remove ' + channelName + ' from favorites' : 'Add ' + channelName + ' to favorites';
         },
         press: () => { favorites.toggle(shown.channel.id); render(); },
@@ -156,7 +156,7 @@
       parts.slot.textContent = program ? cableTimeSlot(program.start, program.end) : '';
       parts.mature.toggleAttribute('hidden', !details.mature);   // an svg has no .hidden property
       const channelText = node('div', 'delve-cablebox-program-channel-text');
-      channelText.append(node('div', '', String(channel.dial)), node('div', '', channel.name));
+      channelText.append(node('div', '', cableChannelNumber(channel)), node('div', '', channel.name));
       parts.channel.replaceChildren(...[cableChannelIcon(channel, 'delve-cablebox-program-channel-icon'), channelText].filter(Boolean));
       parts.desc.textContent = program ? description(details) : channel.description;
       const names = buttonNames();
@@ -234,6 +234,9 @@
       shape('path', { d: letters, fill: '#0b0d14', 'fill-rule': 'evenodd' }));
     return svg;
   }
+  // At least two digits, as on the site: "01".
+  function cableChannelNumber(channel) { return String(channel.dial).padStart(2, '0'); }
+
   // A channel's pixel icon from the lineup, drawn as the site draws it; null when the channel has none.
   function cableChannelIcon(channel, className) {
     const rows = channel.logomark && channel.logomark.type === 'pixel' && Array.isArray(channel.logomark.rows) ? channel.logomark.rows : null;
