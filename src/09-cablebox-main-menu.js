@@ -51,7 +51,7 @@
   padding: calc(var(--u) * 0.28) 0; text-align: center; background: var(--cb-button);
   border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px;
 }
-.delve-cablebox-main-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
+.delve-cablebox-main-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 .delve-cablebox-main-setting { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 42% auto; align-items: center; gap: calc(var(--u) * 1); }
 .delve-cablebox-main-arrow--off { visibility: hidden; }
 .delve-cablebox-main-strip { background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }

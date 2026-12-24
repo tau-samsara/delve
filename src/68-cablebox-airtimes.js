@@ -30,7 +30,7 @@
   display: flex; align-items: center; min-width: 0; border-bottom: var(--cb-line-width) solid var(--cb-line);
 }
 .delve-cablebox-airtimes-channel {
-  gap: calc(var(--u) * 1); padding: 0 calc(var(--u) * 1.8) 0 calc(var(--u) * 2.4); background: var(--cb-channel); color: var(--cb-channel-text);
+  gap: calc(var(--u) * 1); padding: 0 calc(var(--u) * 1.8) 0 calc(var(--u) * 2.4); background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
   border-bottom-color: var(--cb-bar); border-right: var(--cb-edge-width) solid var(--cb-bar);
   box-shadow: inset calc(var(--u) * -0.8) 0 var(--cb-channel-edge);
 }
@@ -42,7 +42,7 @@
 .delve-cablebox-airtimes .delve-cablebox-program-label { min-height: 1.25em; white-space: nowrap; }
 .delve-cablebox-airtimes-more { position: absolute; left: max(50%, var(--u) * 50); transform: translateX(-50%); }   /* clear of the buttons on a narrow screen */
 .delve-cablebox-airtimes-line-icon path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.delve-cablebox-airtimes-row--on > .delve-cablebox-airtimes-time { background: var(--cb-highlight); color: var(--cb-highlight-text); }
+.delve-cablebox-airtimes-row--on > .delve-cablebox-airtimes-time { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 `;
     const BUTTONS = {
       back: { icon: 'M9 13L4 8l5-5M4 8h10.5a5.5 5.5 0 0 1 0 11H11', drawnAsLine: true, label: 'Go back to the previous screen', press: () => leave() },

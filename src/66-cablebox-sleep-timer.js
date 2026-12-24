@@ -26,13 +26,13 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) {
   border-radius: 0 !important; box-shadow: none !important;
 }
 html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(span, button) {
-  color: var(--cb-info-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font); letter-spacing: normal; text-shadow: none; text-wrap: balance;
+  color: var(--cb-info-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font); letter-spacing: normal; text-shadow: var(--cb-text-shadow); text-wrap: balance;
 }
 html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-glyph, .sign-off-title, .still-watching-title) { color: var(--cb-highlight); }
 html.delve-cablebox .sign-off-glyph { width: calc(var(--u) * 10); height: calc(var(--u) * 7.5); filter: none; }
 html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-key, .still-watching-key) {
   min-width: 0; min-height: 0; height: auto; font-size: var(--cb-size-text); padding: calc(var(--u) * 0.8) calc(var(--u) * 4);
-  background: var(--cb-highlight); color: var(--cb-highlight-text); border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px; box-shadow: none; outline: none;
+  background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px; box-shadow: none; outline: none;
 }
 `;
     const style = document.createElement('style');

@@ -54,7 +54,7 @@
 /* Until the channels and listings are in: only the top bar and the time row. */
 .delve-cablebox-guide--loading .delve-cablebox-guide-rows { background: var(--cb-bar); }
 .delve-cablebox-guide--loading .delve-cablebox-guide-info > * { visibility: hidden; }
-.delve-cablebox-guide--loading .delve-cablebox-guide-keys { color: transparent; }
+.delve-cablebox-guide--loading .delve-cablebox-guide-keys { color: transparent; text-shadow: none; }
 `;
 
     const node = (tag, className, text) => {

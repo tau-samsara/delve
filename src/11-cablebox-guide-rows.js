@@ -39,11 +39,11 @@
 .delve-cablebox-guide-channel-name { display: inline-block; }
 .delve-cablebox-guide-channel {
   display: flex; align-items: center; gap: calc(var(--u) * 0.8); text-align: center; line-height: 1.02;
-  background: var(--cb-channel); color: var(--cb-channel-text);
+  background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
   padding: 0 calc(var(--cb-edge-width) + var(--u) * 0.8) 0 var(--cb-edge-width); overflow: hidden;
   border-right: var(--cb-edge-width) solid var(--cb-bar); box-shadow: inset calc(var(--cb-edge-width) * -1) 0 var(--cb-channel-edge);
 }
-.delve-cablebox-guide-channel--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
+.delve-cablebox-guide-channel--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 .delve-cablebox-guide-cells { position: relative; background: var(--cb-line); }
 .delve-cablebox-guide-cell {
   position: absolute; top: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; padding: 0 var(--cb-cell-indent);
@@ -61,7 +61,7 @@
   .delve-cablebox-guide-cell--on > span::before { background: currentColor; }
 }
 .delve-cablebox-guide-cell--movie { background: var(--cb-movie); }
-.delve-cablebox-guide-cell--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
+.delve-cablebox-guide-cell--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 .delve-cablebox-guide-heart { width: 0.75em; height: 0.75em; margin-left: 0.3em; }
 .delve-cablebox-guide-blank { background: var(--cb-bar); }   /* below the last of fewer channels than rows */
 .delve-cablebox-guide-end { background: var(--cb-program); }

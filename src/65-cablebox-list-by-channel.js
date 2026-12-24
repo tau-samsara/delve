@@ -45,7 +45,7 @@
 .delve-cablebox-list-heading > svg { width: var(--cb-heading-icon-size); height: var(--cb-heading-icon-size); margin-right: var(--cb-heading-icon-gap); vertical-align: -0.25em; }
 .delve-cablebox-list-channel {
   position: relative; align-self: stretch; margin-right: calc(var(--u) * 8); min-width: 0;
-  background: var(--cb-channel); color: var(--cb-channel-text);
+  background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
 }
 .delve-cablebox-list-channel-label {
   display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1); height: 100%; padding: 0 calc(var(--u) * 1); box-sizing: border-box;
@@ -64,14 +64,14 @@
   display: flex; align-items: center; min-width: 0; border-bottom: var(--cb-line-width) solid var(--cb-line);
 }
 .delve-cablebox-list-row > .delve-cablebox-list-time {
-  justify-content: flex-end; padding-right: calc(var(--u) * 2.4); background: var(--cb-channel); color: var(--cb-channel-text);
+  justify-content: flex-end; padding-right: calc(var(--u) * 2.4); background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
   border-bottom-color: var(--cb-bar); border-right: var(--cb-edge-width) solid var(--cb-bar);
   box-shadow: inset calc(var(--u) * -0.8) 0 var(--cb-channel-edge);
 }
 .delve-cablebox-list-title { padding: 0 var(--cb-cell-indent); background: var(--cb-program); }
 .delve-cablebox-list-title > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-list-row--movie > .delve-cablebox-list-title { background: var(--cb-movie); }
-.delve-cablebox-list-row--on > .delve-cablebox-list-title { background: var(--cb-highlight); color: var(--cb-highlight-text); }
+.delve-cablebox-list-row--on > .delve-cablebox-list-title { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 .delve-cablebox-list-foot { display: grid; place-items: center; border-top: var(--cb-divider-width) solid var(--cb-divider); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
 `;
 

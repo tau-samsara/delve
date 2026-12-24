@@ -52,7 +52,7 @@
   background: var(--cb-bar); border: var(--cb-line-width) solid var(--cb-divider); border-radius: calc(var(--u) * 1);
 }
 .delve-cablebox-program-button > svg { width: 60%; height: 60%; }
-.delve-cablebox-program-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
+.delve-cablebox-program-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 `;
     const SVG = 'http://www.w3.org/2000/svg';
     const ICONS = {   // [tag, attributes] on a 24-unit square
