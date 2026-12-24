@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.41
+// @version      0.44.42
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -11767,8 +11767,6 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       seriesInfo: { icon: cableSeriesInfoPath(), label: 'Series info', press: () => {} },   // no screen yet
     };
 
-    const FOCUS_ORDER = ['rows', ...Object.keys(BUTTONS)];   // left to right
-
     const clockTime = cableClockTime;
     const node = (tag, className, text) => {
       const element = document.createElement(tag);
@@ -11826,9 +11824,22 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       const start = pageStart() + direction * ROWS;
       if (start >= 0 && start < airings.length) select(start);
     }
-    function moveOnPage(direction) {
-      const start = pageStart();
-      select(Math.max(start, Math.min(start + ROWS - 1, selected + direction)));
+    const lastOnPage = () => Math.min(pageStart() + ROWS, airings.length) - 1;
+    // Down from the page's last row goes to the buttons under it, and Up from them back to that row.
+    function moveUp() {
+      if (focus !== 'rows') {
+        focus = 'rows';
+        select(lastOnPage());
+      } else select(Math.max(pageStart(), selected - 1));
+    }
+    function moveDown() {
+      if (focus !== 'rows') return;
+      if (selected < lastOnPage()) select(selected + 1);
+      else focus = airings.length > ROWS ? 'down' : 'back';
+    }
+    function moveAcross(direction) {
+      const names = Object.keys(BUTTONS);
+      if (focus !== 'rows') focus = names[names.indexOf(focus) + direction] || focus;
     }
     function readAirings() {
       const now = Date.now();
@@ -11916,16 +11927,15 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
     }
 
     // A key while the screen is open.
-    const LIST_KEYS = {
-      ArrowUp: () => moveOnPage(-1), ArrowDown: () => moveOnPage(1), PageUp: () => turnPage(-1), PageDown: () => turnPage(1),
-    };
     function key(name) {
       if (name === 'Escape') leave();
-      else if (name in LIST_KEYS) {
+      else if (name === 'ArrowUp') moveUp();
+      else if (name === 'ArrowDown') moveDown();
+      else if (name === 'ArrowLeft') moveAcross(-1);
+      else if (name === 'ArrowRight') moveAcross(1);
+      else if (name === 'PageUp' || name === 'PageDown') {
         focus = 'rows';
-        LIST_KEYS[name]();
-      } else if (name === 'ArrowLeft' || name === 'ArrowRight') {
-        focus = FOCUS_ORDER[FOCUS_ORDER.indexOf(focus) + (name === 'ArrowRight' ? 1 : -1)] || focus;
+        turnPage(name === 'PageDown' ? 1 : -1);
       } else if (name === 'Enter' && focus === 'rows') showAiring();
       else if (name === 'Enter') BUTTONS[focus].press();
       render();
