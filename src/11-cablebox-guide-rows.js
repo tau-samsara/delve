@@ -248,13 +248,25 @@
   // A name wider than its space slides to its end and back, with the timing of the site's own guide.
   function scrollLongCableName(name) {
     const NAME_SCROLL_MS = 4000;
-    const overflow = name.offsetWidth - name.parentElement.clientWidth;
-    if (overflow <= 0) return;
-    const start = 'translateX(0)', end = 'translateX(' + -overflow + 'px)';
-    const scrolling = name.animate([
-      { transform: start, offset: 0 }, { transform: start, offset: 0.2 }, { transform: end, offset: 0.45 },
-      { transform: end, offset: 0.55 }, { transform: start, offset: 0.8 }, { transform: start, offset: 1 },
-    ], { duration: NAME_SCROLL_MS, iterations: Infinity });
-    scrolling.startTime = 0;   // one shared clock, so redrawing the rows doesn't restart it
+    const space = name.parentElement;
+    let overflow = 0, scrolling = null;
+    function fit() {
+      const newOverflow = Math.max(0, name.offsetWidth - space.clientWidth);
+      if (newOverflow === overflow) return;
+      overflow = newOverflow;
+      if (scrolling) scrolling.cancel();
+      scrolling = null;
+      if (!overflow) return;
+      const start = 'translateX(0)', end = 'translateX(' + -overflow + 'px)';
+      scrolling = name.animate([
+        { transform: start, offset: 0 }, { transform: start, offset: 0.2 }, { transform: end, offset: 0.45 },
+        { transform: end, offset: 0.55 }, { transform: start, offset: 0.8 }, { transform: start, offset: 1 },
+      ], { duration: NAME_SCROLL_MS, iterations: Infinity });
+      scrolling.startTime = 0;   // one shared clock, so redrawing the rows doesn't restart it
+    }
+    fit();
+    const sizeObserver = new ResizeObserver(fit);
+    sizeObserver.observe(name);
+    sizeObserver.observe(space);
   }
 
