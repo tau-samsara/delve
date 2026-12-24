@@ -25,7 +25,10 @@
 .delve-cablebox-guide-row { min-height: 0; }
 .delve-cablebox-guide-channel-icon { flex: none; width: calc(var(--u) * 6.4); height: calc(var(--u) * 6.4); }
 .delve-cablebox-guide-channel-text { flex: 1; min-width: 0; }
-.delve-cablebox-guide-channel-text { white-space: nowrap; overflow: hidden; }
+.delve-cablebox-guide-channel-text {
+  white-space: nowrap; overflow: hidden; -webkit-text-stroke: 0.03em currentColor;   /* between regular and bold */
+  --8s-ls: 0.015em; letter-spacing: var(--8s-ls);   /* the site's theme sets every element's spacing from --8s-ls */
+}
 .delve-cablebox-guide-channel-name { display: inline-block; }
 .delve-cablebox-guide-channel {
   display: flex; align-items: center; gap: calc(var(--u) * 0.8); text-align: center; line-height: 1.1;

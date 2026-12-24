@@ -26,7 +26,7 @@
   display: flex; align-items: last baseline; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2.4) calc(var(--u) * 1.2);
   background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
-.delve-cablebox-main-name { flex: 1; font-size: var(--cb-size-name); line-height: 1; }
+.delve-cablebox-main-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
 .delve-cablebox-main-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
 .delve-cablebox-main-about {
   display: grid; align-content: start; gap: var(--cb-info-gap); padding: var(--cb-info-padding); line-height: var(--cb-info-line-height);

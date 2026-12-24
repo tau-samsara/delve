@@ -23,7 +23,7 @@
   display: flex; align-items: last baseline; justify-content: space-between; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2.4) calc(var(--u) * 1.2);
   background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
-.delve-cablebox-guide-name { flex: 1; font-size: var(--cb-size-name); line-height: 1; }
+.delve-cablebox-guide-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
 .delve-cablebox-guide-heading { display: flex; flex-direction: column; line-height: 1.15; }
 .delve-cablebox-guide-heading > .delve-cablebox-guide-clock { align-self: flex-end; }
 .delve-cablebox-guide-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }

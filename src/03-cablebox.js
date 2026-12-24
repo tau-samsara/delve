@@ -17,7 +17,7 @@ html.delve-cablebox {
   --cb-width: 100vw; --cb-height: 100vh;
   --cb-left: calc((100vw - var(--cb-width)) / 2); --cb-top: calc((100vh - var(--cb-height)) / 2);
   --cb-u: min(var(--cb-height) / 100, var(--cb-width) * 0.0075);
-  --cb-font: Helvetica, Arial, sans-serif; --cb-weight: bold;
+  --cb-font: Helvetica, Arial, sans-serif; --cb-weight: normal;
   --cb-text: #cfe9f6;
   --cb-bar: #094071; --cb-divider: #03060c; --cb-info-dark: #16272f; --cb-info-light: #376594; --cb-info-text: #e6e8ea;
   --cb-program: #033e6e; --cb-button: #385c95; --cb-channel: #89aad1; --cb-channel-text: #040e28;

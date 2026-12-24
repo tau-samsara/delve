@@ -29,7 +29,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
   display: flex; align-items: last baseline; justify-content: space-between; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2.4) calc(var(--u) * 1.2);
   background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
-.delve-cablebox-search-name { font-size: var(--cb-size-name); line-height: 1; }
+.delve-cablebox-search-name { font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
 .delve-cablebox-search-heading { flex: 1; text-align: center; color: var(--cb-highlight); }
 .delve-cablebox-search-heading > svg { width: var(--cb-heading-icon-size); height: var(--cb-heading-icon-size); margin-right: var(--cb-heading-icon-gap); vertical-align: -0.25em; }
 .delve-cablebox-search-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
