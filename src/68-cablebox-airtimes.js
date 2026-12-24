@@ -12,7 +12,7 @@
 .delve-cablebox-airtimes {
   --u: var(--cb-u);
   position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important;
-  display: grid; grid-template-rows: var(--cb-header-height) 6.5% minmax(0, 1fr) 24%; background: var(--cb-bar);
+  display: grid; grid-template-rows: var(--cb-header-height) 6.5% minmax(0, 1fr) var(--cb-actions-height); background: var(--cb-bar);
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
 }
 .delve-cablebox-airtimes[hidden] { display: none; }
@@ -40,12 +40,11 @@
 .delve-cablebox-airtimes-time { padding: 0 var(--cb-cell-indent); background: var(--cb-program); }
 .delve-cablebox-airtimes .delve-cablebox-program-actions { position: relative; line-height: 1.25; }
 .delve-cablebox-airtimes .delve-cablebox-program-label { min-height: 1.25em; white-space: nowrap; }
-.delve-cablebox-airtimes-more { position: absolute; left: max(50%, var(--u) * 50); transform: translateX(-50%); }   /* clear of the buttons on a narrow screen */
-.delve-cablebox-airtimes-line-icon path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.delve-cablebox-airtimes-more { position: absolute; left: max(50%, var(--u) * 50); top: calc(var(--u) * 6.15); transform: translate(-50%, -50%); }   /* level with the buttons, clear of them on a narrow screen */
 .delve-cablebox-airtimes-row--on > .delve-cablebox-airtimes-time { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 `;
     const BUTTONS = {
-      back: { icon: 'M9 13L4 8l5-5M4 8h10.5a5.5 5.5 0 0 1 0 11H11', drawnAsLine: true, label: 'Go back to the previous screen', press: () => leave() },
+      back: { icon: cableBackPath(), label: 'Go back to the previous screen', press: () => leave() },
       down: { icon: 'M2 7.5h20L12 17.5z', label: 'Next page', press: () => turnPage(1) },
       up: { icon: 'M2 16.5h20L12 6.5z', label: 'Previous page', press: () => turnPage(-1) },
       seriesInfo: { icon: cableSeriesInfoPath(), label: 'Series info', press: () => {} },   // no screen yet
@@ -173,7 +172,6 @@
       parts.rows.querySelectorAll('.delve-cablebox-airtimes-channel-name').forEach(scrollLongCableName);
       parts.buttons.replaceChildren(...Object.keys(BUTTONS).map(name => {
         const button = node('div', 'delve-cablebox-program-button' + (name === focus ? ' delve-cablebox-program-button--on' : ''));
-        button.classList.toggle('delve-cablebox-airtimes-line-icon', !!BUTTONS[name].drawnAsLine);
         button.appendChild(cablePathIcon(BUTTONS[name].icon));
         return button;
       }));

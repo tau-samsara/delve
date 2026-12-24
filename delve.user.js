@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.56
+// @version      0.44.57
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -87,7 +87,7 @@ html.delve-cablebox {
   --cb-size-name: calc(var(--cb-u) * 8); --cb-size-text: calc(var(--cb-u) * 3.8);
   --cb-size-hint: calc(var(--cb-u) * 2.8);
   --cb-divider-width: calc(var(--cb-u) * 0.7); --cb-line-width: calc(var(--cb-u) * 0.35);
-  --cb-header-height: 43.4%; --cb-header-rows: 44.7% 1fr; --cb-picture-width: calc(var(--cb-width) * 0.398);
+  --cb-header-height: 43.4%; --cb-header-rows: 44.7% 1fr; --cb-picture-width: calc(var(--cb-width) * 0.398); --cb-actions-height: 22.4%;
   --cb-text-left: calc(var(--cb-width) * 0.06); --cb-text-right: calc(var(--cb-picture-width) + var(--cb-u));   /* clear of the picture */
   --cb-bar-padding: 0 var(--cb-text-right) calc(var(--cb-u) * 2) var(--cb-text-left); --cb-bar-gap: calc(var(--cb-u) * 1.2);
   --cb-info-padding: calc(var(--cb-u) * 0.4) var(--cb-text-right) 0 var(--cb-text-left); --cb-info-gap: 0 calc(var(--cb-u) * 2); --cb-info-line-height: 1.2;
@@ -1094,7 +1094,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const VIEW_CSS = `
 .delve-cablebox-program {
   --u: var(--cb-u);
-  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; display: grid; grid-template-rows: var(--cb-header-height) 1fr 24%;
+  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; display: grid; grid-template-rows: var(--cb-header-height) 1fr var(--cb-actions-height);
   background: var(--cb-bar); color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font);
   text-align: left;
 }
@@ -1122,27 +1122,27 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 .delve-cablebox-program-channel-icon { flex: none; width: calc(var(--u) * 7.2); height: calc(var(--u) * 7.2); }
 .delve-cablebox-program-channel-text { min-width: 0; }
 .delve-cablebox-program-desc {
-  padding: calc(var(--u) * 2) calc(var(--u) * 2.4) calc(var(--u) * 2) var(--cb-text-left); border-top: var(--cb-divider-width) solid var(--cb-divider);
-  min-height: 0; overflow: hidden;
+  padding: calc(var(--u) * 0.5) calc(var(--cb-width) * 0.09) calc(var(--u) * 0.5) var(--cb-text-left); border-top: var(--cb-divider-width) solid var(--cb-divider);
+  line-height: 1.2; min-height: 0; overflow: hidden;
 }
 .delve-cablebox-program-actions {
-  display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 1.2); padding: 0 calc(var(--u) * 2.4) 0 var(--cb-text-left);
+  display: flex; flex-direction: column; gap: calc(var(--u) * 0.5); padding: calc(var(--u) * 1.9) calc(var(--u) * 2.4) 0 var(--cb-text-left);
   background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); border-top: var(--cb-divider-width) solid var(--cb-divider);
 }
-.delve-cablebox-program-buttons { display: flex; gap: calc(var(--u) * 1.2); }
+.delve-cablebox-program-buttons { display: flex; gap: calc(var(--u) * 1.5); }
 .delve-cablebox-program-button {
   display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: calc(var(--u) * 9.5); height: calc(var(--u) * 8.5);
-  background: var(--cb-bar); border: var(--cb-line-width) solid var(--cb-divider); border-radius: calc(var(--u) * 1);
+  background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.3) rgb(0 0 0 / 0.55);
 }
-.delve-cablebox-program-button > svg { width: 60%; height: 60%; }
+.delve-cablebox-program-button > svg { width: 80%; height: 80%; }
 .delve-cablebox-program-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 `;
     const SVG = 'http://www.w3.org/2000/svg';
     const ICONS = {   // [tag, attributes] on a 24-unit square
-      back: [['path', { d: 'M9 13L4 8l5-5' }], ['path', { d: 'M4 8h10.5a5.5 5.5 0 0 1 0 11H11' }]],
+      back: [['path', { d: cableBackPath(), fill: 'currentColor', stroke: 'none' }]],
       airtimes: [['path', { d: cableClockPath(), fill: 'currentColor', stroke: 'none' }]],
       listings: [['path', { d: cableListByChannelPath(), fill: 'currentColor', stroke: 'none' }]],
-      watch: [['path', { d: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z' }], ['circle', { cx: 12, cy: 12, r: 3, fill: 'currentColor' }]],
+      watch: [['path', { d: 'M1 12C4.8 7.9 8.3 6.2 12 6.2S19.2 7.9 23 12c-3.8 4.1-7.3 5.8-11 5.8S4.8 16.1 1 12zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z', fill: 'currentColor', 'fill-rule': 'evenodd', stroke: 'none' }]],
       favorite: [['path', { d: cableHeartPath(), fill: 'currentColor' }]],
     };
     const ACTIONS = {
@@ -1297,6 +1297,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     return { open, close, isOpen, key };
   }
 
+  // The Back button's arrow, on a 24-unit square.
+  function cableBackPath() {
+    return 'M10.2 2.8 2.6 8.8l7.6 6v-3.6c5.6-.2 8.3 2.3 5.6 9.5C22.4 14.6 20.8 6.6 10.2 6.4z';
+  }
   // The TV-MA rating mark for the guide and the program view: the letters are cut out of a rounded square in the text color.
   function cableMatureIcon(className) {
     const SVG = 'http://www.w3.org/2000/svg';
@@ -11829,7 +11833,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
 .delve-cablebox-airtimes {
   --u: var(--cb-u);
   position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important;
-  display: grid; grid-template-rows: var(--cb-header-height) 6.5% minmax(0, 1fr) 24%; background: var(--cb-bar);
+  display: grid; grid-template-rows: var(--cb-header-height) 6.5% minmax(0, 1fr) var(--cb-actions-height); background: var(--cb-bar);
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
 }
 .delve-cablebox-airtimes[hidden] { display: none; }
@@ -11857,12 +11861,11 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
 .delve-cablebox-airtimes-time { padding: 0 var(--cb-cell-indent); background: var(--cb-program); }
 .delve-cablebox-airtimes .delve-cablebox-program-actions { position: relative; line-height: 1.25; }
 .delve-cablebox-airtimes .delve-cablebox-program-label { min-height: 1.25em; white-space: nowrap; }
-.delve-cablebox-airtimes-more { position: absolute; left: max(50%, var(--u) * 50); transform: translateX(-50%); }   /* clear of the buttons on a narrow screen */
-.delve-cablebox-airtimes-line-icon path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.delve-cablebox-airtimes-more { position: absolute; left: max(50%, var(--u) * 50); top: calc(var(--u) * 6.15); transform: translate(-50%, -50%); }   /* level with the buttons, clear of them on a narrow screen */
 .delve-cablebox-airtimes-row--on > .delve-cablebox-airtimes-time { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 `;
     const BUTTONS = {
-      back: { icon: 'M9 13L4 8l5-5M4 8h10.5a5.5 5.5 0 0 1 0 11H11', drawnAsLine: true, label: 'Go back to the previous screen', press: () => leave() },
+      back: { icon: cableBackPath(), label: 'Go back to the previous screen', press: () => leave() },
       down: { icon: 'M2 7.5h20L12 17.5z', label: 'Next page', press: () => turnPage(1) },
       up: { icon: 'M2 16.5h20L12 6.5z', label: 'Previous page', press: () => turnPage(-1) },
       seriesInfo: { icon: cableSeriesInfoPath(), label: 'Series info', press: () => {} },   // no screen yet
@@ -11990,7 +11993,6 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       parts.rows.querySelectorAll('.delve-cablebox-airtimes-channel-name').forEach(scrollLongCableName);
       parts.buttons.replaceChildren(...Object.keys(BUTTONS).map(name => {
         const button = node('div', 'delve-cablebox-program-button' + (name === focus ? ' delve-cablebox-program-button--on' : ''));
-        button.classList.toggle('delve-cablebox-airtimes-line-icon', !!BUTTONS[name].drawnAsLine);
         button.appendChild(cablePathIcon(BUTTONS[name].icon));
         return button;
       }));
