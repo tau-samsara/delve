@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box channel banner: an Xfinity-style band across the bottom of the window for 5 seconds when the box opens and
   // on each channel change. Program details come from the site's own (hidden) now-playing info; during the site's ad breaks
-  // it shows the next program, whose description is looked up on data.spelunkr.tv.
+  // it shows the next program, whose description is looked up on data.spelunkr.tv, as the TV-MA mark is for either.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableBanner(schedule) {
@@ -17,21 +17,27 @@
 }
 .delve-cablebox-banner[hidden] { display: none; }
 .delve-cablebox-banner-top {
-  display: flex; align-items: center; gap: calc(var(--u) * 2.4); box-sizing: border-box; min-height: calc(var(--u) * 7.5);
-  padding: 0 calc(var(--u) * 3); background: linear-gradient(var(--cb-info-light), var(--cb-info-dark));
-  border-bottom: var(--cb-divider-width) solid var(--cb-divider);
+  display: flex; align-items: center; gap: calc(var(--u) * 1.3); box-sizing: border-box; min-height: calc(var(--u) * 7.7);
+  padding: 0 var(--cb-text-left); background: linear-gradient(var(--cb-info-light), var(--cb-info-dark));
 }
-.delve-cablebox-banner-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-banner-title { flex: 1; min-width: 0; color: var(--cb-highlight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-banner-channel { flex: none; }
-.delve-cablebox-banner-clock { flex: none; padding-left: calc(var(--u) * 2.4); border-left: calc(var(--u) * 0.3) solid var(--cb-text); line-height: 1.1; }
-.delve-cablebox-banner-body { padding: calc(var(--u) * 2) calc(var(--u) * 3) calc(var(--u) * 1.6); background: var(--cb-bar); }
-.delve-cablebox-banner-keys { padding: 0 calc(var(--u) * 3) calc(var(--u) * 2.4); background: var(--cb-bar); font-size: var(--cb-size-hint); }
-.delve-cablebox-banner-body > div { min-height: 1.25em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.delve-cablebox-banner-expanded :is(.delve-cablebox-banner-title, .delve-cablebox-banner-body > div) { white-space: normal; overflow: visible; }
+.delve-cablebox-banner-clock { flex: none; padding-left: calc(var(--u) * 1.3); border-left: calc(var(--u) * 0.3) solid var(--cb-text); line-height: 1.1; }
+.delve-cablebox-banner-body { padding: calc(var(--u) * 0.4) var(--cb-text-left) 0; }
+.delve-cablebox-banner-slot-line { display: flex; align-items: center; justify-content: space-between; min-height: 1.25em; white-space: nowrap; }
+.delve-cablebox-banner-mature { flex: none; width: 1.2em; height: 1.2em; }
+.delve-cablebox-banner-mature[hidden] { display: none; }
+.delve-cablebox-banner-desc {
+  margin-top: calc(var(--u) * 1.4); line-height: 1.2; min-height: 2.4em;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.delve-cablebox-banner-keys { padding: calc(var(--u) * 1.8) var(--cb-text-left) calc(var(--u) * 2.6); font-size: var(--cb-size-hint); }
+.delve-cablebox-banner-expanded .delve-cablebox-banner-title { white-space: normal; overflow: visible; }
+.delve-cablebox-banner-expanded .delve-cablebox-banner-desc { display: block; overflow: visible; }
 .delve-cablebox-banner-expanded .delve-cablebox-banner-top { padding-block: calc(var(--u) * 1.6); }
 `;
 
-    let banner = null, keysText, titleText, channelText, clockText, slotText, descText;
+    let banner = null, keysText, titleText, channelText, clockText, slotText, matureIcon, descText;
     function ensureBanner() {
       if (banner || !document.body) return banner;
       const style = document.createElement('style');
@@ -46,12 +52,16 @@
       clockText = document.createElement('span');
       clockText.className = 'delve-cablebox-banner-clock';
       top.append(titleText, channelText, clockText);
-      slotText = line('delve-cablebox-banner-slot');
+      slotText = document.createElement('span');
+      slotText.className = 'delve-cablebox-banner-slot';
+      matureIcon = cableMatureIcon('delve-cablebox-banner-mature');
+      const slotLine = line('delve-cablebox-banner-slot-line');
+      slotLine.append(slotText, matureIcon);
       descText = line('delve-cablebox-banner-desc');
       banner = line('delve-cablebox-banner');
       banner.hidden = true;
       const body = line('delve-cablebox-banner-body');
-      body.append(slotText, descText);
+      body.append(slotLine, descText);
       keysText = line('delve-cablebox-banner-keys');
       banner.append(top, body, keysText);
       document.body.appendChild(banner);
@@ -91,7 +101,8 @@
       const start = elapsed === null ? null : new Date(now - elapsed * 1000);
       const end = siteTime(textOf(info, '.player-upcoming-time'), now) || (remaining === null ? null : new Date(+now + remaining * 1000));
       const slot = start && end ? cableTimeSlot(start, end) : '';
-      return { title, year, slot, description: textOf(info, '.player-info-desc') };
+      const details = schedule.programDetails(channel, title);
+      return { title, year, slot, description: textOf(info, '.player-info-desc'), mature: !!details && details.mature };
     }
 
     // During an ad break: the site's first UP NEXT program, with its details once looked up.
@@ -103,10 +114,10 @@
       const title = next ? textOf(next, '.player-upcoming-title') : '';
       if (!title) return null;
       const start = siteTime(textOf(next, '.player-upcoming-time'), new Date());
-      const details = schedule.programDetails(channel, title) || { year: '', description: '' };
+      const details = schedule.programDetails(channel, title) || { year: '', description: '', mature: false };
       return {
         title: 'Up Next: ' + title, year: details.year,
-        slot: start ? 'Starts at ' + clockTime(start) : '', description: details.description,
+        slot: start ? 'Starts at ' + clockTime(start) : '', description: details.description, mature: details.mature,
       };
     }
 
@@ -134,6 +145,7 @@
       const program = siteProgram(shownChannel) || siteNextProgram(shownChannel);
       titleText.textContent = program ? program.title : '';
       slotText.textContent = program ? program.slot : '';
+      matureIcon.toggleAttribute('hidden', !(program && program.mature));   // an svg has no .hidden property
       descText.textContent = program ? (program.year ? '(' + program.year + ') ' : '') + program.description : '';
     }
     function hide() {
@@ -180,6 +192,7 @@
       titleText.textContent = message;
       clockText.textContent = cableTimeNow();
       slotText.textContent = descText.textContent = '';
+      matureIcon.toggleAttribute('hidden', true);
       keysText.textContent = '\u00A0';   // keeps the line's height
       banner.hidden = false;
     }

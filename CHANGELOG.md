@@ -4,6 +4,17 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.56] - 2026-12-24
+
+### Added
+
+- Cable box: the channel banner shows the TV-MA icon for programs the site marks mature, including the next program during ad breaks.
+
+### Changed
+
+- Cable box: the channel banner is laid out like the real box's. The description has two lines, the title is pale yellow, and the text lines up with the guide and menus.
+- Cable box: the volume display sits a little higher while the channel banner is open, clear of the taller banner.
+
 ## [0.44.55] - 2026-12-24
 
 ### Changed
