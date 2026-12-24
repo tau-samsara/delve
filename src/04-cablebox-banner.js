@@ -90,7 +90,7 @@
       const remaining = clockSeconds(textOf(info, '.vcr-remaining'));
       const start = elapsed === null ? null : new Date(now - elapsed * 1000);
       const end = siteTime(textOf(info, '.player-upcoming-time'), now) || (remaining === null ? null : new Date(+now + remaining * 1000));
-      const slot = start && end ? clockTime(start) + ' - ' + clockTime(end) : '';
+      const slot = start && end ? cableTimeSlot(start, end) : '';
       return { title, year, slot, description: textOf(info, '.player-info-desc') };
     }
 
@@ -128,10 +128,9 @@
       }
     }
     function fill() {
-      const now = new Date();
       const number = String(shownChannel.dial).padStart(2, '0');
       channelText.textContent = number + ' ' + shownChannel.name;
-      clockText.textContent = clockTime(now);
+      clockText.textContent = cableTimeNow();
       const program = siteProgram(shownChannel) || siteNextProgram(shownChannel);
       titleText.textContent = program ? program.title : '';
       slotText.textContent = program ? program.slot : '';
@@ -179,7 +178,7 @@
       banner.classList.remove('delve-cablebox-banner-expanded');
       channelText.textContent = number;
       titleText.textContent = message;
-      clockText.textContent = clockTime(new Date());
+      clockText.textContent = cableTimeNow();
       slotText.textContent = descText.textContent = '';
       keysText.textContent = '\u00A0';   // keeps the line's height
       banner.hidden = false;

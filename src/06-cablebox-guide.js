@@ -56,7 +56,6 @@
 .delve-cablebox-guide--loading .delve-cablebox-guide-keys { color: transparent; }
 `;
 
-    const clockTime = cableClockTime;
     const node = (tag, className, text) => {
       const element = document.createElement(tag);
       if (className) element.className = className;
@@ -110,7 +109,7 @@
 
     function render() {
       if (!guide || guide.hidden) return;
-      parts.clock.textContent = cableTopBarTime();
+      parts.clock.textContent = cableTimeNow();
       parts.heading.textContent = favoritesOnly ? 'Favorites' : 'TV Listings';
       rows.render();
       if (noFavorites()) rows.list.replaceChildren(node('div', 'delve-cablebox-guide-empty', NO_FAVORITES));
@@ -129,7 +128,7 @@
       }
       parts.channel.textContent = channel ? channel.dial + ' ' + channel.name : '';
       parts.title.textContent = program ? program.title : '';
-      parts.slot.textContent = program && Number.isFinite(program.end) ? clockTime(new Date(program.start)) + ' - ' + clockTime(new Date(program.end)) : '';
+      parts.slot.textContent = program && Number.isFinite(program.end) ? cableTimeSlot(program.start, program.end) : '';
       const details = channel && program ? schedule.programDetails(channel, program.title, render) : null;
       parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property
       parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';

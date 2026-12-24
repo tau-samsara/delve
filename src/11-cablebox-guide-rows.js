@@ -8,7 +8,7 @@
     const COLUMNS = 3;
     const COLUMN_MS = 30 * 60 * 1000;
     const WINDOW_MS = COLUMNS * COLUMN_MS;
-    const CHANNEL_COLUMN = 20.5, END_COLUMN = 5;   // % of the guide width
+    const CHANNEL_COLUMN = 20.5, END_COLUMN = 7.6;   // % of the guide width
     const END_SHARE = END_COLUMN / (100 - CHANNEL_COLUMN - END_COLUMN);   // the end column, as a share of the listings
     const AHEAD_MS = 24 * 3600 * 1000;
     const ROWS_CSS = `
@@ -20,24 +20,28 @@
   position: relative; left: calc((var(--cb-tick-width) + var(--cb-line-width)) / -2);   /* centered on the program lines */
   border-left: var(--cb-tick-width) solid; line-height: calc(var(--u) * 4.2);
 }
-.delve-cablebox-guide-arrow { padding-left: calc(var(--u) * 0.8); }
+.delve-cablebox-guide-arrow { height: calc(var(--u) * 4.2); }
+.delve-cablebox-guide-arrow::before {
+  content: ''; position: absolute; left: calc(var(--u) * 1.1); top: calc(var(--u) * 0.95); width: calc(var(--u) * 1.25); height: calc(var(--u) * 2.3);
+  background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
 .delve-cablebox-guide-rows {
-  display: grid; gap: var(--cb-line-width) 0; padding-top: var(--cb-line-width); line-height: 1.1; min-height: 0;
+  display: grid; gap: var(--cb-line-width) 0; padding-top: var(--cb-line-width); line-height: 1.02; min-height: 0;
   background: linear-gradient(to right, var(--cb-bar) ${CHANNEL_COLUMN}%, var(--cb-line) 0);   /* the lines between rows */
 }
 .delve-cablebox-guide-row { min-height: 0; }
 .delve-cablebox-guide-channel-icon { flex: none; width: calc(var(--u) * 6.4); height: calc(var(--u) * 6.4); }
 .delve-cablebox-guide-channel-text { flex: 1; min-width: 0; }
 .delve-cablebox-guide-channel-text {
-  white-space: nowrap; overflow: hidden; -webkit-text-stroke: 0.03em currentColor;   /* between regular and bold */
+  white-space: nowrap; overflow: hidden; padding: 0.1em 0; -webkit-text-stroke: 0.03em currentColor;   /* between regular and bold */
   --8s-ls: 0.015em; letter-spacing: var(--8s-ls);   /* the site's theme sets every element's spacing from --8s-ls */
 }
 .delve-cablebox-guide-channel-name { display: inline-block; }
 .delve-cablebox-guide-channel {
-  display: flex; align-items: center; gap: calc(var(--u) * 0.8); text-align: center; line-height: 1.1;
+  display: flex; align-items: center; gap: calc(var(--u) * 0.8); text-align: center; line-height: 1.02;
   background: var(--cb-channel); color: var(--cb-channel-text);
-  --strip-width: calc(var(--cb-edge-width) * 2); padding: 0 calc(var(--strip-width) + var(--u) * 0.8) 0 var(--strip-width); overflow: hidden;
-  border-right: var(--cb-edge-width) solid var(--cb-bar); box-shadow: inset calc(var(--strip-width) * -1) 0 var(--cb-channel-edge);
+  padding: 0 calc(var(--cb-edge-width) + var(--u) * 0.8) 0 var(--cb-edge-width); overflow: hidden;
+  border-right: var(--cb-edge-width) solid var(--cb-bar); box-shadow: inset calc(var(--cb-edge-width) * -1) 0 var(--cb-channel-edge);
 }
 .delve-cablebox-guide-channel--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
 .delve-cablebox-guide-cells { position: relative; background: var(--cb-line); }
@@ -45,13 +49,16 @@
   position: absolute; top: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; padding: 0 var(--cb-cell-indent);
   background: var(--cb-program); border-right: var(--cb-line-width) solid var(--cb-line); overflow: hidden;
 }
-.delve-cablebox-guide-cell > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-guide-cell > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-overflow: ellipsis; padding: 0.1em 0; }   /* room for the tails of letters */
+.delve-cablebox-guide-cell--past-end { border-right: 0; }
 .delve-cablebox-guide-cell { container-type: inline-size; }
 @container (max-width: 4ch) {
-  .delve-cablebox-guide-cell > span { font-size: 0; margin-left: calc(-1 * var(--cb-cell-indent)); }   /* the underscore starts at the cell line */
+  .delve-cablebox-guide-cell > span { font-size: 0; margin-left: calc(-1 * var(--cb-cell-indent)); overflow: visible; }   /* a dash from the cell line replaces the title */
   .delve-cablebox-guide-cell > span::before {
-    content: '_'; font-size: var(--cb-size-text); font-weight: bold;
+    content: ''; display: block; width: calc(var(--u) * 2.65); height: var(--cb-line-width);
+    background: var(--cb-line); transform: translateY(var(--u));
   }
+  .delve-cablebox-guide-cell--on > span::before { background: currentColor; }
 }
 .delve-cablebox-guide-cell--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
 .delve-cablebox-guide-heart { width: 0.75em; height: 0.75em; margin-left: 0.3em; }
@@ -75,7 +82,7 @@
     };
     parts.rows.style.gridTemplateRows = 'repeat(' + rowCount + ', minmax(0, 1fr))';
     const times = node('div', 'delve-cablebox-guide-times');
-    times.append(parts.day, parts.labels, node('span', 'delve-cablebox-guide-arrow', '\u25B8'));
+    times.append(parts.day, parts.labels, node('span', 'delve-cablebox-guide-arrow'));
     function addStyle() {
       if (root.querySelector('.delve-cablebox-guide-rows-style')) return;
       const style = document.createElement('style');
@@ -143,6 +150,7 @@
           const cell = node('div', 'delve-cablebox-guide-cell');
           cell.style.left = (from - windowStart) / WINDOW_MS * 100 + '%';
           const pastEnd = !(shown.end <= windowEnd);   // runs on into the end column, with no line at the edge
+          cell.classList.toggle('delve-cablebox-guide-cell--past-end', pastEnd);
           cell.style.width = ((to - from) / WINDOW_MS + (pastEnd ? END_SHARE : 0)) * 100 + '%';
           cell.appendChild(node('span', '', shown.title));
           if (offset === row && program && shown.start === program.start) cell.classList.add('delve-cablebox-guide-cell--on');

@@ -4,6 +4,22 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.51] - 2026-12-24
+
+### Changed
+
+- Cable box: program times are shorter, with no minutes on the hour and the letter only at the end. 24-hour times are unchanged.
+- Cable box: noon is written "12:00n" and midnight "12:00m" in the time row and the lists.
+- Cable box: the clock in the channel banner writes "am" and "pm" in full, like the other screens.
+- Cable box: the light line beside the channels in the guide and mini-guide is thinner. It is also lighter there and in TV Listings By Channel and Other Airtimes.
+- Cable box: the arrow in the guide's time row is larger, and the space after the last time is wider.
+- Cable box: programs too short for a title are marked with a thin line in the color of the grid lines.
+
+### Fixed
+
+- Cable box: the bottoms of letters in program titles are no longer cut off in the guide and mini-guide.
+- Cable box: a program that runs past the last time shown no longer has a line at the right edge of the screen.
+
 ## [0.44.50] - 2026-12-24
 
 ### Changed

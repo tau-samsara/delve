@@ -51,7 +51,6 @@
       seriesInfo: { icon: cableSeriesInfoPath(), label: 'Series info', press: () => {} },   // no screen yet
     };
 
-    const clockTime = cableClockTime;
     const node = (tag, className, text) => {
       const element = document.createElement(tag);
       if (className) element.className = className;
@@ -143,7 +142,7 @@
       render();
     }
 
-    const slotText = ({ start, end }) => clockTime(new Date(start)) + (Number.isFinite(end) ? ' - ' + clockTime(new Date(end)) : '');
+    const slotText = ({ start, end }) => cableTimeSlot(start, end);
     function channelCell(channel) {
       const name = node('span', 'delve-cablebox-airtimes-channel-name', channel.name);
       const space = node('div', 'delve-cablebox-airtimes-channel-space');
@@ -156,7 +155,7 @@
       if (!isOpen()) return;
       const { channel, program } = airings[selected];
       const details = schedule.programDetails(channel, program.title, render);
-      parts.clock.textContent = cableTopBarTime();
+      parts.clock.textContent = cableTimeNow();
       parts.title.textContent = program.title;
       parts.slot.textContent = slotText(program);
       parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property

@@ -160,12 +160,11 @@
       if (!isOpen()) return;
       const program = programs[selected];
       const details = program && schedule.programDetails(channel, program.title, render);
-      parts.clock.textContent = cableTopBarTime();
+      parts.clock.textContent = cableTimeNow();
       parts.title.textContent = program ? program.title : '';
       parts.infoChannel.textContent = channel ? channel.dial + ' ' + channel.name : '';
       renderChannel();
-      parts.slot.textContent = !program ? ''
-        : clockTime(new Date(program.start)) + (Number.isFinite(program.end) ? ' - ' + clockTime(new Date(program.end)) : '');
+      parts.slot.textContent = program ? cableTimeSlot(program.start, program.end) : '';
       parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property
       parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
       parts.rows.replaceChildren(...programs.slice(firstShown, firstShown + ROWS).map((listed, offset) => {

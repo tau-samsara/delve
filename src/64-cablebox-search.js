@@ -69,7 +69,6 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
 .delve-cablebox-search-more { display: grid; place-items: center; border-top: var(--cb-divider-width) solid var(--cb-divider); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
 `;
 
-    const clockTime = cableClockTime;
     const node = (tag, className, text) => {
       const element = document.createElement(tag);
       if (className) element.className = className;
@@ -187,7 +186,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       const { start, end } = entry.program;
       parts.title.textContent = entry.title;
       parts.channel.textContent = entry.channel.dial + ' ' + entry.channel.name;
-      parts.slot.textContent = clockTime(new Date(start)) + (Number.isFinite(end) ? ' - ' + clockTime(new Date(end)) : '');
+      parts.slot.textContent = cableTimeSlot(start, end);
       parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
     }
     function renderResults() {
@@ -203,7 +202,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     }
     function render() {
       if (!isOpen()) return;
-      parts.clock.textContent = cableTopBarTime();
+      parts.clock.textContent = cableTimeNow();
       parts.text.replaceChildren(node('span', '', text + '_'));
       parts.text.scrollLeft = parts.text.scrollWidth;   // a long entry shows its end
       const highlightedKey = onResults ? null : KEY_ROWS[keyRow][keyColumn];

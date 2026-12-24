@@ -186,7 +186,7 @@
     function render() {
       if (!isOpen()) return;
       const button = PAGES[page].buttons[selected];
-      parts.clock.textContent = cableTopBarTime();
+      parts.clock.textContent = cableTimeNow();
       parts.item.replaceChildren(...iconAndName(button.icon, button.name));
       parts.about.textContent = button.about;
       const sheet = Math.floor(selected / SHEET_SIZE);

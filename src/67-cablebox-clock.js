@@ -2,13 +2,32 @@
   // Cable box clock: every time on its screens, 12-hour or 24-hour (Clock in Cable Box Setup, shared with Delve's 24-hour clock).
   // 03-cablebox.js returns before this file runs; its screens call this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function cableClockTime(date) {
+  function cableClockIs24Hour() { return root.classList.contains('delve-cablebox-clock24'); }
+  function cableHalfOfDay(date) { return date.getHours() < 12 ? 'a' : 'p'; }
+  function cableHoursAndMinutes(date) {
     const hours = date.getHours(), minutes = String(date.getMinutes()).padStart(2, '0');
-    if (root.classList.contains('delve-cablebox-clock24')) return String(hours).padStart(2, '0') + ':' + minutes;
-    return (hours % 12 || 12) + ':' + minutes + (hours < 12 ? 'a' : 'p');
+    return (cableClockIs24Hour() ? String(hours).padStart(2, '0') : hours % 12 || 12) + ':' + minutes;
   }
-  // The top bar's clock writes am and pm in full.
-  function cableTopBarTime() {
-    return cableClockTime(new Date()).replace(/[ap]$/, '$&m');
+  // Exactly 12:00 is "m" at midnight and "n" at noon, as on the real box.
+  function cableTimeSuffix(date) {
+    if (cableClockIs24Hour()) return '';
+    if (date.getMinutes() === 0 && date.getHours() % 12 === 0) return date.getHours() === 0 ? 'm' : 'n';
+    return cableHalfOfDay(date);
+  }
+  function cableClockTime(date) {
+    return cableHoursAndMinutes(date) + cableTimeSuffix(date);
+  }
+  // The time now, with am and pm in full.
+  function cableTimeNow() {
+    const now = new Date();
+    return cableHoursAndMinutes(now) + (cableClockIs24Hour() ? '' : cableHalfOfDay(now) + 'm');
+  }
+  // "7-7:30p": no minutes on the hour, and only the end says which half of the day.
+  function cableTimeSlot(start, end) {
+    if (!Number.isFinite(+end)) return cableClockTime(new Date(start));
+    const from = new Date(start), to = new Date(end);
+    if (cableClockIs24Hour()) return cableClockTime(from) + ' - ' + cableClockTime(to);
+    const withoutZeroMinutes = date => cableHoursAndMinutes(date).replace(':00', '');
+    return withoutZeroMinutes(from) + '-' + withoutZeroMinutes(to) + cableTimeSuffix(to);
   }
 

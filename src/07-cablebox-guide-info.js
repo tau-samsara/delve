@@ -82,7 +82,6 @@
       },
     };
 
-    const clockTime = cableClockTime;
     const node = (tag, className, text) => {
       const element = document.createElement(tag);
       if (className) element.className = className;
@@ -153,10 +152,9 @@
       if (!shown || !isOpen()) return;
       const { channel, program } = shown;
       const details = (program && schedule.programDetails(channel, program.title, render)) || {};
-      parts.clock.textContent = cableTopBarTime();
+      parts.clock.textContent = cableTimeNow();
       parts.title.textContent = program ? program.title : '';
-      parts.slot.textContent = !program ? '' : Number.isFinite(program.end)
-        ? clockTime(new Date(program.start)) + ' - ' + clockTime(new Date(program.end)) : clockTime(new Date(program.start));
+      parts.slot.textContent = program ? cableTimeSlot(program.start, program.end) : '';
       parts.mature.toggleAttribute('hidden', !details.mature);   // an svg has no .hidden property
       const channelText = node('div', 'delve-cablebox-program-channel-text');
       channelText.append(node('div', '', String(channel.dial)), node('div', '', channel.name));
