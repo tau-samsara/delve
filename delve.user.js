@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.43
+// @version      0.44.44
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -1066,16 +1066,13 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
 }
 .delve-cablebox-program-title, .delve-cablebox-program-slot, .delve-cablebox-program-channel-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-program-title { grid-column: 1 / 3; color: var(--cb-highlight); }
+.delve-cablebox-program .delve-cablebox-program-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+@media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-program .delve-cablebox-program-title { -webkit-line-clamp: none; } }
 .delve-cablebox-program-mature { width: 1.2em; height: 1.2em; }
 .delve-cablebox-program-mature[hidden] { display: none; }
 .delve-cablebox-program-channel { grid-column: 1 / 3; display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
 .delve-cablebox-program-channel-icon { flex: none; width: calc(var(--u) * 7.2); height: calc(var(--u) * 7.2); }
 .delve-cablebox-program-channel-text { min-width: 0; }
-.delve-cablebox-program-channel-desc {
-  grid-column: 1 / 3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
-  font-size: var(--cb-size-hint); line-height: 1.15;
-}
-@media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-program-channel-desc { -webkit-line-clamp: none; } }
 .delve-cablebox-program-desc {
   padding: calc(var(--u) * 2) calc(var(--u) * 2.4); border-top: var(--cb-divider-width) solid var(--cb-divider);
   min-height: 0; overflow: hidden;
@@ -1160,7 +1157,6 @@ html.delve-cablebox:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-op
         slot: node('div', 'delve-cablebox-program-slot'),
         mature: cableMatureIcon('delve-cablebox-program-mature'),
         channel: node('div', 'delve-cablebox-program-channel'),
-        channelDesc: node('div', 'delve-cablebox-program-channel-desc'),
         desc: node('div', 'delve-cablebox-program-desc'),
         buttons: node('div', 'delve-cablebox-program-buttons'),
         label: node('div', 'delve-cablebox-program-label'),
@@ -1171,7 +1167,7 @@ html.delve-cablebox:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-op
       const bar = node('div', 'delve-cablebox-program-bar');
       bar.append(node('span', 'delve-cablebox-program-name', 'Spelunkr'), parts.clock, logo);
       const info = node('div', 'delve-cablebox-program-info');
-      info.append(parts.title, parts.slot, parts.mature, parts.channel, parts.channelDesc);
+      info.append(parts.title, parts.slot, parts.mature, parts.channel);
       const panel = node('div', 'delve-cablebox-program-panel');
       panel.append(bar, info);
       const top = node('div', 'delve-cablebox-program-top');
@@ -1206,7 +1202,6 @@ html.delve-cablebox:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-op
       const channelText = node('div', 'delve-cablebox-program-channel-text');
       channelText.append(node('div', '', String(channel.dial)), node('div', '', channel.name));
       parts.channel.replaceChildren(...[cableChannelIcon(channel, 'delve-cablebox-program-channel-icon'), channelText].filter(Boolean));
-      parts.channelDesc.textContent = program ? channel.description : '';
       parts.desc.textContent = program ? description(details) : channel.description;
       const names = buttonNames();
       if (!names.includes(selected)) selected = 'back';   // Watch goes when the program ends
