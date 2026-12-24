@@ -4,6 +4,12 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.53] - 2026-12-24
+
+### Added
+
+- Cable box: movies have purple cells in the guide, mini-guide, TV Listings By Channel and TV Title Search. The site does not label movies, so Delve goes by a program's length, director and channel, and a few are missed or marked wrongly.
+
 ## [0.44.52] - 2026-12-24
 
 ### Fixed

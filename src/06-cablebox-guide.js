@@ -67,7 +67,7 @@
     let favoritesOnly = false;
     const listedChannels = () => (favoritesOnly ? visibleChannels().filter(channel => favorites.has(channel.id)) : visibleChannels());
     const noFavorites = () => favoritesOnly && visibleChannels().length > 0 && !listedChannels().length;
-    const rows = createCableGuideRows({ rowCount: ROWS, schedule, visibleChannels: listedChannels, currentChannelId, favorites });
+    const rows = createCableGuideRows({ rowCount: ROWS, schedule, visibleChannels: listedChannels, currentChannelId, favorites, onDetails: render });
     const isLoading = () => rows.isLoading() && !noFavorites();
     const { selectedChannel, selectedProgram } = rows;
     let guide = null, parts = null, refreshTimer = 0;

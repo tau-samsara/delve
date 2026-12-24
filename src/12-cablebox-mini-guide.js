@@ -17,7 +17,7 @@
 .delve-cablebox-mini[hidden], html:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) .delve-cablebox-mini { display: none; }
 `;
 
-    const rows = createCableGuideRows({ rowCount: ROWS, schedule, visibleChannels, currentChannelId, favorites });
+    const rows = createCableGuideRows({ rowCount: ROWS, schedule, visibleChannels, currentChannelId, favorites, onDetails: render });
     let strip = null, idleSince = 0, tickTimer = 0;
     function ensureStrip() {
       if (strip || !document.body) return strip;

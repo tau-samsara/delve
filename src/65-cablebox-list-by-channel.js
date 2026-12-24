@@ -70,6 +70,7 @@
 }
 .delve-cablebox-list-title { padding: 0 var(--cb-cell-indent); background: var(--cb-program); }
 .delve-cablebox-list-title > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-list-row--movie > .delve-cablebox-list-title { background: var(--cb-movie); }
 .delve-cablebox-list-row--on > .delve-cablebox-list-title { background: var(--cb-highlight); color: var(--cb-highlight-text); }
 .delve-cablebox-list-foot { display: grid; place-items: center; border-top: var(--cb-divider-width) solid var(--cb-divider); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
 `;
@@ -170,6 +171,7 @@
       parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
       parts.rows.replaceChildren(...programs.slice(firstShown, firstShown + ROWS).map((listed, offset) => {
         const row = node('div', 'delve-cablebox-list-row');
+        row.classList.toggle('delve-cablebox-list-row--movie', schedule.isMovieTitle(channel, listed.title, render));
         row.classList.toggle('delve-cablebox-list-row--on', firstShown + offset === selected);
         const title = node('span', 'delve-cablebox-list-title');
         title.append(node('span', '', listed.title));

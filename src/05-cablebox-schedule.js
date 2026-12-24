@@ -12,7 +12,28 @@
     const WAIT_MS = 20000;
     const ROWS_WAIT_MS = 5000;
 
-    // { year, description, director, stars, mature } from the channel's data.spelunkr.tv details, or null until found.
+    // The site has no program types: a movie is a long program outside a series, on a film channel or with a director.
+    const FILM_CHANNEL_MOVIE_MINUTES = 40, OTHER_MOVIE_MINUTES = 60;
+    function isMovie(channel, item, detail) {
+      if (item.show || detail.season || detail.episode) return false;
+      const minutes = ((item.outS || item.duration) - (item.inS || 0)) / 60;
+      if (channel.family === 'film') return minutes >= FILM_CHANNEL_MOVIE_MINUTES;
+      return !!detail.director && minutes >= OTHER_MOVIE_MINUTES;
+    }
+
+    // Screens waiting for details; each is told once for all the programs found together.
+    const waitingByProgram = new Map(), toTell = new Set();
+    function tellWaiting(key) {
+      if (!toTell.size) setTimeout(() => {
+        const listeners = [...toTell];
+        toTell.clear();
+        listeners.forEach(listener => listener());
+      }, 0);
+      (waitingByProgram.get(key) || []).forEach(listener => toTell.add(listener));
+      waitingByProgram.delete(key);
+    }
+
+    // { year, description, director, stars, mature, movie } from the channel's data.spelunkr.tv details, or null until found.
     const detailsByProgram = new Map(), versionFiles = new Map();
     let warnedDetails = false;
     function versionData(version) {
@@ -24,7 +45,9 @@
     }
     function programDetails(channel, title, onFound) {
       const key = channel.id + '\n' + title;
-      if (detailsByProgram.has(key)) return detailsByProgram.get(key);
+      if (detailsByProgram.get(key)) return detailsByProgram.get(key);
+      if (onFound) waitingByProgram.set(key, (waitingByProgram.get(key) || new Set()).add(onFound));
+      if (detailsByProgram.has(key)) return null;
       detailsByProgram.set(key, null);
       const now = Date.now();
       const notYetInEffect = version => (version.effectiveAtMs <= now ? 0 : 1);
@@ -42,9 +65,9 @@
             description: typeof detail.description === 'string' ? detail.description : '',
             director: typeof detail.director === 'string' ? detail.director : '',
             stars: Array.isArray(detail.stars) ? detail.stars.filter(star => typeof star === 'string') : [],
-            mature: item.mature === true,
+            mature: item.mature === true, movie: isMovie(channel, item, detail),
           });
-          if (onFound) onFound();
+          tellWaiting(key);
           return;
         }
       })().catch(() => {
@@ -54,6 +77,7 @@
       });
       return null;
     }
+    const isMovieTitle = (channel, title, onFound) => (programDetails(channel, title, onFound) || { movie: false }).movie;
 
     // "4:43 PM" on the day that puts it nearest `near` (ms).
     function clockNear(text, near) {
@@ -189,6 +213,6 @@
     }
     // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;
-    return { load, isReady, programs, programDetails, onUpdate: listener => listeners.push(listener) };
+    return { load, isReady, programs, programDetails, isMovieTitle, onUpdate: listener => listeners.push(listener) };
   }
 

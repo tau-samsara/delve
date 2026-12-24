@@ -20,7 +20,7 @@ html.delve-cablebox {
   --cb-font: Verdana, Geneva, sans-serif; --cb-weight: normal;
   --cb-text: #cfe9f6;
   --cb-bar: #094071; --cb-divider: #03060c; --cb-info-dark: #16272f; --cb-info-light: #376594; --cb-info-text: #e6e8ea;
-  --cb-program: #033e6e; --cb-button: #385c95; --cb-channel: #89aad1; --cb-channel-text: #040e28;
+  --cb-program: #033e6e; --cb-movie: #3a2050; --cb-button: #385c95; --cb-channel: #89aad1; --cb-channel-text: #040e28;
   --cb-channel-edge: color-mix(in srgb, var(--cb-channel), #fff 80%);
   --cb-line: #89aad1; --cb-highlight: #f5f6b6; --cb-highlight-text: #060801;
   --cb-hints-top: #396192; --cb-hints-bottom: #203649;
@@ -102,7 +102,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     }
     const schedule = startCableSchedule(getJSON);
     const banner = startCableBanner(schedule);
-    let dialOrder = null;   // [{ id, dial, name, versions, description, color, logomark }] in dial order
+    let dialOrder = null;   // [{ id, dial, name, versions, description, color, logomark, family }] in dial order
     const visibleChannels = () => (dialOrder ? dialOrder.filter(channel => hiddenChannelIds().indexOf(channel.id) === -1) : []);
     const favorites = createCableFavorites();
     const guide = startCableGuide({
@@ -187,7 +187,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
             id: channel.id, dial: channel.dial, name: typeof channel.name === 'string' ? channel.name : '',
             versions: Array.isArray(channel.versions) ? channel.versions : [],
             description: typeof channel.description === 'string' ? channel.description : '',
-            color: typeof channel.color === 'string' ? channel.color : '', logomark: channel.logomark || null,
+            color: typeof channel.color === 'string' ? channel.color : '', logomark: channel.logomark || null, family: channel.family,
           }));
         guide.render();
         setTimeout(() => schedule.load(), SCHEDULE_DELAY_MS);
