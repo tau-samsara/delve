@@ -7,4 +7,8 @@
     if (root.classList.contains('delve-cablebox-clock24')) return String(hours).padStart(2, '0') + ':' + minutes;
     return (hours % 12 || 12) + ':' + minutes + (hours < 12 ? 'a' : 'p');
   }
+  // The top bar's clock writes am and pm in full.
+  function cableTopBarTime() {
+    return cableClockTime(new Date()).replace(/[ap]$/, '$&m');
+  }
 

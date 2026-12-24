@@ -117,7 +117,7 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
 
     function render() {
       if (!guide || guide.hidden) return;
-      parts.clock.textContent = clockTime(new Date());
+      parts.clock.textContent = cableTopBarTime();
       parts.heading.textContent = favoritesOnly ? 'Favorites' : 'TV Listings';
       rows.render();
       if (noFavorites()) rows.list.replaceChildren(node('div', 'delve-cablebox-guide-empty', NO_FAVORITES));

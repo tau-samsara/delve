@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.48
+// @version      0.44.49
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -76,12 +76,12 @@ html.delve-cablebox {
   --cb-width: 100vw; --cb-height: 100vh;
   --cb-left: calc((100vw - var(--cb-width)) / 2); --cb-top: calc((100vh - var(--cb-height)) / 2);
   --cb-u: min(var(--cb-height) / 100, var(--cb-width) * 0.0075);
-  --cb-font: Helvetica, Arial, sans-serif; --cb-weight: normal;
+  --cb-font: Verdana, Geneva, sans-serif; --cb-weight: normal;
   --cb-text: #cfe9f6;
   --cb-bar: #094071; --cb-divider: #03060c; --cb-info-dark: #16272f; --cb-info-light: #376594; --cb-info-text: #e6e8ea;
   --cb-program: #033e6e; --cb-button: #385c95; --cb-channel: #89aad1; --cb-channel-text: #040e28;
   --cb-channel-edge: color-mix(in srgb, var(--cb-channel), #fff 40%);
-  --cb-line: #89aad1; --cb-highlight: #e1eaa6; --cb-highlight-text: #060801;
+  --cb-line: #89aad1; --cb-highlight: #f5f6b6; --cb-highlight-text: #060801;
   --cb-hints-top: #396192; --cb-hints-bottom: #203649;
   --cb-size-name: calc(var(--cb-u) * 8); --cb-size-text: calc(var(--cb-u) * 3.8);
   --cb-size-hint: calc(var(--cb-u) * 2.8);
@@ -961,7 +961,7 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
 
     function render() {
       if (!guide || guide.hidden) return;
-      parts.clock.textContent = clockTime(new Date());
+      parts.clock.textContent = cableTopBarTime();
       parts.heading.textContent = favoritesOnly ? 'Favorites' : 'TV Listings';
       rows.render();
       if (noFavorites()) rows.list.replaceChildren(node('div', 'delve-cablebox-guide-empty', NO_FAVORITES));
@@ -1199,7 +1199,7 @@ html.delve-cablebox:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-op
       if (!shown || !isOpen()) return;
       const { channel, program } = shown;
       const details = (program && schedule.programDetails(channel, program.title, render)) || {};
-      parts.clock.textContent = clockTime(new Date());
+      parts.clock.textContent = cableTopBarTime();
       parts.title.textContent = program ? program.title : '';
       parts.slot.textContent = !program ? '' : Number.isFinite(program.end)
         ? clockTime(new Date(program.start)) + ' - ' + clockTime(new Date(program.end)) : clockTime(new Date(program.start));
@@ -1447,8 +1447,8 @@ html.delve-cablebox:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-op
   }
   // ---------------------------------------------------------------------------
   // Cable box Main Menu (from the quick menu) and its Setup, Guide Colors Setup and Cable Box Setup pages, plus
-  // the Search Menu, which the quick menu also opens directly: the guide's top bar and
-  // picture, a panel naming the highlighted button, and a grid of pill buttons, 10 to a sheet. Placeholder buttons do nothing.
+  // the Search Menu, which the quick menu also opens directly: the top bar, a panel naming the highlighted button with the
+  // picture over its right side, and a grid of pill buttons, 10 to a sheet. Placeholder buttons do nothing.
   // Cable Box Setup lists settings instead: Left and Right pick a value. A change applies and is saved at once.
   // On Guide Colors Setup the highlighted palette is shown at once, Enter keeps it, and Esc puts back the kept one.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
@@ -1461,45 +1461,51 @@ html.delve-cablebox:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-op
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const MENU_CSS = `
 .delve-cablebox-main {
-  --u: var(--cb-u);
-  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; display: grid; grid-template-rows: 45% 1fr;
+  --u: var(--cb-u); --picture-width: calc(var(--cb-width) * 0.377); --text-left: calc(var(--cb-width) * 0.065); --text-right: calc(var(--u) * 2);
+  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; display: grid; grid-template-rows: 45% 1fr 7%;
   background: var(--cb-bar); color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font);
   text-align: left;
 }
 .delve-cablebox-main[hidden] { display: none; }
-.delve-cablebox-main-top { display: grid; grid-template-columns: 57.5% 1fr; min-height: 0; background: #000; }
-.delve-cablebox-main-panel { display: grid; grid-template-rows: 43% 1fr; min-height: 0; }
+.delve-cablebox-main-panel { display: grid; grid-template-rows: 46% 1fr; min-height: 0; }
 .delve-cablebox-main-bar {
-  display: flex; align-items: last baseline; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2.4) calc(var(--u) * 1.2);
+  display: flex; align-items: last baseline; gap: calc(var(--u) * 2);
+  padding: 0 calc(var(--picture-width) + var(--text-right)) calc(var(--u) * 2.4) var(--text-left);
   background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
 .delve-cablebox-main-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
 .delve-cablebox-main-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
 .delve-cablebox-main-about {
-  display: grid; align-content: start; gap: var(--cb-info-gap); padding: var(--cb-info-padding); line-height: var(--cb-info-line-height);
+  display: grid; align-content: start; gap: var(--cb-info-gap); line-height: var(--cb-info-line-height);
+  padding: calc(var(--u) * 0.8) calc(var(--picture-width) + var(--text-right)) 0 var(--text-left);
   background: linear-gradient(var(--cb-info-dark), var(--cb-info-light)); color: var(--cb-info-text); min-height: 0; overflow: hidden;
 }
 .delve-cablebox-main-heading, .delve-cablebox-main-item { display: flex; align-items: center; gap: var(--cb-heading-icon-gap); }
-.delve-cablebox-main-heading { justify-content: center; }
+.delve-cablebox-main-heading { justify-content: center; margin-left: calc(var(--text-right) - var(--text-left)); }   /* centered beside the picture */
 .delve-cablebox-main-item { color: var(--cb-highlight); }
 .delve-cablebox-main-heading > svg, .delve-cablebox-main-item > svg { flex: none; width: var(--cb-heading-icon-size); height: var(--cb-heading-icon-size); }
 .delve-cablebox-main-lower {
-  display: flex; flex-direction: column; justify-content: space-between; min-height: 0;
-  padding: calc(var(--u) * 3) calc(var(--u) * 6) calc(var(--u) * 2); border-top: var(--cb-divider-width) solid var(--cb-divider);
+  display: flex; flex-direction: column; gap: calc(var(--u) * 3.4); min-height: 0;
+  padding: calc(var(--u) * 1.7) calc(var(--cb-width) * 0.0725) 0; border-top: var(--cb-divider-width) solid var(--cb-divider);
 }
-.delve-cablebox-main-buttons { display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); gap: calc(var(--u) * 1.6) calc(var(--u) * 2.4); }
-.delve-cablebox-main-more { text-align: center; }
+.delve-cablebox-main-buttons { display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); gap: calc(var(--u) * 1.17) calc(var(--cb-width) * 0.0125);
+  align-content: start; min-height: calc(var(--u) * 35.4);   /* a full sheet, so More Choices stays put */
+}
+.delve-cablebox-main-more { display: flex; justify-content: center; align-items: center; gap: calc(var(--u) * 2.1); }
+.delve-cablebox-main-more-arrow { width: calc(var(--u) * 5.6); height: calc(var(--u) * 2.8); background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.delve-cablebox-main-more-arrow--up { transform: scaleY(-1); }
 .delve-cablebox-main-more[hidden] { display: none; }
 .delve-cablebox-main-button {
-  padding: calc(var(--u) * 0.8) 0; text-align: center; background: var(--cb-button);
+  padding: calc(var(--u) * 0.28) 0; text-align: center; background: var(--cb-button);
   border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px;
 }
 .delve-cablebox-main-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
 .delve-cablebox-main-setting { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 42% auto; align-items: center; gap: calc(var(--u) * 1); }
 .delve-cablebox-main-arrow--off { visibility: hidden; }
+.delve-cablebox-main-strip { background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
 html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
-  left: calc(var(--cb-left) + var(--cb-width) * 0.575) !important; top: var(--cb-top) !important; right: auto !important; bottom: auto !important;
-  width: calc(var(--cb-width) * 0.425) !important; height: calc(var(--cb-height) * 0.45) !important; box-sizing: border-box !important;
+  left: calc(var(--cb-left) + var(--cb-width) * 0.623) !important; top: var(--cb-top) !important; right: auto !important; bottom: auto !important;
+  width: calc(var(--cb-width) * 0.377) !important; height: calc(var(--cb-height) * 0.387) !important; box-sizing: border-box !important;
 }
 `;
     const SVG = 'http://www.w3.org/2000/svg';
@@ -1544,7 +1550,6 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
         buttons: palettes.map(({ key, name }) => ({ key, name, about: `Change your guide's color palette to ${name}.`, press: () => keepPalette(key) })) },
     };
 
-    const clockTime = cableClockTime;
     const node = (tag, className, text) => {
       const element = document.createElement(tag);
       if (className) element.className = className;
@@ -1586,13 +1591,11 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
       about.append(parts.heading, parts.item, parts.about);
       const panel = node('div', 'delve-cablebox-main-panel');
       panel.append(bar, about);
-      const top = node('div', 'delve-cablebox-main-top');
-      top.append(panel, node('div'));
       menu = node('div', 'delve-cablebox-main');
       menu.hidden = true;
       const lower = node('div', 'delve-cablebox-main-lower');
       lower.append(parts.buttons, parts.more);
-      menu.append(top, lower);
+      menu.append(panel, lower, node('div', 'delve-cablebox-main-strip'));
       document.body.appendChild(menu);
       return menu;
     }
@@ -1624,7 +1627,9 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
       parts.buttons.replaceChildren(...buttons.slice(sheet * SHEET_SIZE, (sheet + 1) * SHEET_SIZE)
         .map(button => button.choices ? settingRow(button) : node('div', 'delve-cablebox-main-button', button.name)));
       parts.more.hidden = lastSheet === 0;
-      parts.more.textContent = sheet < lastSheet ? 'More ▼ Choices' : 'More ▲ Choices';
+      const arrow = node('span', 'delve-cablebox-main-more-arrow');
+      arrow.classList.toggle('delve-cablebox-main-more-arrow--up', sheet === lastSheet);
+      parts.more.replaceChildren(node('span', '', 'More'), arrow, node('span', '', 'Choices'));
     }
     function highlightChanged() {
       if (PAGES[page].highlight) PAGES[page].highlight(PAGES[page].buttons[selected]);
@@ -1633,7 +1638,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
     function render() {
       if (!isOpen()) return;
       const button = PAGES[page].buttons[selected];
-      parts.clock.textContent = clockTime(new Date());
+      parts.clock.textContent = cableTopBarTime();
       parts.item.replaceChildren(...iconAndName(button.icon, button.name));
       parts.about.textContent = button.about;
       const sheet = Math.floor(selected / SHEET_SIZE);
@@ -11287,7 +11292,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     }
     function render() {
       if (!isOpen()) return;
-      parts.clock.textContent = clockTime(new Date());
+      parts.clock.textContent = cableTopBarTime();
       parts.text.replaceChildren(node('span', '', text + '_'));
       parts.text.scrollLeft = parts.text.scrollWidth;   // a long entry shows its end
       const highlightedKey = onResults ? null : KEY_ROWS[keyRow][keyColumn];
@@ -11542,7 +11547,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       if (!isOpen()) return;
       const program = programs[selected];
       const details = program && schedule.programDetails(channel, program.title, render);
-      parts.clock.textContent = clockTime(new Date());
+      parts.clock.textContent = cableTopBarTime();
       parts.title.textContent = program ? program.title : '';
       parts.infoChannel.textContent = channel ? channel.dial + ' ' + channel.name : '';
       renderChannel();
@@ -11742,6 +11747,10 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
     if (root.classList.contains('delve-cablebox-clock24')) return String(hours).padStart(2, '0') + ':' + minutes;
     return (hours % 12 || 12) + ':' + minutes + (hours < 12 ? 'a' : 'p');
   }
+  // The top bar's clock writes am and pm in full.
+  function cableTopBarTime() {
+    return cableClockTime(new Date()).replace(/[ap]$/, '$&m');
+  }
 
   // ---------------------------------------------------------------------------
   // Cable box Other Airtimes (the clock button on the program view): every showing of exactly the same title in the next
@@ -11903,7 +11912,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       if (!isOpen()) return;
       const { channel, program } = airings[selected];
       const details = schedule.programDetails(channel, program.title, render);
-      parts.clock.textContent = clockTime(new Date());
+      parts.clock.textContent = cableTopBarTime();
       parts.title.textContent = program.title;
       parts.slot.textContent = slotText(program);
       parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property

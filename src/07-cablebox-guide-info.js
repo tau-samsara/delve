@@ -160,7 +160,7 @@ html.delve-cablebox:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-op
       if (!shown || !isOpen()) return;
       const { channel, program } = shown;
       const details = (program && schedule.programDetails(channel, program.title, render)) || {};
-      parts.clock.textContent = clockTime(new Date());
+      parts.clock.textContent = cableTopBarTime();
       parts.title.textContent = program ? program.title : '';
       parts.slot.textContent = !program ? '' : Number.isFinite(program.end)
         ? clockTime(new Date(program.start)) + ' - ' + clockTime(new Date(program.end)) : clockTime(new Date(program.start));

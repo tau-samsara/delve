@@ -158,7 +158,7 @@
       if (!isOpen()) return;
       const { channel, program } = airings[selected];
       const details = schedule.programDetails(channel, program.title, render);
-      parts.clock.textContent = clockTime(new Date());
+      parts.clock.textContent = cableTopBarTime();
       parts.title.textContent = program.title;
       parts.slot.textContent = slotText(program);
       parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property

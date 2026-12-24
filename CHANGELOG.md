@@ -4,6 +4,16 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.49] - 2026-12-24
+
+### Changed
+
+- Cable box: the text is Verdana on every screen, closer to a real cable box's wide, open letters.
+- Cable box: the Main Menu, Search Menu and Setup pages have a smaller picture with the information panel running under it, a wider left margin, shorter buttons closer together, and a gradient strip at the bottom.
+- Cable box: the highlight and the program and item titles are a brighter yellow on every screen, in every guide color.
+- Cable box: the clock in the top bar writes "am" and "pm" in full.
+- Cable box: the More Choices arrow is wider and flatter.
+
 ## [0.44.48] - 2026-12-24
 
 ### Changed

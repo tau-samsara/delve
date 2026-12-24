@@ -163,7 +163,7 @@
       if (!isOpen()) return;
       const program = programs[selected];
       const details = program && schedule.programDetails(channel, program.title, render);
-      parts.clock.textContent = clockTime(new Date());
+      parts.clock.textContent = cableTopBarTime();
       parts.title.textContent = program ? program.title : '';
       parts.infoChannel.textContent = channel ? channel.dial + ' ' + channel.name : '';
       renderChannel();

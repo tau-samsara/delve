@@ -203,7 +203,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     }
     function render() {
       if (!isOpen()) return;
-      parts.clock.textContent = clockTime(new Date());
+      parts.clock.textContent = cableTopBarTime();
       parts.text.replaceChildren(node('span', '', text + '_'));
       parts.text.scrollLeft = parts.text.scrollWidth;   // a long entry shows its end
       const highlightedKey = onResults ? null : KEY_ROWS[keyRow][keyColumn];
