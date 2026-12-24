@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.70
+// @version      0.44.71
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -169,7 +169,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     let dialOrder = null;   // [{ id, dial, name, versions, description, color, logomark, family }] in dial order
     const visibleChannels = () => (dialOrder ? dialOrder.filter(channel => hiddenChannelIds().indexOf(channel.id) === -1) : []);
     const favorites = createCableFavorites();
-    const guideSetup = createCableGuideSetup({ keptKey, keepSetting });
+    const comparisonBy = createCableChannelSorter(favorites);
+    const guideSetup = createCableGuideSetup({ keptKey, keepSetting, comparisonBy });
     const guide = startCableGuide({
       schedule, guideSetup, visibleChannels, currentChannelId, favorites, watch: watchChannel,
       showInfo: (channel, program) => programView.open(channel, program),
@@ -238,7 +239,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const showInfoFromMenu = (channel, program, goBack) => programView.open(channel, program, { backLabel: 'Go back to the previous screen', goBack });
     const titleSearch = startCableTitleSearch({ schedule, visibleChannels, showInfo: showInfoFromMenu });
     const channelList = startCableChannelList({ schedule, visibleChannels, currentChannelId, showInfo: showInfoFromMenu });
-    const favoritesSetup = startCableFavoritesSetup({ visibleChannels, favorites });
+    const favoritesSetup = startCableFavoritesSetup({ visibleChannels, favorites, comparisonBy });
     const airtimes = startCableAirtimes({ schedule, visibleChannels, showInfo: showInfoFromMenu });
     const miniGuide = startCableMiniGuide({
       schedule, guideSetup, visibleChannels, currentChannelId, favorites, watch: watchChannel,
@@ -2065,11 +2066,13 @@ ${cableButtonStripCss()}`;
     }
 
     const isLoading = () => !channels.length || !schedule.isReady();
+    let comparison = guideSetup.channelComparison();   // renewed when the guide opens, so the order holds while it is open
     function startAtCurrentChannel() {
-      channels = visibleChannels();
+      channels = visibleChannels().slice().sort(comparison);
       openAt(Math.max(0, channels.findIndex(channel => channel.id === currentChannelId())));
     }
     function startNow() {
+      comparison = guideSetup.channelComparison();
       startAtCurrentChannel();
       windowStart = firstColumn();
       focus = Date.now();
@@ -2208,13 +2211,13 @@ ${cableButtonStripCss()}`;
     // Reads the channels again; when the highlighted one is gone, the next one takes its place, or the last.
     function refreshChannels() {
       const fromHighlighted = channels.slice(top + row);
-      channels = visibleChannels();
+      channels = visibleChannels().slice().sort(comparison);
       const next = channels.indexOf(fromHighlighted.find(channel => channels.includes(channel)));
       top = Math.min(top, lastTop());
       scrollTo(next === -1 ? Math.max(0, channels.length - 1) : next);
     }
 
-    // After switching to another list: the highlighted channel stays, or the next one in dial order takes its place.
+    // After switching to another list: the highlighted channel stays, or the next one in the list takes its place.
     function changeList() {
       const fromHighlighted = [...channels.slice(top + row), ...channels.slice(0, top + row)];
       startAtCurrentChannel();
@@ -2370,6 +2373,7 @@ ${cableButtonStripCss()}`;
     cableBoxCellHeight: 'double',   // the Cable box guide's rows, a cableCellHeights() key
     cableBoxGroupMarathons: true,
     cableBoxShowBreaks: false,
+    cableBoxChannelSort: 'number',   // the Cable box guide's order, a cableChannelSorts() key
     // Feature switches in the drawer; all off by default
     programInfo: false,   // click-for-info card and IMDb / Archive links
     favoritesOn: false,   // stars and Favorites button
@@ -2612,6 +2616,7 @@ ${cableButtonStripCss()}`;
         if (cableCellHeights().some(height => height.key === parsed.cableBoxCellHeight)) out.cableBoxCellHeight = parsed.cableBoxCellHeight;
         if (typeof parsed.cableBoxGroupMarathons === 'boolean') out.cableBoxGroupMarathons = parsed.cableBoxGroupMarathons;
         if (typeof parsed.cableBoxShowBreaks === 'boolean') out.cableBoxShowBreaks = parsed.cableBoxShowBreaks;
+        if (cableChannelSorts().some(sort => sort.key === parsed.cableBoxChannelSort)) out.cableBoxChannelSort = parsed.cableBoxChannelSort;
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;
         if (typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 1) out.volume = parsed.volume;
@@ -12380,19 +12385,20 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
     return 'v' + version.v + ' (' + parts.join('-') + ')';
   }
   // ---------------------------------------------------------------------------
-  // Cable box Guide Setup (a page of the Setup menu): cell height, grouped marathons and breaks, for the guide and mini-guide.
+  // Cable box Guide Setup (a page of the Setup menu): cell height, grouped marathons, breaks and channel order, for the guide and mini-guide.
   // 03-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableCellHeights() {
     return [{ key: 'double', name: 'Double' }, { key: 'single', name: 'Single' }];
   }
-  function createCableGuideSetup({ keptKey, keepSetting }) {
+  function createCableGuideSetup({ keptKey, keepSetting, comparisonBy }) {
     const heights = cableCellHeights();
     const offOrOn = [{ key: false, name: 'Off' }, { key: true, name: 'On' }];
     const kept = {
       cableBoxCellHeight: keptKey('cableBoxCellHeight', heights),
       cableBoxGroupMarathons: keptKey('cableBoxGroupMarathons', offOrOn, true),
       cableBoxShowBreaks: keptKey('cableBoxShowBreaks', offOrOn),
+      cableBoxChannelSort: keptKey('cableBoxChannelSort', cableChannelSorts()),
     };
     const setting = (name, about, savedAs, values) => ({
       name, about, choices: values.map(value => value.name),
@@ -12406,10 +12412,12 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       isSingleHeight: () => kept.cableBoxCellHeight === 'single',
       groupsMarathons: () => kept.cableBoxGroupMarathons,
       showsBreaks: () => kept.cableBoxShowBreaks,
+      channelComparison: () => comparisonBy(kept.cableBoxChannelSort),
       settings: [
         setting('Cell Height', 'Single height shows twice as many channels.', 'cableBoxCellHeight', heights),
         setting('Group Marathons', 'Show a marathon as one listing instead of its programs.', 'cableBoxGroupMarathons', offOrOn),
         setting('Show Breaks', 'Show the breaks between programs as gaps.', 'cableBoxShowBreaks', offOrOn),
+        setting('Sort Channels', 'Choose the order of the channels in the guide.', 'cableBoxChannelSort', cableChannelSorts()),
       ],
     };
   }
@@ -12478,7 +12486,7 @@ ${cableListRowCss()}`;
   // to the favorites or removes it, and Left and Right change the order. It opens over the Main Menu.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableFavoritesSetup({ visibleChannels, favorites }) {
+  function startCableFavoritesSetup({ visibleChannels, favorites, comparisonBy }) {
     const REFRESH_MS = 15000;
     const ROWS = 4;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
@@ -12529,14 +12537,7 @@ ${cableButtonStripCss()}
       nextPage: { icon: 'M2 7.5h20L12 17.5z', label: 'Next page', press: () => rows.turnPage(1) },
       previousPage: { icon: 'M2 16.5h20L12 6.5z', label: 'Previous page', press: () => rows.turnPage(-1) },
     };
-    const byNumber = (a, b) => a.dial - b.dial;
-    const watchers = channel => cableWatcherNumber(channel) || 0;
-    const SORTS = [
-      { name: 'Number', compare: byNumber },
-      { name: 'Name', compare: (a, b) => a.name.localeCompare(b.name) || byNumber(a, b) },
-      { name: 'Watchers', compare: (a, b) => watchers(b) - watchers(a) || byNumber(a, b) },
-      { name: 'Favorites', compare: (a, b) => favorites.has(b.id) - favorites.has(a.id) || byNumber(a, b) },
-    ];
+    const SORTS = cableChannelSorts();
 
     const node = (tag, className, ...content) => {
       const element = document.createElement(tag);
@@ -12578,16 +12579,12 @@ ${cableButtonStripCss()}
       return screen;
     }
 
-    let channels = [], sort = SORTS[0], rows = null, button = 'back', warnedWatchers = false;
+    let channels = [], sort = SORTS[0], rows = null, button = 'back';
     // The order holds until it is chosen again, so a channel stays put when its heart changes.
     function sortBy(chosen) {
       sort = chosen;
-      channels = visibleChannels().slice().sort(sort.compare);
+      channels = visibleChannels().slice().sort(comparisonBy(sort.key));
       rows = createCablePagedRows({ rowsPerPage: ROWS, count: () => channels.length });
-      if (sort.name === 'Watchers' && !warnedWatchers && channels.every(channel => Number.isNaN(cableWatcherNumber(channel)))) {
-        warnedWatchers = true;
-        console.warn('[delve] .grid-channel-viewers not found; Cable box sorting by watchers unavailable');
-      }
     }
     const changeSort = direction => sortBy(SORTS[(SORTS.indexOf(sort) + direction + SORTS.length) % SORTS.length]);
     const buttonNames = () => (rows.hasPages() ? Object.keys(BUTTONS) : ['back']);
@@ -12683,6 +12680,37 @@ ${cableButtonStripCss()}
       isInRows: () => inRows,
       hasPages: () => count() > rowsPerPage,
       hasMore: () => pageStart() + rowsPerPage < count(),
+    };
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box channel sorting: the orders Guide Setup and Favorite Lists Setup offer.
+  // 03-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
+  // ---------------------------------------------------------------------------
+  function cableChannelSorts() {
+    return [{ key: 'number', name: 'Number' }, { key: 'name', name: 'Name' }, { key: 'watchers', name: 'Watchers' }, { key: 'favorites', name: 'Favorites' }];
+  }
+  function createCableChannelSorter(favorites) {
+    let warned = false;
+    const byNumber = (a, b) => a.dial - b.dial;
+    // Each channel's value is read once, so an order holds while watchers and favorites change.
+    function highestFirst(valueOf) {
+      const values = new Map();
+      const value = channel => {
+        if (!values.has(channel.id)) values.set(channel.id, valueOf(channel));
+        return values.get(channel.id);
+      };
+      return (a, b) => value(b) - value(a) || byNumber(a, b);
+    }
+    // A comparison for sort(), by a cableChannelSorts() key.
+    return key => {
+      if (key === 'name') return (a, b) => a.name.localeCompare(b.name) || byNumber(a, b);
+      if (key === 'favorites') return highestFirst(channel => Number(favorites.has(channel.id)));
+      if (key !== 'watchers') return byNumber;
+      if (!warned && !document.querySelector('.grid-channel-viewers')) {
+        warned = true;
+        console.warn('[delve] .grid-channel-viewers not found; Cable box sorting by watchers unavailable');
+      }
+      return highestFirst(channel => cableWatcherNumber(channel) || 0);
     };
   }
 })();

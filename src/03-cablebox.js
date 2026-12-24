@@ -110,7 +110,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     let dialOrder = null;   // [{ id, dial, name, versions, description, color, logomark, family }] in dial order
     const visibleChannels = () => (dialOrder ? dialOrder.filter(channel => hiddenChannelIds().indexOf(channel.id) === -1) : []);
     const favorites = createCableFavorites();
-    const guideSetup = createCableGuideSetup({ keptKey, keepSetting });
+    const comparisonBy = createCableChannelSorter(favorites);
+    const guideSetup = createCableGuideSetup({ keptKey, keepSetting, comparisonBy });
     const guide = startCableGuide({
       schedule, guideSetup, visibleChannels, currentChannelId, favorites, watch: watchChannel,
       showInfo: (channel, program) => programView.open(channel, program),
@@ -179,7 +180,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const showInfoFromMenu = (channel, program, goBack) => programView.open(channel, program, { backLabel: 'Go back to the previous screen', goBack });
     const titleSearch = startCableTitleSearch({ schedule, visibleChannels, showInfo: showInfoFromMenu });
     const channelList = startCableChannelList({ schedule, visibleChannels, currentChannelId, showInfo: showInfoFromMenu });
-    const favoritesSetup = startCableFavoritesSetup({ visibleChannels, favorites });
+    const favoritesSetup = startCableFavoritesSetup({ visibleChannels, favorites, comparisonBy });
     const airtimes = startCableAirtimes({ schedule, visibleChannels, showInfo: showInfoFromMenu });
     const miniGuide = startCableMiniGuide({
       schedule, guideSetup, visibleChannels, currentChannelId, favorites, watch: watchChannel,

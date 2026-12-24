@@ -131,11 +131,13 @@
     }
 
     const isLoading = () => !channels.length || !schedule.isReady();
+    let comparison = guideSetup.channelComparison();   // renewed when the guide opens, so the order holds while it is open
     function startAtCurrentChannel() {
-      channels = visibleChannels();
+      channels = visibleChannels().slice().sort(comparison);
       openAt(Math.max(0, channels.findIndex(channel => channel.id === currentChannelId())));
     }
     function startNow() {
+      comparison = guideSetup.channelComparison();
       startAtCurrentChannel();
       windowStart = firstColumn();
       focus = Date.now();
@@ -274,13 +276,13 @@
     // Reads the channels again; when the highlighted one is gone, the next one takes its place, or the last.
     function refreshChannels() {
       const fromHighlighted = channels.slice(top + row);
-      channels = visibleChannels();
+      channels = visibleChannels().slice().sort(comparison);
       const next = channels.indexOf(fromHighlighted.find(channel => channels.includes(channel)));
       top = Math.min(top, lastTop());
       scrollTo(next === -1 ? Math.max(0, channels.length - 1) : next);
     }
 
-    // After switching to another list: the highlighted channel stays, or the next one in dial order takes its place.
+    // After switching to another list: the highlighted channel stays, or the next one in the list takes its place.
     function changeList() {
       const fromHighlighted = [...channels.slice(top + row), ...channels.slice(0, top + row)];
       startAtCurrentChannel();

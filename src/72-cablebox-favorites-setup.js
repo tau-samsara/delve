@@ -3,7 +3,7 @@
   // to the favorites or removes it, and Left and Right change the order. It opens over the Main Menu.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableFavoritesSetup({ visibleChannels, favorites }) {
+  function startCableFavoritesSetup({ visibleChannels, favorites, comparisonBy }) {
     const REFRESH_MS = 15000;
     const ROWS = 4;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
@@ -54,14 +54,7 @@ ${cableButtonStripCss()}
       nextPage: { icon: 'M2 7.5h20L12 17.5z', label: 'Next page', press: () => rows.turnPage(1) },
       previousPage: { icon: 'M2 16.5h20L12 6.5z', label: 'Previous page', press: () => rows.turnPage(-1) },
     };
-    const byNumber = (a, b) => a.dial - b.dial;
-    const watchers = channel => cableWatcherNumber(channel) || 0;
-    const SORTS = [
-      { name: 'Number', compare: byNumber },
-      { name: 'Name', compare: (a, b) => a.name.localeCompare(b.name) || byNumber(a, b) },
-      { name: 'Watchers', compare: (a, b) => watchers(b) - watchers(a) || byNumber(a, b) },
-      { name: 'Favorites', compare: (a, b) => favorites.has(b.id) - favorites.has(a.id) || byNumber(a, b) },
-    ];
+    const SORTS = cableChannelSorts();
 
     const node = (tag, className, ...content) => {
       const element = document.createElement(tag);
@@ -103,16 +96,12 @@ ${cableButtonStripCss()}
       return screen;
     }
 
-    let channels = [], sort = SORTS[0], rows = null, button = 'back', warnedWatchers = false;
+    let channels = [], sort = SORTS[0], rows = null, button = 'back';
     // The order holds until it is chosen again, so a channel stays put when its heart changes.
     function sortBy(chosen) {
       sort = chosen;
-      channels = visibleChannels().slice().sort(sort.compare);
+      channels = visibleChannels().slice().sort(comparisonBy(sort.key));
       rows = createCablePagedRows({ rowsPerPage: ROWS, count: () => channels.length });
-      if (sort.name === 'Watchers' && !warnedWatchers && channels.every(channel => Number.isNaN(cableWatcherNumber(channel)))) {
-        warnedWatchers = true;
-        console.warn('[delve] .grid-channel-viewers not found; Cable box sorting by watchers unavailable');
-      }
     }
     const changeSort = direction => sortBy(SORTS[(SORTS.indexOf(sort) + direction + SORTS.length) % SORTS.length]);
     const buttonNames = () => (rows.hasPages() ? Object.keys(BUTTONS) : ['back']);
