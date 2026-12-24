@@ -27,18 +27,30 @@ html.delve-cablebox {
   --cb-size-name: calc(var(--cb-u) * 8); --cb-size-text: calc(var(--cb-u) * 3.8);
   --cb-size-hint: calc(var(--cb-u) * 2.8);
   --cb-divider-width: calc(var(--cb-u) * 0.7); --cb-line-width: calc(var(--cb-u) * 0.35);
-  --cb-info-padding: calc(var(--cb-u) * 0.8) calc(var(--cb-u) * 2.4); --cb-info-gap: calc(var(--cb-u) * 0.4) calc(var(--cb-u) * 2); --cb-info-line-height: 1.2;
-  --cb-heading-icon-size: 1.2em; --cb-heading-icon-gap: 0.3em; --cb-cell-indent: calc(var(--cb-u) * 1.2);
+  --cb-header-height: 43.4%; --cb-header-rows: 44.7% 1fr; --cb-picture-width: calc(var(--cb-width) * 0.398);
+  --cb-text-left: calc(var(--cb-width) * 0.06); --cb-text-right: calc(var(--cb-picture-width) + var(--cb-u));   /* clear of the picture */
+  --cb-bar-padding: 0 var(--cb-text-right) calc(var(--cb-u) * 2) var(--cb-text-left); --cb-bar-gap: calc(var(--cb-u) * 1.2);
+  --cb-info-padding: calc(var(--cb-u) * 0.4) var(--cb-text-right) 0 var(--cb-text-left); --cb-info-gap: 0 calc(var(--cb-u) * 2); --cb-info-line-height: 1.2;
+  --cb-heading-icon-size: 1.2em; --cb-heading-icon-gap: 0.3em; --cb-cell-indent: calc(var(--cb-u) * 0.5);
   --cb-edge-width: calc(var(--cb-u) * 0.55); --cb-tick-width: calc(var(--cb-u) * 0.5);
 }
 html.delve-cablebox.delve-cablebox-aspect { --cb-width: min(100vw, 100vh * var(--cb-aspect)); --cb-height: min(100vh, 100vw / var(--cb-aspect)); }
 html.delve-cablebox body { visibility: hidden !important; }
 html.delve-cablebox body > [class^="delve-cablebox-"] { text-shadow: none; }   /* the site's theme puts one on body */
+/* The name sits a little above the clock's line. */
+:is(.delve-cablebox-guide-name, .delve-cablebox-main-name, .delve-cablebox-program-name, .delve-cablebox-list-name, .delve-cablebox-search-name) {
+  position: relative; top: calc(var(--cb-u) * -1.3);
+}
 html.delve-cablebox .stage-video-wrap {
   visibility: visible !important; position: fixed !important; inset: var(--cb-top) var(--cb-left) !important; z-index: 2147483646 !important;
   width: var(--cb-width) !important; height: var(--cb-height) !important; max-width: none !important; max-height: none !important;
   margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
   box-shadow: none !important; transform: none !important; aspect-ratio: auto !important; background: #000 !important;
+}
+/* The picture in the header the guide, menus and program screens share. */
+html.delve-cablebox:is(.delve-cablebox-guide-open, .delve-cablebox-main-open, .delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) .stage-video-wrap {
+  left: calc(var(--cb-left) + var(--cb-width) - var(--cb-picture-width)) !important; top: calc(var(--cb-top) + var(--cb-height) * 0.031) !important; right: auto !important; bottom: auto !important;
+  width: var(--cb-picture-width) !important; height: calc(var(--cb-height) * 0.403) !important; box-sizing: border-box !important;
 }
 html.delve-cablebox .stage-video-wrap > * { visibility: hidden !important; }
 html.delve-cablebox .stage-video-wrap > :is(.stage-video, .bump-renderer, .up-next-card, .stage-sound-prompt) { visibility: visible !important; }

@@ -14,27 +14,26 @@
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const MENU_CSS = `
 .delve-cablebox-main {
-  --u: var(--cb-u); --picture-width: calc(var(--cb-width) * 0.377); --text-left: calc(var(--cb-width) * 0.065); --text-right: calc(var(--u) * 2);
-  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; display: grid; grid-template-rows: 45% 1fr 7%;
+  --u: var(--cb-u);
+  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; display: grid; grid-template-rows: var(--cb-header-height) 1fr 7%;
   background: var(--cb-bar); color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font);
   text-align: left;
 }
 .delve-cablebox-main[hidden] { display: none; }
-.delve-cablebox-main-panel { display: grid; grid-template-rows: 46% 1fr; min-height: 0; }
+.delve-cablebox-main-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; }
 .delve-cablebox-main-bar {
-  display: flex; align-items: last baseline; gap: calc(var(--u) * 2);
-  padding: 0 calc(var(--picture-width) + var(--text-right)) calc(var(--u) * 2.4) var(--text-left);
+  display: flex; align-items: last baseline; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
   background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
 .delve-cablebox-main-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
 .delve-cablebox-main-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
 .delve-cablebox-main-about {
   display: grid; align-content: start; gap: var(--cb-info-gap); line-height: var(--cb-info-line-height);
-  padding: calc(var(--u) * 0.8) calc(var(--picture-width) + var(--text-right)) 0 var(--text-left);
+  padding: var(--cb-info-padding);
   background: linear-gradient(var(--cb-info-dark), var(--cb-info-light)); color: var(--cb-info-text); min-height: 0; overflow: hidden;
 }
 .delve-cablebox-main-heading, .delve-cablebox-main-item { display: flex; align-items: center; gap: var(--cb-heading-icon-gap); }
-.delve-cablebox-main-heading { justify-content: center; margin-left: calc(var(--text-right) - var(--text-left)); }   /* centered beside the picture */
+.delve-cablebox-main-heading { justify-content: center; margin-left: calc(var(--u) - var(--cb-text-left)); }   /* centered beside the picture */
 .delve-cablebox-main-item { color: var(--cb-highlight); }
 .delve-cablebox-main-heading > svg, .delve-cablebox-main-item > svg { flex: none; width: var(--cb-heading-icon-size); height: var(--cb-heading-icon-size); }
 .delve-cablebox-main-lower {
@@ -56,10 +55,6 @@
 .delve-cablebox-main-setting { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 42% auto; align-items: center; gap: calc(var(--u) * 1); }
 .delve-cablebox-main-arrow--off { visibility: hidden; }
 .delve-cablebox-main-strip { background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
-html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
-  left: calc(var(--cb-left) + var(--cb-width) * 0.623) !important; top: var(--cb-top) !important; right: auto !important; bottom: auto !important;
-  width: calc(var(--cb-width) * 0.377) !important; height: calc(var(--cb-height) * 0.387) !important; box-sizing: border-box !important;
-}
 `;
     const SVG = 'http://www.w3.org/2000/svg';
     const WRENCH = 'M14.5 3.5a5 5 0 0 0-5.6 6.7L3.4 15.7a2 2 0 0 0 2.9 2.9l5.5-5.5a5 5 0 0 0 6.7-5.6l-3 3-2.6-.6-.6-2.6z';

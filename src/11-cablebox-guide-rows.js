@@ -16,7 +16,10 @@
 .delve-cablebox-guide-times { align-items: center; background: var(--cb-bar); border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: 1; min-height: 0; }
 .delve-cablebox-guide-day { text-align: center; }
 .delve-cablebox-guide-labels { display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); text-align: center; }
-.delve-cablebox-guide-labels > span, .delve-cablebox-guide-arrow { border-left: var(--cb-tick-width) solid; line-height: calc(var(--u) * 3); }
+.delve-cablebox-guide-labels > span, .delve-cablebox-guide-arrow {
+  position: relative; left: calc((var(--cb-tick-width) + var(--cb-line-width)) / -2);   /* centered on the program lines */
+  border-left: var(--cb-tick-width) solid; line-height: calc(var(--u) * 4.2);
+}
 .delve-cablebox-guide-arrow { padding-left: calc(var(--u) * 0.8); }
 .delve-cablebox-guide-rows {
   display: grid; gap: var(--cb-line-width) 0; padding-top: var(--cb-line-width); line-height: 1.1; min-height: 0;

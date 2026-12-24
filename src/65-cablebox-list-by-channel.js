@@ -13,14 +13,13 @@
 .delve-cablebox-list {
   --u: var(--cb-u);
   position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important;
-  display: grid; grid-template-rows: 45% 6.5% minmax(0, 1fr) 8%; background: var(--cb-bar);
+  display: grid; grid-template-rows: var(--cb-header-height) 6.5% minmax(0, 1fr) 8%; background: var(--cb-bar);
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
 }
 .delve-cablebox-list[hidden], html.delve-cablebox-program-open .delve-cablebox-list { display: none; }
-.delve-cablebox-list-top { display: grid; grid-template-columns: 57.5% 1fr; min-height: 0; background: #000; }
-.delve-cablebox-list-panel { display: grid; grid-template-rows: 43% 1fr; min-height: 0; min-width: 0; }
+.delve-cablebox-list-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; min-width: 0; }
 .delve-cablebox-list-bar {
-  display: flex; align-items: last baseline; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2.4) calc(var(--u) * 1.2);
+  display: flex; align-items: last baseline; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
   background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
 .delve-cablebox-list-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
@@ -41,7 +40,7 @@
   display: grid; grid-template-columns: 57.5% 1fr; align-items: center; background: var(--cb-bar);
   border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: calc(var(--u) * 4); white-space: nowrap;
 }
-.delve-cablebox-list-heading { padding-left: calc(var(--u) * 2.4); }
+.delve-cablebox-list-heading { padding-left: var(--cb-text-left); }
 .delve-cablebox-list-heading > svg { width: var(--cb-heading-icon-size); height: var(--cb-heading-icon-size); margin-right: var(--cb-heading-icon-gap); vertical-align: -0.25em; }
 .delve-cablebox-list-channel {
   position: relative; align-self: stretch; margin-right: calc(var(--u) * 8); min-width: 0;
@@ -108,8 +107,6 @@
       info.append(parts.title, parts.infoChannel, parts.slot, parts.mature, parts.desc);
       const panel = node('div', 'delve-cablebox-list-panel');
       panel.append(bar, info);
-      const top = node('div', 'delve-cablebox-list-top');
-      top.append(panel, node('div'));
       const heading = node('span', 'delve-cablebox-list-heading');
       heading.append(cablePathIcon(cableListByChannelPath()), 'List by Channel');
       const channel = node('div', 'delve-cablebox-list-channel');
@@ -119,7 +116,7 @@
       head.append(heading, channel);
       screen = node('div', 'delve-cablebox-list');
       screen.hidden = true;
-      screen.append(top, head, parts.rows, parts.foot);
+      screen.append(panel, head, parts.rows, parts.foot);
       document.body.appendChild(screen);
       return screen;
     }

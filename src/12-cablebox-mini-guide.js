@@ -11,7 +11,7 @@
 .delve-cablebox-mini {
   --u: var(--cb-u);
   position: fixed; left: var(--cb-left); right: var(--cb-left); bottom: var(--cb-top); z-index: 2147483647; visibility: visible !important;
-  display: grid; grid-template-rows: calc(var(--u) * 4.5) calc(var(--u) * 17.8);
+  display: grid; grid-template-rows: calc(var(--u) * 5.7) calc(var(--u) * 17.8);
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
 }
 .delve-cablebox-mini[hidden], html:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) .delve-cablebox-mini { display: none; }

@@ -12,7 +12,7 @@
 .delve-cablebox-airtimes {
   --u: var(--cb-u);
   position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important;
-  display: grid; grid-template-rows: 45% 6.5% minmax(0, 1fr) 24%; background: var(--cb-bar);
+  display: grid; grid-template-rows: var(--cb-header-height) 6.5% minmax(0, 1fr) 24%; background: var(--cb-bar);
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
 }
 .delve-cablebox-airtimes[hidden] { display: none; }
@@ -20,7 +20,7 @@
   grid-column: 1 / 3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
 }
 .delve-cablebox-airtimes-head {
-  display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2.4);
+  display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2.4) 0 var(--cb-text-left);
   border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: calc(var(--u) * 4); white-space: nowrap;
 }
 .delve-cablebox-airtimes-head svg { width: var(--cb-heading-icon-size); height: var(--cb-heading-icon-size); margin-right: var(--cb-heading-icon-gap); vertical-align: -0.25em; }
@@ -86,8 +86,6 @@
       info.append(parts.title, parts.slot, parts.mature, parts.desc);
       const panel = node('div', 'delve-cablebox-program-panel');
       panel.append(bar, info);
-      const top = node('div', 'delve-cablebox-program-top');
-      top.append(panel, node('div'));
       const heading = node('span', 'delve-cablebox-airtimes-heading');
       heading.append(cablePathIcon(cableClockPath()), 'Other Airtimes');
       const head = node('div', 'delve-cablebox-airtimes-head');
@@ -96,7 +94,7 @@
       actions.append(parts.buttons, parts.label, parts.more);
       screen = node('div', 'delve-cablebox-airtimes');
       screen.hidden = true;
-      screen.append(top, head, parts.rows, actions);
+      screen.append(panel, head, parts.rows, actions);
       return screen;
     }
 

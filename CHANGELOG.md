@@ -4,6 +4,20 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.50] - 2026-12-24
+
+### Changed
+
+- Cable box: the picture, "Spelunkr" name, clock, logo and information panel are in the same place on the guide, the menus, the program screen, TV Listings By Channel and Other Airtimes. The picture sits a little below the top of the screen, and text starts further from the left edge.
+- Cable box: the "Spelunkr" name and the text in Title Search also start further from the left edge.
+- Cable box: the time row in the guide and mini-guide is taller, with taller dividers that line up with the program lines below them.
+- Cable box: program and time text starts closer to the edge of its cell, which leaves more room for titles.
+- Cable box: the line above the guide's key hints is thin, like the lines between its rows.
+
+### Fixed
+
+- Cable box: "TV Listings" in the guide's top bar stays on one line on 4:3 screens.
+
 ## [0.44.49] - 2026-12-24
 
 ### Changed
