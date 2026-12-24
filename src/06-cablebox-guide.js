@@ -28,8 +28,8 @@
 .delve-cablebox-guide-heading > .delve-cablebox-guide-clock { align-self: flex-end; }
 .delve-cablebox-guide-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
 .delve-cablebox-guide-info {
-  display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr; gap: calc(var(--u) * 0.4) calc(var(--u) * 2);
-  padding: calc(var(--u) * 0.8) calc(var(--u) * 2.4); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
+  display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr; gap: var(--cb-info-gap); line-height: var(--cb-info-line-height);
+  padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
   color: var(--cb-info-text); min-height: 0; overflow: hidden;
 }
 .delve-cablebox-guide-info-title { color: var(--cb-highlight); }
@@ -41,13 +41,13 @@
   grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;
 }
 .delve-cablebox-guide-info--channel > :not(.delve-cablebox-guide-about, .delve-cablebox-guide-info-desc), .delve-cablebox-guide-about[hidden] { display: none; }
-.delve-cablebox-guide-about { grid-column: 1 / 3; display: flex; align-items: center; gap: calc(var(--u) * 1.2); line-height: 1.1; color: var(--cb-highlight); }
+.delve-cablebox-guide-about { grid-column: 1 / 3; display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
 .delve-cablebox-guide-about-icon { flex: none; width: calc(var(--u) * 7.2); height: calc(var(--u) * 7.2); }
 .delve-cablebox-guide-about-text { min-width: 0; }
 .delve-cablebox-guide-about-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-guide-keys {
   display: flex; align-items: center; padding: 0 calc(var(--u) * 2.4); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
-  font-size: var(--cb-size-hint); white-space: pre;
+  border-top: var(--cb-divider-width) solid var(--cb-divider); font-size: var(--cb-size-hint); white-space: pre;
 }
 .delve-cablebox-guide-empty { grid-row: 1 / -1; align-self: center; padding: 0 calc(var(--u) * 8); text-align: center; line-height: 1.3; }
 /* Until the channels and listings are in: only the top bar and the time row. */

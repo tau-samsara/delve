@@ -19,7 +19,7 @@
 .delve-cablebox-search {
   --u: var(--cb-u); --search-columns: 6.5% 28% 1fr;
   position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important;
-  display: grid; grid-template-rows: 20% 17% 6.5% minmax(0, 1fr) 9.5%; background: #000;
+  display: grid; grid-template-rows: 19.35% 17.65% 6.5% minmax(0, 1fr) 9.5%; background: #000;
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
 }
 .delve-cablebox-search[hidden], html:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-open) .delve-cablebox-search { display: none; }
@@ -31,11 +31,11 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
 }
 .delve-cablebox-search-name { font-size: var(--cb-size-name); line-height: 1; }
 .delve-cablebox-search-heading { flex: 1; text-align: center; color: var(--cb-highlight); }
-.delve-cablebox-search-heading > svg { width: 1.2em; height: 1.2em; margin-right: 0.3em; vertical-align: -0.25em; }
+.delve-cablebox-search-heading > svg { width: var(--cb-heading-icon-size); height: var(--cb-heading-icon-size); margin-right: var(--cb-heading-icon-gap); vertical-align: -0.25em; }
 .delve-cablebox-search-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
 .delve-cablebox-search-info {
-  display: grid; grid-template-columns: 1fr auto; grid-template-rows: repeat(3, auto); align-content: start; gap: calc(var(--u) * 0.3) calc(var(--u) * 2);
-  padding: calc(var(--u) * 0.8) calc(var(--u) * 2.4); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
+  display: grid; grid-template-columns: 1fr auto; grid-template-rows: repeat(3, auto); align-content: start; gap: var(--cb-info-gap); line-height: var(--cb-info-line-height);
+  padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
   border-bottom: var(--cb-divider-width) solid var(--cb-divider); color: var(--cb-info-text); min-height: 0; overflow: hidden;
 }
 .delve-cablebox-search-info > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -66,7 +66,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
 .delve-cablebox-search-result { background: var(--cb-program); border-bottom: var(--cb-line-width) solid var(--cb-line); }
 .delve-cablebox-search-result > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-search-result--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
-.delve-cablebox-search-more { display: grid; place-items: center; background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
+.delve-cablebox-search-more { display: grid; place-items: center; border-top: var(--cb-divider-width) solid var(--cb-divider); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
 `;
 
     const clockTime = cableClockTime;
@@ -279,7 +279,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
   }
   // A filled magnifying glass, on a 24-unit square.
   function cableMagnifierPath() {
-    return 'M10 2.5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15zM10 5.3a4.7 4.7 0 1 1 0 9.4a4.7 4.7 0 1 1 0-9.4zM16 13.6l6 6-2.4 2.4-6-6z';
+    return 'M10 2.5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15zM10 5.3a4.7 4.7 0 1 1 0 9.4a4.7 4.7 0 1 1 0-9.4zM16 13.6l-2.4 2.4 6 6 2.4-2.4z';
   }
   function cablePathIcon(shape) {
     const SVG = 'http://www.w3.org/2000/svg';

@@ -25,9 +25,9 @@
 .delve-cablebox-program-name { flex: 1; font-size: var(--cb-size-name); line-height: 1; }
 .delve-cablebox-program-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
 .delve-cablebox-program-info {
-  display: grid; grid-template-columns: 1fr auto; align-content: start; gap: calc(var(--u) * 0.2) calc(var(--u) * 2);
-  padding: calc(var(--u) * 0.8) calc(var(--u) * 2.4); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
-  color: var(--cb-info-text); line-height: 1.1; min-height: 0; overflow: hidden;
+  display: grid; grid-template-columns: 1fr auto; align-content: start; gap: var(--cb-info-gap);
+  padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
+  color: var(--cb-info-text); line-height: var(--cb-info-line-height); min-height: 0; overflow: hidden;
 }
 .delve-cablebox-program-title, .delve-cablebox-program-slot, .delve-cablebox-program-channel-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-program-title { grid-column: 1 / 3; color: var(--cb-highlight); }
@@ -153,7 +153,7 @@ html.delve-cablebox:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-op
       if (details.year) extras.push(details.year);
       if (details.director) extras.push('Directed by ' + details.director);
       if (details.stars && details.stars.length) extras.push('with ' + details.stars.join(', '));
-      return [details.description || '', extras.length ? '(' + extras.join(', ') + '.)' : ''].filter(Boolean).join(' ');
+      return [details.description || '', extras.length ? '(' + extras.join(', ') + (extras.length === 1 && details.year ? ')' : '.)') : ''].filter(Boolean).join(' ');
     }
     function render() {
       if (!shown || !isOpen()) return;

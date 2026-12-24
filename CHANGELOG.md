@@ -4,6 +4,21 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.45] - 2026-12-23
+
+### Changed
+
+- Cable box: the information panel's text has the same line spacing and position on every screen.
+- Cable box: Title Search's top bar is the same height as on the other screens.
+- Cable box: the guide, TV Listings By Channel and Title Search have a dark line above the bottom strip, like the other screens.
+- Cable box: a highlighted channel's name at the top of the guide is white instead of yellow.
+- Cable box: the quick menu uses the same guide and search icons as the Main Menu, and icons beside headings share one size.
+
+### Fixed
+
+- Cable box: a thin line of video no longer shows between the parts of the channel banner.
+- Cable box: the program screen no longer adds a period after a year shown on its own.
+
 ## [0.44.44] - 2026-12-23
 
 ### Changed

@@ -27,6 +27,8 @@ html.delve-cablebox {
   --cb-size-name: calc(var(--cb-u) * 8); --cb-size-text: calc(var(--cb-u) * 3.8);
   --cb-size-hint: calc(var(--cb-u) * 2.8);
   --cb-divider-width: calc(var(--cb-u) * 0.7); --cb-line-width: calc(var(--cb-u) * 0.35);
+  --cb-info-padding: calc(var(--cb-u) * 0.8) calc(var(--cb-u) * 2.4); --cb-info-gap: calc(var(--cb-u) * 0.4) calc(var(--cb-u) * 2); --cb-info-line-height: 1.2;
+  --cb-heading-icon-size: 1.2em; --cb-heading-icon-gap: 0.3em;
   --cb-edge-width: calc(var(--cb-u) * 0.55); --cb-tick-width: calc(var(--cb-u) * 0.5);
 }
 html.delve-cablebox.delve-cablebox-aspect { --cb-width: min(100vw, 100vh * var(--cb-aspect)); --cb-height: min(100vh, 100vw / var(--cb-aspect)); }

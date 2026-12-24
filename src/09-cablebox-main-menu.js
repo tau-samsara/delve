@@ -29,13 +29,13 @@
 .delve-cablebox-main-name { flex: 1; font-size: var(--cb-size-name); line-height: 1; }
 .delve-cablebox-main-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
 .delve-cablebox-main-about {
-  display: grid; align-content: start; gap: calc(var(--u) * 0.6); padding: calc(var(--u) * 1.2) calc(var(--u) * 2.4);
+  display: grid; align-content: start; gap: var(--cb-info-gap); padding: var(--cb-info-padding); line-height: var(--cb-info-line-height);
   background: linear-gradient(var(--cb-info-dark), var(--cb-info-light)); color: var(--cb-info-text); min-height: 0; overflow: hidden;
 }
-.delve-cablebox-main-heading, .delve-cablebox-main-item { display: flex; align-items: center; gap: calc(var(--u) * 1); }
+.delve-cablebox-main-heading, .delve-cablebox-main-item { display: flex; align-items: center; gap: var(--cb-heading-icon-gap); }
 .delve-cablebox-main-heading { justify-content: center; }
 .delve-cablebox-main-item { color: var(--cb-highlight); }
-.delve-cablebox-main-heading > svg, .delve-cablebox-main-item > svg { width: 1em; height: 1em; }
+.delve-cablebox-main-heading > svg, .delve-cablebox-main-item > svg { flex: none; width: var(--cb-heading-icon-size); height: var(--cb-heading-icon-size); }
 .delve-cablebox-main-lower {
   display: flex; flex-direction: column; justify-content: space-between; min-height: 0;
   padding: calc(var(--u) * 3) calc(var(--u) * 6) calc(var(--u) * 2); border-top: var(--cb-divider-width) solid var(--cb-divider);
@@ -58,8 +58,6 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
     const SVG = 'http://www.w3.org/2000/svg';
     const WRENCH = 'M14.5 3.5a5 5 0 0 0-5.6 6.7L3.4 15.7a2 2 0 0 0 2.9 2.9l5.5-5.5a5 5 0 0 0 6.7-5.6l-3 3-2.6-.6-.6-2.6z';
     const LISTINGS = 'M2 4h7v2.6H2zM10.5 4H22v2.6H10.5zM2 8.5h10v2.6H2zM13.5 8.5H22v2.6h-8.5zM2 13h5v2.6H2zM8.5 13H22v2.6H8.5zM2 17.5h9v2.6H2zM12.5 17.5H22v2.6h-9.5z';
-    const LISTINGS_CLOCK = 'M2 4h20v2.6H2zM2 8.5h10.5v2.6H2zM2 13h7.5v2.6H2zM2 17.5h8v2.6H2z'
-      + 'M16.5 10a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11zM15.8 12H17.2V16.4H14V15H15.8z';
     const LISTINGS_BY_CHANNEL = { name: 'TV Listings By Channel', about: 'View a list of TV shows by channel and time.',
       icon: cableListByChannelPath(), press: () => openChannelList() };
     // back is the page Esc returns to (none, or the menu opened on this page: Esc closes); press is null until the button's screen exists;
@@ -68,7 +66,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
     const PAGES = {
       main: { heading: 'Main Menu', back: null, buttons: [
         { name: 'Find Shows', about: 'Search for shows.', icon: cableMagnifierPath(), press: () => openSubpage('search') },
-        { name: 'TV Listings', about: 'View the TV listings grid.', icon: LISTINGS_CLOCK, press: () => openGuide() },
+        { name: 'TV Listings', about: 'View the TV listings grid.', icon: cableListingsClockPath(), press: () => openGuide() },
         LISTINGS_BY_CHANNEL,
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
       ] },
@@ -243,3 +241,9 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
     }
     return { open, close, isOpen, key, render };
   }
+  // Listing lines with a clock, on a 24-unit square.
+  function cableListingsClockPath() {
+    return 'M2 4h20v2.6H2zM2 8.5h10.5v2.6H2zM2 13h7.5v2.6H2zM2 17.5h8v2.6H2z'
+      + 'M16.5 10a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11zM15.8 12H17.2V16.4H14V15H15.8z';
+  }
+

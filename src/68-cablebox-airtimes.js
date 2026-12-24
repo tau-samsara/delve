@@ -23,7 +23,7 @@
   display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2.4);
   border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: calc(var(--u) * 4); white-space: nowrap;
 }
-.delve-cablebox-airtimes-head svg { width: 1.3em; height: 1.3em; margin-right: 0.4em; vertical-align: -0.3em; }
+.delve-cablebox-airtimes-head svg { width: var(--cb-heading-icon-size); height: var(--cb-heading-icon-size); margin-right: var(--cb-heading-icon-gap); vertical-align: -0.25em; }
 .delve-cablebox-airtimes-rows { display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); min-height: 0; }
 .delve-cablebox-airtimes-row { display: grid; grid-template-columns: 30% minmax(0, 1fr); min-width: 0; min-height: 0; }
 .delve-cablebox-airtimes-channel, .delve-cablebox-airtimes-time {

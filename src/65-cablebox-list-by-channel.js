@@ -26,8 +26,8 @@
 .delve-cablebox-list-name { flex: 1; font-size: var(--cb-size-name); line-height: 1; }
 .delve-cablebox-list-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
 .delve-cablebox-list-info {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; gap: calc(var(--u) * 0.4) calc(var(--u) * 2);
-  padding: calc(var(--u) * 0.8) calc(var(--u) * 2.4); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; gap: var(--cb-info-gap); line-height: var(--cb-info-line-height);
+  padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
   color: var(--cb-info-text); min-height: 0; overflow: hidden;
 }
 .delve-cablebox-list-info-title { color: var(--cb-highlight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -42,7 +42,7 @@
   border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: calc(var(--u) * 4); white-space: nowrap;
 }
 .delve-cablebox-list-heading { padding-left: calc(var(--u) * 2.4); }
-.delve-cablebox-list-heading > svg { width: 1.3em; height: 1.3em; margin-right: 0.4em; vertical-align: -0.3em; }
+.delve-cablebox-list-heading > svg { width: var(--cb-heading-icon-size); height: var(--cb-heading-icon-size); margin-right: var(--cb-heading-icon-gap); vertical-align: -0.25em; }
 .delve-cablebox-list-channel {
   position: relative; align-self: stretch; margin-right: calc(var(--u) * 8); min-width: 0;
   background: var(--cb-channel); color: var(--cb-channel-text);
@@ -71,7 +71,7 @@
 .delve-cablebox-list-title { padding: 0 calc(var(--u) * 1.6); background: var(--cb-program); }
 .delve-cablebox-list-title > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-list-row--on > .delve-cablebox-list-title { background: var(--cb-highlight); color: var(--cb-highlight-text); }
-.delve-cablebox-list-foot { display: grid; place-items: center; background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
+.delve-cablebox-list-foot { display: grid; place-items: center; border-top: var(--cb-divider-width) solid var(--cb-divider); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
 `;
 
     const clockTime = cableClockTime;
