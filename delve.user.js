@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.57
+// @version      0.44.58
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -92,12 +92,15 @@ html.delve-cablebox {
   --cb-bar-padding: 0 var(--cb-text-right) calc(var(--cb-u) * 2) var(--cb-text-left); --cb-bar-gap: calc(var(--cb-u) * 1.2);
   --cb-info-padding: calc(var(--cb-u) * 0.4) var(--cb-text-right) 0 var(--cb-text-left); --cb-info-gap: 0 calc(var(--cb-u) * 2); --cb-info-line-height: 1.2;
   --cb-heading-icon-size: 1.2em; --cb-heading-icon-gap: 0.3em; --cb-cell-indent: calc(var(--cb-u) * 0.5);
+  --cb-list-icon-size: 1.3em; --cb-list-icon-gap: calc(var(--cb-u) * 3.4); --cb-list-indent: calc(var(--cb-u) * 1.9);
   --cb-edge-width: calc(var(--cb-u) * 0.55); --cb-tick-width: calc(var(--cb-u) * 0.5);
 }
 html.delve-cablebox.delve-cablebox-aspect { --cb-width: min(100vw, 100vh * var(--cb-aspect)); --cb-height: min(100vh, 100vw / var(--cb-aspect)); }
 html.delve-cablebox body { visibility: hidden !important; }
 html.delve-cablebox body > [class^="delve-cablebox-"] { text-shadow: var(--cb-text-shadow); }   /* not the one the site's theme puts on body */
 html.delve-cablebox body > .delve-cablebox-volume { text-shadow: none; }
+.delve-cablebox-mature-icon { width: 1.41em; height: 1.12em; filter: drop-shadow(var(--cb-text-shadow)); }
+.delve-cablebox-more-icon { width: calc(var(--cb-u) * 3.6); height: calc(var(--cb-u) * 3.6); filter: drop-shadow(var(--cb-text-shadow)); }
 /* The name sits a little above the clock's line. */
 :is(.delve-cablebox-guide-name, .delve-cablebox-main-name, .delve-cablebox-program-name, .delve-cablebox-list-name, .delve-cablebox-search-name) {
   position: relative; top: calc(var(--cb-u) * -1.3);
@@ -500,7 +503,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 .delve-cablebox-banner-clock { flex: none; padding-left: calc(var(--u) * 1.3); border-left: calc(var(--u) * 0.3) solid var(--cb-text); line-height: 1.1; }
 .delve-cablebox-banner-body { padding: calc(var(--u) * 0.4) var(--cb-text-left) 0; }
 .delve-cablebox-banner-slot-line { display: flex; align-items: center; justify-content: space-between; min-height: 1.25em; white-space: nowrap; }
-.delve-cablebox-banner-mature { flex: none; width: 1.2em; height: 1.2em; }
+.delve-cablebox-banner-mature { flex: none; }
 .delve-cablebox-banner-mature[hidden] { display: none; }
 .delve-cablebox-banner-desc {
   margin-top: calc(var(--u) * 1.4); line-height: 1.2; min-height: 2.4em;
@@ -930,7 +933,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 .delve-cablebox-guide-info-title, .delve-cablebox-guide-info-slot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-guide-info-channel { text-align: right; white-space: nowrap; }
 .delve-cablebox-guide-info-slot { grid-area: 2 / 1 / auto / -1; }   /* the whole line, so a long channel name can't cut it off */
-.delve-cablebox-guide-mature { grid-area: 2 / 2; justify-self: end; width: 1.2em; height: 1.2em; }
+.delve-cablebox-guide-mature { grid-area: 2 / 2; justify-self: end; }
 .delve-cablebox-guide-mature[hidden] { display: none; }
 .delve-cablebox-guide-info-desc {
   grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;
@@ -1116,7 +1119,6 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 .delve-cablebox-program .delve-cablebox-program-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 @media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-program .delve-cablebox-program-title { -webkit-line-clamp: none; } }
 .delve-cablebox-program .delve-cablebox-program-info > div:empty { display: none; }   /* a channel has no title or slot: no gaps for them */
-.delve-cablebox-program-mature { width: 1.2em; height: 1.2em; }
 .delve-cablebox-program-mature[hidden] { display: none; }
 .delve-cablebox-program-channel { grid-column: 1 / 3; display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
 .delve-cablebox-program-channel-icon { flex: none; width: calc(var(--u) * 7.2); height: calc(var(--u) * 7.2); }
@@ -1301,25 +1303,21 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
   function cableBackPath() {
     return 'M10.2 2.8 2.6 8.8l7.6 6v-3.6c5.6-.2 8.3 2.3 5.6 9.5C22.4 14.6 20.8 6.6 10.2 6.4z';
   }
-  // The TV-MA rating mark for the guide and the program view: the letters are cut out of a rounded square in the text color.
+  // The TV-MA rating badge: near-black letters on a rounded box in the text color.
   function cableMatureIcon(className) {
     const SVG = 'http://www.w3.org/2000/svg';
-    const square = 'M160 0H1772A160 160 0 0 1 1932 160V1772A160 160 0 0 1 1772 1932H160A160 160 0 0 1 0 1772V160A160 160 0 0 1 160 0Z';
-    const letters = 'M163 382H913V436H636V690H441V436H163Z'
-      + 'M958 382H1164L1365 616L1568 382H1770L1454 690H1271Z'
-      + 'M131 777H407L572 1384L736 777H1010V1549H833V902L662 1549H478L307 902V1549H131Z'
-      + 'M1058 1549L1381 777H1596L1917 1549H1712L1652 1391H1318L1256 1549Z'
-      + 'M1369 1257L1487 954L1601 1257Z';
-    const svg = document.createElementNS(SVG, 'svg');
-    svg.setAttribute('class', className);
-    svg.setAttribute('viewBox', '0 0 1932 1932');
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'TV-MA');
-    const path = document.createElementNS(SVG, 'path');
-    path.setAttribute('d', square + letters);
-    path.setAttribute('fill', 'currentColor');
-    path.setAttribute('fill-rule', 'evenodd');
-    svg.appendChild(path);
+    const letters = 'M40 29H150V50H111V109H79V50H40Z'
+      + 'M172 29H208L239 78L270 29H305L255 109H223Z'
+      + 'M34 244V139H70L104 192L138 139H174V244H143V186L115 230H93L65 186V244Z'
+      + 'M180 244L229 139H269L318 244H283L274 222H224L215 244ZM233 202H265L249 164Z';
+    const shape = (tag, attributes) => {
+      const element = document.createElementNS(SVG, tag);
+      for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+      return element;
+    };
+    const svg = shape('svg', { class: 'delve-cablebox-mature-icon ' + className, viewBox: '0 0 348 277', role: 'img', 'aria-label': 'TV-MA' });
+    svg.append(shape('rect', { width: 348, height: 277, rx: 48, fill: 'currentColor' }),
+      shape('path', { d: letters, fill: '#0b0d14', 'fill-rule': 'evenodd' }));
     return svg;
   }
   // A channel's pixel icon from the lineup, drawn as the site draws it; null when the channel has none.
@@ -11179,7 +11177,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
 .delve-cablebox-search-info-title { color: var(--cb-highlight); }
 .delve-cablebox-search-info-channel { text-align: right; }
 .delve-cablebox-search-info-desc { grid-column: 1 / 3; }
-.delve-cablebox-search-mature { justify-self: end; width: 1.2em; height: 1.2em; }
+.delve-cablebox-search-mature { justify-self: end; }
 .delve-cablebox-search-mature[hidden] { display: none; }
 .delve-cablebox-search-heads, .delve-cablebox-search-body { display: grid; grid-template-columns: var(--search-columns); min-height: 0; }
 .delve-cablebox-search-heads { align-items: center; background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider); }
@@ -11446,7 +11444,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
 .delve-cablebox-list {
   --u: var(--cb-u);
   position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important;
-  display: grid; grid-template-rows: var(--cb-header-height) 6.5% minmax(0, 1fr) 8%; background: var(--cb-bar);
+  display: grid; grid-template-rows: var(--cb-header-height) 6.5% minmax(0, 1fr) 11.5%; background: var(--cb-bar);
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
 }
 .delve-cablebox-list[hidden], html.delve-cablebox-program-open .delve-cablebox-list { display: none; }
@@ -11465,19 +11463,19 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
 .delve-cablebox-list-info-title { color: var(--cb-highlight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-list-info-channel { text-align: right; white-space: nowrap; }
 .delve-cablebox-list-info-slot { grid-area: 2 / 1 / auto / -1; white-space: nowrap; }   /* the whole line, so a long channel name can't wrap it */
-.delve-cablebox-list-mature { grid-area: 2 / 2; justify-self: end; width: 1.2em; height: 1.2em; }
+.delve-cablebox-list-mature { grid-area: 2 / 2; justify-self: end; }
 .delve-cablebox-list-mature[hidden] { display: none; }
 .delve-cablebox-list-info-desc {
   grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;
 }
 .delve-cablebox-list-head {
-  display: grid; grid-template-columns: 57.5% 1fr; align-items: center; background: var(--cb-bar);
+  display: grid; grid-template-columns: 57% 1fr; align-items: center; background: var(--cb-bar);
   border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: calc(var(--u) * 4); white-space: nowrap;
 }
 .delve-cablebox-list-heading { padding-left: var(--cb-text-left); }
-.delve-cablebox-list-heading > svg { width: var(--cb-heading-icon-size); height: var(--cb-heading-icon-size); margin-right: var(--cb-heading-icon-gap); vertical-align: -0.25em; }
+.delve-cablebox-list-heading > svg { width: var(--cb-list-icon-size); height: var(--cb-list-icon-size); margin-right: var(--cb-list-icon-gap); vertical-align: -0.3em; }
 .delve-cablebox-list-channel {
-  position: relative; align-self: stretch; margin-right: calc(var(--u) * 8); min-width: 0;
+  position: relative; align-self: stretch; margin-right: calc(var(--cb-width) * 0.092); min-width: 0;
   background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
 }
 .delve-cablebox-list-channel-label {
@@ -11497,15 +11495,15 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
   display: flex; align-items: center; min-width: 0; border-bottom: var(--cb-line-width) solid var(--cb-line);
 }
 .delve-cablebox-list-row > .delve-cablebox-list-time {
-  justify-content: flex-end; padding-right: calc(var(--u) * 2.4); background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
+  justify-content: flex-end; padding-right: calc(var(--u) * 2.7); background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
   border-bottom-color: var(--cb-bar); border-right: var(--cb-edge-width) solid var(--cb-bar);
-  box-shadow: inset calc(var(--u) * -0.8) 0 var(--cb-channel-edge);
+  box-shadow: inset calc(var(--cb-edge-width) * -1) 0 var(--cb-channel-edge);
 }
-.delve-cablebox-list-title { padding: 0 var(--cb-cell-indent); background: var(--cb-program); }
+.delve-cablebox-list-title { padding: 0 var(--cb-list-indent); background: var(--cb-program); }
 .delve-cablebox-list-title > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-list-row--movie > .delve-cablebox-list-title { background: var(--cb-movie); }
 .delve-cablebox-list-row--on > .delve-cablebox-list-title { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
-.delve-cablebox-list-foot { display: grid; place-items: center; border-top: var(--cb-divider-width) solid var(--cb-divider); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
+.delve-cablebox-list-foot { display: grid; place-items: start center; padding-top: calc(var(--u) * 0.7); border-top: var(--cb-divider-width) solid var(--cb-divider); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
 `;
 
     const clockTime = cableClockTime;
@@ -11611,7 +11609,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
         row.append(node('span', 'delve-cablebox-list-time', clockTime(new Date(listed.start))), title);
         return row;
       }));
-      parts.foot.textContent = firstShown + ROWS < programs.length ? '\u25BC' : '';
+      parts.foot.replaceChildren(...(firstShown + ROWS < programs.length ? [cableMoreIcon()] : []));
     }
 
     // The name scrolls when it is too long; the icon and number stay put.
@@ -11841,24 +11839,25 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
   grid-column: 1 / 3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
 }
 .delve-cablebox-airtimes-head {
-  display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2.4) 0 var(--cb-text-left);
+  display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); padding: 0 calc(var(--cb-width) * 0.075) 0 var(--cb-text-left);
   border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: calc(var(--u) * 4); white-space: nowrap;
 }
-.delve-cablebox-airtimes-head svg { width: var(--cb-heading-icon-size); height: var(--cb-heading-icon-size); margin-right: var(--cb-heading-icon-gap); vertical-align: -0.25em; }
+.delve-cablebox-airtimes-head svg { width: var(--cb-list-icon-size); height: var(--cb-list-icon-size); margin-right: var(--cb-list-icon-gap); vertical-align: -0.3em; }
 .delve-cablebox-airtimes-rows { display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); min-height: 0; }
-.delve-cablebox-airtimes-row { display: grid; grid-template-columns: 30% minmax(0, 1fr); min-width: 0; min-height: 0; }
+.delve-cablebox-airtimes-row { display: grid; grid-template-columns: 28% minmax(0, 1fr); min-width: 0; min-height: 0; }
 .delve-cablebox-airtimes-channel, .delve-cablebox-airtimes-time {
   display: flex; align-items: center; min-width: 0; border-bottom: var(--cb-line-width) solid var(--cb-line);
 }
 .delve-cablebox-airtimes-channel {
   gap: calc(var(--u) * 1); padding: 0 calc(var(--u) * 1.8) 0 calc(var(--u) * 2.4); background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
   border-bottom-color: var(--cb-bar); border-right: var(--cb-edge-width) solid var(--cb-bar);
-  box-shadow: inset calc(var(--u) * -0.8) 0 var(--cb-channel-edge);
+  box-shadow: inset calc(var(--cb-edge-width) * -1) 0 var(--cb-channel-edge);
 }
 .delve-cablebox-airtimes-channel-icon { flex: none; width: calc(var(--u) * 5); height: calc(var(--u) * 5); }
-.delve-cablebox-airtimes-channel-space { min-width: 0; overflow: hidden; }
+.delve-cablebox-airtimes-channel-number { flex: none; min-width: 3ch; text-align: right; }
+.delve-cablebox-airtimes-channel-space { flex: 1; min-width: 0; overflow: hidden; text-align: center; }
 .delve-cablebox-airtimes-channel-name { display: inline-block; white-space: nowrap; }
-.delve-cablebox-airtimes-time { padding: 0 var(--cb-cell-indent); background: var(--cb-program); }
+.delve-cablebox-airtimes-time { padding: 0 var(--cb-list-indent); background: var(--cb-program); border-bottom-color: var(--cb-bar); }
 .delve-cablebox-airtimes .delve-cablebox-program-actions { position: relative; line-height: 1.25; }
 .delve-cablebox-airtimes .delve-cablebox-program-label { min-height: 1.25em; white-space: nowrap; }
 .delve-cablebox-airtimes-more { position: absolute; left: max(50%, var(--u) * 50); top: calc(var(--u) * 6.15); transform: translate(-50%, -50%); }   /* level with the buttons, clear of them on a narrow screen */
@@ -11968,7 +11967,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       const space = node('div', 'delve-cablebox-airtimes-channel-space');
       space.append(name);
       const cell = node('div', 'delve-cablebox-airtimes-channel');
-      cell.append(...[cableChannelIcon(channel, 'delve-cablebox-airtimes-channel-icon'), node('span', '', String(channel.dial)), space].filter(Boolean));
+      cell.append(...[cableChannelIcon(channel, 'delve-cablebox-airtimes-channel-icon'), node('span', 'delve-cablebox-airtimes-channel-number', String(channel.dial)), space].filter(Boolean));
       return cell;
     }
     function render() {
@@ -11983,7 +11982,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       parts.hint.textContent = focus === 'rows' ? 'Select to view information' : '';
       parts.label.textContent = focus === 'rows' ? '' : BUTTONS[focus].label;
       const start = pageStart();
-      parts.more.textContent = start + ROWS < airings.length ? '\u25BC' : '';
+      parts.more.replaceChildren(...(start + ROWS < airings.length ? [cableMoreIcon()] : []));
       parts.rows.replaceChildren(...airings.slice(start, start + ROWS).map((airing, offset) => {
         const row = node('div', 'delve-cablebox-airtimes-row');
         row.classList.toggle('delve-cablebox-airtimes-row--on', start + offset === selected && focus === 'rows');
@@ -12046,6 +12045,12 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
     }
     schedule.onUpdate(refresh);
     return { open, close, isOpen, key };
+  }
+  // Under a list: more rows follow.
+  function cableMoreIcon() {
+    const icon = cablePathIcon('M0 2h24L12 22z');
+    icon.setAttribute('class', 'delve-cablebox-more-icon');
+    return icon;
   }
   // A filled clock with its hands cut out, and a table with a narrow first column, on a 24-unit square.
   function cableClockPath() {

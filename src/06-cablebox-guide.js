@@ -35,7 +35,7 @@
 .delve-cablebox-guide-info-title, .delve-cablebox-guide-info-slot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-guide-info-channel { text-align: right; white-space: nowrap; }
 .delve-cablebox-guide-info-slot { grid-area: 2 / 1 / auto / -1; }   /* the whole line, so a long channel name can't cut it off */
-.delve-cablebox-guide-mature { grid-area: 2 / 2; justify-self: end; width: 1.2em; height: 1.2em; }
+.delve-cablebox-guide-mature { grid-area: 2 / 2; justify-self: end; }
 .delve-cablebox-guide-mature[hidden] { display: none; }
 .delve-cablebox-guide-info-desc {
   grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;

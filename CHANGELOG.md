@@ -4,6 +4,14 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.58] - 2026-12-24
+
+### Changed
+
+- Cable box: List by Channel and Other Airtimes have spacing, lines and headings like the real box's, and a larger arrow when more rows follow.
+- Cable box: Other Airtimes lines up the channel numbers and centers the channel names.
+- Cable box: the TV-MA icon is wider, with dark letters that are easier to read.
+
 ## [0.44.57] - 2026-12-24
 
 ### Changed

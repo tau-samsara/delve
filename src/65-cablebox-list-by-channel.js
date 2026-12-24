@@ -13,7 +13,7 @@
 .delve-cablebox-list {
   --u: var(--cb-u);
   position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important;
-  display: grid; grid-template-rows: var(--cb-header-height) 6.5% minmax(0, 1fr) 8%; background: var(--cb-bar);
+  display: grid; grid-template-rows: var(--cb-header-height) 6.5% minmax(0, 1fr) 11.5%; background: var(--cb-bar);
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
 }
 .delve-cablebox-list[hidden], html.delve-cablebox-program-open .delve-cablebox-list { display: none; }
@@ -32,19 +32,19 @@
 .delve-cablebox-list-info-title { color: var(--cb-highlight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-list-info-channel { text-align: right; white-space: nowrap; }
 .delve-cablebox-list-info-slot { grid-area: 2 / 1 / auto / -1; white-space: nowrap; }   /* the whole line, so a long channel name can't wrap it */
-.delve-cablebox-list-mature { grid-area: 2 / 2; justify-self: end; width: 1.2em; height: 1.2em; }
+.delve-cablebox-list-mature { grid-area: 2 / 2; justify-self: end; }
 .delve-cablebox-list-mature[hidden] { display: none; }
 .delve-cablebox-list-info-desc {
   grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;
 }
 .delve-cablebox-list-head {
-  display: grid; grid-template-columns: 57.5% 1fr; align-items: center; background: var(--cb-bar);
+  display: grid; grid-template-columns: 57% 1fr; align-items: center; background: var(--cb-bar);
   border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: calc(var(--u) * 4); white-space: nowrap;
 }
 .delve-cablebox-list-heading { padding-left: var(--cb-text-left); }
-.delve-cablebox-list-heading > svg { width: var(--cb-heading-icon-size); height: var(--cb-heading-icon-size); margin-right: var(--cb-heading-icon-gap); vertical-align: -0.25em; }
+.delve-cablebox-list-heading > svg { width: var(--cb-list-icon-size); height: var(--cb-list-icon-size); margin-right: var(--cb-list-icon-gap); vertical-align: -0.3em; }
 .delve-cablebox-list-channel {
-  position: relative; align-self: stretch; margin-right: calc(var(--u) * 8); min-width: 0;
+  position: relative; align-self: stretch; margin-right: calc(var(--cb-width) * 0.092); min-width: 0;
   background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
 }
 .delve-cablebox-list-channel-label {
@@ -64,15 +64,15 @@
   display: flex; align-items: center; min-width: 0; border-bottom: var(--cb-line-width) solid var(--cb-line);
 }
 .delve-cablebox-list-row > .delve-cablebox-list-time {
-  justify-content: flex-end; padding-right: calc(var(--u) * 2.4); background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
+  justify-content: flex-end; padding-right: calc(var(--u) * 2.7); background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
   border-bottom-color: var(--cb-bar); border-right: var(--cb-edge-width) solid var(--cb-bar);
-  box-shadow: inset calc(var(--u) * -0.8) 0 var(--cb-channel-edge);
+  box-shadow: inset calc(var(--cb-edge-width) * -1) 0 var(--cb-channel-edge);
 }
-.delve-cablebox-list-title { padding: 0 var(--cb-cell-indent); background: var(--cb-program); }
+.delve-cablebox-list-title { padding: 0 var(--cb-list-indent); background: var(--cb-program); }
 .delve-cablebox-list-title > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-list-row--movie > .delve-cablebox-list-title { background: var(--cb-movie); }
 .delve-cablebox-list-row--on > .delve-cablebox-list-title { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
-.delve-cablebox-list-foot { display: grid; place-items: center; border-top: var(--cb-divider-width) solid var(--cb-divider); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
+.delve-cablebox-list-foot { display: grid; place-items: start center; padding-top: calc(var(--u) * 0.7); border-top: var(--cb-divider-width) solid var(--cb-divider); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
 `;
 
     const clockTime = cableClockTime;
@@ -178,7 +178,7 @@
         row.append(node('span', 'delve-cablebox-list-time', clockTime(new Date(listed.start))), title);
         return row;
       }));
-      parts.foot.textContent = firstShown + ROWS < programs.length ? '\u25BC' : '';
+      parts.foot.replaceChildren(...(firstShown + ROWS < programs.length ? [cableMoreIcon()] : []));
     }
 
     // The name scrolls when it is too long; the icon and number stay put.

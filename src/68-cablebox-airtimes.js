@@ -20,24 +20,25 @@
   grid-column: 1 / 3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
 }
 .delve-cablebox-airtimes-head {
-  display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2.4) 0 var(--cb-text-left);
+  display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); padding: 0 calc(var(--cb-width) * 0.075) 0 var(--cb-text-left);
   border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: calc(var(--u) * 4); white-space: nowrap;
 }
-.delve-cablebox-airtimes-head svg { width: var(--cb-heading-icon-size); height: var(--cb-heading-icon-size); margin-right: var(--cb-heading-icon-gap); vertical-align: -0.25em; }
+.delve-cablebox-airtimes-head svg { width: var(--cb-list-icon-size); height: var(--cb-list-icon-size); margin-right: var(--cb-list-icon-gap); vertical-align: -0.3em; }
 .delve-cablebox-airtimes-rows { display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); min-height: 0; }
-.delve-cablebox-airtimes-row { display: grid; grid-template-columns: 30% minmax(0, 1fr); min-width: 0; min-height: 0; }
+.delve-cablebox-airtimes-row { display: grid; grid-template-columns: 28% minmax(0, 1fr); min-width: 0; min-height: 0; }
 .delve-cablebox-airtimes-channel, .delve-cablebox-airtimes-time {
   display: flex; align-items: center; min-width: 0; border-bottom: var(--cb-line-width) solid var(--cb-line);
 }
 .delve-cablebox-airtimes-channel {
   gap: calc(var(--u) * 1); padding: 0 calc(var(--u) * 1.8) 0 calc(var(--u) * 2.4); background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
   border-bottom-color: var(--cb-bar); border-right: var(--cb-edge-width) solid var(--cb-bar);
-  box-shadow: inset calc(var(--u) * -0.8) 0 var(--cb-channel-edge);
+  box-shadow: inset calc(var(--cb-edge-width) * -1) 0 var(--cb-channel-edge);
 }
 .delve-cablebox-airtimes-channel-icon { flex: none; width: calc(var(--u) * 5); height: calc(var(--u) * 5); }
-.delve-cablebox-airtimes-channel-space { min-width: 0; overflow: hidden; }
+.delve-cablebox-airtimes-channel-number { flex: none; min-width: 3ch; text-align: right; }
+.delve-cablebox-airtimes-channel-space { flex: 1; min-width: 0; overflow: hidden; text-align: center; }
 .delve-cablebox-airtimes-channel-name { display: inline-block; white-space: nowrap; }
-.delve-cablebox-airtimes-time { padding: 0 var(--cb-cell-indent); background: var(--cb-program); }
+.delve-cablebox-airtimes-time { padding: 0 var(--cb-list-indent); background: var(--cb-program); border-bottom-color: var(--cb-bar); }
 .delve-cablebox-airtimes .delve-cablebox-program-actions { position: relative; line-height: 1.25; }
 .delve-cablebox-airtimes .delve-cablebox-program-label { min-height: 1.25em; white-space: nowrap; }
 .delve-cablebox-airtimes-more { position: absolute; left: max(50%, var(--u) * 50); top: calc(var(--u) * 6.15); transform: translate(-50%, -50%); }   /* level with the buttons, clear of them on a narrow screen */
@@ -147,7 +148,7 @@
       const space = node('div', 'delve-cablebox-airtimes-channel-space');
       space.append(name);
       const cell = node('div', 'delve-cablebox-airtimes-channel');
-      cell.append(...[cableChannelIcon(channel, 'delve-cablebox-airtimes-channel-icon'), node('span', '', String(channel.dial)), space].filter(Boolean));
+      cell.append(...[cableChannelIcon(channel, 'delve-cablebox-airtimes-channel-icon'), node('span', 'delve-cablebox-airtimes-channel-number', String(channel.dial)), space].filter(Boolean));
       return cell;
     }
     function render() {
@@ -162,7 +163,7 @@
       parts.hint.textContent = focus === 'rows' ? 'Select to view information' : '';
       parts.label.textContent = focus === 'rows' ? '' : BUTTONS[focus].label;
       const start = pageStart();
-      parts.more.textContent = start + ROWS < airings.length ? '\u25BC' : '';
+      parts.more.replaceChildren(...(start + ROWS < airings.length ? [cableMoreIcon()] : []));
       parts.rows.replaceChildren(...airings.slice(start, start + ROWS).map((airing, offset) => {
         const row = node('div', 'delve-cablebox-airtimes-row');
         row.classList.toggle('delve-cablebox-airtimes-row--on', start + offset === selected && focus === 'rows');
@@ -225,6 +226,12 @@
     }
     schedule.onUpdate(refresh);
     return { open, close, isOpen, key };
+  }
+  // Under a list: more rows follow.
+  function cableMoreIcon() {
+    const icon = cablePathIcon('M0 2h24L12 22z');
+    icon.setAttribute('class', 'delve-cablebox-more-icon');
+    return icon;
   }
   // A filled clock with its hands cut out, and a table with a narrow first column, on a 24-unit square.
   function cableClockPath() {

@@ -33,7 +33,6 @@
 .delve-cablebox-program .delve-cablebox-program-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 @media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-program .delve-cablebox-program-title { -webkit-line-clamp: none; } }
 .delve-cablebox-program .delve-cablebox-program-info > div:empty { display: none; }   /* a channel has no title or slot: no gaps for them */
-.delve-cablebox-program-mature { width: 1.2em; height: 1.2em; }
 .delve-cablebox-program-mature[hidden] { display: none; }
 .delve-cablebox-program-channel { grid-column: 1 / 3; display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
 .delve-cablebox-program-channel-icon { flex: none; width: calc(var(--u) * 7.2); height: calc(var(--u) * 7.2); }
@@ -218,25 +217,21 @@
   function cableBackPath() {
     return 'M10.2 2.8 2.6 8.8l7.6 6v-3.6c5.6-.2 8.3 2.3 5.6 9.5C22.4 14.6 20.8 6.6 10.2 6.4z';
   }
-  // The TV-MA rating mark for the guide and the program view: the letters are cut out of a rounded square in the text color.
+  // The TV-MA rating badge: near-black letters on a rounded box in the text color.
   function cableMatureIcon(className) {
     const SVG = 'http://www.w3.org/2000/svg';
-    const square = 'M160 0H1772A160 160 0 0 1 1932 160V1772A160 160 0 0 1 1772 1932H160A160 160 0 0 1 0 1772V160A160 160 0 0 1 160 0Z';
-    const letters = 'M163 382H913V436H636V690H441V436H163Z'
-      + 'M958 382H1164L1365 616L1568 382H1770L1454 690H1271Z'
-      + 'M131 777H407L572 1384L736 777H1010V1549H833V902L662 1549H478L307 902V1549H131Z'
-      + 'M1058 1549L1381 777H1596L1917 1549H1712L1652 1391H1318L1256 1549Z'
-      + 'M1369 1257L1487 954L1601 1257Z';
-    const svg = document.createElementNS(SVG, 'svg');
-    svg.setAttribute('class', className);
-    svg.setAttribute('viewBox', '0 0 1932 1932');
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'TV-MA');
-    const path = document.createElementNS(SVG, 'path');
-    path.setAttribute('d', square + letters);
-    path.setAttribute('fill', 'currentColor');
-    path.setAttribute('fill-rule', 'evenodd');
-    svg.appendChild(path);
+    const letters = 'M40 29H150V50H111V109H79V50H40Z'
+      + 'M172 29H208L239 78L270 29H305L255 109H223Z'
+      + 'M34 244V139H70L104 192L138 139H174V244H143V186L115 230H93L65 186V244Z'
+      + 'M180 244L229 139H269L318 244H283L274 222H224L215 244ZM233 202H265L249 164Z';
+    const shape = (tag, attributes) => {
+      const element = document.createElementNS(SVG, tag);
+      for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+      return element;
+    };
+    const svg = shape('svg', { class: 'delve-cablebox-mature-icon ' + className, viewBox: '0 0 348 277', role: 'img', 'aria-label': 'TV-MA' });
+    svg.append(shape('rect', { width: 348, height: 277, rx: 48, fill: 'currentColor' }),
+      shape('path', { d: letters, fill: '#0b0d14', 'fill-rule': 'evenodd' }));
     return svg;
   }
   // A channel's pixel icon from the lineup, drawn as the site draws it; null when the channel has none.

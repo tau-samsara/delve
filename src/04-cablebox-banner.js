@@ -25,7 +25,7 @@
 .delve-cablebox-banner-clock { flex: none; padding-left: calc(var(--u) * 1.3); border-left: calc(var(--u) * 0.3) solid var(--cb-text); line-height: 1.1; }
 .delve-cablebox-banner-body { padding: calc(var(--u) * 0.4) var(--cb-text-left) 0; }
 .delve-cablebox-banner-slot-line { display: flex; align-items: center; justify-content: space-between; min-height: 1.25em; white-space: nowrap; }
-.delve-cablebox-banner-mature { flex: none; width: 1.2em; height: 1.2em; }
+.delve-cablebox-banner-mature { flex: none; }
 .delve-cablebox-banner-mature[hidden] { display: none; }
 .delve-cablebox-banner-desc {
   margin-top: calc(var(--u) * 1.4); line-height: 1.2; min-height: 2.4em;

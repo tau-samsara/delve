@@ -42,7 +42,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
 .delve-cablebox-search-info-title { color: var(--cb-highlight); }
 .delve-cablebox-search-info-channel { text-align: right; }
 .delve-cablebox-search-info-desc { grid-column: 1 / 3; }
-.delve-cablebox-search-mature { justify-self: end; width: 1.2em; height: 1.2em; }
+.delve-cablebox-search-mature { justify-self: end; }
 .delve-cablebox-search-mature[hidden] { display: none; }
 .delve-cablebox-search-heads, .delve-cablebox-search-body { display: grid; grid-template-columns: var(--search-columns); min-height: 0; }
 .delve-cablebox-search-heads { align-items: center; background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider); }
