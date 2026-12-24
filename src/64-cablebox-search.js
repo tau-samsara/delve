@@ -22,9 +22,9 @@
   display: grid; grid-template-rows: 20% 17% 6.5% minmax(0, 1fr) 9.5%; background: #000;
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
 }
-.delve-cablebox-search[hidden], html.delve-cablebox-program-open .delve-cablebox-search { display: none; }
+.delve-cablebox-search[hidden], html:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-open) .delve-cablebox-search { display: none; }
 /* No picture on this screen: the search covers it. */
-html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open) .stage-video-wrap { z-index: 2147483644 !important; }
+html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open, .delve-cablebox-airtimes-open) .stage-video-wrap { z-index: 2147483644 !important; }
 .delve-cablebox-search-bar {
   display: flex; align-items: last baseline; justify-content: space-between; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2.4) calc(var(--u) * 1.2);
   background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);

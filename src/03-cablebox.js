@@ -143,23 +143,24 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       openFavorites: () => switchTo(guide, { favoritesOnly: true }),
     });
     function switchTo(screen, options) {
-      [programView, titleSearch, channelList, guide, mainMenu].forEach(openScreen => openScreen.close());
+      [programView, airtimes, titleSearch, channelList, guide, mainMenu].forEach(openScreen => openScreen.close());
       screen.open(options);
     }
     const programView = startCableProgramView({
-      schedule, favorites, closed: () => guide.refreshChannels(),
+      schedule, favorites, openAirtimes: (airing, goBack) => airtimes.open(airing, goBack), closed: () => guide.refreshChannels(),
       watch: channel => {
         [guide, miniGuide, titleSearch, channelList, mainMenu].forEach(screen => screen.close());
         watchChannel(channel);
       },
     });
-    const showInfoFromMenu = (channel, program) => programView.open(channel, program, 'Go back to the previous screen');
+    const showInfoFromMenu = (channel, program, goBack) => programView.open(channel, program, { backLabel: 'Go back to the previous screen', goBack });
     const titleSearch = startCableTitleSearch({ schedule, visibleChannels, showInfo: showInfoFromMenu });
     const channelList = startCableChannelList({ schedule, visibleChannels, currentChannelId, showInfo: showInfoFromMenu });
+    const airtimes = startCableAirtimes({ schedule, visibleChannels, showInfo: showInfoFromMenu });
     const miniGuide = startCableMiniGuide({
       schedule, visibleChannels, currentChannelId, favorites, watch: watchChannel,
       showInfo: (channel, program) => programView.open(channel, program),
-      openGuide: () => guide.open(), isCovered: () => programView.isOpen(),
+      openGuide: () => guide.open(), isCovered: () => programView.isOpen() || airtimes.isOpen(),
     });
     getJSON(LINEUP_URL)
       .then(lineup => {
@@ -285,7 +286,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       if (event.type !== 'keydown') return;
       const once = !event.repeat;
       if (miniGuide.isOpen()) miniGuide.keepOpen();
-      const typingTitle = titleSearch.isOpen() && !programView.isOpen() && !quickMenu.isOpen();
+      const typingTitle = titleSearch.isOpen() && ![programView, airtimes, quickMenu].some(screen => screen.isOpen());
       const typesM = typingTitle && event.key.toUpperCase() === 'M';
       if (!typesM && volume.key(event.key, once)) return;
       if (quickMenu.isOpen()) {
@@ -298,6 +299,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       }
       if (programView.isOpen()) {
         if (once) programView.key(event.key);
+        return;
+      }
+      if (airtimes.isOpen()) {
+        if (once || event.key === 'ArrowUp' || event.key === 'ArrowDown' || event.key.startsWith('Page')) airtimes.key(event.key);
         return;
       }
       if (typingTitle) {

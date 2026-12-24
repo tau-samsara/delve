@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.40] - 2026-12-23
+
+### Added
+
+- Cable box program screen: a clock button opens Other Airtimes, which lists every showing of exactly the same title in the next 24 hours, on any channel.
+- Other Airtimes: Up and Down move through the four showings on a page, Enter opens one, and buttons under the list go back and turn pages. The Series Info button does nothing yet.
+
 ## [0.44.39] - 2026-12-23
 
 ### Changed
