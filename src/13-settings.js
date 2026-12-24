@@ -25,6 +25,9 @@
     muted: true,         // remembered between page loads
     cableBoxPalette: 'topaz-blue',   // the Cable box's guide colors, a cableBoxPalettes() key
     cableBoxAspect: 'auto',   // the Cable box's screen shape, a cableBoxAspects() key
+    cableBoxCellHeight: 'double',   // the Cable box guide's rows, a cableCellHeights() key
+    cableBoxGroupMarathons: true,
+    cableBoxShowBreaks: false,
     // Feature switches in the drawer; all off by default
     programInfo: false,   // click-for-info card and IMDb / Archive links
     favoritesOn: false,   // stars and Favorites button
@@ -264,6 +267,9 @@
         if (typeof parsed.favOnly === 'boolean') out.favOnly = parsed.favOnly;
         if (cableBoxPalettes().some(palette => palette.key === parsed.cableBoxPalette)) out.cableBoxPalette = parsed.cableBoxPalette;
         if (cableBoxAspects().some(aspect => aspect.key === parsed.cableBoxAspect)) out.cableBoxAspect = parsed.cableBoxAspect;
+        if (cableCellHeights().some(height => height.key === parsed.cableBoxCellHeight)) out.cableBoxCellHeight = parsed.cableBoxCellHeight;
+        if (typeof parsed.cableBoxGroupMarathons === 'boolean') out.cableBoxGroupMarathons = parsed.cableBoxGroupMarathons;
+        if (typeof parsed.cableBoxShowBreaks === 'boolean') out.cableBoxShowBreaks = parsed.cableBoxShowBreaks;
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;
         if (typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 1) out.volume = parsed.volume;

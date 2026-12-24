@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box schedule: the next 24 hours of every channel, read from the site's own /schedule grid in an unseen frame
-  // (block channels' blocks are opened for their programs), plus program details from data.spelunkr.tv.
+  // (every program's card is opened: a marathon's card lists its programs), plus program details from data.spelunkr.tv.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableSchedule(getJSON) {
@@ -9,7 +9,8 @@
     const AHEAD_MS = 24 * 3600 * 1000;
     const STALE_MS = 30 * 60 * 1000;
     const MAX_LATER_PRESSES = 60;
-    const WAIT_MS = 20000;
+    const WAIT_MS = 20000, POLL_MS = 8;
+    const MAX_MISSING_CARDS = 3;
     const ROWS_WAIT_MS = 5000;
 
     const MOVIE_CELLS_ON = false;   // off until movies can be told apart more reliably
@@ -98,19 +99,25 @@
       (function poll() {
         const found = test();
         if (found || Date.now() - started > ms) resolve(found || null);
-        else setTimeout(poll, 16);
+        else setTimeout(poll, POLL_MS);
       })();
     });
 
-    // channelId -> Map(start ms -> { title, start, end })
+    // channelId -> Map(start minute -> listing: { title, start, end, shows }); shows is a marathon's programs [{ title, start }],
+    // empty for a single program and null until its card was opened.
     let byChannel = new Map(), loadedAt = 0, loading = null, firstReadDone = false;
     const listeners = [];
-    function addProgram(channelId, title, start, end) {
-      if (!title || !Number.isFinite(start)) return;
+    const minuteOf = ms => Math.floor(ms / 60000);
+    function addListing(channelId, title, start, end) {
       if (!byChannel.has(channelId)) byChannel.set(channelId, new Map());
-      const programs = byChannel.get(channelId);
-      const known = programs.get(start);
-      programs.set(start, { title, start, end: Number.isFinite(end) ? end : (known ? known.end : NaN) });
+      const listings = byChannel.get(channelId), known = listings.get(minuteOf(start));
+      if (known && known.title === title) {
+        known.end = end;
+        return known;
+      }
+      const listing = { title, start, end, shows: null };
+      listings.set(minuteOf(start), listing);
+      return listing;
     }
 
     const gridPosition = doc => {
@@ -128,9 +135,35 @@
       // The site fills the rows a few at a time.
       await waitFor(() => [...doc.querySelectorAll('.sgrid-row[data-channel]')].every(row => row.querySelector('.sgrid-cell')), ROWS_WAIT_MS);
 
+      let missingCards = 0;
+      async function openCard({ cell, listing }) {
+        if (listing.shows || listing.end <= Date.now() || missingCards >= MAX_MISSING_CARDS || !cell.isConnected) return;
+        cell.click();
+        const card = await waitFor(() => doc.querySelector('.sgrid-card .scard[data-start]'), 2000);
+        if (!card) {
+          missingCards++;
+          if (missingCards === MAX_MISSING_CARDS) console.warn('[delve] spelunkr.tv/schedule program cards not found; Cable box marathon programs unavailable');
+          return;
+        }
+        const exactStart = Number(card.getAttribute('data-start'));
+        if (minuteOf(exactStart) === minuteOf(listing.start)) listing.start = exactStart;
+        let showStart = exactStart;
+        listing.shows = [...card.querySelectorAll('.scard-shows li')].map(show => {
+          const at = show.querySelector('.scard-show-at');
+          showStart = clockNear(at ? at.textContent : '', showStart);
+          return { title: show.textContent.slice(at ? at.textContent.length : 0).trim(), start: showStart };
+        }).filter(show => show.title && Number.isFinite(show.start));
+        const [firstShow] = listing.shows;
+        if (firstShow && minuteOf(firstShow.start) === minuteOf(exactStart)) firstShow.start = exactStart;
+        const close = card.querySelector('.scard-close');
+        if (close) close.click();
+        await waitFor(() => !doc.querySelector('.sgrid-card .scard'), 1000);
+      }
+      async function openCards(found) {
+        for (const each of found) await openCard(each);
+      }
+
       let tickReference = Date.now();
-      const blockChannels = new Map();   // channelId -> true / false once its first cell was opened
-      const opened = new Set();
       const until = Date.now() + AHEAD_MS;
       for (let presses = 0; presses <= MAX_LATER_PRESSES; presses++) {
         const ticks = [...doc.querySelectorAll('.sgrid-row--head .sgrid-tick')];
@@ -140,41 +173,27 @@
         const msPerPercent = (clockNear(ticks[1].textContent, firstTick) - firstTick) / (parseFloat(ticks[1].style.left) - parseFloat(ticks[0].style.left));
         const timeAt = percent => firstTick + (percent - parseFloat(ticks[0].style.left)) * msPerPercent;
         let latest = 0;
+        const found = [];
         for (const row of doc.querySelectorAll('.sgrid-row[data-channel]')) {
           const channelId = row.getAttribute('data-channel');
           for (const cell of row.querySelectorAll('.sgrid-cell')) {
             const left = parseFloat(cell.style.left), width = parseFloat(String(cell.style.width).replace(/^calc\(/, ''));
-            const estimate = timeAt(left), end = timeAt(left + width);
+            const estimate = timeAt(left), end = Math.round(timeAt(left + width) / 1000) * 1000;   // percentages miss whole seconds slightly
             const start = clockNear((/, (\d{1,2}:\d{2}\s*[AP]M) on [^,]*$/i.exec(cell.getAttribute('aria-label') || '') || [])[1], estimate);
             if (start === null) continue;
             latest = Math.max(latest, start);
-            const cellKey = channelId + ' ' + start;
-            if (blockChannels.get(channelId) === false || opened.has(cellKey)) {
-              if (blockChannels.get(channelId) === false) addProgram(channelId, cell.getAttribute('title'), start, end);
-              continue;
-            }
-            opened.add(cellKey);
-            cell.click();
-            const card = await waitFor(() => doc.querySelector('.sgrid-card .scard[data-start]'), 2000);
-            const shows = card ? [...card.querySelectorAll('.scard-shows li')] : [];
-            if (!blockChannels.has(channelId)) blockChannels.set(channelId, shows.length > 0);
-            if (!shows.length) addProgram(channelId, cell.getAttribute('title'), start, end);
-            let showStart = card ? Number(card.getAttribute('data-start')) : start;
-            shows.forEach((show, index) => {
-              const at = show.querySelector('.scard-show-at');
-              showStart = clockNear(at ? at.textContent : '', showStart);
-              const title = show.textContent.slice(at ? at.textContent.length : 0).trim();
-              addProgram(channelId, title, showStart, index === shows.length - 1 ? end : NaN);
-            });
-            const close = card && card.querySelector('.scard-close');
-            if (close) close.click();
-            await waitFor(() => !doc.querySelector('.sgrid-card .scard'), 1000);
+            const title = cell.getAttribute('title');
+            if (title) found.push({ cell, listing: addListing(channelId, title, start, end) });
           }
         }
-        if (!firstReadDone) {   // the grid already holds at least the next six hours; later ones follow
+        found.sort((a, b) => a.listing.start - b.listing.start);
+        if (!firstReadDone) {   // the guide waits only for the cards of the programs on now
+          await openCards(found.filter(({ listing }) => listing.start <= Date.now()));
           firstReadDone = true;
           listeners.forEach(listener => listener());
         }
+        await openCards(found);
+        if (presses === 0) listeners.forEach(listener => listener());
         if (latest >= until) break;
         const later = doc.querySelector('button.sched-key[aria-label="Later"]');
         if (!later || later.disabled) break;
@@ -204,13 +223,19 @@
       return loading;
     }
 
-    // The channel's programs overlapping [from, to), each { title, start, end }, in time order.
-    function programs(channelId, from, to) {
-      const list = [...(byChannel.get(channelId) || new Map()).values()].sort((a, b) => a.start - b.start);
-      return list.map((program, index) => ({
-        title: program.title, start: program.start,
-        end: index + 1 < list.length ? list[index + 1].start : program.end,
-      })).filter(program => program.start < to && (program.end > from || Number.isNaN(program.end)));
+    // The channel's programs overlapping [from, to), in time order: { title, start, end, airEnd, shows };
+    // shows is a grouped marathon's programs, else null.
+    // end is the next one's start; airEnd leaves out the break before it. Inside a marathon the breaks are unknown.
+    function programs(channelId, from, to, { groupMarathons = false } = {}) {
+      const list = [...(byChannel.get(channelId) || new Map()).values()].flatMap(({ title, start, end, shows }) => {
+        const isMarathon = !!shows && shows.length > 0;
+        if (!isMarathon || groupMarathons) return [{ title, start, airEnd: end, shows: isMarathon ? shows : null }];
+        return shows.map((show, index) => ({ ...show, airEnd: index === shows.length - 1 ? end : NaN, shows: null }));
+      }).sort((a, b) => a.start - b.start);
+      return list.map((program, index) => {
+        const end = index + 1 < list.length ? list[index + 1].start : program.airEnd;
+        return { ...program, end, airEnd: program.airEnd < end ? program.airEnd : end };
+      }).filter(program => program.start < to && (program.end > from || Number.isNaN(program.end)));
     }
     // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;

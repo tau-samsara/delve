@@ -126,7 +126,7 @@
     }
     function readAirings() {
       const now = Date.now();
-      airings = visibleChannels().flatMap(channel => schedule.programs(channel.id, now, now + AHEAD_MS)
+      airings = visibleChannels().flatMap(channel => schedule.programs(channel.id, now, now + AHEAD_MS, { groupMarathons: !!opened.program.shows })
         .filter(program => program.title === opened.program.title).map(program => ({ channel, program })))
         .sort((a, b) => a.program.start - b.program.start || a.channel.dial - b.channel.dial);
       if (!airings.length) airings = [opened];

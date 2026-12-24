@@ -4,6 +4,24 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.69] - 2026-12-24
+
+### Added
+
+- Cable box: Guide Setup, on the Setup page, has three settings for the guide and the mini-guide.
+- Cell Height: Single shows twice as many channels, with titles on one line.
+- Group Marathons, on by default, shows a marathon as one listing. Off lists each of its programs.
+- Show Breaks, off by default, shows the breaks between programs as gaps.
+- Cable box: a marathon's screen lists its programs with their times. The highlighted program's details show at the top, and Enter opens its own screen.
+
+### Changed
+
+- Cable box: the full 24 hours of listings take longer to load behind the guide, because every program is now checked for being a marathon.
+
+### Fixed
+
+- Cable box: marathons on channels that also show single programs were listed without their programs.
+
 ## [0.44.68] - 2026-12-24
 
 ### Added

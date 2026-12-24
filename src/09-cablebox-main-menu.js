@@ -1,13 +1,13 @@
   // ---------------------------------------------------------------------------
-  // Cable box Main Menu (from the quick menu) and its Setup, Guide Colors Setup and Cable Box Setup pages, plus
+  // Cable box Main Menu (from the quick menu) and its Setup, Guide Setup, Guide Colors Setup and Cable Box Setup pages, plus
   // the Search Menu, which the quick menu also opens directly: the top bar, a panel naming the highlighted button with the
   // picture over its right side, and a grid of pill buttons, 10 to a sheet. Placeholder buttons do nothing.
-  // Cable Box Setup lists settings instead: Left and Right pick a value. A change applies and is saved at once.
+  // Guide Setup and Cable Box Setup list settings instead: Left and Right pick a value. A change applies and is saved at once.
   // On Guide Colors Setup the highlighted palette is shown at once, Enter keeps it, and Esc puts back the kept one.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, openTitleSearch, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, openTitleSearch, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10;
@@ -71,7 +71,7 @@
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
       ] },
       setup: { heading: 'Setup', icon: WRENCH, back: 'main', buttons: [
-        { name: 'Guide Setup', about: 'Configure the general settings for your program guide.', press: null },
+        { name: 'Guide Setup', about: 'Configure the general settings for your program guide.', press: () => openSubpage('guide') },
         { name: 'Favorite Lists Setup', about: 'Create and edit your lists of favorite channels.', press: null },
         { name: 'Guide Colors Setup', about: 'Choose the colors for your program guide.',
           press: () => openSubpage('colors', palettes.findIndex(palette => palette.key === keptPalette())) },
@@ -81,6 +81,7 @@
         { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableMagnifierPath(), press: () => openTitleSearch() },
         LISTINGS_BY_CHANNEL,
       ] },
+      guide: { heading: 'Guide Setup', icon: WRENCH, back: 'setup', buttons: guideSettings },
       cableBox: { heading: 'Cable Box Setup', icon: WRENCH, back: 'setup', buttons: [
         { name: 'Aspect Ratio', about: 'Choose the shape of your screen.', choices: aspects.map(aspect => aspect.name),
           get chosen() { return aspects.findIndex(aspect => aspect.key === keptAspect()); }, change: index => changeAspect(aspects[index].key) },

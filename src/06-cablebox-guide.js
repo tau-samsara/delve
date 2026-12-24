@@ -3,7 +3,7 @@
   // and a line of key hints. Opened from Favorites, or after F, it lists only favorite channels. Listings come from startCableSchedule; keys come from 03-cablebox.js.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableGuide({ schedule, visibleChannels, currentChannelId, favorites, watch, showInfo }) {
+  function startCableGuide({ schedule, guideSetup, visibleChannels, currentChannelId, favorites, watch, showInfo }) {
     const ROWS = 5;
     const NO_FAVORITES = 'You have no favorite channels. To add one, press I on a program in the guide, then choose the heart.';
     const REFRESH_MS = 15000;
@@ -71,7 +71,7 @@
     let favoritesOnly = false;
     const listedChannels = () => (favoritesOnly ? visibleChannels().filter(channel => favorites.has(channel.id)) : visibleChannels());
     const noFavorites = () => favoritesOnly && visibleChannels().length > 0 && !listedChannels().length;
-    const rows = createCableGuideRows({ rowCount: ROWS, schedule, visibleChannels: listedChannels, currentChannelId, favorites, onDetails: render });
+    const rows = createCableGuideRows({ doubleRowCount: ROWS, guideSetup, schedule, visibleChannels: listedChannels, currentChannelId, favorites, onDetails: render });
     const isLoading = () => rows.isLoading() && !noFavorites();
     const { selectedChannel, selectedProgram } = rows;
     let guide = null, parts = null, refreshTimer = 0;
@@ -142,9 +142,10 @@
       parts.channel.textContent = channel ? cableChannelNumber(channel) + ' ' + channel.name : '';
       parts.title.textContent = program ? program.title : '';
       parts.slot.textContent = program && Number.isFinite(program.end) ? cableTimeSlot(program.start, program.end) : '';
-      const details = channel && program ? schedule.programDetails(channel, program.title, render) : null;
+      const details = channel && program && !program.shows ? schedule.programDetails(channel, program.title, render) : null;
       parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property
-      parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
+      if (program && program.shows) parts.desc.textContent = cableMarathonTitles(program);
+      else parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
     }
 
     function open(options) {
