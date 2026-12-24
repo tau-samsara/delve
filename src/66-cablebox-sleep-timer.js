@@ -4,7 +4,7 @@
   // The same goes for the site's STILL WATCHING? screen, which comes up after four hours without a key.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableSleepTimer({ ended }) {
+  function startCableSleepTimer({ onChange }) {
     const CHOICES = [0, 15, 30, 45, 60];   // the site's minutes; 0 is off
     const RETRY_MS = 1000;
     const TRIES_BEFORE_WARNING = 10;
@@ -71,6 +71,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
         if (await pressSiteButtons(minutes)) {
           running = minutes;
           endsAt = Date.now() + minutes * 60000;
+          onChange();
           continue;
         }
         if (tries === TRIES_BEFORE_WARNING) console.warn('[delve] #stage-key-cog sleep buttons not found; Cable box Sleep Timer unavailable');
@@ -84,7 +85,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
     new MutationObserver(() => {
       if (wasFading && !isFading()) {   // run out or woken: the site's timer is off
         chosen = running = 0;
-        ended();
+        onChange();
       }
       wasFading = isFading();
     }).observe(root, { attributes: true, attributeFilter: ['class'] });

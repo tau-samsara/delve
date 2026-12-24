@@ -63,7 +63,7 @@
 .delve-cablebox-guide-cell--movie { background: var(--cb-movie); }
 .delve-cablebox-guide-cell--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 .delve-cablebox-guide-heart { width: 0.75em; height: 0.75em; margin-left: 0.3em; }
-.delve-cablebox-guide-blank { background: var(--cb-bar); }   /* below the last of fewer channels than rows */
+.delve-cablebox-guide-blank { background: var(--cb-bar); margin-bottom: calc(var(--cb-line-width) * -1); }   /* below the last of fewer channels than rows, over the bottom line */
 .delve-cablebox-guide-end { background: var(--cb-program); }
 `;
 
@@ -98,8 +98,17 @@
     let channels = [], top = 0, row = 0, windowStart = 0, focus = 0, onChannel = false;
     const firstColumn = () => halfHourFloor(Date.now());
     const lastStart = () => firstColumn() + AHEAD_MS;
-    const channelAt = offset => channels[((top + offset) % channels.length + channels.length) % channels.length];
-    const selectedChannel = () => (channels.length ? channelAt(row) : null);
+    const lastTop = () => Math.max(0, channels.length - rowCount);   // the list ends on a full screen
+    const selectedChannel = () => channels[top + row] || null;
+    function openAt(index) {
+      top = Math.min(index, lastTop());
+      row = index - top;
+    }
+    function scrollTo(index) {
+      if (index < top) top = index;
+      else if (index >= top + rowCount) top = index - rowCount + 1;
+      row = index - top;
+    }
     function programAt(channel, time) {
       const list = schedule.programs(channel.id, time, time + 1);
       return list.find(program => program.start <= time) || null;
@@ -109,9 +118,7 @@
     const isLoading = () => !channels.length || !schedule.isReady();
     function startAtCurrentChannel() {
       channels = visibleChannels();
-      const index = channels.findIndex(channel => channel.id === currentChannelId());
-      top = index === -1 ? 0 : index;
-      row = 0;
+      openAt(Math.max(0, channels.findIndex(channel => channel.id === currentChannelId())));
     }
     function startNow() {
       startAtCurrentChannel();
@@ -134,7 +141,7 @@
       const program = selectedProgram();
       const rows = [];
       for (let offset = 0; offset < Math.min(rowCount, channels.length); offset++) {
-        const rowChannel = channelAt(offset);
+        const rowChannel = channels[top + offset];
         const line = node('div', 'delve-cablebox-guide-row');
         const name = node('div', 'delve-cablebox-guide-channel');
         name.classList.toggle('delve-cablebox-guide-channel--on', offset === row && onChannel);
@@ -198,34 +205,38 @@
       while (focus >= windowStart + WINDOW_MS) windowStart += COLUMN_MS;
       while (focus < windowStart && windowStart > firstColumn()) windowStart -= COLUMN_MS;
     }
-    function moveDown(rows) {
-      if (!channels.length) return;
-      const next = row + rows;
-      if (Math.abs(rows) === 1 && next >= 0 && next < Math.min(rowCount, channels.length)) row = next;
-      else top = ((top + rows) % channels.length + channels.length) % channels.length;
+    // Down from the last channel goes to the first, and Up from the first to the last.
+    function moveDown(step) {
+      if (channels.length) scrollTo((top + row + step + channels.length) % channels.length);
+    }
+    function turnPage(direction) {
+      const end = direction > 0 ? lastTop() : 0;
+      if (top === end) top = lastTop() - end;   // the other end
+      else top = Math.max(0, Math.min(top + direction * rowCount, lastTop()));
     }
 
-    // A typed channel number: that channel becomes the top row, highlighted at the same time of day.
+    // A typed channel number: that channel becomes the top row, or as near it as the end of the list allows, at the same time of day.
     function highlight(channel) {
-      top = channels.findIndex(candidate => candidate.id === channel.id);
-      if (top === -1) startAtCurrentChannel();
-      row = 0;
+      const index = channels.findIndex(candidate => candidate.id === channel.id);
+      if (index === -1) startAtCurrentChannel();
+      else openAt(index);
     }
 
-    // Reads the channels again; when the highlighted one is gone, the next one takes its place.
+    // Reads the channels again; when the highlighted one is gone, the next one takes its place, or the last.
     function refreshChannels() {
-      const inOrder = channels.map((_, offset) => channelAt(offset));
+      const fromHighlighted = channels.slice(top + row);
       channels = visibleChannels();
-      top = Math.max(0, channels.indexOf(inOrder.find(channel => channels.includes(channel))));
-      row = Math.max(0, Math.min(row, rowCount - 1, channels.length - 1));
+      const next = channels.indexOf(fromHighlighted.find(channel => channels.includes(channel)));
+      top = Math.min(top, lastTop());
+      scrollTo(next === -1 ? Math.max(0, channels.length - 1) : next);
     }
 
     // True when the key moved the highlight.
     function move(name) {
       if (name === 'ArrowUp') moveDown(-1);
       else if (name === 'ArrowDown') moveDown(1);
-      else if (name === 'PageUp') moveDown(-rowCount);
-      else if (name === 'PageDown') moveDown(rowCount);
+      else if (name === 'PageUp') turnPage(-1);
+      else if (name === 'PageDown') turnPage(1);
       else if (name === 'ArrowLeft') moveAcross(-1);
       else if (name === 'ArrowRight') moveAcross(1);
       else return false;

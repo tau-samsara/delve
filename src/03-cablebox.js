@@ -146,7 +146,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     // The clock is Delve's own 24-hour clock setting.
     const showClock24 = on => root.classList.toggle('delve-cablebox-clock24', on);
     showClock24(keptKey('clock24', [{ key: false }, { key: true }]));
-    const sleepTimer = startCableSleepTimer({ ended: () => mainMenu.render() });
+    const sleepTimer = startCableSleepTimer({ onChange: () => mainMenu.render() });
     const mainMenu = startCableMainMenu({
       palettes: cableBoxPalettes(), keptPalette: keptPaletteKey, previewPalette: showPalette,
       keepPalette: key => keepSetting('cableBoxPalette', key),

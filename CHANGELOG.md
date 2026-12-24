@@ -4,6 +4,18 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.62] - 2026-12-24
+
+### Changed
+
+- Cable box: the guide and mini-guide stop at the last channel instead of running on into the first. Down from the last channel goes back to the first, and Up from the first goes to the last.
+- Cable box: Page Up and Page Down in the guide and mini-guide stop at the ends of the list; one more press goes to the other end.
+
+### Fixed
+
+- Cable box: the Favorites guide no longer shows a stray line above the bottom strip when there are fewer than five favorites.
+- Cable box: the minutes left on the Sleep Timer show as soon as it is set.
+
 ## [0.44.61] - 2026-12-24
 
 ### Fixed
