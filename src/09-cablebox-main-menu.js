@@ -7,7 +7,7 @@
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, openTitleSearch, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, openFavoritesSetup, openTitleSearch, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10;
@@ -60,7 +60,7 @@
     const WRENCH = 'M14.5 3.5a5 5 0 0 0-5.6 6.7L3.4 15.7a2 2 0 0 0 2.9 2.9l5.5-5.5a5 5 0 0 0 6.7-5.6l-3 3-2.6-.6-.6-2.6z';
     const LISTINGS_BY_CHANNEL = { name: 'TV Listings By Channel', about: 'View a list of TV shows by channel and time.',
       icon: cableListByChannelPath(), press: () => openChannelList() };
-    // back is the page Esc returns to (none, or the menu opened on this page: Esc closes); press is null until the button's screen exists;
+    // back is the page Esc returns to (none, or the menu opened on this page: Esc closes);
     // highlight runs when a button is highlighted, leave when the page is left.
     // A button with choices is a setting; chosen is the index of its value, change applies it.
     const PAGES = {
@@ -72,7 +72,7 @@
       ] },
       setup: { heading: 'Setup', icon: WRENCH, back: 'main', buttons: [
         { name: 'Guide Setup', about: 'Configure the general settings for your program guide.', press: () => openSubpage('guide') },
-        { name: 'Favorite Lists Setup', about: 'Create and edit your lists of favorite channels.', press: null },
+        { name: 'Favorite Lists Setup', about: 'Add and remove your favorite channels.', press: () => openFavoritesSetup() },
         { name: 'Guide Colors Setup', about: 'Choose the colors for your program guide.',
           press: () => openSubpage('colors', palettes.findIndex(palette => palette.key === keptPalette())) },
         { name: 'Cable Box Setup', about: 'Configure the general settings for your cable box.', press: () => openSubpage('cableBox') },

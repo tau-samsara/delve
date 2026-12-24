@@ -43,19 +43,7 @@
   line-height: 1.2; min-height: 0; overflow: hidden;
 }
 ${cableMarathonCss()}
-.delve-cablebox-program-more { position: absolute; left: max(50%, var(--u) * 80); top: calc(var(--u) * 6.15); transform: translate(-50%, -50%); }
-.delve-cablebox-program-actions {
-  position: relative; display: flex; flex-direction: column; gap: calc(var(--u) * 0.5); padding: calc(var(--u) * 1.9) calc(var(--u) * 2.4) 0 var(--cb-text-left);
-  background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); border-top: var(--cb-divider-width) solid var(--cb-divider);
-}
-.delve-cablebox-program-buttons { display: flex; gap: calc(var(--u) * 1.5); }
-.delve-cablebox-program-button {
-  display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: calc(var(--u) * 9.5); height: calc(var(--u) * 8.5);
-  background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.3) rgb(0 0 0 / 0.55);
-}
-.delve-cablebox-program-button > svg { width: 80%; height: 80%; }
-.delve-cablebox-program-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
-`;
+${cableButtonStripCss()}`;
     const SVG = 'http://www.w3.org/2000/svg';
     const ICONS = {   // [tag, attributes] on a 24-unit square
       back: [['path', { d: cableBackPath(), fill: 'currentColor', stroke: 'none' }]],
@@ -247,6 +235,22 @@ ${cableMarathonCss()}
     return { open, close, isOpen, key };
   }
 
+  // The strip of action buttons under a program or a list, with the arrow for more rows.
+  function cableButtonStripCss() {
+    return `.delve-cablebox-program-more { position: absolute; left: max(50%, var(--u) * 80); top: calc(var(--u) * 6.15); transform: translate(-50%, -50%); }
+.delve-cablebox-program-actions {
+  position: relative; display: flex; flex-direction: column; gap: calc(var(--u) * 0.5); padding: calc(var(--u) * 1.9) calc(var(--u) * 2.4) 0 var(--cb-text-left);
+  background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); border-top: var(--cb-divider-width) solid var(--cb-divider);
+}
+.delve-cablebox-program-buttons { display: flex; gap: calc(var(--u) * 1.5); }
+.delve-cablebox-program-button {
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: calc(var(--u) * 9.5); height: calc(var(--u) * 8.5);
+  background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.3) rgb(0 0 0 / 0.55);
+}
+.delve-cablebox-program-button > svg { width: 80%; height: 80%; }
+.delve-cablebox-program-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
+`;
+  }
   // The Back button's arrow, on a 24-unit square.
   function cableBackPath() {
     return 'M10.2 2.8 2.6 8.8l7.6 6v-3.6c5.6-.2 8.3 2.3 5.6 9.5C22.4 14.6 20.8 6.6 10.2 6.4z';

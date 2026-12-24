@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.70] - 2026-12-24
+
+### Added
+
+- Cable box: Favorite Lists Setup, on the Setup page, lists every channel. Enter adds the highlighted one to your favorites or removes it.
+- The list can be sorted by number, name, watchers or favorites with Left and Right.
+
 ## [0.44.69] - 2026-12-24
 
 ### Added

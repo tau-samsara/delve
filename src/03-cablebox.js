@@ -43,7 +43,7 @@ html.delve-cablebox body > .delve-cablebox-volume { text-shadow: none; }
 .delve-cablebox-mature-icon { width: 1.41em; height: 1.12em; filter: drop-shadow(var(--cb-text-shadow)); }
 .delve-cablebox-more-icon { width: calc(var(--cb-u) * 3.6); height: calc(var(--cb-u) * 3.6); filter: drop-shadow(var(--cb-text-shadow)); }
 /* The name sits a little above the clock's line. */
-:is(.delve-cablebox-guide-name, .delve-cablebox-main-name, .delve-cablebox-program-name, .delve-cablebox-list-name, .delve-cablebox-search-name) {
+:is(.delve-cablebox-guide-name, .delve-cablebox-main-name, .delve-cablebox-program-name, .delve-cablebox-list-name, .delve-cablebox-favorites-name, .delve-cablebox-search-name) {
   position: relative; top: calc(var(--cb-u) * -1.3);
 }
 html.delve-cablebox .stage-video-wrap {
@@ -157,6 +157,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       changeClock24: on => { showClock24(on); keepSetting('clock24', on); },
       sleepTimer, guideSettings: guideSetup.settings,
       openTitleSearch: () => titleSearch.open(), openGuide: () => switchTo(guide), openChannelList: () => channelList.open(),
+      openFavoritesSetup: () => favoritesSetup.open(),
     });
     const quickMenu = startCableQuickMenu({
       openMainMenu: () => switchTo(mainMenu), openGuide: () => switchTo(guide),
@@ -164,7 +165,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       openFavorites: () => switchTo(guide, { favoritesOnly: true }),
     });
     function switchTo(screen, options) {
-      [programView, airtimes, titleSearch, channelList, guide, mainMenu].forEach(openScreen => openScreen.close());
+      [programView, airtimes, titleSearch, channelList, favoritesSetup, guide, mainMenu].forEach(openScreen => openScreen.close());
       screen.open(options);
     }
     const programView = startCableProgramView({
@@ -178,6 +179,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const showInfoFromMenu = (channel, program, goBack) => programView.open(channel, program, { backLabel: 'Go back to the previous screen', goBack });
     const titleSearch = startCableTitleSearch({ schedule, visibleChannels, showInfo: showInfoFromMenu });
     const channelList = startCableChannelList({ schedule, visibleChannels, currentChannelId, showInfo: showInfoFromMenu });
+    const favoritesSetup = startCableFavoritesSetup({ visibleChannels, favorites });
     const airtimes = startCableAirtimes({ schedule, visibleChannels, showInfo: showInfoFromMenu });
     const miniGuide = startCableMiniGuide({
       schedule, guideSetup, visibleChannels, currentChannelId, favorites, watch: watchChannel,
@@ -247,7 +249,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       else if (current) banner.showMessage(current, 'No favorite channels');
     }
 
-    const openListings = () => [channelList, miniGuide, guide].find(screen => screen.isOpen());
+    const openListings = () => [favoritesSetup, channelList, miniGuide, guide].find(screen => screen.isOpen());
     const channelInput = startCableChannelInput({
       maxDigits: SITE_DIAL_DIGITS, banner,
       guide: {
@@ -341,11 +343,15 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         if (once || event.key === 'Backspace' || event.key.startsWith('Arrow') || event.key.startsWith('Page')) titleSearch.key(event.key);
         return;
       }
-      if (mainMenu.isOpen() && !channelList.isOpen()) {
+      if (mainMenu.isOpen() && !channelList.isOpen() && !favoritesSetup.isOpen()) {
         if (once) mainMenu.key(event.key);
         return;
       }
       if (once && canTypeChannel() && channelInput.key(event.key)) return;
+      if (favoritesSetup.isOpen()) {
+        if (once || event.key === 'ArrowUp' || event.key === 'ArrowDown' || event.key.startsWith('Page')) favoritesSetup.key(event.key);
+        return;
+      }
       if (channelList.isOpen()) {
         if (once || event.key.startsWith('Arrow') || event.key.startsWith('Page')) channelList.key(event.key);
         return;

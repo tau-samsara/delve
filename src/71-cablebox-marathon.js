@@ -38,27 +38,8 @@ ${cableListRowCss()}`;
       const next = marathon.shows[index + 1];
       return { title, start, end: next ? next.start : marathon.end, shows: null };
     });
-    let selected = Math.max(0, programs.findIndex(program => program.start <= Date.now() && program.end > Date.now()));
-    let inRows = true;
-    const pageStart = () => Math.floor(selected / ROWS) * ROWS;
-    const lastOnPage = () => Math.min(pageStart() + ROWS, programs.length) - 1;
-    function turnPage(direction) {
-      const start = pageStart() + direction * ROWS;
-      if (start >= 0 && start < programs.length) selected = start;
-    }
-    // Down from the page's last row goes to the buttons, and Up from them back to that row.
-    const MOVES = {
-      ArrowUp: () => {
-        selected = inRows ? Math.max(pageStart(), selected - 1) : lastOnPage();
-        inRows = true;
-      },
-      ArrowDown: () => {
-        if (inRows && selected < lastOnPage()) selected++;
-        else inRows = false;
-      },
-      PageUp: () => { inRows = true; turnPage(-1); },
-      PageDown: () => { inRows = true; turnPage(1); },
-    };
+    const onNow = programs.findIndex(program => program.start <= Date.now() && program.end > Date.now());
+    const rows = createCablePagedRows({ rowsPerPage: ROWS, count: () => programs.length, selected: Math.max(0, onNow) });
     function draw() {
       const cell = (className, text) => {
         const element = document.createElement('span');
@@ -69,17 +50,11 @@ ${cableListRowCss()}`;
       const head = document.createElement('div');
       head.className = 'delve-cablebox-marathon-head';
       head.append(cell('delve-cablebox-marathon-name', marathon.title), cell('delve-cablebox-marathon-length', cableMarathonLength(marathon)));
-      return [head, ...programs.slice(pageStart(), pageStart() + ROWS).map((program, offset) => {
+      return [head, ...programs.slice(rows.pageStart(), rows.pageStart() + ROWS).map((program, offset) => {
         const row = cableListRow(program.start, program.title);
-        row.classList.toggle('delve-cablebox-list-row--on', inRows && pageStart() + offset === selected);
+        row.classList.toggle('delve-cablebox-list-row--on', rows.isInRows() && rows.pageStart() + offset === rows.selected());
         return row;
       })];
     }
-    return {
-      moves: MOVES, turnPage, draw,
-      isInRows: () => inRows,
-      selectedProgram: () => programs[selected],
-      hasPages: () => programs.length > ROWS,
-      hasMore: () => pageStart() + ROWS < programs.length,
-    };
+    return { ...rows, draw, selectedProgram: () => programs[rows.selected()] };
   }

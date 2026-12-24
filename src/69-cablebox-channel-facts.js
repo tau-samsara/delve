@@ -3,12 +3,20 @@
   // (hidden) guide, and the line-up version on the air (the channel's own screen), from the lineup.
   // 03-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
+  function cableWatcherCounter(channel) {
+    const row = [...document.querySelectorAll('.grid-row[data-channel]')].find(siteRow => siteRow.dataset.channel === channel.id);
+    return row && row.querySelector('.grid-channel-viewers');
+  }
+  // NaN when the site shows no count for the channel.
+  function cableWatcherNumber(channel) {
+    const counter = cableWatcherCounter(channel);
+    return counter ? parseInt((counter.title || counter.textContent).replace(/\D/g, ''), 10) : NaN;
+  }
   function createCableWatcherCount() {
     let warned = false;
     // The site's eye icon and "67" ("67 watching" without the icon), or '' when the site shows no count for the channel.
     return channel => {
-      const row = [...document.querySelectorAll('.grid-row[data-channel]')].find(siteRow => siteRow.dataset.channel === channel.id);
-      const counter = row && row.querySelector('.grid-channel-viewers');
+      const counter = cableWatcherCounter(channel);
       if (!counter) {
         if (!warned && !document.querySelector('.grid-channel-viewers')) {
           warned = true;
@@ -16,7 +24,7 @@
         }
         return '';
       }
-      const count = parseInt((counter.title || counter.textContent).replace(/\D/g, ''), 10);
+      const count = cableWatcherNumber(channel);
       if (!Number.isFinite(count)) return '';
       const label = count.toLocaleString('en-US') + ' watching';
       const eye = counter.querySelector('svg');
