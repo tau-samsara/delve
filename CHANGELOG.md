@@ -4,6 +4,12 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.47] - 2026-12-23
+
+### Changed
+
+- Cable box: the button panel in Other Airtimes is the same height as on the program screen, so the buttons stay in place between the two. The rows above it are shorter.
+
 ## [0.44.46] - 2026-12-23
 
 ### Added
