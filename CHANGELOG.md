@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.66] - 2026-12-24
+
+### Added
+
+- Cable box: with a channel highlighted in the guide, the top shows how many people are watching it, with the site's eye icon.
+- Cable box: the same place shows the channel's line-up version and the date it started.
+
 ## [0.44.65] - 2026-12-24
 
 ### Added

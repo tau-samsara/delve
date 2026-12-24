@@ -44,6 +44,8 @@
 .delve-cablebox-guide-about { grid-column: 1 / 3; display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
 .delve-cablebox-guide-about-icon { flex: none; width: calc(var(--u) * 7.2); height: calc(var(--u) * 7.2); }
 .delve-cablebox-guide-about-text { min-width: 0; }
+.delve-cablebox-guide-about-facts { flex: none; margin-left: auto; text-align: right; white-space: nowrap; }
+.delve-cablebox-guide-about-facts svg { width: 1em; height: 1em; margin-right: .3em; vertical-align: -.12em; }
 .delve-cablebox-guide-about-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-guide-keys {
   display: flex; align-items: center; padding-left: var(--cb-text-left); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
@@ -65,6 +67,7 @@
       return element;
     };
 
+    const channelFacts = createCableChannelFacts();
     let favoritesOnly = false;
     const listedChannels = () => (favoritesOnly ? visibleChannels().filter(channel => favorites.has(channel.id)) : visibleChannels());
     const noFavorites = () => favoritesOnly && visibleChannels().length > 0 && !listedChannels().length;
@@ -130,7 +133,13 @@
       if (showsChannel) {
         const text = node('div', 'delve-cablebox-guide-about-text');
         text.append(node('div', '', cableChannelNumber(channel)), node('div', '', channel.name));
-        parts.about.replaceChildren(...[cableChannelIcon(channel, 'delve-cablebox-guide-about-icon'), text].filter(Boolean));
+        const facts = node('div', 'delve-cablebox-guide-about-facts');
+        facts.append(...[channelFacts.lineup(channel), channelFacts.watchers(channel)].filter(Boolean).map(fact => {
+          const line = node('div');
+          line.append(fact);
+          return line;
+        }));
+        parts.about.replaceChildren(...[cableChannelIcon(channel, 'delve-cablebox-guide-about-icon'), text, facts].filter(Boolean));
         parts.desc.textContent = channel.description;
         return;
       }

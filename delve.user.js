@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.65
+// @version      0.44.66
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -959,6 +959,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 .delve-cablebox-guide-about { grid-column: 1 / 3; display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
 .delve-cablebox-guide-about-icon { flex: none; width: calc(var(--u) * 7.2); height: calc(var(--u) * 7.2); }
 .delve-cablebox-guide-about-text { min-width: 0; }
+.delve-cablebox-guide-about-facts { flex: none; margin-left: auto; text-align: right; white-space: nowrap; }
+.delve-cablebox-guide-about-facts svg { width: 1em; height: 1em; margin-right: .3em; vertical-align: -.12em; }
 .delve-cablebox-guide-about-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-guide-keys {
   display: flex; align-items: center; padding-left: var(--cb-text-left); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
@@ -980,6 +982,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       return element;
     };
 
+    const channelFacts = createCableChannelFacts();
     let favoritesOnly = false;
     const listedChannels = () => (favoritesOnly ? visibleChannels().filter(channel => favorites.has(channel.id)) : visibleChannels());
     const noFavorites = () => favoritesOnly && visibleChannels().length > 0 && !listedChannels().length;
@@ -1045,7 +1048,13 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       if (showsChannel) {
         const text = node('div', 'delve-cablebox-guide-about-text');
         text.append(node('div', '', cableChannelNumber(channel)), node('div', '', channel.name));
-        parts.about.replaceChildren(...[cableChannelIcon(channel, 'delve-cablebox-guide-about-icon'), text].filter(Boolean));
+        const facts = node('div', 'delve-cablebox-guide-about-facts');
+        facts.append(...[channelFacts.lineup(channel), channelFacts.watchers(channel)].filter(Boolean).map(fact => {
+          const line = node('div');
+          line.append(fact);
+          return line;
+        }));
+        parts.about.replaceChildren(...[cableChannelIcon(channel, 'delve-cablebox-guide-about-icon'), text, facts].filter(Boolean));
         parts.desc.textContent = channel.description;
         return;
       }
@@ -12173,4 +12182,47 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
     return [3.5, 8.3, 13.1, 17.9].map(y => `M2 ${y}h6.5v3H2zM10 ${y}h12v3H10z`).join('');
   }
 
+  // ---------------------------------------------------------------------------
+  // Cable box channel facts, beside the channel's name at the top of the guide: how many are watching, from the site's own
+  // (hidden) guide, and the line-up version on the air, from the lineup.
+  // 03-cablebox.js returns before this file runs; the guide calls these hoisted functions, so nothing here may sit outside them.
+  // ---------------------------------------------------------------------------
+  function createCableChannelFacts() {
+    let warned = false;
+    // The site's eye icon and "67" ("67 watching" without the icon), or '' when the site shows no count for the channel.
+    function watchers(channel) {
+      const row = [...document.querySelectorAll('.grid-row[data-channel]')].find(siteRow => siteRow.dataset.channel === channel.id);
+      const counter = row && row.querySelector('.grid-channel-viewers');
+      if (!counter) {
+        if (!warned && !document.querySelector('.grid-channel-viewers')) {
+          warned = true;
+          console.warn('[delve] .grid-channel-viewers not found; Cable box watcher counts unavailable');
+        }
+        return '';
+      }
+      const count = parseInt((counter.title || counter.textContent).replace(/\D/g, ''), 10);
+      if (!Number.isFinite(count)) return '';
+      const label = count.toLocaleString('en-US') + ' watching';
+      const eye = counter.querySelector('svg');
+      if (!eye) return label;
+      const eyeAndCount = document.createElement('span');
+      eyeAndCount.title = label;
+      eyeAndCount.append(eye.cloneNode(true), count.toLocaleString('en-US'));
+      return eyeAndCount;
+    }
+    // "v7 (12-14)": the newest version already in effect and the day it began, with the year if not this one; '' without one.
+    function lineup(channel) {
+      const now = new Date();
+      const [version] = channel.versions
+        .filter(candidate => candidate && Number.isInteger(candidate.v) && !(candidate.effectiveAtMs > now))
+        .sort((a, b) => b.v - a.v);
+      if (!version) return '';
+      if (!(version.effectiveAtMs > 0)) return 'v' + version.v;
+      const began = new Date(version.effectiveAtMs);
+      const parts = [began.getMonth() + 1, began.getDate()].map(part => String(part).padStart(2, '0'));
+      if (began.getFullYear() !== now.getFullYear()) parts.push(began.getFullYear());
+      return 'v' + version.v + ' (' + parts.join('-') + ')';
+    }
+    return { watchers, lineup };
+  }
 })();
