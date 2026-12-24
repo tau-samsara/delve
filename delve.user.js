@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.53
+// @version      0.44.54
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -673,6 +673,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const WAIT_MS = 20000;
     const ROWS_WAIT_MS = 5000;
 
+    const MOVIE_CELLS_ON = false;   // off until movies can be told apart more reliably
     // The site has no program types: a movie is a long program outside a series, on a film channel or with a director.
     const FILM_CHANNEL_MOVIE_MINUTES = 40, OTHER_MOVIE_MINUTES = 60;
     function isMovie(channel, item, detail) {
@@ -738,7 +739,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       });
       return null;
     }
-    const isMovieTitle = (channel, title, onFound) => (programDetails(channel, title, onFound) || { movie: false }).movie;
+    const isMovieTitle = (channel, title, onFound) => MOVIE_CELLS_ON && (programDetails(channel, title, onFound) || { movie: false }).movie;
 
     // "4:43 PM" on the day that puts it nearest `near` (ms).
     function clockNear(text, near) {

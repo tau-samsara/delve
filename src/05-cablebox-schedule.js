@@ -12,6 +12,7 @@
     const WAIT_MS = 20000;
     const ROWS_WAIT_MS = 5000;
 
+    const MOVIE_CELLS_ON = false;   // off until movies can be told apart more reliably
     // The site has no program types: a movie is a long program outside a series, on a film channel or with a director.
     const FILM_CHANNEL_MOVIE_MINUTES = 40, OTHER_MOVIE_MINUTES = 60;
     function isMovie(channel, item, detail) {
@@ -77,7 +78,7 @@
       });
       return null;
     }
-    const isMovieTitle = (channel, title, onFound) => (programDetails(channel, title, onFound) || { movie: false }).movie;
+    const isMovieTitle = (channel, title, onFound) => MOVIE_CELLS_ON && (programDetails(channel, title, onFound) || { movie: false }).movie;
 
     // "4:43 PM" on the day that puts it nearest `near` (ms).
     function clockNear(text, near) {
