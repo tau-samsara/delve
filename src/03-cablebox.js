@@ -317,8 +317,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       const once = !event.repeat;
       if (miniGuide.isOpen()) miniGuide.keepOpen();
       const typingTitle = titleSearch.isOpen() && ![programView, airtimes, quickMenu].some(screen => screen.isOpen());
-      const typesM = typingTitle && event.key.toUpperCase() === 'M';
-      if (!typesM && volume.key(event.key, once)) return;
+      const typesCharacter = typingTitle && event.key.length === 1;
+      if (!typesCharacter && volume.key(event.key, once)) return;
       turnSoundOn();
       if (quickMenu.isOpen()) {
         if (once) quickMenu.key(event.key);

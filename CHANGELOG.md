@@ -4,6 +4,16 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.68] - 2026-12-24
+
+### Added
+
+- Cable box: TV Title Search takes special characters, typed on the keyboard or picked from a page that the new ?!& key opens. With one in the search, the title must contain exactly what was typed.
+
+### Changed
+
+- Cable box: + and - type into TV Title Search instead of changing the volume there.
+
 ## [0.44.67] - 2026-12-24
 
 ### Changed

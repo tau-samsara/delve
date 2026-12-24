@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.67
+// @version      0.44.68
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -376,8 +376,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       const once = !event.repeat;
       if (miniGuide.isOpen()) miniGuide.keepOpen();
       const typingTitle = titleSearch.isOpen() && ![programView, airtimes, quickMenu].some(screen => screen.isOpen());
-      const typesM = typingTitle && event.key.toUpperCase() === 'M';
-      if (!typesM && volume.key(event.key, once)) return;
+      const typesCharacter = typingTitle && event.key.length === 1;
+      if (!typesCharacter && volume.key(event.key, once)) return;
       turnSoundOn();
       if (quickMenu.isOpen()) {
         if (once) quickMenu.key(event.key);
@@ -11246,7 +11246,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   }
 
   // ---------------------------------------------------------------------------
-  // Cable box Title Search (from the Search Menu): letters on the left, picked with the arrows or typed on the keyboard, and
+  // Cable box Title Search (from the Search Menu): letters or special characters on the left, picked with the arrows or typed on the keyboard, and
   // the matching program titles of the next 24 hours on the right. Enter on a title opens its program screen.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
@@ -11256,11 +11256,13 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
     const RESULT_ROWS = 7;
     const MAX_LENGTH = 40;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
-    const BACKSPACE = 'Backspace', SPACE = ' ';
+    const BACKSPACE = 'Backspace', SPACE = ' ', SWITCH_PAGE = 'SwitchPage';
     const LETTER_ROWS = ['ABCDEF', 'GHIJKL', 'MNOPQR', 'STUVWX', 'YZ1234', '567890'];
-    const COLUMNS = 6;
-    // Backspace and Sp are three columns wide.
-    const KEY_ROWS = [[BACKSPACE, BACKSPACE, BACKSPACE, SPACE, SPACE, SPACE], ...LETTER_ROWS.map(letters => [...letters])];
+    const SYMBOL_ROWS = ['!"#$%&', '\'()*+,', '-./:;<', '=>?@[\\', ']^_`{|', '}~'];
+    const COLUMNS = 6, WIDE_KEY_COLUMNS = 2;
+    const WIDE_KEYS = [BACKSPACE, BACKSPACE, SPACE, SPACE, SWITCH_PAGE, SWITCH_PAGE];
+    const LETTER_PAGE = [WIDE_KEYS, ...LETTER_ROWS.map(letters => [...letters])];
+    const SYMBOL_PAGE = [WIDE_KEYS, ...SYMBOL_ROWS.map(symbols => [...symbols])];
         const SEARCH_CSS = `
 .delve-cablebox-search {
   --u: var(--cb-u); --search-columns: 6.3% 28.5% 1fr; --search-right: calc(var(--cb-width) * 0.082); --cb-tick-width: calc(var(--cb-u) * 0.8);
@@ -11304,9 +11306,10 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
   border-bottom: calc(var(--u) * 0.7) solid var(--cb-line);
 }
 .delve-cablebox-search-text > span { flex: none; }
-.delve-cablebox-search-keys { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 0.5); background: var(--cb-line); border-bottom: calc(var(--u) * 0.7) solid var(--cb-line); }
+.delve-cablebox-search-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 0.5); background: var(--cb-line); border-bottom: calc(var(--u) * 0.7) solid var(--cb-line); }
 .delve-cablebox-search-keys > .delve-cablebox-search-key { background: var(--cb-program); }
 .delve-cablebox-search-letters { display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); grid-auto-rows: minmax(0, 1fr); min-height: 0; padding: calc(var(--u) * 0.9) calc(var(--u) * 0.6); }
+.delve-cablebox-search-letters[hidden] { display: none; }
 .delve-cablebox-search-key { display: grid; place-items: center; line-height: 1; min-height: 0; }
 .delve-cablebox-search-key > svg { width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); }
 .delve-cablebox-search-key--on { box-shadow: inset 0 0 0 calc(var(--u) * 0.7) var(--cb-highlight); }
@@ -11367,11 +11370,17 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
         return element;
       };
       const wideKeys = node('div', 'delve-cablebox-search-keys');
-      wideKeys.append(keyElement(BACKSPACE), keyElement(SPACE));
-      const letters = node('div', 'delve-cablebox-search-letters');
-      letters.append(...LETTER_ROWS.flatMap(row => [...row]).map(keyElement));
+      parts.switchPage = keyElement(SWITCH_PAGE);
+      wideKeys.append(keyElement(BACKSPACE), keyElement(SPACE), parts.switchPage);
+      const keyGrid = rows => {
+        const grid = node('div', 'delve-cablebox-search-letters');
+        grid.append(...rows.flatMap(row => [...row]).map(keyElement));
+        return grid;
+      };
+      parts.letters = keyGrid(LETTER_ROWS);
+      parts.symbols = keyGrid(SYMBOL_ROWS);
       const entry = node('div', 'delve-cablebox-search-entry');
-      entry.append(parts.text, wideKeys, letters);
+      entry.append(parts.text, wideKeys, parts.letters, parts.symbols);
       const body = node('div', 'delve-cablebox-search-body');
       body.append(entry, parts.results);
 
@@ -11382,8 +11391,11 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       return screen;
     }
 
-    // Lower case, without accents and punctuation: the letters have neither.
-    const plainWords = title => title.normalize('NFD').replace(/[\u0300-\u036f'\u2019]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ');
+    const withoutAccents = title => title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const plainWords = title => withoutAccents(title).replace(/['\u2019]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ');
+    // Punctuation kept, with curly quotes and long dashes as the keyboard types them.
+    const exactWords = title => withoutAccents(title).replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"')
+      .replace(/[\u2010-\u2015]/g, '-').replace(/\s+/g, ' ');
     // Every title once, with its current or next showing: [{ title, words, sortKey, channel, program }], A to Z.
     function readTitles() {
       const now = Date.now(), byTitle = new Map();
@@ -11395,16 +11407,17 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       }
       return [...byTitle.values()].map(entry => {
         const words = plainWords(entry.title).trim() + ' ';
-        return { ...entry, words, sortKey: words.replace(/^(the|an|a) (?=.)/, '') };
+        return { ...entry, words, exact: exactWords(entry.title).trim() + ' ', sortKey: words.replace(/^(the|an|a) (?=.)/, '') };
       }).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
     }
 
     let text = '', titles = [], results = [];
-    let onResults = false, resultIndex = 0, firstShown = 0, keyRow = 1, keyColumn = 0;
+    let onResults = false, resultIndex = 0, firstShown = 0, keyPage = LETTER_PAGE, keyRow = 1, keyColumn = 0;
     let justTyped = false;   // on the keyboard: Enter then goes to the results
     function findResults() {
-      const wanted = plainWords(text).trimStart();
-      results = wanted ? titles.filter(entry => entry.words.includes(wanted)) : [];
+      const hasSymbol = /[^\p{L}\p{N} ]/u.test(text);
+      const wanted = (hasSymbol ? exactWords : plainWords)(text).trimStart();
+      results = wanted ? titles.filter(entry => (hasSymbol ? entry.exact : entry.words).includes(wanted)) : [];
     }
     function setText(changed) {
       text = changed.slice(0, MAX_LENGTH);
@@ -11462,7 +11475,10 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       parts.clock.textContent = cableTimeNow();
       parts.text.replaceChildren(node('span', '', text + '_'));
       parts.text.scrollLeft = parts.text.scrollWidth;   // a long entry shows its end
-      const highlightedKey = onResults ? null : KEY_ROWS[keyRow][keyColumn];
+      parts.letters.hidden = keyPage !== LETTER_PAGE;
+      parts.symbols.hidden = keyPage !== SYMBOL_PAGE;
+      parts.switchPage.textContent = keyPage === LETTER_PAGE ? '?!&' : 'ABC';
+      const highlightedKey = onResults ? null : keyPage[keyRow][keyColumn];
       screen.querySelectorAll('.delve-cablebox-search-key').forEach(element =>
         element.classList.toggle('delve-cablebox-search-key--on', element.dataset.key === highlightedKey));
       renderInfo();
@@ -11473,6 +11489,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       if (!ensureScreen()) return;
       root.classList.add('delve-cablebox-search-open');
       screen.hidden = false;
+      keyPage = LETTER_PAGE;
       keyRow = 1;
       keyColumn = 0;
       justTyped = false;
@@ -11490,13 +11507,17 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     }
     const isOpen = () => !!screen && !screen.hidden;
 
+    const otherPage = () => (keyPage === LETTER_PAGE ? SYMBOL_PAGE : LETTER_PAGE);
     function press(name) {
-      setText(name === BACKSPACE ? text.slice(0, -1) : text + name);
+      if (name === SWITCH_PAGE) keyPage = otherPage();
+      else setText(name === BACKSPACE ? text.slice(0, -1) : text + name);
     }
+    const isOnPage = (page, name) => page.some(row => row.includes(name));
     function typeOnKeyboard(name) {
       press(name);
-      keyRow = KEY_ROWS.findIndex(row => row.includes(name));
-      keyColumn = KEY_ROWS[keyRow].indexOf(name);
+      if (!isOnPage(keyPage, name)) keyPage = otherPage();
+      keyRow = keyPage.findIndex(row => row.includes(name));
+      keyColumn = keyPage[keyRow].indexOf(name);
       justTyped = true;
     }
     function goToResults() {
@@ -11505,12 +11526,13 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       justTyped = false;
     }
     function moveOnLetters(name) {
-      const step = keyRow === 0 ? COLUMNS / 2 : 1;
+      const step = keyRow === 0 ? WIDE_KEY_COLUMNS : 1;
       if (name === 'ArrowUp') keyRow = Math.max(0, keyRow - 1);
-      else if (name === 'ArrowDown') keyRow = Math.min(KEY_ROWS.length - 1, keyRow + 1);
+      else if (name === 'ArrowDown') keyRow = Math.min(keyPage.length - 1, keyRow + 1);
       else if (name === 'ArrowLeft') keyColumn = Math.max(0, keyColumn - step);
-      else if (name === 'ArrowRight' && keyColumn + step < COLUMNS) keyColumn += step;
+      else if (name === 'ArrowRight' && keyColumn + step < keyPage[keyRow].length) keyColumn += step;
       else if (name === 'ArrowRight') goToResults();
+      keyColumn = Math.min(keyColumn, keyPage[keyRow].length - 1);   // the last row of symbols is short
     }
     const RESULT_MOVES = { ArrowUp: -1, ArrowDown: 1, PageUp: -RESULT_ROWS, PageDown: RESULT_ROWS };
 
@@ -11518,10 +11540,10 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     function key(name) {
       const character = name.length === 1 ? name.normalize('NFD')[0].toUpperCase() : name;
       if (name === 'Escape') { close(); return; }
-      if (KEY_ROWS.some(row => row.includes(character))) typeOnKeyboard(character);
+      if (isOnPage(LETTER_PAGE, character) || isOnPage(SYMBOL_PAGE, character)) typeOnKeyboard(character);
       else if (name === 'Enter' && onResults) showInfo(results[resultIndex].channel, results[resultIndex].program);
       else if (name === 'Enter' && justTyped) goToResults();
-      else if (name === 'Enter') press(KEY_ROWS[keyRow][keyColumn]);
+      else if (name === 'Enter') press(keyPage[keyRow][keyColumn]);
       else if (onResults && name === 'ArrowLeft') onResults = false;
       else if (onResults && name in RESULT_MOVES) highlightResult(resultIndex + RESULT_MOVES[name]);
       else if (!onResults && name.startsWith('Arrow')) {
