@@ -4,6 +4,15 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.60] - 2026-12-24
+
+### Changed
+
+- Cable box: the quick menu is taller, with larger icons, a new Main Menu icon and the highlighted button's name in yellow, like the real box's.
+- Cable box: Guide in the quick menu and TV Listings on the Main Menu have a new icon.
+- Cable box: the mini-guide's rows are the same size as the guide's.
+- Cable box: the volume display sits higher while the quick menu is open.
+
 ## [0.44.59] - 2026-12-24
 
 ### Changed

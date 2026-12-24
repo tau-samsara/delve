@@ -13,8 +13,8 @@
   visibility: visible !important; pointer-events: none; color: #2f3; font: var(--cb-weight) calc(var(--u) * 5) / 1.2 var(--cb-font); text-align: left;
 }
 .delve-cablebox-volume[hidden] { display: none; }
-body:has(> :is(.delve-cablebox-mini, .delve-cablebox-quick):not([hidden])) .delve-cablebox-volume { bottom: calc(var(--cb-top) + var(--u) * 30); }
-body:has(> .delve-cablebox-banner:not([hidden])) .delve-cablebox-volume { bottom: calc(var(--cb-top) + var(--u) * 35); }
+body:has(> .delve-cablebox-mini:not([hidden])) .delve-cablebox-volume { bottom: calc(var(--cb-top) + var(--u) * 30); }
+body:has(> :is(.delve-cablebox-banner, .delve-cablebox-quick):not([hidden])) .delve-cablebox-volume { bottom: calc(var(--cb-top) + var(--u) * 35); }
 /* over the small picture: unreadable on the rows and menus */
 html.delve-cablebox:is(.delve-cablebox-guide-open, .delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open, .delve-cablebox-main-open) .delve-cablebox-volume {
   --u: calc(var(--cb-u) * 0.75);

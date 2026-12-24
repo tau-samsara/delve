@@ -49,7 +49,6 @@
   display: flex; align-items: center; padding: 0 var(--cb-text-left); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
   font-size: var(--cb-size-hint); white-space: pre;
 }
-.delve-cablebox-guide .delve-cablebox-guide-rows { padding-bottom: var(--cb-line-width); }   /* the line above the key hints */
 .delve-cablebox-guide-empty { grid-row: 1 / -1; align-self: center; padding: 0 calc(var(--u) * 8); text-align: center; line-height: 1.3; }
 /* Until the channels and listings are in: only the top bar and the time row. */
 .delve-cablebox-guide--loading .delve-cablebox-guide-rows { background: var(--cb-bar); }

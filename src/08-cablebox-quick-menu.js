@@ -9,34 +9,39 @@
   --u: var(--cb-u);
   position: fixed; left: var(--cb-left); right: var(--cb-left); bottom: var(--cb-top); z-index: 2147483647; visibility: visible !important; background: var(--cb-divider);
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font);
-  text-align: center;
+  display: grid; grid-template-rows: calc(var(--u) * 6.9) calc(var(--u) * 24.8); text-align: center;
 }
 .delve-cablebox-quick[hidden] { display: none; }
 .delve-cablebox-quick-title {
-  padding: calc(var(--u) * 1.2) 0; background: linear-gradient(var(--cb-info-light), var(--cb-info-dark));
+  display: grid; place-items: center; background: linear-gradient(var(--cb-bar), color-mix(in srgb, var(--cb-bar), #000 32%) 62%, var(--cb-bar));
   border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
 .delve-cablebox-quick-body {
-  display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.2); padding: calc(var(--u) * 2) 0 calc(var(--u) * 3);
+  display: flex; flex-direction: column; align-items: center; padding-top: calc(var(--u) * 1.5);
   background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
 }
-.delve-cablebox-quick-buttons { display: flex; gap: calc(var(--u) * 1.2); }
+.delve-cablebox-quick-buttons { display: flex; gap: calc(var(--u) * 2); }
 .delve-cablebox-quick-button {
-  display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: calc(var(--u) * 9.5); height: calc(var(--u) * 8.5);
-  background: var(--cb-bar); border: var(--cb-line-width) solid var(--cb-divider); border-radius: calc(var(--u) * 1);
+  display: flex; align-items: center; justify-content: center; width: calc(var(--u) * 9); height: calc(var(--u) * 8);
+  background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.3) rgb(0 0 0 / 0.55);
 }
-.delve-cablebox-quick-button > svg { width: 60%; height: 60%; }
+.delve-cablebox-quick-button > svg { width: 78%; height: 78%; }
 .delve-cablebox-quick-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
+.delve-cablebox-quick-label-name { color: var(--cb-highlight); }
 `;
     const SVG = 'http://www.w3.org/2000/svg';
+    // The word MENU over two columns of lines.
+    const MENU_WORD = 'M2 11.4V2h5v9.4M4.5 2v7M12.2 2H9.4v8.6h2.8M9.4 6.3h2.4M14.2 11.4V1.2M14.2 2h.9l1.9 8.6h.8M17.6 11.4V1.2M20 1.2v9.4h2.6V1.2';
+    const MENU_LINES = 'M2 13.6h9.3v2.2H2zM12.7 13.6H22v2.2h-9.3zM2 17.2h9.3v2.2H2zM12.7 17.2H22v2.2h-9.3zM2 20.8h9.3V23H2zM12.7 20.8H22V23h-9.3z';
     const BUTTONS = [   // icon shapes as [tag, attributes] on a 24-unit square
-      { label: 'Main Menu - Go to the Main Menu.', press: () => openMainMenu(),
-        icon: [['rect', { x: 3, y: 3, width: 18, height: 18, rx: 2 }], ['path', { d: 'M7 9h10M7 13h10M7 17h10' }]] },
-      { label: 'Guide - Go to the TV Guide.', press: () => openGuide(),
+      { name: 'Main Menu', about: 'Go to the Main Menu.', press: () => openMainMenu(),
+        icon: [['path', { d: MENU_WORD, 'stroke-width': 1.6, 'stroke-linecap': 'butt', 'stroke-linejoin': 'miter' }],
+          ['path', { d: MENU_LINES, fill: 'currentColor', stroke: 'none' }]] },
+      { name: 'Guide', about: 'Go to the TV Guide.', press: () => openGuide(),
         icon: [['path', { d: cableListingsClockPath(), fill: 'currentColor', stroke: 'none' }]] },
-      { label: 'Search - Search for programs.', press: () => openSearch(),
+      { name: 'Search', about: 'Search for programs.', press: () => openSearch(),
         icon: [['path', { d: cableMagnifierPath(), fill: 'currentColor', stroke: 'none' }]] },
-      { label: 'Favorites - Go to your favorite channels.', press: () => openFavorites(),
+      { name: 'Favorites', about: 'Go to your favorite channels.', press: () => openFavorites(),
         icon: [['path', { d: cableHeartPath(), fill: 'currentColor' }]] },
     ];
 
@@ -86,7 +91,7 @@
     }
     function render() {
       [...buttons.children].forEach((element, index) => element.classList.toggle('delve-cablebox-quick-button--on', index === selected));
-      label.textContent = BUTTONS[selected].label;
+      label.replaceChildren(node('span', 'delve-cablebox-quick-label-name', BUTTONS[selected].name), ' - ' + BUTTONS[selected].about);
     }
     function open() {
       if (!ensureMenu()) return;

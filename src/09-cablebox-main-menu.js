@@ -242,7 +242,9 @@
   }
   // Listing lines with a clock, on a 24-unit square.
   function cableListingsClockPath() {
-    return 'M2 4h20v2.6H2zM2 8.5h10.5v2.6H2zM2 13h7.5v2.6H2zM2 17.5h8v2.6H2z'
-      + 'M16.5 10a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11zM15.8 12H17.2V16.4H14V15H15.8z';
+    const lines = 'M1 4.8H20.1V7H8.3V5.9H7.3V7H1zM1 8.4H7.3V10.6H1zM8.3 8.4H13.4A6.9 6.9 0 0 0 11.2 10.6H8.3z'
+      + 'M1 12H7.3V14.2H1zM8.3 12H10.6A6.9 6.9 0 0 0 10.2 14.2H8.3zM1 15.5H7.3V17.7H1zM8.3 15.5H10.3A6.9 6.9 0 0 0 11.1 17.7H8.3z';
+    const clock = 'M17.1 8.6a5.6 5.6 0 1 0 0 11.2a5.6 5.6 0 1 0 0-11.2zM16.3 10h1.6v4.4l-2.9 2.9-1.1-1.1 2.4-2.4z';
+    return lines + clock;
   }
 

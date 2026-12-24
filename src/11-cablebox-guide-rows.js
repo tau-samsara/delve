@@ -26,7 +26,7 @@
   background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 .delve-cablebox-guide-rows {
-  display: grid; gap: var(--cb-line-width) 0; padding-top: var(--cb-line-width); line-height: 1.02; min-height: 0;
+  display: grid; gap: var(--cb-line-width) 0; padding: var(--cb-line-width) 0; line-height: 1.02; min-height: 0;
   background: linear-gradient(to right, var(--cb-bar) ${CHANNEL_COLUMN}%, var(--cb-line) 0);   /* the lines between rows */
 }
 .delve-cablebox-guide-row { min-height: 0; }
