@@ -228,8 +228,8 @@
     return { open, close, isOpen, key };
   }
   // Under a list: more rows follow.
-  function cableMoreIcon() {
-    const icon = cablePathIcon('M0 2h24L12 22z');
+  function cableMoreIcon(shape = 'M0 2h24L12 22z') {
+    const icon = cablePathIcon(shape);
     icon.setAttribute('class', 'delve-cablebox-more-icon');
     return icon;
   }

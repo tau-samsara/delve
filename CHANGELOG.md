@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.59] - 2026-12-24
+
+### Changed
+
+- Cable box: Title Search has a centered heading, and spacing and lines like the real box's.
+- Cable box: the box around the selected letter in Title Search is larger, and so is the backspace arrow.
+
 ## [0.44.58] - 2026-12-24
 
 ### Changed
