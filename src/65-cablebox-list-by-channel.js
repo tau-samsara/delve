@@ -31,7 +31,8 @@
 }
 .delve-cablebox-list-info-title { color: var(--cb-highlight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-list-info-channel { text-align: right; white-space: nowrap; }
-.delve-cablebox-list-mature { justify-self: end; width: 1.2em; height: 1.2em; }
+.delve-cablebox-list-info-slot { grid-area: 2 / 1 / auto / -1; white-space: nowrap; }   /* the whole line, so a long channel name can't wrap it */
+.delve-cablebox-list-mature { grid-area: 2 / 2; justify-self: end; width: 1.2em; height: 1.2em; }
 .delve-cablebox-list-mature[hidden] { display: none; }
 .delve-cablebox-list-info-desc {
   grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;
