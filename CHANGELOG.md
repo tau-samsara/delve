@@ -4,6 +4,23 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.46] - 2026-12-23
+
+### Added
+
+- Cable box: Other Airtimes shows a ▼ at the bottom when there is another page.
+
+### Changed
+
+- Cable box: Other Airtimes shows the highlighted button's description under the buttons.
+- Cable box: program and time text starts at the same distance from the edge of its cell in TV Listings By Channel, Other Airtimes, Title Search and the guides.
+- Cable box: TV Title Search on the Search Menu has a magnifying glass icon.
+
+### Fixed
+
+- Cable box: text no longer has a drop shadow from the site's theme, which also showed as black text at the bottom of the guide while it loaded.
+- Cable box: the channel's icon, number and name stay in place when its information screen opens from the guide.
+
 ## [0.44.45] - 2026-12-23
 
 ### Changed

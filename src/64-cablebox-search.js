@@ -46,13 +46,13 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
 .delve-cablebox-search-mature[hidden] { display: none; }
 .delve-cablebox-search-heads, .delve-cablebox-search-body { display: grid; grid-template-columns: var(--search-columns); min-height: 0; }
 .delve-cablebox-search-heads { align-items: center; background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider); }
-.delve-cablebox-search-heads > span { padding-left: calc(var(--u) * 1.2); border-left: var(--cb-tick-width) solid; line-height: calc(var(--u) * 4); }
+.delve-cablebox-search-heads > span { padding-left: var(--cb-cell-indent); border-left: var(--cb-tick-width) solid; line-height: calc(var(--u) * 4); }
 .delve-cablebox-search-entry {
   grid-column: 2; display: grid; grid-template-rows: 14% 13% minmax(0, 1fr); min-height: 0; min-width: 0;
   border: solid var(--cb-line); border-width: 0 var(--cb-tick-width);
 }
 .delve-cablebox-search-text {
-  display: flex; align-items: center; padding: 0 calc(var(--u) * 1); background: var(--cb-button); white-space: pre; overflow: hidden;
+  display: flex; align-items: center; padding: 0 var(--cb-cell-indent); background: var(--cb-button); white-space: pre; overflow: hidden;
   border-bottom: var(--cb-line-width) solid var(--cb-line);
 }
 .delve-cablebox-search-text > span { flex: none; }
@@ -62,7 +62,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
 .delve-cablebox-search-key { display: grid; place-items: center; line-height: 1; min-height: 0; }
 .delve-cablebox-search-key--on { box-shadow: inset 0 0 0 calc(var(--u) * 0.7) var(--cb-highlight); }
 .delve-cablebox-search-results { display: grid; grid-template-rows: repeat(${RESULT_ROWS}, minmax(0, 1fr)); min-height: 0; min-width: 0; }
-.delve-cablebox-search-result, .delve-cablebox-search-none { display: flex; align-items: center; padding: 0 calc(var(--u) * 2.4); min-width: 0; }
+.delve-cablebox-search-result, .delve-cablebox-search-none { display: flex; align-items: center; padding: 0 var(--cb-cell-indent); min-width: 0; }
 .delve-cablebox-search-result { background: var(--cb-program); border-bottom: var(--cb-line-width) solid var(--cb-line); }
 .delve-cablebox-search-result > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-search-result--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }

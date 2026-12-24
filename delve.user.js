@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.45
+// @version      0.44.46
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -87,11 +87,12 @@ html.delve-cablebox {
   --cb-size-hint: calc(var(--cb-u) * 2.8);
   --cb-divider-width: calc(var(--cb-u) * 0.7); --cb-line-width: calc(var(--cb-u) * 0.35);
   --cb-info-padding: calc(var(--cb-u) * 0.8) calc(var(--cb-u) * 2.4); --cb-info-gap: calc(var(--cb-u) * 0.4) calc(var(--cb-u) * 2); --cb-info-line-height: 1.2;
-  --cb-heading-icon-size: 1.2em; --cb-heading-icon-gap: 0.3em;
+  --cb-heading-icon-size: 1.2em; --cb-heading-icon-gap: 0.3em; --cb-cell-indent: calc(var(--cb-u) * 1.2);
   --cb-edge-width: calc(var(--cb-u) * 0.55); --cb-tick-width: calc(var(--cb-u) * 0.5);
 }
 html.delve-cablebox.delve-cablebox-aspect { --cb-width: min(100vw, 100vh * var(--cb-aspect)); --cb-height: min(100vh, 100vw / var(--cb-aspect)); }
 html.delve-cablebox body { visibility: hidden !important; }
+html.delve-cablebox body > [class^="delve-cablebox-"] { text-shadow: none; }   /* the site's theme puts one on body */
 html.delve-cablebox .stage-video-wrap {
   visibility: visible !important; position: fixed !important; inset: var(--cb-top) var(--cb-left) !important; z-index: 2147483646 !important;
   width: var(--cb-width) !important; height: var(--cb-height) !important; max-width: none !important; max-height: none !important;
@@ -1071,6 +1072,7 @@ html.delve-cablebox.delve-cablebox-guide-open .stage-video-wrap {
 .delve-cablebox-program-title { grid-column: 1 / 3; color: var(--cb-highlight); }
 .delve-cablebox-program .delve-cablebox-program-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 @media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-program .delve-cablebox-program-title { -webkit-line-clamp: none; } }
+.delve-cablebox-program .delve-cablebox-program-info > div:empty { display: none; }   /* a channel has no title or slot: no gaps for them */
 .delve-cablebox-program-mature { width: 1.2em; height: 1.2em; }
 .delve-cablebox-program-mature[hidden] { display: none; }
 .delve-cablebox-program-channel { grid-column: 1 / 3; display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
@@ -1502,7 +1504,6 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
 `;
     const SVG = 'http://www.w3.org/2000/svg';
     const WRENCH = 'M14.5 3.5a5 5 0 0 0-5.6 6.7L3.4 15.7a2 2 0 0 0 2.9 2.9l5.5-5.5a5 5 0 0 0 6.7-5.6l-3 3-2.6-.6-.6-2.6z';
-    const LISTINGS = 'M2 4h7v2.6H2zM10.5 4H22v2.6H10.5zM2 8.5h10v2.6H2zM13.5 8.5H22v2.6h-8.5zM2 13h5v2.6H2zM8.5 13H22v2.6H8.5zM2 17.5h9v2.6H2zM12.5 17.5H22v2.6h-9.5z';
     const LISTINGS_BY_CHANNEL = { name: 'TV Listings By Channel', about: 'View a list of TV shows by channel and time.',
       icon: cableListByChannelPath(), press: () => openChannelList() };
     // back is the page Esc returns to (none, or the menu opened on this page: Esc closes); press is null until the button's screen exists;
@@ -1523,7 +1524,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
         { name: 'Cable Box Setup', about: 'Configure the general settings for your cable box.', press: () => openSubpage('cableBox') },
       ] },
       search: { heading: 'Search Menu', icon: cableMagnifierPath(), back: 'main', buttons: [
-        { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: LISTINGS, press: () => openTitleSearch() },
+        { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableMagnifierPath(), press: () => openTitleSearch() },
         LISTINGS_BY_CHANNEL,
       ] },
       cableBox: { heading: 'Cable Box Setup', icon: WRENCH, back: 'setup', buttons: [
@@ -1818,13 +1819,13 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
 .delve-cablebox-guide-channel--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
 .delve-cablebox-guide-cells { position: relative; background: var(--cb-line); }
 .delve-cablebox-guide-cell {
-  position: absolute; top: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; padding: 0 calc(var(--u) * 1.2);
+  position: absolute; top: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; padding: 0 var(--cb-cell-indent);
   background: var(--cb-program); border-right: var(--cb-line-width) solid var(--cb-line); overflow: hidden;
 }
 .delve-cablebox-guide-cell > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-guide-cell { container-type: inline-size; }
 @container (max-width: 4ch) {
-  .delve-cablebox-guide-cell > span { font-size: 0; margin-left: calc(var(--u) * -1.2); }   /* the underscore starts at the cell line */
+  .delve-cablebox-guide-cell > span { font-size: 0; margin-left: calc(-1 * var(--cb-cell-indent)); }   /* the underscore starts at the cell line */
   .delve-cablebox-guide-cell > span::before {
     content: '_'; font-size: var(--cb-size-text); font-weight: bold;
   }
@@ -11126,13 +11127,13 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
 .delve-cablebox-search-mature[hidden] { display: none; }
 .delve-cablebox-search-heads, .delve-cablebox-search-body { display: grid; grid-template-columns: var(--search-columns); min-height: 0; }
 .delve-cablebox-search-heads { align-items: center; background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider); }
-.delve-cablebox-search-heads > span { padding-left: calc(var(--u) * 1.2); border-left: var(--cb-tick-width) solid; line-height: calc(var(--u) * 4); }
+.delve-cablebox-search-heads > span { padding-left: var(--cb-cell-indent); border-left: var(--cb-tick-width) solid; line-height: calc(var(--u) * 4); }
 .delve-cablebox-search-entry {
   grid-column: 2; display: grid; grid-template-rows: 14% 13% minmax(0, 1fr); min-height: 0; min-width: 0;
   border: solid var(--cb-line); border-width: 0 var(--cb-tick-width);
 }
 .delve-cablebox-search-text {
-  display: flex; align-items: center; padding: 0 calc(var(--u) * 1); background: var(--cb-button); white-space: pre; overflow: hidden;
+  display: flex; align-items: center; padding: 0 var(--cb-cell-indent); background: var(--cb-button); white-space: pre; overflow: hidden;
   border-bottom: var(--cb-line-width) solid var(--cb-line);
 }
 .delve-cablebox-search-text > span { flex: none; }
@@ -11142,7 +11143,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
 .delve-cablebox-search-key { display: grid; place-items: center; line-height: 1; min-height: 0; }
 .delve-cablebox-search-key--on { box-shadow: inset 0 0 0 calc(var(--u) * 0.7) var(--cb-highlight); }
 .delve-cablebox-search-results { display: grid; grid-template-rows: repeat(${RESULT_ROWS}, minmax(0, 1fr)); min-height: 0; min-width: 0; }
-.delve-cablebox-search-result, .delve-cablebox-search-none { display: flex; align-items: center; padding: 0 calc(var(--u) * 2.4); min-width: 0; }
+.delve-cablebox-search-result, .delve-cablebox-search-none { display: flex; align-items: center; padding: 0 var(--cb-cell-indent); min-width: 0; }
 .delve-cablebox-search-result { background: var(--cb-program); border-bottom: var(--cb-line-width) solid var(--cb-line); }
 .delve-cablebox-search-result > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-search-result--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
@@ -11443,7 +11444,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
   border-bottom-color: var(--cb-bar); border-right: var(--cb-edge-width) solid var(--cb-bar);
   box-shadow: inset calc(var(--u) * -0.8) 0 var(--cb-channel-edge);
 }
-.delve-cablebox-list-title { padding: 0 calc(var(--u) * 1.6); background: var(--cb-program); }
+.delve-cablebox-list-title { padding: 0 var(--cb-cell-indent); background: var(--cb-program); }
 .delve-cablebox-list-title > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-list-row--on > .delve-cablebox-list-title { background: var(--cb-highlight); color: var(--cb-highlight-text); }
 .delve-cablebox-list-foot { display: grid; place-items: center; border-top: var(--cb-divider-width) solid var(--cb-divider); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
@@ -11778,7 +11779,10 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
 .delve-cablebox-airtimes-channel-icon { flex: none; width: calc(var(--u) * 5); height: calc(var(--u) * 5); }
 .delve-cablebox-airtimes-channel-space { min-width: 0; overflow: hidden; }
 .delve-cablebox-airtimes-channel-name { display: inline-block; white-space: nowrap; }
-.delve-cablebox-airtimes-time { padding: 0 calc(var(--u) * 1.6); background: var(--cb-program); }
+.delve-cablebox-airtimes-time { padding: 0 var(--cb-cell-indent); background: var(--cb-program); }
+.delve-cablebox-airtimes .delve-cablebox-program-actions { position: relative; }
+.delve-cablebox-airtimes .delve-cablebox-program-label { min-height: 1.2em; white-space: nowrap; }
+.delve-cablebox-airtimes-more { position: absolute; left: max(50%, var(--u) * 50); transform: translateX(-50%); }   /* clear of the buttons on a narrow screen */
 .delve-cablebox-airtimes-line-icon path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .delve-cablebox-airtimes-row--on > .delve-cablebox-airtimes-time { background: var(--cb-highlight); color: var(--cb-highlight-text); }
 `;
@@ -11812,6 +11816,8 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
         hint: node('span', 'delve-cablebox-airtimes-hint'),
         rows: node('div', 'delve-cablebox-airtimes-rows'),
         buttons: node('div', 'delve-cablebox-program-buttons'),
+        label: node('div', 'delve-cablebox-program-label'),
+        more: node('div', 'delve-cablebox-airtimes-more'),
       };
       const logo = node('img', 'delve-cablebox-program-logo');
       logo.src = LOGO_URL;
@@ -11829,7 +11835,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       const head = node('div', 'delve-cablebox-airtimes-head');
       head.append(heading, parts.hint);
       const actions = node('div', 'delve-cablebox-program-actions');
-      actions.append(parts.buttons);
+      actions.append(parts.buttons, parts.label, parts.more);
       screen = node('div', 'delve-cablebox-airtimes');
       screen.hidden = true;
       screen.append(top, head, parts.rows, actions);
@@ -11899,8 +11905,10 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       parts.slot.textContent = slotText(program);
       parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property
       parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
-      parts.hint.textContent = focus === 'rows' ? 'Select to view information' : BUTTONS[focus].label;
+      parts.hint.textContent = focus === 'rows' ? 'Select to view information' : '';
+      parts.label.textContent = focus === 'rows' ? '' : BUTTONS[focus].label;
       const start = pageStart();
+      parts.more.textContent = start + ROWS < airings.length ? '\u25BC' : '';
       parts.rows.replaceChildren(...airings.slice(start, start + ROWS).map((airing, offset) => {
         const row = node('div', 'delve-cablebox-airtimes-row');
         row.classList.toggle('delve-cablebox-airtimes-row--on', start + offset === selected && focus === 'rows');

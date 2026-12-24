@@ -37,7 +37,10 @@
 .delve-cablebox-airtimes-channel-icon { flex: none; width: calc(var(--u) * 5); height: calc(var(--u) * 5); }
 .delve-cablebox-airtimes-channel-space { min-width: 0; overflow: hidden; }
 .delve-cablebox-airtimes-channel-name { display: inline-block; white-space: nowrap; }
-.delve-cablebox-airtimes-time { padding: 0 calc(var(--u) * 1.6); background: var(--cb-program); }
+.delve-cablebox-airtimes-time { padding: 0 var(--cb-cell-indent); background: var(--cb-program); }
+.delve-cablebox-airtimes .delve-cablebox-program-actions { position: relative; }
+.delve-cablebox-airtimes .delve-cablebox-program-label { min-height: 1.2em; white-space: nowrap; }
+.delve-cablebox-airtimes-more { position: absolute; left: max(50%, var(--u) * 50); transform: translateX(-50%); }   /* clear of the buttons on a narrow screen */
 .delve-cablebox-airtimes-line-icon path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .delve-cablebox-airtimes-row--on > .delve-cablebox-airtimes-time { background: var(--cb-highlight); color: var(--cb-highlight-text); }
 `;
@@ -71,6 +74,8 @@
         hint: node('span', 'delve-cablebox-airtimes-hint'),
         rows: node('div', 'delve-cablebox-airtimes-rows'),
         buttons: node('div', 'delve-cablebox-program-buttons'),
+        label: node('div', 'delve-cablebox-program-label'),
+        more: node('div', 'delve-cablebox-airtimes-more'),
       };
       const logo = node('img', 'delve-cablebox-program-logo');
       logo.src = LOGO_URL;
@@ -88,7 +93,7 @@
       const head = node('div', 'delve-cablebox-airtimes-head');
       head.append(heading, parts.hint);
       const actions = node('div', 'delve-cablebox-program-actions');
-      actions.append(parts.buttons);
+      actions.append(parts.buttons, parts.label, parts.more);
       screen = node('div', 'delve-cablebox-airtimes');
       screen.hidden = true;
       screen.append(top, head, parts.rows, actions);
@@ -158,8 +163,10 @@
       parts.slot.textContent = slotText(program);
       parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property
       parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
-      parts.hint.textContent = focus === 'rows' ? 'Select to view information' : BUTTONS[focus].label;
+      parts.hint.textContent = focus === 'rows' ? 'Select to view information' : '';
+      parts.label.textContent = focus === 'rows' ? '' : BUTTONS[focus].label;
       const start = pageStart();
+      parts.more.textContent = start + ROWS < airings.length ? '\u25BC' : '';
       parts.rows.replaceChildren(...airings.slice(start, start + ROWS).map((airing, offset) => {
         const row = node('div', 'delve-cablebox-airtimes-row');
         row.classList.toggle('delve-cablebox-airtimes-row--on', start + offset === selected && focus === 'rows');

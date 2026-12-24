@@ -33,6 +33,7 @@
 .delve-cablebox-program-title { grid-column: 1 / 3; color: var(--cb-highlight); }
 .delve-cablebox-program .delve-cablebox-program-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 @media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-program .delve-cablebox-program-title { -webkit-line-clamp: none; } }
+.delve-cablebox-program .delve-cablebox-program-info > div:empty { display: none; }   /* a channel has no title or slot: no gaps for them */
 .delve-cablebox-program-mature { width: 1.2em; height: 1.2em; }
 .delve-cablebox-program-mature[hidden] { display: none; }
 .delve-cablebox-program-channel { grid-column: 1 / 3; display: flex; align-items: center; gap: calc(var(--u) * 1.2); }

@@ -57,7 +57,6 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
 `;
     const SVG = 'http://www.w3.org/2000/svg';
     const WRENCH = 'M14.5 3.5a5 5 0 0 0-5.6 6.7L3.4 15.7a2 2 0 0 0 2.9 2.9l5.5-5.5a5 5 0 0 0 6.7-5.6l-3 3-2.6-.6-.6-2.6z';
-    const LISTINGS = 'M2 4h7v2.6H2zM10.5 4H22v2.6H10.5zM2 8.5h10v2.6H2zM13.5 8.5H22v2.6h-8.5zM2 13h5v2.6H2zM8.5 13H22v2.6H8.5zM2 17.5h9v2.6H2zM12.5 17.5H22v2.6h-9.5z';
     const LISTINGS_BY_CHANNEL = { name: 'TV Listings By Channel', about: 'View a list of TV shows by channel and time.',
       icon: cableListByChannelPath(), press: () => openChannelList() };
     // back is the page Esc returns to (none, or the menu opened on this page: Esc closes); press is null until the button's screen exists;
@@ -78,7 +77,7 @@ html.delve-cablebox.delve-cablebox-main-open .stage-video-wrap {
         { name: 'Cable Box Setup', about: 'Configure the general settings for your cable box.', press: () => openSubpage('cableBox') },
       ] },
       search: { heading: 'Search Menu', icon: cableMagnifierPath(), back: 'main', buttons: [
-        { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: LISTINGS, press: () => openTitleSearch() },
+        { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableMagnifierPath(), press: () => openTitleSearch() },
         LISTINGS_BY_CHANNEL,
       ] },
       cableBox: { heading: 'Cable Box Setup', icon: WRENCH, back: 'setup', buttons: [

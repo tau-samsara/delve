@@ -36,13 +36,13 @@
 .delve-cablebox-guide-channel--on { background: var(--cb-highlight); color: var(--cb-highlight-text); }
 .delve-cablebox-guide-cells { position: relative; background: var(--cb-line); }
 .delve-cablebox-guide-cell {
-  position: absolute; top: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; padding: 0 calc(var(--u) * 1.2);
+  position: absolute; top: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; padding: 0 var(--cb-cell-indent);
   background: var(--cb-program); border-right: var(--cb-line-width) solid var(--cb-line); overflow: hidden;
 }
 .delve-cablebox-guide-cell > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-guide-cell { container-type: inline-size; }
 @container (max-width: 4ch) {
-  .delve-cablebox-guide-cell > span { font-size: 0; margin-left: calc(var(--u) * -1.2); }   /* the underscore starts at the cell line */
+  .delve-cablebox-guide-cell > span { font-size: 0; margin-left: calc(-1 * var(--cb-cell-indent)); }   /* the underscore starts at the cell line */
   .delve-cablebox-guide-cell > span::before {
     content: '_'; font-size: var(--cb-size-text); font-weight: bold;
   }
