@@ -1,6 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box List by Channel (TV Listings By Channel on the Main Menu): one channel's programs for the next 24 hours, a row
-  // each, under the guide's program panel and picture. It opens over the Main Menu, which keeps the picture small.
+  // each, under the guide's program panel and picture. It opens over the Main Menu, or from a
+  // channel's own screen.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableChannelList({ schedule, visibleChannels, currentChannelId, showInfo }) {
@@ -124,7 +125,7 @@
     }
 
     // channel: the listed one; programs: from the one on now; selected and firstShown are indexes in programs.
-    let channel = null, programs = [], selected = 0, firstShown = 0;
+    let channel = null, programs = [], selected = 0, firstShown = 0, goBack = null;
     function select(index) {
       selected = Math.max(0, Math.min(programs.length - 1, index));
       firstShown = Math.max(selected - ROWS + 1, Math.min(firstShown, selected));
@@ -192,24 +193,34 @@
       scrollLongCableName(name);
     }
 
-    function open() {
+    // goBack: opens the screen this one replaced; without it, the screen underneath shows again.
+    function open({ channel: listed = null, goBack: previous = null } = {}) {
       if (!ensureScreen()) return;
+      goBack = previous;
+      document.body.appendChild(screen);   // over the screens already open
+      root.classList.add('delve-cablebox-list-open');
       screen.hidden = false;
-      showCurrentChannel();
+      if (listed) showChannel(listed);
+      else showCurrentChannel();
       clearInterval(refreshTimer);
       refreshTimer = setInterval(refresh, REFRESH_MS);
       schedule.load().then(refresh);
     }
     function close() {
       clearInterval(refreshTimer);
+      root.classList.remove('delve-cablebox-list-open');
       if (screen) screen.hidden = true;
+    }
+    function leave() {
+      close();
+      if (goBack) goBack();
     }
     const isOpen = () => !!screen && !screen.hidden;
 
     // A key while the list is open.
     const ROW_MOVES = { ArrowUp: -1, ArrowDown: 1, PageUp: -ROWS, PageDown: ROWS };
     function key(name) {
-      if (name === 'Escape') close();
+      if (name === 'Escape') leave();
       else if (name === 'ArrowLeft' || name === 'ArrowRight') changeChannel(name === 'ArrowRight' ? 1 : -1);
       else if (name in ROW_MOVES) {
         select(selected + ROW_MOVES[name]);

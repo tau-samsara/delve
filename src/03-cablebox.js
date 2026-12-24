@@ -147,7 +147,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       screen.open(options);
     }
     const programView = startCableProgramView({
-      schedule, favorites, openAirtimes: (airing, goBack) => airtimes.open(airing, goBack), closed: () => guide.refreshChannels(),
+      schedule, favorites, openAirtimes: (airing, goBack) => airtimes.open(airing, goBack),
+      openListings: (channel, goBack) => channelList.open({ channel, goBack }), closed: () => guide.refreshChannels(),
       watch: channel => {
         [guide, miniGuide, titleSearch, channelList, mainMenu].forEach(screen => screen.close());
         watchChannel(channel);
@@ -160,7 +161,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const miniGuide = startCableMiniGuide({
       schedule, visibleChannels, currentChannelId, favorites, watch: watchChannel,
       showInfo: (channel, program) => programView.open(channel, program),
-      openGuide: () => guide.open(), isCovered: () => programView.isOpen() || airtimes.isOpen(),
+      openGuide: () => guide.open(), isCovered: () => [programView, airtimes, channelList].some(screen => screen.isOpen()),
     });
     getJSON(LINEUP_URL)
       .then(lineup => {
@@ -225,7 +226,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         isOpen: () => !!openListings(),
         highlight: channel => openListings().highlight(channel),
       },
-      channelNumbered: number => (guide.isOpen() ? guide.listedChannels() : visibleChannels()).find(channel => channel.dial === number),
+      channelNumbered: number => (guide.isOpen() && !channelList.isOpen() ? guide.listedChannels() : visibleChannels()).find(channel => channel.dial === number),
       watch: channel => { turnSoundOn(); watchChannel(channel); },
     });
     const canTypeChannel = () => !!dialOrder && !(guide.isOpen() && guide.isLoading());

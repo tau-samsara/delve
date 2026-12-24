@@ -4,6 +4,12 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.43] - 2026-12-23
+
+### Added
+
+- Cable box: a channel's own screen has a button that opens TV Listings By Channel on that channel. Esc there returns to the channel's screen.
+
 ## [0.44.42] - 2026-12-23
 
 ### Changed
