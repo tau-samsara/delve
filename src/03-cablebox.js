@@ -58,7 +58,7 @@ html.delve-cablebox:is(.delve-cablebox-guide-open, .delve-cablebox-main-open, .d
   width: var(--cb-picture-width) !important; height: calc(var(--cb-height) * 0.403) !important; box-sizing: border-box !important;
 }
 html.delve-cablebox .stage-video-wrap > * { visibility: hidden !important; }
-html.delve-cablebox .stage-video-wrap > :is(.stage-video, .bump-renderer, .up-next-card, .stage-sound-prompt) { visibility: visible !important; }
+html.delve-cablebox .stage-video-wrap > :is(.stage-video, .bump-renderer, .up-next-card) { visibility: visible !important; }
 html.delve-cablebox .stage-video-wrap > .stage-video {
   position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
   object-fit: contain !important; background: #000 !important;
@@ -247,14 +247,13 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         highlight: channel => openListings().highlight(channel),
       },
       channelNumbered: number => (guide.isOpen() && !channelList.isOpen() ? guide.listedChannels() : visibleChannels()).find(channel => channel.dial === number),
-      watch: channel => { turnSoundOn(); watchChannel(channel); },
+      watch: watchChannel,
     });
     const canTypeChannel = () => !!dialOrder && !(guide.isOpen() && guide.isLoading());
 
     function showInfo() {
       const current = dialOrder && dialOrder.find(channel => channel.id === currentChannelId());
       if (!current || hiddenChannelIds().indexOf(current.id) !== -1) return;
-      turnSoundOn();
       banner.info(current);
     }
 
@@ -275,10 +274,13 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     }
     new MutationObserver(() => {
       if (document.querySelector('.stage-video') !== watchedVideo) guardHiddenChannel();
+      volume.refresh();
     }).observe(root, { childList: true, subtree: true });
 
-    // The site shows TAP FOR SOUND when the browser blocks sound; the first click or channel key presses it.
+    // The site has a TAP FOR SOUND button (unseen here) while the browser blocks sound; the first click or key presses it.
+    // Browsers don't count every key (Esc), and pause a video unmuted too soon.
     function turnSoundOn() {
+      if (navigator.userActivation && !navigator.userActivation.isActive) return;
       const prompt = document.querySelector('.stage-sound-prompt');
       if (prompt) prompt.click();
     }
@@ -310,12 +312,13 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       const typingTitle = titleSearch.isOpen() && ![programView, airtimes, quickMenu].some(screen => screen.isOpen());
       const typesM = typingTitle && event.key.toUpperCase() === 'M';
       if (!typesM && volume.key(event.key, once)) return;
+      turnSoundOn();
       if (quickMenu.isOpen()) {
         if (once) quickMenu.key(event.key);
         return;
       }
       if (event.key === 'Tab') {
-        if (once) { turnSoundOn(); channelInput.cancel(); banner.hide(); miniGuide.close(); quickMenu.open(); }
+        if (once) { channelInput.cancel(); banner.hide(); miniGuide.close(); quickMenu.open(); }
         return;
       }
       if (programView.isOpen()) {
@@ -348,11 +351,11 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return;
       }
       if (event.key === 'Enter') {
-        if (once && miniGuide.open()) { turnSoundOn(); banner.hide(); }
+        if (once && miniGuide.open()) banner.hide();
         return;
       }
       if (event.key === 'g' || event.key === 'G') {
-        if (once) { turnSoundOn(); banner.hide(); guide.open(); }
+        if (once) { banner.hide(); guide.open(); }
         return;
       }
       if (event.key === 'i' || event.key === 'I') {
@@ -360,7 +363,6 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return;
       }
       if (event.key !== 'PageUp' && event.key !== 'PageDown') return;
-      turnSoundOn();
       changeChannel(event.key === 'PageUp' ? 1 : -1);
     }
     ['keydown', 'keypress', 'keyup'].forEach(type => window.addEventListener(type, blockKey, true));

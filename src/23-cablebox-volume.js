@@ -1,6 +1,8 @@
   // ---------------------------------------------------------------------------
-  // Cable box volume: + and - change it in 20 steps, M mutes, on every Cable box screen. Shown as green text and bars over
-  // the picture, like an old television set. It moves the site's own (hidden) volume slider; keys come from 03-cablebox.js.
+  // Cable box volume: + and - change it in 20 steps, M mutes. Shown over everything on every Cable box screen, like an old
+  // television set: green text and bars at the bottom center, and a speaker with an X at the top right while muted
+  // or while the browser blocks the sound, then with a message beside it.
+  // It moves the site's own (hidden) volume slider; keys come from 03-cablebox.js.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableVolume({ keptVolume, keepVolume, turnSoundOn }) {
@@ -9,31 +11,41 @@
     const VOLUME_CSS = `
 .delve-cablebox-volume {
   --u: var(--cb-u);
-  position: fixed; left: calc(var(--cb-left) + var(--u) * 6); bottom: calc(var(--cb-top) + var(--u) * 10); z-index: 2147483647;
-  visibility: visible !important; pointer-events: none; color: #2f3; font: var(--cb-weight) calc(var(--u) * 5) / 1.2 var(--cb-font); text-align: left;
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--cb-top) + var(--u) * 10); z-index: 2147483647;
+  visibility: visible !important; pointer-events: none; color: #2f3; font: var(--cb-weight) calc(var(--u) * 5) / 1.2 var(--cb-font); text-align: center;
 }
+.delve-cablebox-volume--muted { inset: calc(var(--cb-top) + var(--u) * 3) calc(var(--cb-left) + var(--u) * 3) auto auto; transform: none; display: flex; align-items: center; gap: calc(var(--u) * 2); }
 .delve-cablebox-volume[hidden] { display: none; }
-body:has(> .delve-cablebox-mini:not([hidden])) .delve-cablebox-volume { bottom: calc(var(--cb-top) + var(--u) * 30); }
-body:has(> :is(.delve-cablebox-banner, .delve-cablebox-quick):not([hidden])) .delve-cablebox-volume { bottom: calc(var(--cb-top) + var(--u) * 35); }
-/* over the small picture: unreadable on the rows and menus */
-html.delve-cablebox:is(.delve-cablebox-guide-open, .delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open, .delve-cablebox-main-open) .delve-cablebox-volume {
-  --u: calc(var(--cb-u) * 0.75);
-  left: calc(var(--cb-left) + var(--cb-width) - var(--cb-picture-width) + var(--u) * 3); bottom: calc(var(--cb-top) + var(--cb-height) * 0.566 + var(--u) * 3);
-}
-/* Title Search has no picture: in its bottom strip */
-html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open, .delve-cablebox-airtimes-open) .delve-cablebox-volume {
-  --u: calc(var(--cb-u) * 0.6); left: calc(var(--cb-left) + var(--cb-u) * 2.4); bottom: calc(var(--cb-top) + var(--cb-u) * 1.2);
-}
+.delve-cablebox-mute-icon { display: none; width: calc(var(--u) * 11.4); height: calc(var(--u) * 9.2); }
+.delve-cablebox-volume--muted .delve-cablebox-mute-icon { display: block; }
+.delve-cablebox-volume--muted > :is(.delve-cablebox-volume-title, .delve-cablebox-volume-line) { display: none; }
+.delve-cablebox-sound-message { display: none; font-size: var(--cb-size-text); }
+.delve-cablebox-volume--blocked .delve-cablebox-sound-message { display: block; }
 .delve-cablebox-volume-line { display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
-.delve-cablebox-volume-line[hidden] { display: none; }
 .delve-cablebox-volume-bar { width: calc(var(--u) * 1.4); height: calc(var(--u) * 0.7); background: currentColor; }
 .delve-cablebox-volume-bar--on { height: calc(var(--u) * 5); }
 .delve-cablebox-volume-number { padding-left: calc(var(--u) * 1.2); }
 `;
+    function muteIcon() {
+      const SVG = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(SVG, 'svg');
+      svg.setAttribute('class', 'delve-cablebox-mute-icon');
+      svg.setAttribute('viewBox', '4 7 42 34');
+      const draw = (path, attributes) => {
+        const shape = document.createElementNS(SVG, 'path');
+        shape.setAttribute('d', path);
+        Object.keys(attributes).forEach(name => shape.setAttribute(name, attributes[name]));
+        svg.appendChild(shape);
+      };
+      draw('M4 17h9l12-10v34L13 31H4z', { fill: 'currentColor' });
+      draw('M31 17l13 14M44 17L31 31', { stroke: 'currentColor', 'stroke-width': 4 });
+      return svg;
+    }
     const siteSlider = () => document.querySelector('.player-volume-slider');
 
     let level = Math.round(keptVolume() * STEPS), muted = false;
-    let display = null, title, line, number, hideTimer = 0, warned = false;
+    let volumeShowing = false;
+    let display = null, line, number, hideTimer = 0, warned = false;
     function ensureDisplay() {
       if (display) return;
       const style = document.createElement('style');
@@ -44,24 +56,38 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
         element.className = className;
         return element;
       };
-      title = node('div', 'delve-cablebox-volume-title');
+      const title = node('div', 'delve-cablebox-volume-title');
+      title.textContent = 'VOLUME';
       line = node('div', 'delve-cablebox-volume-line');
       number = node('span', 'delve-cablebox-volume-number');
       line.append(...Array.from({ length: STEPS }, () => node('span', 'delve-cablebox-volume-bar')), number);
       display = node('div', 'delve-cablebox-volume');
-      display.append(title, line);
+      const message = node('div', 'delve-cablebox-sound-message');
+      message.textContent = 'PRESS ANY KEY FOR SOUND';
+      display.append(title, line, message, muteIcon());
       document.body.appendChild(display);
     }
-    // The volume for a few seconds; MUTE until the sound is back on.
+    const soundBlocked = () => !!document.querySelector('.stage-sound-prompt');
+    // The volume for a few seconds; the mute icon until the sound is on.
+    function refresh() {
+      const silent = muted || soundBlocked();
+      if (!volumeShowing && !silent) {
+        if (display) display.hidden = true;
+        return;
+      }
+      ensureDisplay();
+      display.classList.toggle('delve-cablebox-volume--muted', !volumeShowing);
+      display.classList.toggle('delve-cablebox-volume--blocked', !volumeShowing && soundBlocked());
+      display.hidden = false;
+    }
     function show() {
       ensureDisplay();
       clearTimeout(hideTimer);
-      title.textContent = muted ? 'MUTE' : 'VOLUME';
-      line.hidden = muted;
+      volumeShowing = !muted;
       number.textContent = level;
       line.querySelectorAll('.delve-cablebox-volume-bar').forEach((bar, index) => bar.classList.toggle('delve-cablebox-volume-bar--on', index < level));
-      display.hidden = false;
-      if (!muted) hideTimer = setTimeout(() => { display.hidden = true; }, SHOW_MS);
+      refresh();
+      if (volumeShowing) hideTimer = setTimeout(() => { volumeShowing = false; refresh(); }, SHOW_MS);
     }
 
     // Moving the site's slider also unmutes.
@@ -86,9 +112,9 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       show();
     }
     function toggleMute() {
-      const soundBlocked = !!document.querySelector('.stage-sound-prompt');
-      if (soundBlocked) turnSoundOn();
-      muted = !muted && !soundBlocked;
+      const wasBlocked = soundBlocked();
+      if (wasBlocked) turnSoundOn();
+      muted = !muted && !wasBlocked;
       if (muted) setMuted(true);
       else setVolume(level / STEPS);
       show();
@@ -105,7 +131,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       }
       if (muted) {   // the site turned the sound back on
         muted = false;
-        display.hidden = true;
+        refresh();
       }
     }
     ['playing', 'volumechange'].forEach(type => document.addEventListener(type, videoChanged, true));
@@ -118,6 +144,6 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       else return false;
       return true;
     }
-    return { key };
+    return { key, refresh };
   }
 

@@ -10,7 +10,7 @@
     const MINI_CSS = `
 .delve-cablebox-mini {
   --u: var(--cb-u);
-  position: fixed; left: var(--cb-left); right: var(--cb-left); bottom: var(--cb-top); z-index: 2147483647; visibility: visible !important;
+  position: fixed; left: var(--cb-left); right: var(--cb-left); bottom: var(--cb-top); z-index: 2147483646; visibility: visible !important;
   display: grid; grid-template-rows: calc(var(--u) * 5.7) calc(var(--u) * 17.93);
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
 }

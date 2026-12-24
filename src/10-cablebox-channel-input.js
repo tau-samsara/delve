@@ -10,7 +10,7 @@
     const INPUT_CSS = `
 .delve-cablebox-input {
   --u: var(--cb-u);
-  position: fixed; top: calc(var(--cb-top) + var(--u) * 4); left: 50%; transform: translateX(-50%); z-index: 2147483647; visibility: visible !important;
+  position: fixed; top: calc(var(--cb-top) + var(--u) * 4); left: 50%; transform: translateX(-50%); z-index: 2147483646; visibility: visible !important;
   box-sizing: border-box; min-width: calc(var(--u) * 24); padding: calc(var(--u) * 1.6) calc(var(--u) * 3); white-space: nowrap; text-align: center;
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font);
   background: linear-gradient(var(--cb-info-light), var(--cb-info-dark)); border: calc(var(--u) * 0.5) solid var(--cb-line);

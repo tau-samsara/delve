@@ -4,6 +4,15 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.64] - 2026-12-24
+
+### Changed
+
+- Cable box: the volume shows at the bottom center, at the same size and place on every screen and on top of everything else.
+- Cable box: muting shows a speaker icon at the top right instead of the word MUTE.
+- Cable box: when the browser blocks sound, the speaker icon and PRESS ANY KEY FOR SOUND show at the top right instead of the site's TAP FOR SOUND button.
+- Cable box: any key except Esc now turns on sound that the browser blocked.
+
 ## [0.44.63] - 2026-12-24
 
 ### Fixed
