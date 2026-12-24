@@ -1,8 +1,8 @@
   // ---------------------------------------------------------------------------
   // Cable box program view (I in the guide): the guide's top bar and picture, the highlighted program's title, time
   // slot, channel and rating, its whole description, and a strip of action buttons (Back, Other Airtimes, Watch while it airs, and Favorite).
-  // Opened without a program it is the channel's own screen, with the channel's whole description
-  // and a button to its listings.
+  // Opened without a program it is the channel's own screen, with the channel's whole description,
+  // its line-up version and a button to its listings.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableProgramView({ schedule, favorites, watch, openAirtimes, openListings, closed }) {
@@ -36,7 +36,8 @@
 .delve-cablebox-program-mature[hidden] { display: none; }
 .delve-cablebox-program-channel { grid-column: 1 / 3; display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
 .delve-cablebox-program-channel-icon { flex: none; width: calc(var(--u) * 7.2); height: calc(var(--u) * 7.2); }
-.delve-cablebox-program-channel-text { min-width: 0; }
+.delve-cablebox-program-channel-text { flex: 1; min-width: 0; }
+.delve-cablebox-program-channel-text > .delve-cablebox-program-channel-number { display: flex; justify-content: space-between; }
 .delve-cablebox-program-desc {
   padding: calc(var(--u) * 0.5) calc(var(--cb-width) * 0.09) calc(var(--u) * 0.5) var(--cb-text-left); border-top: var(--cb-divider-width) solid var(--cb-divider);
   line-height: 1.2; min-height: 0; overflow: hidden;
@@ -156,7 +157,9 @@
       parts.slot.textContent = program ? cableTimeSlot(program.start, program.end) : '';
       parts.mature.toggleAttribute('hidden', !details.mature);   // an svg has no .hidden property
       const channelText = node('div', 'delve-cablebox-program-channel-text');
-      channelText.append(node('div', '', cableChannelNumber(channel)), node('div', '', channel.name));
+      const number = node('div', 'delve-cablebox-program-channel-number');
+      number.append(node('span', '', cableChannelNumber(channel)), program ? '' : cableLineupVersion(channel));
+      channelText.append(number, node('div', '', channel.name));
       parts.channel.replaceChildren(...[cableChannelIcon(channel, 'delve-cablebox-program-channel-icon'), channelText].filter(Boolean));
       parts.desc.textContent = program ? description(details) : channel.description;
       const names = buttonNames();
