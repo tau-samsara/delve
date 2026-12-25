@@ -4,6 +4,12 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.81] - 2026-12-25
+
+### Changed
+
+- Delve's code is arranged in a new order, so the Cable box can use the audio settings. Nothing looks or works differently.
+
 ## [0.44.80] - 2026-12-24
 
 ### Added

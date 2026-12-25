@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box channel number input: typed digits tune a channel, or highlight it in the guide. They show in the channel
-  // banner while watching and in a box at the top center over the guide. Keys come from 03-cablebox.js.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // banner while watching and in a box at the top center over the guide. Keys come from 14-cablebox.js.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableChannelInput({ maxDigits, channelNumbered, watch, banner, guide }) {
     const ENTRY_MS = 2000;

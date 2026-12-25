@@ -1,10 +1,10 @@
   // ---------------------------------------------------------------------------
   // Cable box favorites: the site's own list, which Delve's stars also use. The program screen's heart button changes it, the
   // guides mark its channels, and the quick menu opens the guide on them alone.
-  // 03-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function createCableFavorites() {
-    // Repeated from 13-settings.js, which never runs here.
+    // Repeated from 03-settings.js, which never runs here.
     const STORAGE_KEY = 'spelunkr-favourites';
     const SITE_CHANGE_EVENT = 'spelunkr:this-tv';
 

@@ -8,3 +8,6 @@
     return;
   }
 
+  // The Cable box guide reads /schedule in an unseen frame; Delve stays out of it.
+  if (window !== window.top && /[?&]delve-schedule(&|$)/.test(location.search)) return;
+

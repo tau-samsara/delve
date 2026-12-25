@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box Other Airtimes (the clock button on the program view): every showing of exactly the same title in the next
   // 24 hours, on any channel, four to a page, and a strip of buttons. It opens from the program view (07) and uses its styles.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableAirtimes({ schedule, visibleChannels, showInfo }) {
     const REFRESH_MS = 15000;

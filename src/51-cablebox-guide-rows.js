@@ -2,7 +2,7 @@
   // Cable box guide rows: the time row and the channel rows by three half-hours, with the highlighted program or
   // channel and the moves between them. The guide (06) and the mini-guide (12) each
   // make their own set.
-  // 03-cablebox.js returns before this file runs; the guides call this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; the guides call this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function createCableGuideRows({ doubleRowCount, guideSetup, schedule, visibleChannels, currentChannelId, favorites, hasReminder, onDetails }) {
     const COLUMNS = 3;

@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box channel sorting: the orders Guide Setup and Favorite Lists Setup offer.
-  // 03-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableChannelSorts() {
     return [{ key: 'number', name: 'Number' }, { key: 'name', name: 'Name' }, { key: 'watchers', name: 'Watchers' }, { key: 'favorites', name: 'Favorites' }];

@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box paged rows: the highlight in a list shown a page at a time, with a strip of buttons under it (a marathon's
   // line-up and Favorite Lists Setup).
-  // 03-cablebox.js returns before this file runs; its screens call this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; its screens call this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function createCablePagedRows({ rowsPerPage, count, selected = 0 }) {
     let inRows = true;

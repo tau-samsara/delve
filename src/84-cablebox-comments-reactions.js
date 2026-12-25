@@ -2,7 +2,7 @@
   // Cable box Comments and Reactions (a page of the Setup menu): the site's own comment pop-ups, drawn as Cable box panels, and its
   // floating reactions, over the full picture. They sit above the banner, mini-guide or scrub bar.
   // Turning one on also shows it on the site, if it was hidden there.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableCommentsAndReactions({ keptKey, keepSetting }) {
     const REFRESH_MS = 250;

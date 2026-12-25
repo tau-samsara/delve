@@ -2,8 +2,8 @@
   // Cable box volume: + and - change it in 20 steps, M mutes. Shown over everything on every Cable box screen, like an old
   // television set: green text and bars at the bottom center, and a speaker with an X at the top right while muted
   // or while the browser blocks the sound, then with a message beside it.
-  // It moves the site's own (hidden) volume slider; keys come from 03-cablebox.js.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // It moves the site's own (hidden) volume slider; keys come from 14-cablebox.js.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableVolume({ keptVolume, keepVolume, turnSoundOn }) {
     const STEPS = 20;

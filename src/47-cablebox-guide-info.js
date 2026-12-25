@@ -3,7 +3,7 @@
   // slot, channel and rating, its whole description, and a strip of action buttons (Back, Other Airtimes, Watch while it airs or Reminder before, and Favorite).
   // Opened without a program it is the channel's own screen, with the channel's whole description,
   // its line-up version and a button to its listings. A marathon's screen has its programs to pick from instead of a description.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableProgramView({ schedule, favorites, reminders, watch, openAirtimes, openListings, closed }) {
     const REFRESH_MS = 15000;

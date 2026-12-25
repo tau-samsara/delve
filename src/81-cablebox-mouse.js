@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box mouse: pointing highlights, a click selects, a right-click goes back, a middle-click in the guides opens
   // information, and the wheel turns pages or changes the channel. The screens mark what can be clicked with cableMouseTarget.
-  // 03-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // point highlights the element (left out when it has no highlight); press is a menu key or a function.
   function cableMouseTarget(element, { point = null, press = 'Enter' }) {

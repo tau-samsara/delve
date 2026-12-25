@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box Last Channel: a key that goes back to the channel on before this one; pressed again, it returns.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function createCableLastChannel({ visibleChannels, currentChannelId }) {
     const LAST_CHANNEL_KEY = 'delve-cablebox-last-channel';   // sessionStorage: kept through a reload, for this tab only

@@ -522,8 +522,6 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       line: border, 'hints-top': stripTop, 'hints-bottom': stripBottom, text,
     } }));
   }
-  // The Cable box guide reads /schedule in an unseen frame; Delve stays out of it.
-  if (window !== window.top && /[?&]delve-schedule(&|$)/.test(location.search)) return;
   if (/[?&]cablebox(=|&|$)/.test(location.search)) {
     startCableBox();
     return;

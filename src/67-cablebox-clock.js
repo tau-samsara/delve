@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box clock: every time on its screens, 12-hour or 24-hour (Clock in Cable Box Setup, shared with Delve's 24-hour clock).
-  // 03-cablebox.js returns before this file runs; its screens call this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; its screens call this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function cableClockIs24Hour() { return root.classList.contains('delve-cablebox-clock24'); }
   function cableHalfOfDay(date) { return date.getHours() < 12 ? 'a' : 'p'; }

@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box marathon line-up: the programs of a grouped marathon, on its program screen (07) and at the top of the guide (06).
-  // 03-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // "What to Do on a Date, Date Etiquette, ..."
   function cableMarathonTitles(marathon) {

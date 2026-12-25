@@ -2,7 +2,7 @@
   // Cable box video controls while watching: pause, skip 15 seconds back or forward (and keep skipping while the key is
   // held), go to the program's start, go to live. A scrub bar shows the program, what has aired (green) and the
   // play head, with a tab centered under it. It presses the site's own (hidden) controls.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableVideoControls({ hideBanner }) {
     const SHOW_MS = 3000, REFRESH_MS = 250, ICON_MS = 1000;

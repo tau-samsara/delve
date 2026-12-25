@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box channel facts, beside the channel's number: how many are watching (top of the guide), from the site's own
   // (hidden) guide, and the line-up version on the air (the channel's own screen), from the lineup.
-  // 03-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableWatcherCounter(channel) {
     const row = [...document.querySelectorAll('.grid-row[data-channel]')].find(siteRow => siteRow.dataset.channel === channel.id);

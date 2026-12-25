@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box Favorite Lists Setup (a button on the Setup page): every channel, four at a time; Enter adds the highlighted one
   // to the favorites or removes it, and Left and Right change the order. It opens over the Main Menu.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableFavoritesSetup({ visibleChannels, favorites, comparisonBy }) {
     const REFRESH_MS = 15000;

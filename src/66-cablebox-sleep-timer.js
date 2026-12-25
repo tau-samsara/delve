@@ -2,7 +2,7 @@
   // Cable box Sleep Timer (Cable Box Setup): the site's own sleep timer, set by pressing the buttons in its settings panel.
   // When it runs out, the site's fade and GOODNIGHT screen cover the Cable box, and any key or click wakes it.
   // The same goes for the site's STILL WATCHING? screen, which comes up after four hours without a key.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableSleepTimer({ onChange }) {
     const CHOICES = [0, 15, 30, 45, 60];   // the site's minutes; 0 is off

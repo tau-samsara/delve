@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box program icons: NEW (not in the channel's previous line-up), CC (the site has subtitles), the picture's definition and TV-MA.
-  // 03-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function createCableProgramMarks(getJSON, dataBase, subtitlesPath) {
     const files = new Map(), warned = new Set();

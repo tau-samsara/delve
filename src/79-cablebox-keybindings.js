@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box Keybindings (from Cable Box Setup): every action with its primary and secondary key, four at a time. Select waits
   // for the new key, Delete clears one, and a key already in use is refused. It opens over the Main Menu.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableKeybindings({ keys }) {
     const REFRESH_MS = 15000;

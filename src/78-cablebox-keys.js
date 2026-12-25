@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box keys: what each key does while watching and in the guides, menus and lists. Every action has a primary and a
   // secondary key, changed on the Keybindings page (79) and kept in Delve's settings.
-  // 03-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // `as` is the name the screens' key functions know a menu action by. A `required` action always keeps a key.
   function cableKeyActions() {

@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box tape heights: how many lines a program's video file has, from archive.org. Every answer is saved, so a tape is asked about once.
-  // 03-cablebox.js returns before this file runs; its schedule calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; its schedule calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function createCableTapeHeights(getJSON) {
     const SAVED_AS = 'cableBoxTapeHeights';   // { 'archive id/file name': lines, 0 when archive.org has none }

@@ -2,7 +2,7 @@
   // Cable box List by Channel (TV Listings By Channel on the Main Menu): one channel's programs for the next 24 hours, a row
   // each, under the guide's program panel and picture. It opens over the Main Menu, or from a
   // channel's own screen.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableChannelList({ schedule, visibleChannels, currentChannelId, showInfo }) {
     const REFRESH_MS = 15000;

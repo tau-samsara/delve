@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box reminders: set from a program's screen, each one either shows a notice or also changes the channel when the
   // program starts. They run only while the Cable box is open. Also Cable Box Setup's Reminder Time and Push Notifications.
-  // 03-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // How many minutes before a program its notice shows.
   function cableReminderTimes() {

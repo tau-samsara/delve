@@ -2,7 +2,7 @@
   // Cable box channel banner: an Xfinity-style band across the bottom of the window for 5 seconds when the box opens and
   // on each channel change. Program details come from the site's own (hidden) now-playing info; during the site's ad breaks
   // it shows the next program, whose description is looked up on data.spelunkr.tv, as the icons are for either.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableBanner(schedule, keys) {
     const BANNER_MS = 5000;

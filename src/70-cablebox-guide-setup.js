@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box Guide Setup (a page of the Setup menu): cell height, grouped marathons, breaks and channel order, for the guide and mini-guide.
-  // 03-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableCellHeights() {
     return [{ key: 'double', name: 'Double' }, { key: 'single', name: 'Single' }];

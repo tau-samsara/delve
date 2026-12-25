@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box quick menu (Tab): a strip across the bottom over any Cable box screen, with Main Menu, Guide, Search and
   // Favorites buttons and the highlighted button's label.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableQuickMenu({ openMainMenu, openGuide, openSearch, openFavorites }) {
     const MENU_CSS = `

@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.80
+// @version      0.44.81
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -57,6 +57,1624 @@
     return;
   }
 
+  // The Cable box guide reads /schedule in an unseen frame; Delve stays out of it.
+  if (window !== window.top && /[?&]delve-schedule(&|$)/.test(location.search)) return;
+
+  // ---------------------------------------------------------------------------
+  // Settings
+  // One object under the single GM key 'settings'. Fields not in DEFAULTS are dropped on save.
+  // ---------------------------------------------------------------------------
+  const STORAGE_KEY = 'settings';
+  const SITE_FAVORITES_KEY = 'spelunkr-favourites';   // the site's own favorites list, in localStorage
+  const SITE_SETTINGS_EVENT = 'spelunkr:this-tv';     // on this the site re-reads that list and syncs it to a signed-in account
+  const LAYOUTS = ['default', 'wide', 'split', 'adaptive'];
+  const SIDES = ['left', 'right'];
+  const PALETTES = [['site', 'Blue (Default)'], ['teal', 'Teal'], ['pink', 'Pink'], ['dark', 'Graphite'], ['coastal', 'Coastal'], ['stormy-morning', 'Stormy Morning'], ['matinee', 'Matinee'], ['lichen', 'Lichen'], ['driftwood', 'Driftwood']];
+  const SKINS = [['classic', 'Classic (Default)'], ['minimal', 'Minimalist']];
+  const MODES = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']];
+  const DEFAULTS = {
+    layout: 'default',   // guide arrangement
+    splitSide: 'left',   // side the video takes in every layout
+    palette: 'site',     // color palette, PALETTES
+    skin: 'classic',     // look of the elements, SKINS
+    mode: 'auto',        // light or dark variant of the palette, MODES
+    drawerClosed: [],    // drawer groups folded shut, DRAWER_GROUPS keys
+    favOnly: false,      // show only favorite channels
+    hiddenChannels: [],  // channel ids hidden from the guide
+    showHidden: false,   // the Hidden button: hidden channels are shown, dimmed
+    sort: 'dial',        // 'dial' | 'name' | 'viewers' | 'favorites'
+    volume: 0.5,         // remembered between page loads
+    muted: true,         // remembered between page loads
+    cableBoxPalette: 'topaz-blue',   // the Cable box's guide colors, a cableBoxPalettes() key
+    cableBoxAspect: 'auto',   // the Cable box's screen shape, a cableBoxAspects() key
+    cableBoxCellHeight: 'double',   // the Cable box guide's rows, a cableCellHeights() key
+    cableBoxGroupMarathons: true,
+    cableBoxShowBreaks: false,
+    cableBoxKeys: {},   // the Cable box's changed keys, see cableChangedKeys()
+    cableBoxReminders: [],   // programs with a Cable box reminder, see cableValidReminders()
+    cableBoxReminderTime: 1,   // minutes before the program, a cableReminderTimes() key
+    cableBoxReminderPush: false,   // reminders also as browser notifications
+    cableBoxComments: false,   // viewers' comments over the Cable box's picture
+    cableBoxReactions: false,
+    cableBoxChannelSort: 'number',   // the Cable box guide's order, a cableChannelSorts() key
+    // Feature switches in the drawer; all off by default
+    programInfo: false,   // click-for-info card and IMDb / Archive links
+    favoritesOn: false,   // stars and Favorites button
+    hideChannelsOn: false,   // hide button on every channel and the Hidden button
+    sortOn: false,        // Sort drop-down
+    theater: false,       // THEATER button on the player
+    clock24: false,       // times shown as 13:00 instead of 1:00 PM
+    watchers: false,      // total watcher count beside the nav bar clock and as a card on the home page
+    pictureOn: false,     // brightness and contrast sliders for the video
+    brightness: 100,      // percent, PICTURE_SLIDERS
+    contrast: 100,        // percent, PICTURE_SLIDERS
+    saturation: 100,      // percent, PICTURE_SLIDERS
+    dim: 0,               // percent toward black, PICTURE_SLIDERS
+    pictureZoom: 100,     // percent, PICTURE_SLIDERS
+    pictureWidth: 100,    // percent, stretches the picture sideways only, PICTURE_SLIDERS
+    pictureHeight: 100,   // percent, stretches the picture up and down only, PICTURE_SLIDERS
+    alignX: 0,            // percent of the width the picture is moved right (overscan), PICTURE_SLIDERS
+    alignY: 0,            // percent of the height the picture is moved down, PICTURE_SLIDERS
+    pictureCrop: 'off',   // PICTURE_CROPS
+    pictureCropFit: 'fill',   // PICTURE_CROP_FITS: the picture fills the crop box or fits inside it
+    audioOn: false,       // AUDIO button: the audio settings below
+    boost: 100,           // percent, BOOST_RANGE
+    mono: false,          // play one channel, or both mixed, in both ears
+    monoSource: 'mix',    // MONO_SOURCES
+    syncMs: 0,            // audio earlier (-) or later (+) than the video, SYNC_RANGE
+    night: false,         // night mode: loud sounds pulled down toward quiet ones
+    hiss: false,          // hiss reduction: highs above 6 kHz turned down
+    level: false,         // loudness leveling: quiet channels lifted, loud ones trimmed
+    levelTarget: -23,     // LUFS, LEVEL_RANGE
+    bumpMatch: false,     // leveling brings bumps to the tape's loudness instead of the page's 10.5 dB gap
+    stereoWidth: 100,     // percent, STEREO_WIDTH_RANGE: 0 mono, 100 as recorded
+    pseudoStereo: false,  // a mono tape spread across both speakers
+    hum: 0,               // Hz of the mains hum cut (50 or 60), 0 off, HUM_FREQUENCIES
+    eqBass: 0,            // dB, EQ_BANDS and EQ_RANGE
+    eqLow: 0,
+    eqMid: 0,
+    eqVoice: 0,
+    eqTreble: 0,
+    watermarkOn: false,   // WATERMARK button: the channel logo shown over a corner of the picture
+    watermarkShow: false, // the popup's On / Off
+    watermarkSize: 8,     // percent of the picture height, WATERMARK_SLIDERS
+    watermarkOpacity: 10, // percent, WATERMARK_SLIDERS
+    watermarkAcross: 0,   // percent of the picture width, away from the corner's side, WATERMARK_SLIDERS
+    watermarkDown: 0,     // percent of the picture height, away from the corner's edge, WATERMARK_SLIDERS
+    watermarkCorner: 'bottom-right',   // WATERMARK_CORNERS
+    watermarkLogo: 'original',         // WATERMARK_LOGOS
+    crtOn: false,         // TUBE button: CRT look with scanlines, mask, curvature, corners and vignette over the video
+    crtScan: 80,          // percent, CRT_SLIDERS
+    crtBeam: 46,          // percent, CRT_SLIDERS
+    crtBloom: 0,          // percent, CRT_SLIDERS: bright areas swell into the lines around them
+    crtFringe: 0,         // percent, CRT_SLIDERS: red and blue drift apart toward the edges (100% = 3 px at 480 lines)
+    crtAfterglow: 0,      // milliseconds, CRT_SLIDERS: how long a bright spot takes to fade after the picture moves on
+    crtBurnIn: 0,         // percent, CRT_SLIDERS: areas lit for a long time dim, building over about a minute; lost on reload
+    crtMask: 50,          // percent, CRT_SLIDERS
+    crtCurve: 15,         // percent, CRT_SLIDERS
+    crtCorner: 33,        // percent, CRT_SLIDERS
+    crtVignette: 30,      // percent, CRT_SLIDERS
+    crtDiffusion: 0,      // percent, CRT_GLASS_SLIDERS: the glass effects
+    crtHalation: 0,
+    crtGlassThickness: 0, // percent of the picture's width, CRT_GLASS_SLIDERS
+    crtTint: 0,
+    crtTintColor: 'grey', // CRT_TINTS
+    crtScratches: 0,
+    crtScratchCount: 50,
+    crtDust: 0,           // percent, CRT_GLASS_SLIDERS: specks and fibers on the glass
+    crtSmudges: 0,        // percent, CRT_GLASS_SLIDERS: fingerprints and oily wipes, shown by the room's light
+    crtCabinet: 'off',    // CRT_CABINET_CHOICES: the monitor cabinet around the picture
+    crtBezel: 5,          // percent of the monitor's width, CRT_CABINET_SLIDERS
+    crtFace: 35,
+    crtSlopeRadius: 30,
+    crtSlopeThickness: 100,
+    crtFrameGlow: 0,
+    crtGlowSpecular: 0,
+    crtGlowRate: 15,      // fps
+    crtAmbient: 0,        // percent, CRT_LIGHTING_SLIDERS: room light lifting the blacks
+    crtLightAngle: 45,    // degrees: the way the light travels, 0 right, 90 down; 45 comes from the top left
+    crtGlare: 0,          // percent: a pale wash on the glass, strongest toward the light
+    crtGlareSize: 60,
+    crtGlareHaze: 0,      // percent: the same wash, even all over
+    crtShadowSharp: 50,   // percent: how crisp the bezel's shadow on the picture is
+    crtShadowLength: 0,   // percent: how far the bezel's shadow is thrown; 0 is no shadow
+    crtReflection: 0,     // percent: how strong the reflection of a room object in the glass is; 0 is none
+    crtReflectionShape: 'window',   // CRT_REFLECTION_SHAPES
+    crtReflectionFrom: 'light',     // CRT_REFLECTION_FROMS
+    crtReflectionWidth: 40,         // percent: the same eight values as the shape's preset in CRT_REFLECTION_PRESETS
+    crtReflectionHeight: 60,
+    crtReflectionForeshortenX: 80,
+    crtReflectionForeshortenY: 0,
+    crtReflectionSharp: 60,
+    crtReflectionX: -66,
+    crtReflectionY: 1,
+    crtBrightness: 100,   // Tube's own picture settings, same meaning and ranges as Picture's, except Brightness and Contrast start at 0 (CRT_PICTURE_SLIDERS)
+    crtContrast: 100,
+    crtGamma: 0,          // hundredths of v3's gamma, -50 to 50
+    crtSaturation: 100,
+    crtHue: 0,            // degrees, -45 to 45
+    crtWhitePoint: 6500,  // kelvin, 4000 to 12000; 6500 is neutral
+    crtDim: 0,
+    crtZoom: 100,
+    crtWidth: 100,
+    crtHeight: 100,
+    crtAlignX: 0,
+    crtAlignY: 0,
+    crtAspect: 'off',     // CRT_ASPECTS: the tube's shape; off follows the video
+    crtDeflection: '90',  // CRT_DEFLECTIONS: how wide the beam sweeps; a wider angle bends the picture more
+    crtMaskType: 'grille', // CRT_MASK_TYPES
+    crtPhosphor: 'color', // CRT_PHOSPHORS: a single-color tube shows the picture in that color and has no mask
+    crtScreenSize: 50,    // percent, the Basic tab's Screen size slider (0 small, 100 large); it sets the sliders in CRT_COMBOS
+    crtAmbientLight: 50,  // percent, the Basic tab's Ambient lighting slider (0 dark, 100 bright; 50 neutral)
+    crtTubeAge: 0,        // percent, the Basic tab's Tube age slider (0 fresh, 100 worn)
+    crtMoire: 0,          // percent, the Basic tab's Moire reduction slider (0 off, 100 most)
+    crtScreenBrightness: 50,   // percent, the Basic tab's Screen brightness slider (0 dim, 100 bright; 50 neutral)
+    crtClosed: ['phosphor', 'signal', 'tuner', 'glass', 'cabinet', 'lighting', 'reflection', 'picture'],   // CRT_GROUPS: the groups of the TUBE panel that are folded shut
+    crtLineBend: 'on',    // CRT_BEND_CHOICES: scanlines follow the screen's curve (off: they stay straight)
+    crtMaskBend: 'on',    // the mask follows the curve
+    crtSignal: 'rgb',     // CRT_SIGNALS: how clean the signal reaching the tube is; RGB is untouched
+    crtGhost: 0,          // percent, CRT_SIGNAL_SLIDERS: a faint second image
+    crtGhostOffset: 6,    // pixels to the right of the picture, CRT_SIGNAL_SLIDERS
+    crtTuner: 'tv',      // CRT_TUNERS: snow between channels, or a VCR's blue screen, tracking noise and text
+    crtFit: 'fill',       // PICTURE_CROP_FITS: the picture fills the tube or fits inside it
+    crtPresetApply: 'both',   // CRT_PRESET_PARTS: what applying one of My presets sets: its screen look, its cabinet or both
+    crtPresets: [],       // saved Tube looks: { name, values } with a value for every CRT_LOOK_KEYS entry
+    volumePopup: false,   // volume slider popup on the guide's mute button
+    autoSpelunkOn: false, // AUTO button beside SPELUNK: tunes a random channel on a timer
+    autoSpelunkSeconds: 0,   // AUTO_SPELUNK_INTERVALS; 0 is off
+    spelunkFavoritesOnly: false,   // in the AUTO popup: SPELUNK and the timer pick only starred channels
+    tapesOn: false,       // tape stack: Check out tape on program cards, a TAPES tab, and a TAPES channel
+  };
+  const DRAWER_GROUPS = [['layout', 'Layout'], ['theme', 'Theme'], ['guide', 'Guide'], ['player', 'Player']];
+  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['clock24', '24-hour clock', 'guide'], ['watchers', 'Watcher count', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player']];
+  const AUTO_SPELUNK_INTERVALS = [[0, 'Off'], [15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min']];
+  const WATERMARK_SLIDERS = [['watermarkSize', 'Size', { min: 4, max: 20, step: 1 }], ['watermarkOpacity', 'Opacity', { min: 1, max: 50, step: 1 }], ['watermarkAcross', 'In from the side', { min: 0, max: 50, step: 1 }], ['watermarkDown', 'In from the top/bottom', { min: 0, max: 50, step: 1 }]];
+  const WATERMARK_CORNERS = [['top-left', '↖', 'Top left'], ['top-right', '↗', 'Top right'], ['bottom-left', '↙', 'Bottom left'], ['bottom-right', '↘', 'Bottom right']];
+  const WATERMARK_LOGOS = [['original', 'Original'], ['contrast', 'B&W']];
+  const CRT_RANGE = { min: 0, max: 100, step: 1 };
+  const CRT_SLIDERS = [['crtScan', 'Scanlines', CRT_RANGE], ['crtBeam', 'Beam width', CRT_RANGE], ['crtBloom', 'Bloom', CRT_RANGE], ['crtFringe', 'Color fringing', CRT_RANGE], ['crtAfterglow', 'Afterglow', { min: 0, max: 500, step: 5, unit: ' ms' }], ['crtBurnIn', 'Burn-in', { min: 0, max: 100, step: 5 }], ['crtMask', 'Mask', CRT_RANGE], ['crtCurve', 'Curvature', CRT_RANGE], ['crtCorner', 'Corners', CRT_RANGE], ['crtVignette', 'Vignette', CRT_RANGE]];
+  const BOOST_RANGE = { min: 50, max: 400, step: 5 };
+  const SYNC_RANGE = { min: -500, max: 500, step: 10 };   // ms
+  const SYNC_IDLE_MS = 1500;   // pause in slider input after which the stream is refetched
+  const LEVEL_RANGE = { min: -30, max: -10, step: 1 };
+  const MONO_SOURCES = [['left', 'Left'], ['mix', 'Mix'], ['right', 'Right']];
+  const HUM_FREQUENCIES = [50, 60];
+  const STEREO_WIDTH_RANGE = { min: 0, max: 200, step: 10 };
+  const EQ_BANDS = [   // key, label, Hz, filter type
+    ['eqBass', 'Bass', 80, 'lowshelf'],
+    ['eqLow', 'Low mids', 250, 'peaking'],
+    ['eqMid', 'Mids', 1000, 'peaking'],
+    ['eqVoice', 'Voice', 3000, 'peaking'],
+    ['eqTreble', 'Treble', 8000, 'highshelf'],
+  ];
+  const EQ_RANGE = { min: -12, max: 12, step: 1 };   // dB
+  const PICTURE_SLIDERS = [
+    ['brightness', 'Brightness', { min: 50, max: 150, step: 5 }],
+    ['contrast', 'Contrast', { min: 50, max: 150, step: 5 }],
+    ['saturation', 'Saturation', { min: 0, max: 200, step: 5 }],
+    ['dim', 'Dim', { min: 0, max: 90, step: 5 }],
+    ['pictureZoom', 'Zoom', { min: 50, max: 150, step: 1 }],
+    ['pictureWidth', 'Width', { min: 50, max: 150, step: 1 }],
+    ['pictureHeight', 'Height', { min: 50, max: 150, step: 1 }],
+    ['alignX', 'Left / right', { min: -25, max: 25, step: 1 }],
+    ['alignY', 'Up / down', { min: -25, max: 25, step: 1 }],
+  ];
+  const PICTURE_CROP_FITS = [['fill', 'Fill'], ['fit', 'Fit']];
+  const PICTURE_CROPS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['16:9', '16:9', 16 / 9], ['21:9', '21:9', 21 / 9]];
+  const CRT_MASK_TYPES = [['grille', 'Grille'], ['shadow', 'Shadow'], ['slot', 'Slot']];
+  const CRT_PHOSPHORS = [['color', 'Color'], ['green', 'Green P1'], ['amber', 'Amber P3'], ['white', 'White P4']];
+  const CRT_GLASS_SLIDERS =[['crtDiffusion', 'Diffusion', CRT_RANGE], ['crtHalation', 'Halation', CRT_RANGE], ['crtGlassThickness', 'Glass thickness', { min: 0, max: 5, step: 0.1 }], ['crtTint', 'Tint', CRT_RANGE], ['crtScratches', 'Scratches', CRT_RANGE], ['crtScratchCount', 'Scratch count', CRT_RANGE], ['crtDust', 'Dust', CRT_RANGE], ['crtSmudges', 'Smudges', CRT_RANGE]];
+  const CRT_TINTS = [['grey', 'Smoked grey', '#7c7c7c'], ['green', 'Green', '#7fae8c'], ['bronze', 'Bronze', '#b38d5e'], ['blue', 'Blue', '#7b95bd']];
+  const CRT_CABINET_CHOICES = [['off', 'Off'], ['on', 'On']];
+  const CRT_CABINET_SLIDERS = [['crtBezel', 'Bezel', { min: 2, max: 15, step: 0.5 }], ['crtFace', 'Flat face', { min: 10, max: 90, step: 5 }], ['crtSlopeRadius', 'Corner radius', { min: 0, max: 100, step: 5 }], ['crtSlopeThickness', 'Top and bottom thickness', { min: 20, max: 100, step: 5 }], ['crtFrameGlow', 'Frame glow', { min: 0, max: 100, step: 5 }], ['crtGlowSpecular', 'Glow specularity', { min: 0, max: 100, step: 5 }], ['crtGlowRate', 'Glow update rate', { min: 5, max: 60, step: 5, unit: ' fps' }]];
+  const CRT_LIGHTING_SLIDERS = [['crtAmbient', 'Ambient', { min: 0, max: 30, step: 1 }], ['crtLightAngle', 'Light direction', { min: 0, max: 360, step: 5, unit: '°' }], ['crtGlare', 'Veiling glare (directional)', { min: 0, max: 100, step: 5 }], ['crtGlareSize', 'Directional size', { min: 20, max: 100, step: 5 }], ['crtGlareHaze', 'Veiling glare (even)', { min: 0, max: 100, step: 5 }], ['crtShadowSharp', 'Shadow sharpness', { min: 0, max: 100, step: 5 }], ['crtShadowLength', 'Shadow length', { min: 0, max: 300, step: 5 }],
+    ['crtReflection', 'Reflection', CRT_RANGE], ['crtReflectionWidth', 'Width scale', { min: 40, max: 200, step: 5 }], ['crtReflectionHeight', 'Height scale', { min: 40, max: 200, step: 5 }],
+    ['crtReflectionForeshortenX', 'Foreshortening X', { min: -100, max: 100, step: 5 }], ['crtReflectionForeshortenY', 'Foreshortening Y', { min: -100, max: 100, step: 5 }], ['crtReflectionSharp', 'Edge sharpness', CRT_RANGE],
+    ['crtReflectionX', 'Horizontal position', { min: -70, max: 30, step: 1 }], ['crtReflectionY', 'Vertical position', { min: -10, max: 90, step: 1 }]];
+  const CRT_REFLECTION_SHAPES = [['window', 'Window'], ['lamp', 'Lamp'], ['ceiling', 'Ceiling'], ['bar', 'Bar'], ['hotel', 'Hotel'], ['bigwindow', 'Big window'], ['twowindows', 'Two windows'], ['sunbeams', 'Sunbeams'], ['fireplace', 'Fireplace']];
+  const CRT_REFLECTION_FROMS = [['light', 'Opposite the shadow'], ['ur', 'Upper right'], ['ul', 'Upper left'], ['lr', 'Lower right'], ['ll', 'Lower left']];
+  const CRT_GROUPS = [['scanlines', 'Scanlines'], ['phosphor', 'Phosphor'], ['mask', 'Mask'], ['screen', 'Screen'], ['signal', 'Signal'], ['tuner', 'Tuner'], ['glass', 'Glass'], ['cabinet', 'Cabinet'], ['lighting', 'Lighting'], ['reflection', 'Reflection'], ['picture', 'Picture']];
+  const CRT_BEND_CHOICES = [['on', 'On'], ['off', 'Off']];
+  const CRT_DEFLECTIONS = [['70', '70°'], ['90', '90°'], ['110', '110°']];
+  const CRT_TUNERS = [['tv', 'TV'], ['vcr', 'VCR']];
+  const CRT_SIGNAL_SLIDERS = [['crtGhost', 'Ghost strength', { min: 0, max: 50, step: 1 }], ['crtGhostOffset', 'Ghost offset', { min: 1, max: 20, step: 1, unit: ' px' }]];
+  const CRT_SIGNALS = [['rgb', 'RGB'], ['svideo', 'S-Video'], ['composite', 'Composite'], ['rf', 'RF']];
+  const CRT_ASPECTS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['5:4', '5:4', 5 / 4], ['16:9', '16:9', 16 / 9]];
+  // Tube's picture settings: the saved name of each part of the look.
+  const CRT_PICTURE_KEYS = { brightness: 'crtBrightness', contrast: 'crtContrast', gamma: 'crtGamma', saturation: 'crtSaturation', hue: 'crtHue', whitePoint: 'crtWhitePoint', dim: 'crtDim', zoom: 'crtZoom', width: 'crtWidth', height: 'crtHeight', alignX: 'crtAlignX', alignY: 'crtAlignY' };
+  const CRT_PICTURE_SLIDERS = ['crtBrightness', 'crtContrast', 'crtSaturation', 'crtDim', 'crtZoom', 'crtWidth', 'crtHeight', 'crtAlignX', 'crtAlignY'].map((key, index) => [key, ...PICTURE_SLIDERS[index].slice(1)]);
+  for (const slider of CRT_PICTURE_SLIDERS.slice(0, 2)) slider[2] = { ...slider[2], min: 0 };   // Tube's Brightness and Contrast start at 0
+  CRT_PICTURE_SLIDERS.splice(2, 0, ['crtGamma', 'Gamma', { min: -50, max: 50, step: 5 }]);   // Tube only; v3's -0.5 to 0.5 in hundredths
+  const CRT_NEUTRAL_WHITE_POINT = 6500;
+  CRT_PICTURE_SLIDERS.splice(4, 0, ['crtHue', 'Tint', { min: -45, max: 45, step: 1, unit: '°' }]);   // Tube only: rotates the colors toward green or magenta (crtTint is the glass's)
+  CRT_PICTURE_SLIDERS.splice(5, 0, ['crtWhitePoint', 'White point', { min: 4000, max: 12000, step: 100, unit: ' K' }]);   // Tube only, after Saturation
+  // The saved values that make up a Tube look: everything but the on switch, the folded groups and the presets themselves.
+  const CRT_LOOK_KEYS = Object.keys(DEFAULTS).filter(key => key.startsWith('crt') && !['crtOn', 'crtScreenSize', 'crtAmbientLight', 'crtTubeAge', 'crtMoire', 'crtScreenBrightness', 'crtClosed', 'crtPresets', 'crtPresetApply'].includes(key));
+  const CRT_PRESET_PARTS = [['both', 'Both'], ['cabinet', 'Cabinet'], ['screen', 'Screen']];
+  const CRT_PRESET_NAME_MAX = 30;
+  const CRT_LOOK_CHOICES = { crtTintColor: CRT_TINTS, crtCabinet: CRT_CABINET_CHOICES, crtAspect: CRT_ASPECTS, crtFit: PICTURE_CROP_FITS, crtMaskType: CRT_MASK_TYPES, crtPhosphor: CRT_PHOSPHORS, crtLineBend: CRT_BEND_CHOICES, crtMaskBend: CRT_BEND_CHOICES, crtDeflection: CRT_DEFLECTIONS, crtTuner: CRT_TUNERS, crtSignal: CRT_SIGNALS, crtReflectionShape: CRT_REFLECTION_SHAPES, crtReflectionFrom: CRT_REFLECTION_FROMS };
+  // A saved look with every value checked; anything missing or invalid takes its default.
+  function cleanCrtLook(values) {
+    const ranges = CRT_SLIDERS.concat(CRT_SIGNAL_SLIDERS, CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_LIGHTING_SLIDERS, CRT_PICTURE_SLIDERS);
+    const look = {};
+    CRT_LOOK_KEYS.forEach(key => {
+      const value = values[key];
+      const choices = CRT_LOOK_CHOICES[key];
+      const range = (ranges.find(([rangeKey]) => rangeKey === key) || [])[2];
+      const valid = choices ? choices.some(([choice]) => choice === value) : Number.isFinite(value) && value >= range.min && value <= range.max;
+      look[key] = valid ? value : DEFAULTS[key];
+    });
+    return look;
+  }
+  function cleanCrtPresets(list) {
+    const seen = new Set();
+    return list.filter(preset => preset && typeof preset === 'object' && typeof preset.name === 'string' && preset.values && typeof preset.values === 'object')
+      .map(preset => ({ name: preset.name.trim().slice(0, CRT_PRESET_NAME_MAX), values: cleanCrtLook(preset.values) }))
+      .filter(preset => preset.name && !seen.has(preset.name) && seen.add(preset.name));
+  }
+  const SORTS = { dial: 'Channel #', name: 'Name', viewers: 'Most watched', favorites: 'Favorites first' };
+
+  function load() {
+    const out = Object.assign({}, DEFAULTS);
+    let resave = false;   // an old field was carried elsewhere: save once without it
+    try {
+      const raw = GM_getValue(STORAGE_KEY, null);
+      const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (parsed && typeof parsed === 'object') {
+        if (LAYOUTS.indexOf(parsed.layout) !== -1) out.layout = parsed.layout;
+        if (SIDES.indexOf(parsed.splitSide) !== -1) out.splitSide = parsed.splitSide;
+        if (parsed.palette === 'gruvbox') parsed.palette = 'driftwood';   // Driftwood was first called Gruvbox
+        if (PALETTES.some(([key]) => key === parsed.palette)) out.palette = parsed.palette;
+        else if (parsed.tealOn === true) out.palette = 'teal';   // 'tealOn' was the first form of the Teal palette
+        if (SKINS.some(([key]) => key === parsed.skin)) out.skin = parsed.skin;
+        if (MODES.some(([key]) => key === parsed.mode)) out.mode = parsed.mode;
+        if (Array.isArray(parsed.drawerClosed)) out.drawerClosed = DRAWER_GROUPS.map(g => g[0]).filter(key => parsed.drawerClosed.includes(key));
+        if (Array.isArray(parsed.favorites)) {   // Delve's own list, before favorites moved to the site's list
+          addSiteFavorites(parsed.favorites.filter(x => typeof x === 'string'));
+          resave = true;
+        }
+        if (typeof parsed.favOnly === 'boolean') out.favOnly = parsed.favOnly;
+        if (cableBoxPalettes().some(palette => palette.key === parsed.cableBoxPalette)) out.cableBoxPalette = parsed.cableBoxPalette;
+        if (cableBoxAspects().some(aspect => aspect.key === parsed.cableBoxAspect)) out.cableBoxAspect = parsed.cableBoxAspect;
+        if (cableCellHeights().some(height => height.key === parsed.cableBoxCellHeight)) out.cableBoxCellHeight = parsed.cableBoxCellHeight;
+        if (typeof parsed.cableBoxGroupMarathons === 'boolean') out.cableBoxGroupMarathons = parsed.cableBoxGroupMarathons;
+        if (typeof parsed.cableBoxShowBreaks === 'boolean') out.cableBoxShowBreaks = parsed.cableBoxShowBreaks;
+        if (cableChannelSorts().some(sort => sort.key === parsed.cableBoxChannelSort)) out.cableBoxChannelSort = parsed.cableBoxChannelSort;
+        out.cableBoxReminders = cableValidReminders(parsed.cableBoxReminders);
+        if (cableReminderTimes().some(time => time.key === parsed.cableBoxReminderTime)) out.cableBoxReminderTime = parsed.cableBoxReminderTime;
+        if (typeof parsed.cableBoxReminderPush === 'boolean') out.cableBoxReminderPush = parsed.cableBoxReminderPush;
+        if (typeof parsed.cableBoxComments === 'boolean') out.cableBoxComments = parsed.cableBoxComments;
+        if (typeof parsed.cableBoxReactions === 'boolean') out.cableBoxReactions = parsed.cableBoxReactions;
+        out.cableBoxKeys = cableChangedKeys(parsed.cableBoxKeys);
+        if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
+        if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;
+        if (typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 1) out.volume = parsed.volume;
+        if (typeof parsed.muted === 'boolean') out.muted = parsed.muted;
+        FEATURES.forEach(f => { if (typeof parsed[f[0]] === 'boolean') out[f[0]] = parsed[f[0]]; });
+        if (out.pictureOn && out.crtOn) out.crtOn = false;   // never both: Picture tweaks and Tube
+        PICTURE_SLIDERS.forEach(([key, , range]) => {
+          const v = parsed[key];
+          if (Number.isFinite(v) && v >= range.min && v <= range.max) out[key] = v;
+        });
+        if (PICTURE_CROPS.some(([key]) => key === parsed.pictureCrop)) out.pictureCrop = parsed.pictureCrop;
+        if (PICTURE_CROP_FITS.some(([key]) => key === parsed.pictureCropFit)) out.pictureCropFit = parsed.pictureCropFit;
+        if (Number.isFinite(parsed.boost) && parsed.boost >= BOOST_RANGE.min && parsed.boost <= BOOST_RANGE.max) out.boost = parsed.boost;
+        if (Number.isInteger(parsed.syncMs) && parsed.syncMs >= SYNC_RANGE.min && parsed.syncMs <= SYNC_RANGE.max) out.syncMs = parsed.syncMs;
+        else if (Number.isInteger(parsed.syncMs) && Math.abs(parsed.syncMs) <= 1000) out.syncMs = Math.min(SYNC_RANGE.max, Math.max(SYNC_RANGE.min, parsed.syncMs));   // the range was -1000 to 1000 ms
+        if (typeof parsed.night === 'boolean') out.night = parsed.night;
+        if (typeof parsed.hiss === 'boolean') out.hiss = parsed.hiss;
+        if (typeof parsed.level === 'boolean') out.level = parsed.level;
+        if (Number.isInteger(parsed.levelTarget) && parsed.levelTarget >= LEVEL_RANGE.min && parsed.levelTarget <= LEVEL_RANGE.max) out.levelTarget = parsed.levelTarget;
+        if (typeof parsed.bumpMatch === 'boolean') out.bumpMatch = parsed.bumpMatch;
+        if (HUM_FREQUENCIES.includes(parsed.hum)) out.hum = parsed.hum;
+        if (Number.isInteger(parsed.stereoWidth) && parsed.stereoWidth >= STEREO_WIDTH_RANGE.min && parsed.stereoWidth <= STEREO_WIDTH_RANGE.max) out.stereoWidth = parsed.stereoWidth;
+        if (typeof parsed.pseudoStereo === 'boolean') out.pseudoStereo = parsed.pseudoStereo;
+        EQ_BANDS.forEach(([key]) => {
+          const v = parsed[key];
+          if (Number.isInteger(v) && v >= EQ_RANGE.min && v <= EQ_RANGE.max) out[key] = v;
+        });
+        if (typeof parsed.mono === 'boolean') out.mono = parsed.mono;
+        if (MONO_SOURCES.some(([key]) => key === parsed.monoSource)) out.monoSource = parsed.monoSource;
+        // Hide options was removed: the site's own REACTIONS and COMMENTS ticks take over the saved choice
+        if (parsed.hideOn === true) hideOnSite(parsed.hideMode);
+        if ('hideOn' in parsed || 'hideMode' in parsed) resave = true;
+        if (typeof parsed.spelunkFavoritesOnly === 'boolean') out.spelunkFavoritesOnly = parsed.spelunkFavoritesOnly;
+        if (AUTO_SPELUNK_INTERVALS.some(([seconds]) => seconds === parsed.autoSpelunkSeconds)) out.autoSpelunkSeconds = parsed.autoSpelunkSeconds;
+        if (typeof parsed.watermarkShow === 'boolean') out.watermarkShow = parsed.watermarkShow;
+        // 0.34.0 and 0.34.1 allowed 10-100; a saved value above the maximum becomes the maximum
+        if (Number.isInteger(parsed.watermarkOpacity) && parsed.watermarkOpacity > 50 && parsed.watermarkOpacity <= 100) parsed.watermarkOpacity = 50;
+        WATERMARK_SLIDERS.forEach(([key, , range]) => {
+          if (Number.isInteger(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
+        });
+        if (CRT_TINTS.some(([key]) => key === parsed.crtTintColor)) out.crtTintColor = parsed.crtTintColor;
+        CRT_GLASS_SLIDERS.forEach(([key, , range]) => {
+          if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
+        });
+        if (CRT_CABINET_CHOICES.some(([key]) => key === parsed.crtCabinet)) out.crtCabinet = parsed.crtCabinet;
+        CRT_CABINET_SLIDERS.forEach(([key, , range]) => {
+          if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
+        });
+        if (CRT_REFLECTION_SHAPES.some(([key]) => key === parsed.crtReflectionShape)) out.crtReflectionShape = parsed.crtReflectionShape;
+        if (CRT_REFLECTION_FROMS.some(([key]) => key === parsed.crtReflectionFrom)) out.crtReflectionFrom = parsed.crtReflectionFrom;
+        CRT_LIGHTING_SLIDERS.forEach(([key, , range]) => {
+          if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
+        });
+        CRT_SLIDERS.forEach(([key, , range]) => {
+          if (Number.isInteger(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
+        });
+        CRT_SIGNAL_SLIDERS.forEach(([key, , range]) => {
+          if (Number.isInteger(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
+        });
+        CRT_PICTURE_SLIDERS.forEach(([key, , range]) => {
+          if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
+        });
+        if (CRT_ASPECTS.some(([key]) => key === parsed.crtAspect)) out.crtAspect = parsed.crtAspect;
+        else if (parsed.crtAspect === '21:9') out.crtAspect = '16:9';   // 21:9 was replaced by 5:4
+        if (PICTURE_CROP_FITS.some(([key]) => key === parsed.crtFit)) out.crtFit = parsed.crtFit;
+        if (CRT_MASK_TYPES.some(([key]) => key === parsed.crtMaskType)) out.crtMaskType = parsed.crtMaskType;
+        if (CRT_PHOSPHORS.some(([key]) => key === parsed.crtPhosphor)) out.crtPhosphor = parsed.crtPhosphor;
+        if (Number.isInteger(parsed.crtAmbientLight) && parsed.crtAmbientLight >= 0 && parsed.crtAmbientLight <= 100) out.crtAmbientLight = parsed.crtAmbientLight;
+        if (Number.isInteger(parsed.crtTubeAge) && parsed.crtTubeAge >= 0 && parsed.crtTubeAge <= 100) out.crtTubeAge = parsed.crtTubeAge;
+        if (Number.isInteger(parsed.crtMoire) && parsed.crtMoire >= 0 && parsed.crtMoire <= 100) out.crtMoire = parsed.crtMoire;
+        if (Number.isInteger(parsed.crtScreenBrightness) && parsed.crtScreenBrightness >= 0 && parsed.crtScreenBrightness <= 100) out.crtScreenBrightness = parsed.crtScreenBrightness;
+        if (Number.isInteger(parsed.crtScreenSize) && parsed.crtScreenSize >= 0 && parsed.crtScreenSize <= 100) out.crtScreenSize = parsed.crtScreenSize;
+        if (Array.isArray(parsed.crtClosed)) out.crtClosed = CRT_GROUPS.map(g => g[0]).filter(key => parsed.crtClosed.includes(key));
+        if (CRT_BEND_CHOICES.some(([key]) => key === parsed.crtLineBend)) out.crtLineBend = parsed.crtLineBend;
+        if (CRT_BEND_CHOICES.some(([key]) => key === parsed.crtMaskBend)) out.crtMaskBend = parsed.crtMaskBend;
+        if (CRT_DEFLECTIONS.some(([key]) => key === parsed.crtDeflection)) out.crtDeflection = parsed.crtDeflection;
+        if (CRT_TUNERS.some(([key]) => key === parsed.crtTuner)) out.crtTuner = parsed.crtTuner;
+        if (CRT_SIGNALS.some(([key]) => key === parsed.crtSignal)) out.crtSignal = parsed.crtSignal;
+        if (CRT_PRESET_PARTS.some(([key]) => key === parsed.crtPresetApply)) out.crtPresetApply = parsed.crtPresetApply;
+        if (Array.isArray(parsed.crtPresets)) out.crtPresets = cleanCrtPresets(parsed.crtPresets);
+        if (WATERMARK_CORNERS.some(([key]) => key === parsed.watermarkCorner)) out.watermarkCorner = parsed.watermarkCorner;
+        if (WATERMARK_LOGOS.some(([key]) => key === parsed.watermarkLogo)) out.watermarkLogo = parsed.watermarkLogo;
+        if (Object.prototype.hasOwnProperty.call(SORTS, parsed.sort)) out.sort = parsed.sort;
+      }
+    } catch (e) { /* use defaults */ }
+    if (resave) save(out);   // so a later change on the site is not overwritten by the old value
+    return out;
+  }
+
+  // The site keeps what its Settings key hides in two localStorage keys, read when the player starts.
+  function hideOnSite(mode) {
+    const parts = { both: 'reactions,comments', comments: 'comments', reactions: 'reactions' }[mode];
+    if (!parts) return;
+    try {
+      localStorage.setItem('spelunkr-hide-parts', parts);
+      localStorage.setItem('spelunkr-popup-comments', mode === 'both' ? 'off' : 'on');
+    } catch (e) { console.warn('[delve] could not carry the Hide choice to the site', e); }
+  }
+
+  function save(s) {
+    try { GM_setValue(STORAGE_KEY, s); }
+    catch (e) { console.warn('[delve] could not save settings', e); }
+  }
+
+  let settings = load();
+  function setSettings(patch) {
+    // Picture tweaks and Tube cannot both be on: the one switched on turns the other off
+    if (patch.crtOn) patch = Object.assign({}, patch, { pictureOn: false });
+    else if (patch.pictureOn) patch = Object.assign({}, patch, { crtOn: false });
+    settings = Object.assign({}, settings, patch);
+    save(settings);
+    applyLayout();
+    applyPicture();
+    applyAudio();
+    applyWatermark();
+    applyCrt();
+    applyPalette();
+    applySkin();
+    syncDrawer();
+  }
+  // ---------------------------------------------------------------------------
+  // Audio: volume boost. The streams come from archive.org without CORS headers, so Web Audio would play silence from them.
+  // With the feature on, each stream is fetched through GM_xmlhttpRequest, cut into fragments by MP4Box and fed to the
+  // video through MediaSource (a blob: source Web Audio may read). A video's Web Audio source can't be undone, so once the
+  // first stream has been swapped every later one is too, until the page reloads.
+  // ---------------------------------------------------------------------------
+  const AUDIO_CSS = `
+.delve-audio-panel[hidden] { display: none; }
+.delve-audio-ctl .delve-audio-panel { width: 300px; max-width: calc(100vw - 40px); left: 0; right: auto; transform: none; }
+@media (max-width: 480px) { :root .delve-audio-ctl .delve-audio-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
+.delve-audio-panel .delve-seg { gap: 4px; }
+:root .delve-audio-panel .delve-seg button { padding-left: 2px; padding-right: 2px; letter-spacing: 0; font-size: 16px; }
+.delve-audio-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
+:root .delve-audio-panel .delve-slider.player-volume-slider { display: block; flex: none; width: 100%; max-width: none; margin: 6px 0 0; box-sizing: border-box; }
+.delve-audio-panel [data-audio-section] > .cc-panel-head:not(:first-child) { margin-top: 12px; }
+.delve-audio-panel .delve-eq-bands { display: flex; justify-content: space-between; gap: 4px; margin-top: 10px; }
+.delve-audio-panel .delve-eq-band { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 6px; }
+.delve-audio-panel .delve-eq-track { position: relative; width: 24px; height: 120px; }
+:root .delve-audio-panel .delve-eq-track .delve-slider.player-volume-slider { position: absolute; left: 50%; top: 50%; width: 120px; margin: 0; transform: translate(-50%, -50%) rotate(-90deg); }
+.delve-audio-panel .delve-eq-name { text-align: center; line-height: 1.2; white-space: nowrap; }
+.delve-audio-panel .delve-eq-name small { display: block; font-size: 9px; opacity: .7; }
+.delve-audio-panel .cc-panel-head + .delve-seg { margin-top: 4px; }
+.delve-audio-panel .delve-audio-tabs { margin: 0 0 8px; }
+.delve-audio-panel .delve-audio-tabs button { flex: 1; }
+.delve-audio-panel .popup-toggle-btn:disabled { opacity: .5; cursor: default; }
+.delve-audio-panel .delve-group-head { margin: 12px 0 6px; font-size: 12px; }
+.delve-audio-panel .delve-eq-preset-name { margin-left: auto; padding-right: 6px; color: var(--text, #fff); letter-spacing: 0; text-transform: none; }
+`;
+  const STREAM_CHUNK_BYTES = 2 * 1024 * 1024;
+  const STREAM_BUFFER_AHEAD_SEC = 15;
+  const STREAM_RETRIES = 2;            // failed range requests retried before the site's own stream takes over
+  const STREAM_RETRY_DELAY_MS = 800;
+  const STREAM_SWAP_RETRIES = 3, STREAM_SWAP_RETRY_DELAY_MS = 3000;   // whole swap tried again after the requests kept failing, once the audio graph exists
+  const STREAM_FULL_RETRY_MS = 1000;   // wait before appending again to a full buffer
+  let audioGraph = null;          // { context, gain }
+  let audioStreamUrl = '';        // the archive.org URL being fed through MediaSource, '' when none
+  let audioSkippedUrl = '';       // a stream that failed to swap; the site's own playback is restored for it
+  let swapRetries = { url: '', count: 0 };
+  let stopAudioStream = () => {};
+  let resyncAudioStream = () => {};   // re-applies the audio sync setting to the running stream
+  const audioWatchedVideos = new WeakSet();
+
+  const HISS_SHELF_HZ = 6000, HISS_CUT_DB = -6;
+
+  function ensureAudioGraph(video) {
+    if (audioGraph) return;
+    const context = new AudioContext();
+    const gain = context.createGain();
+    const monoBus = context.createGain();   // one channel in, played in both ears
+    monoBus.channelCount = 1; monoBus.channelCountMode = 'explicit';
+    monoBus.connect(gain);
+    // Leveling: the boost's output goes through levelGain, a limiter and a fade-in; a loudness meter listens to the source.
+    const levelGain = context.createGain(), fade = context.createGain();
+    const limiter = context.createDynamicsCompressor();
+    limiter.threshold.value = -2; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.003; limiter.release.value = 0.12;
+    levelGain.connect(limiter); limiter.connect(fade); fade.connect(context.destination);
+    // Night mode: a compressor that pulls loud sounds down (the browser adds its own makeup gain).
+    const nightCompressor = context.createDynamicsCompressor();
+    nightCompressor.threshold.value = -30; nightCompressor.knee.value = 20; nightCompressor.ratio.value = 6;
+    nightCompressor.attack.value = 0.01; nightCompressor.release.value = 0.25;
+    const hissShelf = context.createBiquadFilter();   // 0 dB (transparent) until hiss reduction is on
+    hissShelf.type = 'highshelf'; hissShelf.frequency.value = HISS_SHELF_HZ;
+    const equalizer = createEqualizer(context);
+    gain.connect(equalizer[0]); equalizer[equalizer.length - 1].connect(hissShelf);
+    const stereo = createStereoStage(context);
+    hissShelf.connect(stereo.input); stereo.output.connect(context.destination);
+    const humFilter = createHumFilter(context, equalizer[0]);   // switched in between the boost and the equalizer
+    const humMeter = createHumMeter(context);
+    gain.connect(humMeter);
+    const weightHighpass = context.createBiquadFilter(), weightShelf = context.createBiquadFilter();   // K-weighting for LUFS
+    weightHighpass.type = 'highpass'; weightHighpass.frequency.value = 38.13; weightHighpass.Q.value = -6;
+    weightShelf.type = 'highshelf'; weightShelf.frequency.value = 1681.97; weightShelf.gain.value = 4;
+    const meterSplitter = context.createChannelSplitter(2), meterLeft = context.createAnalyser(), meterRight = context.createAnalyser();
+    [meterLeft, meterRight].forEach(meter => { meter.fftSize = 4096; meter.smoothingTimeConstant = 0; });
+    weightHighpass.connect(weightShelf); weightShelf.connect(meterSplitter);
+    meterSplitter.connect(meterLeft, 0); meterSplitter.connect(meterRight, 1);
+    const resume = () => { if (context.state === 'suspended') context.resume(); };
+    ['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, resume, true));
+    video.addEventListener('play', resume);
+    audioGraph = {
+      context, video, gain, humFilter, humMeter, humOn: false, equalizer, hissShelf, stereo, monoBus, levelGain, fade, nightCompressor, weightHighpass, meterLeft, meterRight,
+      meterBufferLeft: new Float32Array(4096), meterBufferRight: new Float32Array(4096),
+      source: context.createMediaElementSource(video), splitter: context.createChannelSplitter(2), route: '', leveling: false, night: false,
+    };
+    setInterval(() => { levelTick(); detectTick(); humTick(); }, LEVEL_TICK_MS);
+    applyAudio();
+    routeBumpAudioElements();
+  }
+
+  // The video's source and the routed bump sources all feed the same chain.
+  function connectAudioSource(source, route) {
+    const graph = audioGraph;
+    source.connect(graph.weightHighpass);
+    if (route === 'stereo') source.connect(graph.gain);
+    else if (route === 'mix') source.connect(graph.monoBus);
+    else source.connect(graph.splitter);
+  }
+
+  function routeAudio() {
+    const graph = audioGraph;
+    const route = settings.audioOn && settings.mono ? settings.monoSource : 'stereo';
+    if (route === graph.route) return;
+    graph.route = route;
+    graph.splitter.disconnect();
+    [graph.source, ...routedBumps.values()].forEach(source => { source.disconnect(); connectAudioSource(source, route); });
+    if (route === 'left' || route === 'right') graph.splitter.connect(graph.monoBus, route === 'left' ? 0 : 1);
+  }
+
+  // Boost gain -> hum notches (if on) -> equalizer -> hiss shelf -> stereo width -> night compressor (if on) -> leveling (if on) -> output.
+  function routeOutput() {
+    const graph = audioGraph;
+    graph.hissShelf.gain.setTargetAtTime(settings.audioOn && settings.hiss ? HISS_CUT_DB : 0, graph.context.currentTime, 0.01);
+    applyHumFilter();
+    applyEqualizer();
+    applyStereo();
+    const leveling = settings.audioOn && settings.level, night = settings.audioOn && settings.night;
+    if (leveling === graph.leveling && night === graph.night) return;
+    const levelingChanged = leveling !== graph.leveling;
+    graph.leveling = leveling; graph.night = night;
+    graph.stereo.output.disconnect(); graph.nightCompressor.disconnect();
+    const next = leveling ? graph.levelGain : graph.context.destination;
+    if (night) { graph.stereo.output.connect(graph.nightCompressor); graph.nightCompressor.connect(next); }
+    else graph.stereo.output.connect(next);
+    if (levelingChanged) resetLeveler();
+  }
+
+  function applyAudio() {
+    syncAudioPanel();
+    resyncOnAudioSwitch();
+    if (!audioGraph) return;
+    const factor = settings.audioOn ? settings.boost / 100 : 1;
+    audioGraph.gain.gain.setTargetAtTime(factor, audioGraph.context.currentTime, 0.01);
+    routeAudio();
+    routeOutput();
+  }
+
+  // Loudness leveling, from the user's stream-swap script: measures the short-term loudness (LUFS) of the source and moves
+  // levelGain toward the target, cutting fast and lifting slowly. Quiet passages hold the gain.
+  const LEVEL_TICK_MS = 100, LEVEL_SHORT_TICKS = 30, LEVEL_SHORT_MIN_TICKS = 10, LEVEL_MOMENTARY_TICKS = 4;
+  const LEVEL_GATE_LUFS = -70, LEVEL_HOLD_LUFS = -45, LEVEL_BOOST_MAX_DB = 15, LEVEL_CUT_MAX_DB = -12;
+  const LEVEL_TAU_CUT = 0.8, LEVEL_TAU_LIFT = 4, LEVEL_TAU_SETTLE = 1, LEVEL_SETTLE_MS = 6000, LEVEL_MIN_VOLUME = 0.02, LEVEL_FADE_SEC = 1;
+  const LUFS_OFFSET = -0.43;
+  const lufsToPower = lufs => Math.pow(10, (lufs - LUFS_OFFSET) / 10);
+  const levelers = { tape: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0 }, bump: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0 } };
+  let levelFadePending = false;
+  const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
+  function meanSquare(samples) {   // a plain loop: runs on 8192 samples every tick
+    let sum = 0;
+    for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
+    return sum / samples.length;
+  }
+  const clampBetween = (value, low, high) => Math.min(high, Math.max(low, value));
+
+  // New stream or leveling switched on: start from no gain and fade the sound in once it plays.
+  // A held show that is only restarted (same stream) keeps its gain.
+  function resetLeveler(nextStreamUrl) {
+    const keepTape = levelHoldKeeps(nextStreamUrl);
+    if (!keepTape) releaseLevelHold();
+    Object.values(levelers).forEach(leveler => {
+      if (keepTape && leveler === levelers.tape) { leveler.lastTickMs = 0; return; }
+      leveler.powers = []; leveler.gainDb = 0; leveler.lastTickMs = 0; leveler.settleUntil = performance.now() + LEVEL_SETTLE_MS;
+    });
+    syncAudioPanel();
+    if (!audioGraph) return;
+    const now = audioGraph.context.currentTime;
+    audioGraph.levelGain.gain.cancelScheduledValues(now); audioGraph.levelGain.gain.setValueAtTime(keepTape ? Math.pow(10, levelers.tape.gainDb / 20) : 1, now);
+    audioGraph.fade.gain.cancelScheduledValues(now); audioGraph.fade.gain.setValueAtTime(audioGraph.leveling ? 0 : 1, now);
+    levelFadePending = audioGraph.leveling;
+  }
+
+  function fadeInWhenPlaying() {
+    const { video, context, fade } = audioGraph;
+    const videoReady = !video.paused && !video.seeking && video.readyState >= 3;
+    if (!levelFadePending || !(videoReady || playingBumpAudio())) return;
+    fade.gain.cancelScheduledValues(context.currentTime);
+    fade.gain.setValueAtTime(0, context.currentTime);
+    fade.gain.linearRampToValueAtTime(1, context.currentTime + LEVEL_FADE_SEC);
+    levelFadePending = false;
+  }
+
+  function stepLeveler(leveler, power, seconds, nowMs) {
+    leveler.powers.push(power >= lufsToPower(LEVEL_GATE_LUFS) ? power : 0);
+    if (leveler.powers.length > LEVEL_SHORT_TICKS) leveler.powers.shift();
+    const audible = leveler.powers.filter(value => value > 0);
+    const recent = leveler.powers.slice(-LEVEL_MOMENTARY_TICKS);
+    const shortTerm = audible.length >= LEVEL_SHORT_MIN_TICKS ? mean(audible) : 0;
+    const momentary = recent.length === LEVEL_MOMENTARY_TICKS && recent.every(value => value > 0) ? mean(recent) : 0;
+    const measured = Math.max(shortTerm, momentary);
+    if (measured <= 0) return;
+    const loudness = LUFS_OFFSET + 10 * Math.log10(measured);
+    if (loudness < LEVEL_HOLD_LUFS) return;
+    const wantedDb = clampBetween(settings.levelTarget - loudness, LEVEL_CUT_MAX_DB, LEVEL_BOOST_MAX_DB);
+    const tau = wantedDb < leveler.gainDb ? LEVEL_TAU_CUT : nowMs < leveler.settleUntil ? LEVEL_TAU_SETTLE : LEVEL_TAU_LIFT;
+    leveler.gainDb += (wantedDb - leveler.gainDb) * (1 - Math.exp(-seconds / tau));
+  }
+
+  // Channel detection (the AUTO choice next to LEFT | MIX | RIGHT). Listens to the left and right meters; once it is confident
+  // it turns Mono on with Left (right side dead), Right (left side dead) or Mix (sides uneven), then stops until the user
+  // selects AUTO again. Evenly balanced sound changes nothing.
+  const DETECT_MIN_SOUNDS = 100, DETECT_WINDOW_SOUNDS = 300;   // 10 s of sound before deciding, the last 30 s kept
+  const DETECT_DEAD_DB = 30, DETECT_UNEVEN_DB = 1;               // left-right energy difference that counts as dead / uneven
+  let monoDetection = null;   // { sounds: [[left power, right power], ...] } while listening, otherwise null
+
+  function startMonoDetection() {
+    monoDetection = { sounds: [] };
+    syncAudioPanel();
+  }
+
+  function classifyChannels(sounds) {
+    const left = sounds.reduce((sum, sound) => sum + sound[0], 0), right = sounds.reduce((sum, sound) => sum + sound[1], 0);
+    const differenceDb = 10 * Math.log10((left + 1e-20) / (right + 1e-20));
+    if (differenceDb >= DETECT_DEAD_DB) return 'left';
+    if (differenceDb <= -DETECT_DEAD_DB) return 'right';
+    return Math.abs(differenceDb) >= DETECT_UNEVEN_DB ? 'mix' : 'even';
+  }
+
+  function detectTick() {
+    if (!monoDetection || !audioGraph || !settings.audioOn) return;
+    const { video, context, meterLeft, meterRight, meterBufferLeft, meterBufferRight } = audioGraph;
+    if (context.state !== 'running' || video.paused || video.muted || video.ended || !(video.volume >= LEVEL_MIN_VOLUME)) return;
+    meterLeft.getFloatTimeDomainData(meterBufferLeft); meterRight.getFloatTimeDomainData(meterBufferRight);
+    const left = meanSquare(meterBufferLeft) / (video.volume * video.volume), right = meanSquare(meterBufferRight) / (video.volume * video.volume);
+    if (Math.max(left, right) < lufsToPower(LEVEL_GATE_LUFS)) return;   // silence says nothing about the channels
+    const sounds = monoDetection.sounds;
+    sounds.push([left, right]);
+    if (sounds.length > DETECT_WINDOW_SOUNDS) sounds.shift();
+    if (sounds.length < DETECT_MIN_SOUNDS) return;
+    const half = Math.floor(sounds.length / 2);
+    const verdict = classifyChannels(sounds);
+    if (classifyChannels(sounds.slice(0, half)) !== verdict || classifyChannels(sounds.slice(half)) !== verdict) return;   // not steady yet
+    monoDetection = null;
+    if (verdict === 'even') syncAudioPanel();
+    else setSettings({ mono: true, monoSource: verdict });
+  }
+
+  // What the meters hear: a playing bump or sting, else the video. A bump's volume is the page's own (your volume x 0.3);
+  // with Bumps match tape on, that factor is taken out so the bump is leveled as if it played at your volume.
+  function levelSource() {
+    const bump = playingBumpAudio();
+    if (bump) return { element: bump, leveler: levelers.bump, volume: settings.bumpMatch ? bump.volume / BUMP_VOLUME_FACTOR : bump.volume };
+    return { element: audioGraph.video, leveler: levelers.tape, volume: audioGraph.video.volume };
+  }
+
+  function levelTick() {
+    if (!audioGraph || !audioGraph.leveling) return;
+    const { context, levelGain, meterLeft, meterRight, meterBufferLeft, meterBufferRight } = audioGraph;
+    fadeInWhenPlaying();
+    const { element, leveler, volume } = levelSource();
+    const nowMs = performance.now();
+    const seconds = clampBetween((nowMs - (leveler.lastTickMs || nowMs - LEVEL_TICK_MS)) / 1000, 0.01, 1);
+    leveler.lastTickMs = nowMs;
+    const held = leveler === levelers.tape && !!levelHold;
+    if (!held && context.state === 'running' && !element.paused && !element.muted && !element.ended && volume >= LEVEL_MIN_VOLUME) {
+      meterLeft.getFloatTimeDomainData(meterBufferLeft); meterRight.getFloatTimeDomainData(meterBufferRight);
+      stepLeveler(leveler, (meanSquare(meterBufferLeft) + meanSquare(meterBufferRight)) / (volume * volume), seconds, nowMs);
+    }
+    levelGain.gain.setTargetAtTime(Math.pow(10, leveler.gainDb / 20), context.currentTime, 0.05);
+  }
+
+  // Where the file continues after a media-data box (mdat) that comes before the index (moov); 0 when the index is first.
+  function offsetAfterLeadingMdat(data) {
+    const view = new DataView(data);
+    let position = 0;
+    while (position + 16 <= data.byteLength) {
+      const type = String.fromCharCode(...new Uint8Array(data, position + 4, 4));
+      const size = view.getUint32(position) === 1 ? Number(view.getBigUint64(position + 8)) : view.getUint32(position);
+      if (type === 'moov' || !size) return 0;
+      if (type === 'mdat') return position + size;
+      position += size;
+    }
+    return 0;
+  }
+
+  // The browser ignores edit lists. A track whose list starts with an empty edit begins late (its audio would run early
+  // against the video), so the edit list is removed and the delay applied as a timestamp offset. Returns the delay in seconds.
+  function takeStartDelaySec(mp4, track) {
+    const trak = mp4.getTrackById(track.id);
+    const edits = trak && trak.edts && trak.edts.elst ? trak.edts.elst.entries : null;
+    if (!edits || edits.length < 2) return 0;
+    const movieTimescale = (mp4.moov && mp4.moov.mvhd && mp4.moov.mvhd.timescale) || 1000;
+    let emptySec = 0;
+    for (const edit of edits) {
+      if (edit.media_time === -1) { emptySec += edit.segment_duration / movieTimescale; continue; }
+      const delaySec = emptySec - edit.media_time / track.timescale;
+      if (!(delaySec > 0.001)) return 0;
+      trak.boxes = trak.boxes.filter(box => box.type !== 'edts');
+      return delaySec;
+    }
+    return 0;
+  }
+
+  // MP4Box writes a corrupt init segment when a video entry holds a uuid box, so those boxes are dropped first.
+  function dropUuidBoxes(mp4, track) {
+    const trak = mp4.getTrackById(track.id);
+    const stsd = trak && trak.mdia && trak.mdia.minf && trak.mdia.minf.stbl && trak.mdia.minf.stbl.stsd;
+    if (stsd && stsd.entries) stsd.entries.forEach(entry => { if (entry.boxes) entry.boxes = entry.boxes.filter(box => box.type !== 'uuid'); });
+  }
+
+  // Audio sync applies only with Audio tweaks on; switching them refetches the running stream at the new offset.
+  const appliedSyncMs = () => (settings.audioOn ? settings.syncMs : 0);
+  let syncAudioOn = null;
+  function resyncOnAudioSwitch() {
+    if (syncAudioOn !== null && syncAudioOn !== settings.audioOn && settings.syncMs) resyncAudioStream(0);
+    syncAudioOn = settings.audioOn;
+  }
+
+  function startAudioStream(video, url) {
+    stopAudioStream();
+    resetLeveler(url);
+    if (monoDetection) monoDetection.sounds = [];
+    if (humDetection) humDetection = { spectrumSum: null, ticks: 0 };
+    const mediaSource = new MediaSource();
+    const objectUrl = URL.createObjectURL(mediaSource);
+    const mp4 = MP4Box.createFile();
+    const sourceBuffers = {}, queues = {}, trackStartDelaySec = {}, audioTrackIds = [];
+    const trackIds = [], trackById = {}, cursor = {}, fedUntilSec = {};   // per track: MP4Box track, next sample to fetch, seconds fetched up to
+    let fileSize = 0, nextOffset = 0, skippedMdat = 0, flushing = false, syncTimer = 0, ready = false, stopped = false, request = null, requestId = 0, finishTimer = 0, failedRequests = 0;
+
+    const stop = () => {
+      stopped = true;
+      requestId++;
+      if (request && request.abort) request.abort();
+      request = null;
+      clearInterval(bufferTimer); clearInterval(finishTimer); clearTimeout(syncTimer);
+      video.removeEventListener('seeking', onSeeking);
+      video.removeEventListener('loadeddata', onLoaded);
+      video.removeEventListener('error', onVideoError);
+      URL.revokeObjectURL(objectUrl);
+      audioStreamUrl = '';
+      stopAudioStream = () => {}; resyncAudioStream = () => {};
+      syncAudioPanel();   // Hold level is only available with a stream
+    };
+    const fail = (reason, networkFailure) => {
+      if (stopped) return;
+      const staleObjectUrl = objectUrl;
+      stop();
+      if (networkFailure && audioGraph) {   // the graph would play the site's own stream as silence, so try the swap again first
+        if (swapRetries.url !== url) swapRetries = { url, count: 0 };
+        if (++swapRetries.count <= STREAM_SWAP_RETRIES) {
+          console.warn('[delve] ' + reason + '; trying the stream again (' + swapRetries.count + ' of ' + STREAM_SWAP_RETRIES + ')');
+          setTimeout(() => { if (video.src === staleObjectUrl && !audioStreamUrl) startAudioStream(video, url); }, STREAM_SWAP_RETRY_DELAY_MS);
+          return;
+        }
+      }
+      console.warn('[delve] ' + reason + '; Audio tweaks unavailable for this stream');
+      audioSkippedUrl = url;
+      video.src = url;
+    };
+    stopAudioStream = stop;
+    audioStreamUrl = url;
+    syncAudioPanel();
+
+    const appendNext = id => {
+      const buffer = sourceBuffers[id], queue = queues[id];
+      if (stopped || !buffer || buffer.updating || !queue.length) return;
+      try { buffer.appendBuffer(queue[0]); queue.shift(); } catch (e) {
+        if (mediaSource.readyState === 'closed') stop();   // the site replaced the source
+        else if (e.name === 'QuotaExceededError') setTimeout(() => appendNext(id), STREAM_FULL_RETRY_MS);   // this track is full (its data runs far ahead of the other track's); playing frees room
+        else fail('stream append failed (' + e.name + ')');
+      }
+    };
+
+    const bufferedAheadSec = () => {
+      for (let i = 0; i < video.buffered.length; i++) {
+        if (video.currentTime >= video.buffered.start(i) && video.currentTime <= video.buffered.end(i)) return video.buffered.end(i) - video.currentTime;
+      }
+      return 0;
+    };
+
+    const finishWhenAppended = () => {
+      if (mediaSource.readyState !== 'open' || finishTimer) return;
+      finishTimer = setInterval(() => {
+        const busy = Object.values(sourceBuffers).some(b => b.updating) || Object.values(queues).some(q => q.length);
+        if (busy) return;
+        clearInterval(finishTimer);
+        if (mediaSource.readyState === 'open') mediaSource.endOfStream();
+      }, 100);
+    };
+
+    const retryChunk = reason => {
+      if (++failedRequests > STREAM_RETRIES) { fail(reason, true); return; }
+      const timer = setTimeout(() => { request = null; fetchNextChunk(); }, STREAM_RETRY_DELAY_MS);
+      request = { abort: () => clearTimeout(timer) };   // holds off new requests while waiting
+    };
+
+    const requestRange = (start, end, onData) => {
+      const id = ++requestId;
+      request = GM_xmlhttpRequest({
+        method: 'GET', url, headers: { Range: 'bytes=' + start + '-' + end }, responseType: 'arraybuffer',
+        onload: response => {
+          if (id !== requestId) return;
+          request = null;
+          const total = /content-range:\s*bytes\s+\d+-\d+\/(\d+)/i.exec(response.responseHeaders);
+          if (response.status !== 206 || !total) { retryChunk('stream request returned HTTP ' + response.status + ' instead of a byte range'); return; }
+          fileSize = parseInt(total[1], 10);
+          const data = response.response;
+          if (!data || !data.byteLength) { retryChunk('stream returned no data'); return; }
+          failedRequests = 0;
+          data.fileStart = start;
+          onData(data);
+        },
+        onerror: () => { if (id !== requestId) return; request = null; retryChunk('stream request failed'); },
+      });
+    };
+
+    // Until MP4Box has the index, read the file from the front (or past a leading mdat box to an index at the end).
+    const fetchIndexChunk = () => {
+      if (fileSize && nextOffset >= fileSize) { fail('stream index not found'); return; }
+      const start = nextOffset;
+      requestRange(start, fileSize ? Math.min(start + STREAM_CHUNK_BYTES, fileSize) - 1 : start + STREAM_CHUNK_BYTES - 1, data => {
+        if (start === 0) skippedMdat = offsetAfterLeadingMdat(data);
+        nextOffset = start === 0 && skippedMdat ? skippedMdat : start + data.byteLength;
+        mp4.appendBuffer(data);
+        if (!ready) fetchNextChunk(); else setTimeout(fetchIfNeeded, 100);
+      });
+    };
+
+    // MP4Box keeps every chunk it is given (bytes of the other track or skipped by a seek are never "used"), so memory
+    // would grow with playing time and seeks. Chunks that end before every track's next unread sample are not needed.
+    const dropConsumedChunks = () => {
+      const chunks = mp4.stream && mp4.stream.buffers;
+      if (!Array.isArray(chunks)) return;
+      const unreadFrom = Math.min(...trackIds.map(id => { const sample = trackById[id].samples[trackById[id].nextSample]; return sample ? sample.offset : Infinity; }));
+      for (let i = chunks.length - 1; i >= 0; i--) if (chunks[i].fileStart + chunks[i].byteLength <= unreadFrom) chunks.splice(i, 1);
+    };
+
+    // After that, each track is fetched from its own position: some files store the audio and video far apart.
+    const hasSamplesLeft = id => cursor[id] < trackById[id].samples.length;
+    const openTrackIds = () => trackIds.filter(id => hasSamplesLeft(id) && fedUntilSec[id] < video.currentTime + STREAM_BUFFER_AHEAD_SEC);
+    const fetchTrackChunk = () => {
+      const open = openTrackIds();
+      if (!open.length) { if (!trackIds.some(hasSamplesLeft)) finishWhenAppended(); return; }
+      const id = open.reduce((a, b) => fedUntilSec[a] <= fedUntilSec[b] ? a : b);
+      const sample = trackById[id].samples[cursor[id]];
+      const start = sample.offset, end = Math.min(fileSize - 1, Math.max(start + STREAM_CHUNK_BYTES, start + sample.size) - 1);
+      requestRange(start, end, data => {
+        mp4.appendBuffer(data);
+        dropConsumedChunks();
+        const before = cursor[id];
+        trackIds.forEach(trackId => {
+          const samples = trackById[trackId].samples;
+          while (hasSamplesLeft(trackId) && samples[cursor[trackId]].offset >= start && samples[cursor[trackId]].offset + samples[cursor[trackId]].size <= end + 1) cursor[trackId]++;
+          if (trackId === id && cursor[id] === before) cursor[id]++;   // never ask for the same bytes twice
+          const last = samples[cursor[trackId] - 1];
+          if (last) fedUntilSec[trackId] = Math.max(fedUntilSec[trackId], last.cts / last.timescale + trackOffsetSec(trackId));
+        });
+        setTimeout(fetchIfNeeded, 100);
+      });
+    };
+
+    // Start each track's fetching at the sample for the playing position (after a seek, a sync change or the index).
+    let fedFromSec = 0;
+    const restartAtPlayhead = () => {
+      fedFromSec = video.currentTime;
+      mp4.seek(Math.max(0, video.currentTime - seekLeadSec()), true);
+      trackIds.forEach(id => { cursor[id] = trackById[id].nextSample; fedUntilSec[id] = video.currentTime; });
+    };
+
+    const fetchNextChunk = () => {
+      if (request) return;
+      if (ready) fetchTrackChunk(); else fetchIndexChunk();
+    };
+    const fetchIfNeeded = () => { if (ready && !flushing && openTrackIds().length) fetchNextChunk(); };
+    const bufferTimer = setInterval(fetchIfNeeded, 500);
+
+    // Where each track sits on the timeline: its own start delay, plus the sync setting for audio.
+    const trackOffsetSec = id => (trackStartDelaySec[id] || 0) + (audioTrackIds.includes(id) ? appliedSyncMs() / 1000 : 0);
+    const seekLeadSec = () => Math.max(0, ...Object.keys(sourceBuffers).map(trackOffsetSec));
+
+    // A seek just past the buffered end, into data already fetched, needs no restart. A restart keeps the queued
+    // segments: MP4Box doesn't make them again after mp4.seek, so dropping them leaves a hole in the video.
+    const onTheWay = () => {
+      const t = video.currentTime, fedTo = Math.min(...trackIds.map(id => (hasSamplesLeft(id) ? fedUntilSec[id] : Infinity)));
+      return t >= fedFromSec && t < fedTo - 0.5;
+    };
+    const onSeeking = () => {
+      if (!ready || flushing || bufferedAheadSec() > 1 || onTheWay()) return;
+      requestId++;
+      if (request && request.abort) request.abort();
+      request = null;
+      restartAtPlayhead();
+      fetchNextChunk();
+    };
+    video.addEventListener('seeking', onSeeking);
+    const onLoaded = () => { swapRetries = { url: '', count: 0 }; ensureAudioGraph(video); };   // graph not before: a swapped video that can't play must still fall back to the site's stream
+    const onVideoError = () => fail('browser could not play the stream (' + (video.error && video.error.message) + ')');
+    video.addEventListener('loadeddata', onLoaded, { once: true });
+    video.addEventListener('error', onVideoError);
+
+    mp4.onError = () => fail('stream is not a readable MP4');
+    mp4.onSegment = (id, user, buffer, sampleNumber) => {
+      queues[id].push(buffer);
+      appendNext(id);
+      mp4.releaseUsedSamples(id, sampleNumber);
+    };
+    mp4.onReady = info => {
+      const tracks = info.tracks.filter(track => track.type === 'video' || track.type === 'audio');
+      const mimeOf = track => (track.type === 'video' ? 'video/mp4' : 'audio/mp4') + '; codecs="' + track.codec + '"';
+      const unsupported = tracks.find(track => !MediaSource.isTypeSupported(mimeOf(track)));
+      if (unsupported) { fail('stream codec ' + unsupported.codec + ' is not supported'); return; }
+      ready = true;
+      mediaSource.duration = info.duration / info.timescale;
+      tracks.forEach(track => {
+        const buffer = mediaSource.addSourceBuffer(mimeOf(track));
+        sourceBuffers[track.id] = buffer;
+        queues[track.id] = [];
+        buffer.addEventListener('updateend', () => appendNext(track.id));
+        trackStartDelaySec[track.id] = takeStartDelaySec(mp4, track);
+        if (track.type === 'audio') audioTrackIds.push(track.id);
+        if (trackOffsetSec(track.id)) buffer.timestampOffset = trackOffsetSec(track.id);
+        dropUuidBoxes(mp4, track);
+        mp4.setSegmentOptions(track.id, buffer, { nbSamples: 60 });
+      });
+      mp4.initializeSegmentation().forEach(segment => { queues[segment.id].push(segment.buffer); appendNext(segment.id); });
+      tracks.forEach(track => { trackIds.push(track.id); trackById[track.id] = mp4.getTrackById(track.id); });
+      restartAtPlayhead();
+      mp4.start();
+      fetchNextChunk();
+    };
+
+    // Moving the audio needs everything buffered to be dropped and fetched again from the playing position.
+    const clearBuffer = buffer => new Promise(resolve => {
+      const clear = () => { buffer.addEventListener('updateend', resolve, { once: true }); try { buffer.remove(0, Infinity); } catch (e) { resolve(); } };
+      if (buffer.updating) buffer.addEventListener('updateend', clear, { once: true }); else clear();
+    });
+    const refetchWithNewSync = async () => {
+      flushing = true;
+      requestId++;
+      if (request && request.abort) request.abort();
+      request = null;
+      Object.keys(queues).forEach(id => { queues[id] = []; });
+      await Promise.all(Object.values(sourceBuffers).map(clearBuffer));
+      if (stopped) return;
+      audioTrackIds.forEach(id => { sourceBuffers[id].timestampOffset = trackOffsetSec(id); });
+      restartAtPlayhead();
+      flushing = false;
+      fetchNextChunk();
+    };
+    resyncAudioStream = delayMs => {
+      clearTimeout(syncTimer);
+      if (ready) syncTimer = setTimeout(refetchWithNewSync, delayMs);
+    };
+
+    mediaSource.addEventListener('sourceopen', fetchNextChunk, { once: true });
+    video.src = objectUrl;
+  }
+
+  function swapStreamIfNeeded(video) {
+    const url = video.src;
+    if (!url) { stopAudioStream(); return; }
+    if (url.startsWith('blob:') || url === audioSkippedUrl) return;
+    if (!settings.audioOn && !audioGraph) return;
+    startAudioStream(video, url);
+  }
+
+  function restoreSiteStream(video) {
+    if (!audioStreamUrl || audioGraph) return;
+    const url = audioStreamUrl;
+    stopAudioStream();
+    audioSkippedUrl = url;
+    video.src = url;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Audio tweaks on the page's <audio> elements: bumps and up-next stings (at your volume x 0.3), and channel sound such as
+  // music and the projector hum. With Audio tweaks on, they feed the same Web Audio graph as the video, so every AUDIO
+  // setting reaches them. Only bumps count for leveling; the other elements are routed but not measured.
+  // The files come from another host (audio.spelunkr.tv), and Web Audio plays silence from cross-origin audio unless it was
+  // loaded with CORS. So each element is reloaded once with crossOrigin set, and routed when its metadata is in; if that load
+  // fails, the flag is dropped and the bump plays as the site made it.
+  // An element's source can't be undone: once routed, a bump stays in the graph until reload (it passes unchanged with
+  // Audio tweaks off). Elements the page already routed (iOS) can't be routed twice and are left alone.
+  // Music from archive.org (channel overlay music, some bump tracks) refuses CORS, and the page treats the failed load as a
+  // bad track. So it is fetched whole through GM_xmlhttpRequest instead and swapped in as a same-origin blob: URL, keeping
+  // its position; until the copy is in, it plays as the site made it (silent if the element is already routed).
+  // ---------------------------------------------------------------------------
+  const BUMP_AUDIO_PATH = '/bumps/';
+  const BUMP_VOLUME_FACTOR = 0.3;
+  const routedBumps = new Map();   // <audio> -> its MediaElementSource
+  const bumpCorsRefused = new WeakSet();
+  let warnedBumpMixer = false;
+
+  const isBumpAudio = element => element instanceof HTMLAudioElement && !!element.src
+    && new URL(element.src, location.href).pathname.includes(BUMP_AUDIO_PATH);
+  const isPageAudio = element => element instanceof HTMLAudioElement && !!element.src;
+  const isSameOriginAudio = element => new URL(element.src, location.href).origin === location.origin;
+  const isArchiveAudio = element => /(^|\.)archive\.org$/.test(new URL(element.src, location.href).hostname);
+  const ARCHIVE_AUDIO_CACHE_SIZE = 4;
+  const ARCHIVE_AUDIO_REVOKE_DELAY_MS = 60000;   // an evicted copy may still be playing
+  const archiveAudioCopies = new Map();   // archive.org URL -> Promise of a blob: URL
+
+  function fetchArchiveAudio(url) {
+    if (!archiveAudioCopies.has(url)) {
+      archiveAudioCopies.set(url, new Promise((resolve, reject) => GM_xmlhttpRequest({
+        method: 'GET', url, responseType: 'arraybuffer',
+        onload: response => (response.status >= 200 && response.status < 300 && response.response
+          ? resolve(URL.createObjectURL(new Blob([response.response]))) : reject(new Error('HTTP ' + response.status))),
+        onerror: () => reject(new Error('request failed')),
+      })));
+      if (archiveAudioCopies.size > ARCHIVE_AUDIO_CACHE_SIZE) {
+        const [oldestUrl, oldestCopy] = archiveAudioCopies.entries().next().value;
+        archiveAudioCopies.delete(oldestUrl);
+        oldestCopy.then(copy => setTimeout(() => URL.revokeObjectURL(copy), ARCHIVE_AUDIO_REVOKE_DELAY_MS), () => {});
+      }
+    }
+    return archiveAudioCopies.get(url);
+  }
+
+  function swapArchiveAudio(element) {
+    const url = element.src;
+    fetchArchiveAudio(url).then(copy => {
+      if (element.src === url) reloadBumpAudio(element, () => { element.src = copy; });
+    }, error => {
+      archiveAudioCopies.delete(url);
+      console.warn('[delve] archive.org music could not be fetched (' + error.message + '); Audio tweaks unavailable for it');
+    });
+  }
+
+  // A new load starts from zero and paused, so the start position and play are put back.
+  function reloadBumpAudio(element, change) {
+    const startAt = element.currentTime, wasPlaying = !element.paused;
+    change();
+    element.load();
+    element.currentTime = startAt;
+    if (wasPlaying) element.play().catch(() => {});
+  }
+
+  function requestBumpCors(element) {
+    if (!(settings.audioOn || audioGraph) || !isPageAudio(element) || element.dataset.level === 'mixer') return;
+    if (isArchiveAudio(element)) { swapArchiveAudio(element); return; }
+    if (isSameOriginAudio(element) || element.crossOrigin === 'anonymous' || bumpCorsRefused.has(element)) return;
+    reloadBumpAudio(element, () => { element.crossOrigin = 'anonymous'; });
+  }
+
+  function dropBumpCors(element) {
+    if (!isPageAudio(element) || element.crossOrigin !== 'anonymous' || routedBumps.has(element) || isSameOriginAudio(element)) return;
+    bumpCorsRefused.add(element);
+    reloadBumpAudio(element, () => element.removeAttribute('crossorigin'));
+  }
+
+  function routeBumpAudio(element) {
+    if (!audioGraph || routedBumps.has(element) || !isPageAudio(element) || element.readyState < 1) return;
+    if (element.dataset.level === 'mixer') {
+      if (!warnedBumpMixer) console.warn('[delve] bump audio already routed by the page; Audio tweaks on bumps unavailable');
+      warnedBumpMixer = true;
+      return;
+    }
+    if (!isSameOriginAudio(element) && element.crossOrigin !== 'anonymous') return;
+    const source = audioGraph.context.createMediaElementSource(element);
+    routedBumps.set(element, source);
+    connectAudioSource(source, audioGraph.route);
+    if (audioGraph.context.state === 'suspended') audioGraph.context.resume();
+  }
+
+  function routeBumpAudioElements() {
+    document.querySelectorAll('audio').forEach(routeBumpAudio);
+  }
+
+  function playingBumpAudio() {
+    for (const element of routedBumps.keys()) if (isBumpAudio(element) && !element.paused && !element.ended && !element.muted) return element;
+    return null;
+  }
+
+  document.addEventListener('loadstart', event => requestBumpCors(event.target), true);
+  document.addEventListener('error', event => dropBumpCors(event.target), true);
+  ['loadedmetadata', 'play'].forEach(type => document.addEventListener(type, event => routeBumpAudio(event.target), true));
+  let audioPanel = null;
+  const AUDIO_TABS = [['volume', 'Volume'], ['sound', 'Sound']];
+  const MONO_CHOICE_TIPS = {
+    off: 'Plays both sides as recorded',
+    auto: 'Listen for a silent or weak side, then turn Mono on with Left, Right or Mix',
+    left: 'Plays the left side in both ears',
+    mix: 'Plays both sides mixed together in both ears',
+    right: 'Plays the right side in both ears',
+  };
+  const AUDIO_TAB_TIPS = { volume: 'Boost, leveling and night mode', sound: 'Tape fixes, equalizer, mono, stereo and sync' };
+  let audioTab = 'volume';   // not saved: each page load opens on Volume
+  function setAudioTab(tab) {
+    audioTab = tab;
+    syncAudioPanel();
+    keepPanelInWindow(audioPanel);
+  }
+  function syncAudioPanel() {
+    if (!audioPanel) return;
+    audioPanel.querySelectorAll('[data-audio-tab]').forEach(button => {
+      const on = button.dataset.audioTab === audioTab;
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
+    });
+    audioPanel.querySelectorAll('[data-audio-section]').forEach(section => { section.hidden = section.dataset.audioSection !== audioTab; });
+    const slider = audioPanel.querySelector('input');
+    slider.value = settings.boost;
+    slider.style.setProperty('--volume-pct', (settings.boost - BOOST_RANGE.min) / (BOOST_RANGE.max - BOOST_RANGE.min) * 100 + '%');
+    audioPanel.querySelector('[data-audio-value]').textContent = settings.boost + '%';
+    const nightToggle = audioPanel.querySelector('[data-audio-night]');
+    nightToggle.textContent = settings.night ? 'On' : 'Off';
+    nightToggle.setAttribute('aria-pressed', String(settings.night));
+    nightToggle.classList.toggle('popup-toggle-btn--on', settings.night);
+    const hissToggle = audioPanel.querySelector('[data-audio-hiss]');
+    hissToggle.textContent = settings.hiss ? 'On' : 'Off';
+    hissToggle.setAttribute('aria-pressed', String(settings.hiss));
+    hissToggle.classList.toggle('popup-toggle-btn--on', settings.hiss);
+    const syncSlider = audioPanel.querySelector('input[data-sync]');
+    syncSlider.value = settings.syncMs;
+    syncSlider.style.setProperty('--volume-pct', (settings.syncMs - SYNC_RANGE.min) / (SYNC_RANGE.max - SYNC_RANGE.min) * 100 + '%');
+    audioPanel.querySelector('[data-sync-value]').textContent = (settings.syncMs > 0 ? '+' : '') + settings.syncMs + ' ms';
+    const levelToggle = audioPanel.querySelector('[data-audio-level]');
+    levelToggle.textContent = settings.level ? 'On' : 'Off';
+    levelToggle.setAttribute('aria-pressed', String(settings.level));
+    levelToggle.classList.toggle('popup-toggle-btn--on', settings.level);
+    const bumpToggle = audioPanel.querySelector('[data-audio-bump]');
+    bumpToggle.textContent = settings.bumpMatch ? 'On' : 'Off';
+    bumpToggle.setAttribute('aria-pressed', String(settings.bumpMatch));
+    bumpToggle.classList.toggle('popup-toggle-btn--on', settings.bumpMatch);
+    const levelSlider = audioPanel.querySelector('input[data-level-target]');
+    levelSlider.value = settings.levelTarget;
+    levelSlider.style.setProperty('--volume-pct', (settings.levelTarget - LEVEL_RANGE.min) / (LEVEL_RANGE.max - LEVEL_RANGE.min) * 100 + '%');
+    audioPanel.querySelector('[data-level-value]').textContent = settings.levelTarget + ' LUFS';
+    audioPanel.querySelectorAll('[data-mono-choice]').forEach(button => {
+      const choice = button.dataset.monoChoice;
+      const on = choice === 'auto' ? !!monoDetection : !monoDetection && (choice === 'off' ? !settings.mono : settings.mono && settings.monoSource === choice);
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
+    });
+    syncLevelHoldControls(audioPanel);
+    syncHumControls(audioPanel);
+    syncEqualizerControls(audioPanel);
+    syncStereoControls(audioPanel);
+  }
+  function buildAudioPanel() {
+    audioPanel = document.createElement('div');
+    audioPanel.className = 'cc-panel delve-audio-panel';
+    audioPanel.hidden = true;
+    const label = document.createElement('label');
+    label.className = 'cc-panel-head';
+    const value = document.createElement('span');
+    value.dataset.audioValue = '';
+    const slider = document.createElement('input');
+    slider.type = 'range'; slider.className = 'player-volume-slider delve-slider';
+    slider.min = BOOST_RANGE.min; slider.max = BOOST_RANGE.max; slider.step = BOOST_RANGE.step;
+    slider.addEventListener('input', () => setSettings({ boost: Number(slider.value) }));
+    label.append('Volume boost', value);
+    const monoHead = document.createElement('div');
+    monoHead.className = 'cc-panel-head';
+    monoHead.append('Mono');
+    const monoChoices = document.createElement('div');
+    monoChoices.className = 'delve-seg';
+    [['off', 'Off'], ['auto', 'Auto'], ...MONO_SOURCES].forEach(([key, name]) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'popup-toggle-btn'; button.dataset.monoChoice = key; button.textContent = name;
+      button.title = MONO_CHOICE_TIPS[key];
+      button.addEventListener('click', () => {
+        if (key === 'auto') { startMonoDetection(); return; }
+        monoDetection = null;
+        setSettings(key === 'off' ? { mono: false } : { mono: true, monoSource: key });
+      });
+      monoChoices.append(button);
+    });
+    const levelHead = document.createElement('div');
+    levelHead.className = 'cc-panel-head';
+    const levelToggle = document.createElement('button');
+    levelToggle.type = 'button'; levelToggle.className = 'popup-toggle-btn'; levelToggle.dataset.audioLevel = '';
+    levelToggle.addEventListener('click', () => setSettings({ level: !settings.level }));
+    levelHead.append('Leveling', levelToggle);
+    const targetLabel = document.createElement('label');
+    targetLabel.className = 'cc-panel-head';
+    const targetValue = document.createElement('span');
+    targetValue.dataset.levelValue = '';
+    const targetSlider = document.createElement('input');
+    targetSlider.type = 'range'; targetSlider.className = 'player-volume-slider delve-slider'; targetSlider.dataset.levelTarget = '';
+    targetSlider.min = LEVEL_RANGE.min; targetSlider.max = LEVEL_RANGE.max; targetSlider.step = LEVEL_RANGE.step;
+    targetSlider.addEventListener('input', () => setSettings({ levelTarget: Number(targetSlider.value) }));
+    targetLabel.append('Target loudness', targetValue);
+    const bumpHead = document.createElement('div');
+    bumpHead.className = 'cc-panel-head';
+    const bumpToggle = document.createElement('button');
+    bumpToggle.type = 'button'; bumpToggle.className = 'popup-toggle-btn'; bumpToggle.dataset.audioBump = '';
+    bumpToggle.addEventListener('click', () => setSettings({ bumpMatch: !settings.bumpMatch }));
+    bumpHead.append('Bumps match tape', bumpToggle);
+    const syncLabel = document.createElement('label');
+    syncLabel.className = 'cc-panel-head';
+    const syncValue = document.createElement('span');
+    syncValue.dataset.syncValue = '';
+    const syncSlider = document.createElement('input');
+    syncSlider.type = 'range'; syncSlider.className = 'player-volume-slider delve-slider'; syncSlider.dataset.sync = '';
+    syncSlider.min = SYNC_RANGE.min; syncSlider.max = SYNC_RANGE.max; syncSlider.step = SYNC_RANGE.step;
+    // Each refetch stalls the picture, so wait for the release (change) or a pause in the dragging.
+    syncSlider.addEventListener('input', () => { setSettings({ syncMs: Number(syncSlider.value) }); resyncAudioStream(SYNC_IDLE_MS); });
+    syncSlider.addEventListener('change', () => resyncAudioStream(0));
+    syncLabel.append('Audio sync', syncValue);
+    const nightHead = document.createElement('div');
+    nightHead.className = 'cc-panel-head';
+    const nightToggle = document.createElement('button');
+    nightToggle.type = 'button'; nightToggle.className = 'popup-toggle-btn'; nightToggle.dataset.audioNight = '';
+    nightToggle.addEventListener('click', () => setSettings({ night: !settings.night }));
+    nightHead.append('Night mode', nightToggle);
+    const hissHead = document.createElement('div');
+    hissHead.className = 'cc-panel-head';
+    const hissToggle = document.createElement('button');
+    hissToggle.type = 'button'; hissToggle.className = 'popup-toggle-btn'; hissToggle.dataset.audioHiss = '';
+    hissToggle.addEventListener('click', () => setSettings({ hiss: !settings.hiss }));
+    hissHead.append('Hiss reduction', hissToggle);
+    const describe = (text, ...elements) => elements.forEach(element => { element.title = text; });
+    describe('Louder or quieter than the player\'s own volume allows; 100% leaves it as it is', label, slider);
+    describe('Evens out loudness: quiet channels are lifted and loud ones turned down toward the target', levelHead);
+    describe('The loudness Leveling aims for; higher is louder', targetLabel, targetSlider);
+    describe('Leveling brings bumps to the same loudness as the show, not the site\'s 10.5 dB lower', bumpHead);
+    describe('Pulls loud moments down toward quiet ones, for listening at low volume', nightHead);
+    describe('Turns the highs above 6 kHz down to soften tape hiss', hissHead);
+    describe('Plays one side, or both mixed, in both ears, for tapes with sound on one side only', monoHead);
+    describe('Moves the sound earlier (-) or later (+) to match the picture', syncLabel, syncSlider);
+    const tabs = document.createElement('div');
+    tabs.className = 'delve-seg delve-audio-tabs';
+    AUDIO_TABS.forEach(([tab, text]) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = text; button.dataset.audioTab = tab; button.title = AUDIO_TAB_TIPS[tab];
+      button.addEventListener('click', () => setAudioTab(tab));
+      tabs.append(button);
+    });
+    const volumeSection = document.createElement('div');
+    volumeSection.dataset.audioSection = 'volume';
+    volumeSection.append(label, slider, levelHead, ...buildLevelHoldControls(), targetLabel, targetSlider, bumpHead, nightHead);
+    const soundSection = document.createElement('div');
+    soundSection.dataset.audioSection = 'sound';
+    soundSection.append(hissHead, ...buildHumControls(), ...buildEqualizerControls(), monoHead, monoChoices, ...buildStereoControls(), syncLabel, syncSlider);
+    audioPanel.append(tabs, volumeSection, soundSection);
+    syncAudioPanel();
+  }
+  function setAudioPanelOpen(open) {
+    if (!audioPanel) return;
+    audioPanel.hidden = !open;
+    if (open) keepPanelInWindow(audioPanel);
+    audioPanel.parentElement.classList.toggle('subtitle-ctl--open', open);
+    audioPanel.parentElement.querySelector('#delve-audio').setAttribute('aria-expanded', open);
+  }
+  document.addEventListener('mousedown', e => {
+    if (audioPanel && !audioPanel.hidden && !e.target.closest('.delve-audio-ctl')) setAudioPanelOpen(false);
+  }, true);
+  function ensureAudioButton() {
+    const stage = document.querySelector('.app--watch .stage--watch');
+    const bar = stage && stage.querySelector('.stage-volume-bar');
+    if (!settings.audioOn || !stage || !bar) {
+      if (settings.audioOn && stage) warnMissing('.stage-volume-bar', 'Audio tweaks');
+      setAudioPanelOpen(false);
+      document.querySelector('.delve-audio-ctl')?.remove();
+      return;
+    }
+    let ctl = document.querySelector('.delve-audio-ctl');
+    if (!ctl) {
+      ctl = document.createElement('span');
+      ctl.className = 'subtitle-ctl keys-more-item delve-audio-ctl';
+      const button = document.createElement('button');
+      button.id = 'delve-audio'; button.type = 'button'; button.className = 'popup-toggle-btn';;
+      setKeyIcon(button, 'audio', 'Audio', 'Audio tweaks');
+      button.setAttribute('aria-expanded', 'false');
+      if (!audioPanel) buildAudioPanel();
+      button.addEventListener('click', () => setAudioPanelOpen(audioPanel.hidden));
+      ctl.append(button, audioPanel);
+    }
+    const muteButton = bar.querySelector(':scope > .player-mute-btn');
+    if (ctl.parentElement !== bar || ctl.nextElementSibling !== muteButton) bar.insertBefore(ctl, muteButton);
+  }
+  function ensureAudio() {
+    ensureAudioButton();
+    const video = document.querySelector('video');
+    if (!video) return;
+    if (!settings.audioOn) { restoreSiteStream(video); return; }
+    if (typeof MP4Box === 'undefined') { warnMissing('MP4Box', 'Audio tweaks'); return; }
+    if (!audioWatchedVideos.has(video)) {
+      audioWatchedVideos.add(video);
+      new MutationObserver(() => { if (settings.audioOn || audioGraph) swapStreamIfNeeded(video); }).observe(video, { attributes: true, attributeFilter: ['src'] });
+    }
+    swapStreamIfNeeded(video);
+  }
+  // ---------------------------------------------------------------------------
+  // Audio: equalizer. Five filters between the volume boost and the hiss shelf; a band at 0 dB passes the sound unchanged,
+  // as do all bands with Audio tweaks off. Bands and saved values are in EQ_BANDS (settings).
+  // ---------------------------------------------------------------------------
+  const EQ_PEAKING_Q = 0.9;   // about an octave and a half wide
+  const EQ_PRESETS = [   // name, dB for each of EQ_BANDS in order, tooltip
+    ['Flat', [0, 0, 0, 0, 0], 'All bands at 0 dB: the sound as recorded'],
+    ['Voice', [-4, -2, 1, 5, 1], 'Clearer speech, less rumble'],
+    ['Warm', [4, 2, 0, -1, -3], 'Fuller lows, softer highs'],
+    ['Bright', [-1, -1, 0, 2, 5], 'Crisper highs'],
+    ['Bass', [6, 2, 0, 0, 0], 'More low end'],
+  ];
+  const EQ_BAND_TIPS = { eqBass: 'Deep low end', eqLow: 'Body and warmth', eqMid: 'The middle of most sounds', eqVoice: 'Speech clarity', eqTreble: 'Brightness and detail' };
+
+  const presetValues = values => Object.fromEntries(EQ_BANDS.map(([key], i) => [key, values[i]]));
+  const activePresetName = () => (EQ_PRESETS.find(([, values]) => EQ_BANDS.every(([key], i) => settings[key] === values[i])) || [''])[0];
+  const bandFrequencyLabel = hz => (hz >= 1000 ? hz / 1000 + ' kHz' : hz + ' Hz');
+  const decibelLabel = db => (db > 0 ? '+' : '') + db + ' dB';
+
+  function createEqualizer(context) {
+    const filters = EQ_BANDS.map(([, , hz, type]) => {
+      const filter = context.createBiquadFilter();
+      filter.type = type; filter.frequency.value = hz;
+      if (type === 'peaking') filter.Q.value = EQ_PEAKING_Q;
+      return filter;
+    });
+    for (let i = 1; i < filters.length; i++) filters[i - 1].connect(filters[i]);
+    return filters;
+  }
+
+  function applyEqualizer() {
+    const { context, equalizer } = audioGraph;
+    EQ_BANDS.forEach(([key], i) => equalizer[i].gain.setTargetAtTime(settings.audioOn ? settings[key] : 0, context.currentTime, 0.02));
+  }
+
+  // The popup's Equalizer part: a heading that folds it (closed on each page load), then presets and one slider per band.
+  let equalizerOpen = false;
+  function buildEqualizerControls() {
+    const heading = document.createElement('button');
+    heading.type = 'button'; heading.className = 'delve-group-head'; heading.dataset.eqHead = '';
+    heading.title = 'Shapes the tone band by band; click to show or hide';
+    const presetName = document.createElement('span');
+    presetName.className = 'delve-eq-preset-name';
+    heading.append('Equalizer', presetName);
+    heading.insertAdjacentHTML('beforeend', GROUP_ARROW);
+    heading.addEventListener('click', () => {
+      equalizerOpen = !equalizerOpen;
+      syncAudioPanel();
+      keepPanelInWindow(audioPanel);
+    });
+    const body = document.createElement('div');
+    body.className = 'delve-group-body'; body.dataset.eqBody = '';
+    const presets = document.createElement('div');
+    presets.className = 'delve-seg';
+    EQ_PRESETS.forEach(([name, values, tip]) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'popup-toggle-btn'; button.dataset.eqPreset = name; button.textContent = name; button.title = tip;
+      button.addEventListener('click', () => setSettings(presetValues(values)));
+      presets.append(button);
+    });
+    body.append(presets);
+    // Vertical sliders: the site's horizontal slider turned a quarter, so its fill and thumb follow every palette and skin.
+    const bands = document.createElement('div');
+    bands.className = 'delve-eq-bands';
+    EQ_BANDS.forEach(([key, label, hz]) => {
+      const band = document.createElement('label');
+      band.className = 'delve-eq-band'; band.title = EQ_BAND_TIPS[key];
+      const value = document.createElement('span');
+      value.dataset.eqValue = key;
+      const track = document.createElement('span');
+      track.className = 'delve-eq-track';
+      const slider = document.createElement('input');
+      slider.type = 'range'; slider.className = 'player-volume-slider delve-slider'; slider.dataset.eqBand = key;
+      slider.min = EQ_RANGE.min; slider.max = EQ_RANGE.max; slider.step = EQ_RANGE.step;
+      slider.addEventListener('input', () => setSettings({ [key]: Number(slider.value) }));
+      track.append(slider);
+      const name = document.createElement('span');
+      name.className = 'delve-eq-name';
+      const frequency = document.createElement('small');
+      frequency.textContent = bandFrequencyLabel(hz);
+      name.append(label, frequency);
+      band.append(value, track, name);
+      bands.append(band);
+    });
+    body.append(bands);
+    return [heading, body];
+  }
+
+  function syncEqualizerControls(panel) {
+    const preset = activePresetName();
+    panel.querySelector('[data-eq-head]').setAttribute('aria-expanded', String(equalizerOpen));
+    panel.querySelector('[data-eq-body]').hidden = !equalizerOpen;
+    panel.querySelector('.delve-eq-preset-name').textContent = preset || 'Custom';
+    panel.querySelectorAll('[data-eq-preset]').forEach(button => {
+      const on = button.dataset.eqPreset === preset;
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
+    });
+    EQ_BANDS.forEach(([key]) => {
+      const slider = panel.querySelector(`input[data-eq-band="${key}"]`);
+      slider.value = settings[key];
+      slider.style.setProperty('--volume-pct', (settings[key] - EQ_RANGE.min) / (EQ_RANGE.max - EQ_RANGE.min) * 100 + '%');
+      panel.querySelector(`[data-eq-value="${key}"]`).textContent = decibelLabel(settings[key]);
+    });
+  }
+  // ---------------------------------------------------------------------------
+  // Audio: hum filter. Narrow notches on the mains frequency (50 or 60 Hz) and its overtones, switched in between the volume
+  // boost and the equalizer. Auto averages a fine spectrum of the video for a few seconds and compares the peaks at 50 Hz
+  // and its overtones with those at 60 Hz, each against the level just around it; it picks the stronger if it stands out.
+  // ---------------------------------------------------------------------------
+  const HUM_HARMONICS = 5, HUM_NOTCH_Q = 25;
+  const HUM_METER_FFT = 32768;   // about 1.5 Hz per bin at 48 kHz
+  const HUM_LISTEN_TICKS = 60;   // ticks of playing video averaged before deciding
+  const HUM_SCORED_OVERTONES = 4, HUM_NEIGHBOR_HZ = 12, HUM_PEAK_HALF_WIDTH_HZ = 3;
+  const HUM_MIN_PROMINENCE_DB = 8;   // average peak height above its surroundings that counts as hum
+  const HUM_CHOICES = [['off', 'Off'], ['auto', 'Auto'], ...HUM_FREQUENCIES.map(hz => [String(hz), hz + ' Hz'])];
+  let humDetection = null;   // { spectrumSum, ticks } while listening, otherwise null
+
+  function createHumFilter(context, next) {
+    const notches = Array.from({ length: HUM_HARMONICS }, () => {
+      const notch = context.createBiquadFilter();
+      notch.type = 'notch'; notch.Q.value = HUM_NOTCH_Q;
+      return notch;
+    });
+    for (let i = 1; i < notches.length; i++) notches[i - 1].connect(notches[i]);
+    notches[notches.length - 1].connect(next);
+    return notches;
+  }
+
+  function createHumMeter(context) {
+    const meter = context.createAnalyser();
+    meter.fftSize = HUM_METER_FFT; meter.smoothingTimeConstant = 0;
+    return meter;
+  }
+
+  function applyHumFilter() {
+    const graph = audioGraph;
+    const hz = settings.audioOn ? settings.hum : 0;
+    if (hz) graph.humFilter.forEach((notch, i) => { notch.frequency.value = hz * (i + 1); });
+    if (!!hz === graph.humOn) return;
+    graph.humOn = !!hz;
+    graph.gain.disconnect(hz ? graph.equalizer[0] : graph.humFilter[0]);
+    graph.gain.connect(hz ? graph.humFilter[0] : graph.equalizer[0]);
+  }
+
+  function startHumDetection() {
+    humDetection = { spectrumSum: null, ticks: 0 };
+    syncAudioPanel();
+  }
+
+  // How far, on average, the peaks at the base frequency's first overtones rise above the median level around them (dB).
+  function humProminence(spectrum, binHz, baseHz) {
+    let total = 0;
+    for (let overtone = 1; overtone <= HUM_SCORED_OVERTONES; overtone++) {
+      const hz = baseHz * overtone, center = Math.round(hz / binHz);
+      const peak = Math.max(spectrum[center - 1], spectrum[center], spectrum[center + 1]);
+      const around = [];
+      for (let bin = Math.round((hz - HUM_NEIGHBOR_HZ) / binHz); bin <= Math.round((hz + HUM_NEIGHBOR_HZ) / binHz); bin++) {
+        if (Math.abs(bin * binHz - hz) >= HUM_PEAK_HALF_WIDTH_HZ) around.push(spectrum[bin]);
+      }
+      around.sort((a, b) => a - b);
+      total += peak - around[Math.floor(around.length / 2)];
+    }
+    return total / HUM_SCORED_OVERTONES;
+  }
+
+  function humTick() {
+    if (!humDetection || !audioGraph || !settings.audioOn || playingBumpAudio()) return;
+    const { video, context, humMeter } = audioGraph;
+    if (context.state !== 'running' || video.paused || video.muted || video.ended) return;
+    const spectrum = new Float32Array(humMeter.frequencyBinCount);
+    humMeter.getFloatFrequencyData(spectrum);
+    if (!Number.isFinite(spectrum[10])) return;   // silence reads as -Infinity
+    if (!humDetection.spectrumSum) humDetection.spectrumSum = new Float32Array(spectrum.length);
+    for (let i = 0; i < spectrum.length; i++) humDetection.spectrumSum[i] += spectrum[i];
+    if (++humDetection.ticks < HUM_LISTEN_TICKS) return;
+    const average = humDetection.spectrumSum.map(sum => sum / humDetection.ticks);
+    const binHz = context.sampleRate / humMeter.fftSize;
+    const scores = HUM_FREQUENCIES.map(hz => [hz, humProminence(average, binHz, hz)]);
+    const [bestHz, bestScore] = scores.reduce((best, score) => (score[1] > best[1] ? score : best));
+    humDetection = null;
+    if (bestScore >= HUM_MIN_PROMINENCE_DB) setSettings({ hum: bestHz });
+    else syncAudioPanel();
+  }
+
+  // The popup's Hum filter row: Off, Auto and one button per mains frequency.
+  function buildHumControls() {
+    const head = document.createElement('div');
+    head.className = 'cc-panel-head';
+    head.append('Hum filter');
+    head.title = 'Cuts mains hum (a low, steady buzz) and its overtones';
+    const choices = document.createElement('div');
+    choices.className = 'delve-seg';
+    HUM_CHOICES.forEach(([key, name]) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'popup-toggle-btn'; button.dataset.humChoice = key; button.textContent = name;
+      button.title = key === 'off' ? 'No hum filter' : key === 'auto' ? 'Listen for mains hum, then pick 50 or 60 Hz' : 'Cuts hum at ' + name + ' and its overtones';
+      button.addEventListener('click', () => {
+        if (key === 'auto') { startHumDetection(); return; }
+        humDetection = null;
+        setSettings({ hum: key === 'off' ? 0 : Number(key) });
+      });
+      choices.append(button);
+    });
+    return [head, choices];
+  }
+
+  function syncHumControls(panel) {
+    panel.querySelectorAll('[data-hum-choice]').forEach(button => {
+      const choice = button.dataset.humChoice;
+      const on = choice === 'auto' ? !!humDetection : !humDetection && choice === (settings.hum ? String(settings.hum) : 'off');
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
+    });
+  }
+  // ---------------------------------------------------------------------------
+  // Audio: stereo width and pseudo-stereo, between the hiss shelf and night mode. The sound is split into mid (L+R)/2 and
+  // side (L-R)/2; side is scaled by the width, then L = mid + side and R = mid - side. Pseudo-stereo adds a delayed,
+  // band-limited copy of mid to side, so it lands in one speaker and is taken from the other: a mono tape spreads across
+  // both, and the two still add up to the original when played in mono.
+  // ---------------------------------------------------------------------------
+  const PSEUDO_STEREO_AMOUNT = 0.45, PSEUDO_STEREO_DELAY_SEC = 0.013, PSEUDO_STEREO_LOW_HZ = 250, PSEUDO_STEREO_HIGH_HZ = 5000;
+  const PSEUDO_STEREO_MIN_WIDTH = 0.5;   // pseudo-stereo keeps some spread even with the width turned down
+
+  function createStereoStage(context) {
+    const input = context.createGain();
+    input.channelCount = 2; input.channelCountMode = 'explicit'; input.channelInterpretation = 'speakers';   // mono arrives as L = R
+    const splitter = context.createChannelSplitter(2);
+    const mid = context.createGain(), side = context.createGain(), rightInverted = context.createGain();
+    mid.gain.value = 0.5; side.gain.value = 0.5; rightInverted.gain.value = -1;
+    input.connect(splitter);
+    splitter.connect(mid, 0); splitter.connect(mid, 1);
+    splitter.connect(side, 0); splitter.connect(rightInverted, 1); rightInverted.connect(side);
+    const width = context.createGain(), sideSum = context.createGain(), sideInverted = context.createGain();
+    sideInverted.gain.value = -1;
+    side.connect(width); width.connect(sideSum);
+    const pseudoHighpass = context.createBiquadFilter(), pseudoLowpass = context.createBiquadFilter();
+    pseudoHighpass.type = 'highpass'; pseudoHighpass.frequency.value = PSEUDO_STEREO_LOW_HZ;
+    pseudoLowpass.type = 'lowpass'; pseudoLowpass.frequency.value = PSEUDO_STEREO_HIGH_HZ;
+    const pseudoDelay = context.createDelay(0.1), pseudo = context.createGain();
+    pseudoDelay.delayTime.value = PSEUDO_STEREO_DELAY_SEC; pseudo.gain.value = 0;
+    mid.connect(pseudoHighpass); pseudoHighpass.connect(pseudoLowpass); pseudoLowpass.connect(pseudoDelay); pseudoDelay.connect(pseudo); pseudo.connect(sideSum);
+    sideSum.connect(sideInverted);
+    const merger = context.createChannelMerger(2), output = context.createGain();
+    mid.connect(merger, 0, 0); sideSum.connect(merger, 0, 0);
+    mid.connect(merger, 0, 1); sideInverted.connect(merger, 0, 1);
+    merger.connect(output);
+    return { input, output, width, pseudo };
+  }
+
+  function applyStereo() {
+    const { context, stereo } = audioGraph;
+    const width = settings.audioOn ? settings.stereoWidth / 100 : 1;
+    const pseudo = settings.audioOn && settings.pseudoStereo ? PSEUDO_STEREO_AMOUNT * Math.max(width, PSEUDO_STEREO_MIN_WIDTH) : 0;
+    stereo.width.gain.setTargetAtTime(width, context.currentTime, 0.02);
+    stereo.pseudo.gain.setTargetAtTime(pseudo, context.currentTime, 0.02);
+  }
+
+  // The popup's Stereo width slider and Pseudo-stereo toggle.
+  function buildStereoControls() {
+    const widthLabel = document.createElement('label');
+    widthLabel.className = 'cc-panel-head';
+    const widthValue = document.createElement('span');
+    widthValue.dataset.stereoWidthValue = '';
+    widthLabel.append('Stereo width', widthValue);
+    widthLabel.title = 'How far the sound spreads between the speakers: 0% is mono, 100% as recorded';
+    const widthSlider = document.createElement('input');
+    widthSlider.type = 'range'; widthSlider.className = 'player-volume-slider delve-slider'; widthSlider.dataset.stereoWidth = ''; widthSlider.title = widthLabel.title;
+    widthSlider.min = STEREO_WIDTH_RANGE.min; widthSlider.max = STEREO_WIDTH_RANGE.max; widthSlider.step = STEREO_WIDTH_RANGE.step;
+    widthSlider.addEventListener('input', () => setSettings({ stereoWidth: Number(widthSlider.value) }));
+    const pseudoHead = document.createElement('div');
+    pseudoHead.className = 'cc-panel-head';
+    const pseudoToggle = document.createElement('button');
+    pseudoToggle.type = 'button'; pseudoToggle.className = 'popup-toggle-btn'; pseudoToggle.dataset.pseudoStereo = '';
+    pseudoToggle.addEventListener('click', () => setSettings({ pseudoStereo: !settings.pseudoStereo }));
+    pseudoHead.append('Pseudo-stereo', pseudoToggle);
+    pseudoHead.title = 'Spreads a mono tape across both speakers; it still sounds the same in mono';
+    return [widthLabel, widthSlider, pseudoHead];
+  }
+
+  function syncStereoControls(panel) {
+    const slider = panel.querySelector('input[data-stereo-width]');
+    slider.value = settings.stereoWidth;
+    slider.style.setProperty('--volume-pct', (settings.stereoWidth - STEREO_WIDTH_RANGE.min) / (STEREO_WIDTH_RANGE.max - STEREO_WIDTH_RANGE.min) * 100 + '%');
+    panel.querySelector('[data-stereo-width-value]').textContent = settings.stereoWidth + '%';
+    const toggle = panel.querySelector('[data-pseudo-stereo]');
+    toggle.textContent = settings.pseudoStereo ? 'On' : 'Off';
+    toggle.setAttribute('aria-pressed', String(settings.pseudoStereo));
+    toggle.classList.toggle('popup-toggle-btn--on', settings.pseudoStereo);
+  }
+  // ---------------------------------------------------------------------------
+  // Audio: Hold level. Freezes Leveling's gain for the show playing now, until the stream changes or Leveling goes off.
+  // Bumps keep leveling. Not saved: a reload releases it.
+  // ---------------------------------------------------------------------------
+  let levelHold = null;   // { url } of the stream it was set on, otherwise null
+
+  const levelHoldKeeps = nextStreamUrl => !!levelHold && !!audioGraph && audioGraph.leveling && levelHold.url === nextStreamUrl;
+  const formatGainDb = db => (db > 0 ? '+' : '') + db.toFixed(1) + ' dB';
+
+  function releaseLevelHold() {
+    if (!levelHold) return;
+    levelHold = null;
+    syncAudioPanel();
+  }
+
+  function toggleLevelHold() {
+    if (levelHold) { releaseLevelHold(); return; }
+    if (!audioGraph || !audioGraph.leveling || !audioStreamUrl) return;
+    levelHold = { url: audioStreamUrl };
+    syncAudioPanel();
+  }
+
+  // The popup's Hold level row, under Leveling. Its label shows the held gain.
+  function buildLevelHoldControls() {
+    const head = document.createElement('div');
+    head.className = 'cc-panel-head';
+    const label = document.createElement('span');
+    label.dataset.levelHoldLabel = '';
+    const toggle = document.createElement('button');
+    toggle.type = 'button'; toggle.className = 'popup-toggle-btn'; toggle.dataset.levelHold = '';
+    toggle.addEventListener('click', toggleLevelHold);
+    head.append(label, toggle);
+    head.title = 'Keeps the show at the level it has now, until the next show (bumps still level)';
+    return [head];
+  }
+
+  function syncLevelHoldControls(panel) {
+    const held = !!levelHold;
+    panel.querySelector('[data-level-hold-label]').textContent = held ? 'Hold level · ' + formatGainDb(levelers.tape.gainDb) : 'Hold level';
+    const toggle = panel.querySelector('[data-level-hold]');
+    toggle.textContent = held ? 'On' : 'Off';
+    toggle.disabled = !held && !(audioGraph && audioGraph.leveling && audioStreamUrl);
+    toggle.setAttribute('aria-pressed', String(held));
+    toggle.classList.toggle('popup-toggle-btn--on', held);
+  }
   // ---------------------------------------------------------------------------
   // Cable box (?cablebox): the site's video fills the window. 78-cablebox-keys.js says what each key does;
   // the rest do nothing. The mouse is in 81-cablebox-mouse.js. Nothing else of Delve runs here.
@@ -581,2361 +2199,11 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       line: border, 'hints-top': stripTop, 'hints-bottom': stripBottom, text,
     } }));
   }
-  // The Cable box guide reads /schedule in an unseen frame; Delve stays out of it.
-  if (window !== window.top && /[?&]delve-schedule(&|$)/.test(location.search)) return;
   if (/[?&]cablebox(=|&|$)/.test(location.search)) {
     startCableBox();
     return;
   }
 
-  // ---------------------------------------------------------------------------
-  // Cable box channel banner: an Xfinity-style band across the bottom of the window for 5 seconds when the box opens and
-  // on each channel change. Program details come from the site's own (hidden) now-playing info; during the site's ad breaks
-  // it shows the next program, whose description is looked up on data.spelunkr.tv, as the icons are for either.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
-  // ---------------------------------------------------------------------------
-  function startCableBanner(schedule, keys) {
-    const BANNER_MS = 5000;
-    const REFRESH_MS = 250;   // the clock ticks, late program info fills in, and the tape is watched for
-    const BANNER_CSS = `
-.delve-cablebox-banner {
-  --u: var(--cb-u);
-  position: fixed; left: var(--cb-left); right: var(--cb-left); bottom: var(--cb-top); z-index: 2147483646; visibility: visible !important;
-  background: var(--cb-bar);   /* no hairline of video between the parts */
-  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font);
-  text-align: left;
-}
-.delve-cablebox-banner[hidden] { display: none; }
-.delve-cablebox-banner-top {
-  display: flex; align-items: center; gap: calc(var(--u) * 1.3); box-sizing: border-box; min-height: calc(var(--u) * 7.7);
-  padding: 0 var(--cb-text-left); background: linear-gradient(var(--cb-info-light), var(--cb-info-dark));
-}
-.delve-cablebox-banner-title { flex: 1; min-width: 0; color: var(--cb-highlight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.delve-cablebox-banner-channel { flex: none; }
-.delve-cablebox-banner-clock { flex: none; padding-left: calc(var(--u) * 1.3); border-left: calc(var(--u) * 0.3) solid var(--cb-text); line-height: 1.1; }
-.delve-cablebox-banner-body { padding: calc(var(--u) * 0.4) var(--cb-text-left) 0; }
-.delve-cablebox-banner-slot-line { display: flex; align-items: center; justify-content: space-between; min-height: 1.25em; white-space: nowrap; }
-.delve-cablebox-banner-icons { flex: none; }
-.delve-cablebox-banner-desc {
-  margin-top: calc(var(--u) * 1.4); line-height: 1.2; min-height: 2.4em;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
-}
-.delve-cablebox-banner-keys { padding: calc(var(--u) * 1.8) var(--cb-text-left) calc(var(--u) * 2.6); font-size: var(--cb-size-hint); }
-.delve-cablebox-banner-expanded .delve-cablebox-banner-title { white-space: normal; overflow: visible; }
-.delve-cablebox-banner-expanded .delve-cablebox-banner-desc { display: block; overflow: visible; }
-.delve-cablebox-banner-expanded .delve-cablebox-banner-top { padding-block: calc(var(--u) * 1.6); }
-`;
-
-    let banner = null, keysText, titleText, channelText, clockText, slotText, icons, descText;
-    function ensureBanner() {
-      if (banner || !document.body) return banner;
-      const style = document.createElement('style');
-      style.textContent = BANNER_CSS;
-      root.appendChild(style);
-      const line = className => { const node = document.createElement('div'); node.className = className; return node; };
-      const top = line('delve-cablebox-banner-top');
-      titleText = document.createElement('span');
-      titleText.className = 'delve-cablebox-banner-title';
-      channelText = document.createElement('span');
-      channelText.className = 'delve-cablebox-banner-channel';
-      clockText = document.createElement('span');
-      clockText.className = 'delve-cablebox-banner-clock';
-      top.append(titleText, channelText, clockText);
-      slotText = document.createElement('span');
-      slotText.className = 'delve-cablebox-banner-slot';
-      icons = createCableProgramIcons('delve-cablebox-banner-icons');
-      const slotLine = line('delve-cablebox-banner-slot-line');
-      slotLine.append(slotText, icons.element);
-      descText = line('delve-cablebox-banner-desc');
-      banner = line('delve-cablebox-banner');
-      banner.hidden = true;
-      const body = line('delve-cablebox-banner-body');
-      body.append(slotLine, descText);
-      keysText = line('delve-cablebox-banner-keys');
-      banner.append(top, body, keysText);
-      document.body.appendChild(banner);
-      return banner;
-    }
-
-    const clockTime = cableClockTime;
-    const textOf = (scope, selector) => {
-      const node = scope.querySelector(selector);
-      return node ? node.textContent.trim() : '';
-    };
-    // The site's "3:05 PM" or "15:05", on the day of `after` or the next.
-    function siteTime(text, after) {
-      const match = /^(\d{1,2}):(\d{2})\s*([AP]M)?$/i.exec(text);
-      if (!match) return null;
-      let hours = Number(match[1]) % (match[3] ? 12 : 24);
-      if (match[3] && match[3].toUpperCase() === 'PM') hours += 12;
-      const time = new Date(after);
-      time.setHours(hours, Number(match[2]), 0, 0);
-      if (time < after) time.setDate(time.getDate() + 1);
-      return time;
-    }
-
-    // The site's now-playing info, once it shows the channel the banner is for.
-    function siteProgram(channel) {
-      const shownNumber = textOf(document, '.stage-player-header .player-channel-num').replace(/\D/g, '');
-      const info = document.querySelector('.stage-player-info');
-      if (!info || info.classList.contains('stage-player-info--break') || Number(shownNumber) !== channel.dial) return null;
-      const title = textOf(info, '.player-info-title');
-      if (!title) return null;
-      const year = (textOf(info, '.film-credits').match(/\b(1[89]\d\d|20\d\d)\b/) || [])[1] || '';
-      const now = new Date();
-      const elapsed = cableClockSeconds(textOf(info, '.vcr-elapsed'));
-      const remaining = cableClockSeconds(textOf(info, '.vcr-remaining'));
-      const start = elapsed === null ? null : new Date(now - elapsed * 1000);
-      const end = siteTime(textOf(info, '.player-upcoming-time'), now) || (remaining === null ? null : new Date(+now + remaining * 1000));
-      const slot = start && end ? cableTimeSlot(start, end) : '';
-      const details = schedule.programDetails(channel, title);
-      return { title, year, slot, description: textOf(info, '.player-info-desc'), details };
-    }
-
-    // During an ad break: the site's first UP NEXT program, with its details once looked up.
-    function siteNextProgram(channel) {
-      const shownNumber = textOf(document, '.stage-player-header .player-channel-num').replace(/\D/g, '');
-      const info = document.querySelector('.stage-player-info.stage-player-info--break');
-      if (!info || Number(shownNumber) !== channel.dial) return null;
-      const next = info.querySelector('.player-upcoming-item');
-      const title = next ? textOf(next, '.player-upcoming-title') : '';
-      if (!title) return null;
-      const start = siteTime(textOf(next, '.player-upcoming-time'), new Date());
-      const details = schedule.programDetails(channel, title);
-      return {
-        title: 'Up Next: ' + title, year: details ? details.year : '',
-        slot: start ? 'Starts at ' + clockTime(start) : '', description: details ? details.description : '', details,
-      };
-    }
-
-    const keyHint = action => (keys.label('banner') ? keys.label('banner') + ' - ' + action : '');
-    let shownChannel = null, hideTimer = 0, refreshTimer = 0;
-    // The 5 seconds count from when the tape plays; after a channel change, the new channel's tape.
-    let waitingForTape = false, waitingForNewTape = false, srcAtShow = null;
-    function tapePlaying() {
-      const wrap = document.querySelector('.stage-video-wrap');
-      const video = document.querySelector('.stage-video');
-      if (!wrap || !video) return false;
-      if (wrap.classList.contains('switching') || video.getAttribute('src') !== srcAtShow) waitingForNewTape = false;
-      return !waitingForNewTape && !wrap.classList.contains('switching') && !video.paused && video.readyState >= 3;
-    }
-    function tick() {
-      fill();
-      if (waitingForTape && tapePlaying()) {
-        waitingForTape = false;
-        hideTimer = setTimeout(hide, BANNER_MS);
-      }
-    }
-    function fill() {
-      const number = cableChannelNumber(shownChannel);
-      channelText.textContent = number + ' ' + shownChannel.name;
-      clockText.textContent = cableTimeNow();
-      const program = siteProgram(shownChannel) || siteNextProgram(shownChannel);
-      titleText.textContent = program ? program.title : '';
-      slotText.textContent = program ? program.slot : '';
-      icons.show(program && program.details);
-      descText.textContent = program ? (program.year ? '(' + program.year + ') ' : '') + program.description : '';
-    }
-    function hide() {
-      clearTimeout(hideTimer);
-      clearInterval(refreshTimer);
-      shownChannel = null;
-      if (banner) banner.hidden = true;
-    }
-    // Stays until the next key: INFO again hides it, a channel change shows the normal banner.
-    function expand() {
-      clearTimeout(hideTimer);
-      waitingForTape = false;
-      banner.classList.add('delve-cablebox-banner-expanded');
-      keysText.textContent = keyHint('Close Banner');
-    }
-    function show(channel, channelChanged) {
-      if (!ensureBanner()) return;
-      shownChannel = channel;
-      fill();
-      banner.classList.remove('delve-cablebox-banner-expanded');
-      keysText.textContent = keyHint('Expand Banner');
-      banner.hidden = false;
-      clearTimeout(hideTimer);
-      clearInterval(refreshTimer);
-      const video = document.querySelector('.stage-video');
-      srcAtShow = video && video.getAttribute('src');
-      waitingForTape = true;
-      waitingForNewTape = !!channelChanged;
-      tick();
-      refreshTimer = setInterval(tick, REFRESH_MS);
-    }
-    // INFO: banner hidden shows it, banner showing expands it, expanded hides it.
-    function info(channel) {
-      if (!banner || banner.hidden || !shownChannel) show(channel);
-      else if (!banner.classList.contains('delve-cablebox-banner-expanded')) expand();
-      else hide();
-    }
-    // A channel number being typed, or one with no channel.
-    function showInput(number, message) {
-      if (!ensureBanner()) return;
-      hide();
-      banner.classList.remove('delve-cablebox-banner-expanded');
-      channelText.textContent = number;
-      titleText.textContent = message;
-      clockText.textContent = cableTimeNow();
-      slotText.textContent = descText.textContent = '';
-      icons.show(null);
-      keysText.textContent = '\u00A0';   // keeps the line's height
-      banner.hidden = false;
-    }
-    function showMessage(channel, message) {
-      showInput(cableChannelNumber(channel) + ' ' + channel.name, message);
-      hideTimer = setTimeout(hide, BANNER_MS);
-    }
-    return { show, info, hide, showInput, showMessage };
-  }
-
-  // ---------------------------------------------------------------------------
-  // Cable box schedule: the next 24 hours of every channel, read from the site's own /schedule grid in an unseen frame
-  // (every program's card is opened: a marathon's card lists its programs), plus program details from data.spelunkr.tv.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
-  // ---------------------------------------------------------------------------
-  function startCableSchedule(getJSON, subtitlesPath) {
-    const DATA_BASE = 'https://data.spelunkr.tv/';
-    const marksFor = createCableProgramMarks(getJSON, DATA_BASE, subtitlesPath);
-    const tapeHeight = createCableTapeHeights(getJSON);
-    const definitionOf = height => (height > 0 ? cableDefinitions().find(({ fromLines }) => height >= fromLines).name : '');
-    const SCHEDULE_URL = '/schedule?delve-schedule';   // the marker keeps Delve out of the frame
-    const AHEAD_MS = 24 * 3600 * 1000;
-    const STALE_MS = 30 * 60 * 1000;
-    const MAX_LATER_PRESSES = 60;
-    const WAIT_MS = 20000, POLL_MS = 8;
-    const MAX_MISSING_CARDS = 3;
-    const ROWS_WAIT_MS = 5000;
-
-    const MOVIE_CELLS_ON = false;   // off until movies can be told apart more reliably
-    // The site has no program types: a movie is a long program outside a series, on a film channel or with a director.
-    const FILM_CHANNEL_MOVIE_MINUTES = 40, OTHER_MOVIE_MINUTES = 60;
-    function isMovie(channel, item, detail) {
-      if (item.show || detail.season || detail.episode) return false;
-      const minutes = ((item.outS || item.duration) - (item.inS || 0)) / 60;
-      if (channel.family === 'film') return minutes >= FILM_CHANNEL_MOVIE_MINUTES;
-      return !!detail.director && minutes >= OTHER_MOVIE_MINUTES;
-    }
-
-    // Screens waiting for details; each is told once for all the programs found together.
-    const waitingByProgram = new Map(), toTell = new Set();
-    function tellWaiting(key) {
-      if (!toTell.size) setTimeout(() => {
-        const listeners = [...toTell];
-        toTell.clear();
-        listeners.forEach(listener => listener());
-      }, 0);
-      (waitingByProgram.get(key) || []).forEach(listener => toTell.add(listener));
-      waitingByProgram.delete(key);
-    }
-
-    // { year, description, director, stars, mature, isNew, subtitled, definition, movie } from the channel's data.spelunkr.tv details, or null until found.
-    // definition is a cableDefinitions() name or '' (unknown), and null while archive.org is asked.
-    const detailsByProgram = new Map(), versionFiles = new Map();
-    let warnedDetails = false;
-    function versionData(version) {
-      if (!versionFiles.has(version.manifest)) {
-        versionFiles.set(version.manifest, Promise.all([getJSON(DATA_BASE + version.manifest), getJSON(DATA_BASE + version.details)])
-          .catch(err => { versionFiles.delete(version.manifest); throw err; }));
-      }
-      return versionFiles.get(version.manifest);
-    }
-    function programDetails(channel, title, onFound) {
-      const key = channel.id + '\n' + title;
-      const known = detailsByProgram.get(key);
-      if (known && known.definition !== null) return known;
-      if (onFound) waitingByProgram.set(key, (waitingByProgram.get(key) || new Set()).add(onFound));
-      if (detailsByProgram.has(key)) return known;
-      detailsByProgram.set(key, null);
-      const now = Date.now();
-      const notYetInEffect = version => (version.effectiveAtMs <= now ? 0 : 1);
-      const versions = (channel.versions || []).filter(version => version && version.manifest && version.details)
-        .sort((a, b) => notYetInEffect(a) - notYetInEffect(b) || b.v - a.v);
-      (async () => {
-        for (const version of versions) {
-          const [[manifest, details], marksOf] = await Promise.all([versionData(version), marksFor(version)]);
-          const index = (manifest.items || []).findIndex(item => item.title === title);
-          if (index === -1) continue;
-          const item = manifest.items[index], detail = (details.items || [])[index] || {};
-          const year = item.year || detail.year;
-          const height = tapeHeight(item);
-          const program = {
-            year: year ? String(year) : '',
-            description: typeof detail.description === 'string' ? detail.description : '',
-            director: typeof detail.director === 'string' ? detail.director : '',
-            stars: Array.isArray(detail.stars) ? detail.stars.filter(star => typeof star === 'string') : [],
-            mature: item.mature === true, ...marksOf(item), definition: height instanceof Promise ? null : definitionOf(height),
-            movie: isMovie(channel, item, detail),
-          };
-          detailsByProgram.set(key, program);
-          tellWaiting(key);
-          program.definition = definitionOf(await height);
-          tellWaiting(key);
-          return;
-        }
-      })().catch(() => {
-        if (warnedDetails) return;
-        warnedDetails = true;
-        console.warn('[delve] data.spelunkr.tv program details not loaded; Cable box program descriptions unavailable');
-      });
-      return null;
-    }
-    const isMovieTitle = (channel, title, onFound) => MOVIE_CELLS_ON && (programDetails(channel, title, onFound) || { movie: false }).movie;
-
-    // "4:43 PM" on the day that puts it nearest `near` (ms).
-    function clockNear(text, near) {
-      const match = /(\d{1,2}):(\d{2})\s*([AP]M)/i.exec(text || '');
-      if (!match) return null;
-      const time = new Date(near);
-      time.setHours(Number(match[1]) % 12 + (match[3].toUpperCase() === 'PM' ? 12 : 0), Number(match[2]), 0, 0);
-      let best = +time;
-      for (const days of [-1, 1]) {
-        const other = +time + days * 86400000;
-        if (Math.abs(other - near) < Math.abs(best - near)) best = other;
-      }
-      return best;
-    }
-    const waitFor = (test, ms = WAIT_MS) => new Promise(resolve => {
-      const started = Date.now();
-      (function poll() {
-        const found = test();
-        if (found || Date.now() - started > ms) resolve(found || null);
-        else setTimeout(poll, POLL_MS);
-      })();
-    });
-
-    // channelId -> Map(start minute -> listing: { title, start, end, shows }); shows is a marathon's programs [{ title, start }],
-    // empty for a single program and null until its card was opened.
-    let byChannel = new Map(), loadedAt = 0, loading = null, firstReadDone = false;
-    const listeners = [];
-    const minuteOf = ms => Math.floor(ms / 60000);
-    function addListing(channelId, title, start, end) {
-      if (!byChannel.has(channelId)) byChannel.set(channelId, new Map());
-      const listings = byChannel.get(channelId), known = listings.get(minuteOf(start));
-      if (known && known.title === title) {
-        known.end = end;
-        return known;
-      }
-      const listing = { title, start, end, shows: null };
-      listings.set(minuteOf(start), listing);
-      return listing;
-    }
-
-    // Upcoming listings an earlier read found and this one did not, up to the last one it saw on each channel.
-    function dropMissing(readListings) {
-      for (const listings of byChannel.values()) {
-        const lastRead = Math.max(0, ...[...listings.values()].filter(listing => readListings.has(listing)).map(listing => listing.start));
-        for (const [minute, listing] of listings) {
-          if (!readListings.has(listing) && listing.start > Date.now() && listing.start <= lastRead) listings.delete(minute);
-        }
-      }
-    }
-
-    const gridPosition = doc => {
-      const track = doc.querySelector('.sgrid-row--head .sgrid-track'), tick = doc.querySelector('.sgrid-row--head .sgrid-tick');
-      return (track ? track.style.left : '') + ' ' + (tick ? tick.textContent : '');
-    };
-
-    async function readFrame(doc) {
-      const grid = await waitFor(() => [...doc.querySelectorAll('.sgrid-seg button.sched-key')].find(key => key.textContent.trim() === 'Grid'));
-      if (!grid) throw new Error('no Grid key');
-      grid.click();
-      const sixHours = await waitFor(() => doc.querySelector('button.sched-key[aria-label="Show 6 hours"]'), 3000);
-      if (sixHours) sixHours.click();
-      if (!await waitFor(() => doc.querySelector('.sgrid-row[data-channel] .sgrid-cell'))) throw new Error('no grid cells');
-      // The site fills the rows a few at a time.
-      await waitFor(() => [...doc.querySelectorAll('.sgrid-row[data-channel]')].every(row => row.querySelector('.sgrid-cell')), ROWS_WAIT_MS);
-
-      let missingCards = 0;
-      async function openCard({ cell, listing }) {
-        if (listing.shows || listing.end <= Date.now() || missingCards >= MAX_MISSING_CARDS || !cell.isConnected) return;
-        cell.click();
-        const card = await waitFor(() => doc.querySelector('.sgrid-card .scard[data-start]'), 2000);
-        if (!card) {
-          missingCards++;
-          if (missingCards === MAX_MISSING_CARDS) console.warn('[delve] spelunkr.tv/schedule program cards not found; Cable box marathon programs unavailable');
-          return;
-        }
-        const exactStart = Number(card.getAttribute('data-start'));
-        if (minuteOf(exactStart) === minuteOf(listing.start)) listing.start = exactStart;
-        let showStart = exactStart;
-        listing.shows = [...card.querySelectorAll('.scard-shows li')].map(show => {
-          const at = show.querySelector('.scard-show-at');
-          showStart = clockNear(at ? at.textContent : '', showStart);
-          return { title: show.textContent.slice(at ? at.textContent.length : 0).trim(), start: showStart };
-        }).filter(show => show.title && Number.isFinite(show.start));
-        const [firstShow] = listing.shows;
-        if (firstShow && minuteOf(firstShow.start) === minuteOf(exactStart)) firstShow.start = exactStart;
-        const close = card.querySelector('.scard-close');
-        if (close) close.click();
-        await waitFor(() => !doc.querySelector('.sgrid-card .scard'), 1000);
-      }
-      async function openCards(found) {
-        for (const each of found) await openCard(each);
-      }
-
-      const readListings = new Set();
-      let tickReference = Date.now();
-      const until = Date.now() + AHEAD_MS;
-      for (let presses = 0; presses <= MAX_LATER_PRESSES; presses++) {
-        const ticks = [...doc.querySelectorAll('.sgrid-row--head .sgrid-tick')];
-        if (ticks.length < 2) throw new Error('no time ticks');
-        const firstTick = clockNear(ticks[0].textContent, tickReference);
-        tickReference = firstTick;
-        const msPerPercent = (clockNear(ticks[1].textContent, firstTick) - firstTick) / (parseFloat(ticks[1].style.left) - parseFloat(ticks[0].style.left));
-        const timeAt = percent => firstTick + (percent - parseFloat(ticks[0].style.left)) * msPerPercent;
-        let latest = 0;
-        const found = [];
-        for (const row of doc.querySelectorAll('.sgrid-row[data-channel]')) {
-          const channelId = row.getAttribute('data-channel');
-          for (const cell of row.querySelectorAll('.sgrid-cell')) {
-            const left = parseFloat(cell.style.left), width = parseFloat(String(cell.style.width).replace(/^calc\(/, ''));
-            const estimate = timeAt(left), end = Math.round(timeAt(left + width) / 1000) * 1000;   // percentages miss whole seconds slightly
-            const start = clockNear((/, (\d{1,2}:\d{2}\s*[AP]M) on [^,]*$/i.exec(cell.getAttribute('aria-label') || '') || [])[1], estimate);
-            if (start === null) continue;
-            latest = Math.max(latest, start);
-            const title = cell.getAttribute('title');
-            if (!title) continue;
-            const listing = addListing(channelId, title, start, end);
-            readListings.add(listing);
-            found.push({ cell, listing });
-          }
-        }
-        found.sort((a, b) => a.listing.start - b.listing.start);
-        if (!firstReadDone) {   // the guide waits only for the cards of the programs on now
-          await openCards(found.filter(({ listing }) => listing.start <= Date.now()));
-          firstReadDone = true;
-          listeners.forEach(listener => listener());
-        }
-        await openCards(found);
-        if (presses === 0) listeners.forEach(listener => listener());
-        if (latest >= until) break;
-        const later = doc.querySelector('button.sched-key[aria-label="Later"]');
-        if (!later || later.disabled) break;
-        // The grid takes about a quarter second to move after each press.
-        const before = gridPosition(doc);
-        later.click();
-        await waitFor(() => gridPosition(doc) !== before, 2000);
-      }
-      dropMissing(readListings);
-      loadedAt = Date.now();
-      listeners.forEach(listener => listener());
-    }
-
-    function load() {
-      if (loading) return loading;
-      if (loadedAt && Date.now() - loadedAt < STALE_MS) return Promise.resolve();
-      const frame = document.createElement('iframe');
-      frame.src = SCHEDULE_URL;
-      frame.tabIndex = -1;
-      frame.setAttribute('aria-hidden', 'true');
-      frame.style.cssText = 'position: fixed; left: -10000px; top: 0; width: 1280px; height: 800px; border: 0; opacity: 0; pointer-events: none;';
-      loading = new Promise((resolve, reject) => {
-        frame.addEventListener('load', () => readFrame(frame.contentDocument).then(resolve, reject), { once: true });
-        (document.body || root).appendChild(frame);
-      })
-        .catch(() => console.warn('[delve] spelunkr.tv/schedule grid not read; Cable box guide listings unavailable'))
-        .finally(() => { frame.remove(); loading = null; firstReadDone = true; });
-      return loading;
-    }
-
-    // The channel's programs overlapping [from, to), in time order: { title, start, end, airEnd, shows };
-    // shows is a grouped marathon's programs, else null.
-    // end is the next one's start; airEnd leaves out the break before it. Inside a marathon the breaks are unknown.
-    function programs(channelId, from, to, { groupMarathons = false } = {}) {
-      const list = [...(byChannel.get(channelId) || new Map()).values()].flatMap(({ title, start, end, shows }) => {
-        const isMarathon = !!shows && shows.length > 0;
-        if (!isMarathon || groupMarathons) return [{ title, start, airEnd: end, shows: isMarathon ? shows : null }];
-        return shows.map((show, index) => ({ ...show, airEnd: index === shows.length - 1 ? end : NaN, shows: null }));
-      }).sort((a, b) => a.start - b.start);
-      return list.map((program, index) => {
-        const end = index + 1 < list.length ? list[index + 1].start : program.airEnd;
-        return { ...program, end, airEnd: program.airEnd < end ? program.airEnd : end };
-      }).filter(program => program.start < to && (program.end > from || Number.isNaN(program.end)));
-    }
-    // The upcoming airing of a title nearest to a time: null when there is none, undefined while that can't be told.
-    function upcomingAiring(channelId, title, near) {
-      const listings = [...(byChannel.get(channelId) || new Map()).values()];
-      if (!loadedAt || !listings.length) return undefined;
-      const now = Date.now();
-      const [nearest] = [false, true].flatMap(groupMarathons => programs(channelId, now, Infinity, { groupMarathons }))
-        .filter(program => program.title === title && program.start > now)
-        .sort((a, b) => Math.abs(a.start - near) - Math.abs(b.start - near));
-      if (nearest) return nearest;
-      const isInUnreadListing = listings.some(({ start, end, shows }) => !shows && start <= near && end > near);
-      return isInUnreadListing ? undefined : null;
-    }
-    // True once there are listings to show, or the first read failed.
-    const isReady = () => firstReadDone;
-    return { load, isReady, programs, upcomingAiring, programDetails, isMovieTitle, onUpdate: listener => listeners.push(listener) };
-  }
-
-  // ---------------------------------------------------------------------------
-  // Cable box grid guide: program info top left, the playing channel top right, five channel rows by three half-hours,
-  // and a line of key hints. Opened from Favorites, or after the Favorites key, it lists only favorite channels. Listings come from startCableSchedule; keys come from 03-cablebox.js.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
-  // ---------------------------------------------------------------------------
-  function startCableGuide({ schedule, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, keys, watch, showInfo }) {
-    const ROWS = 5;
-    const noFavoritesText = () => 'You have no favorite channels. To add one, open a program\'s information in the guide' + (keys.label('info') ? ' (' + keys.label('info') + ')' : '') + ', then choose the heart.';
-    const REFRESH_MS = 15000;
-    const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
-    const GUIDE_CSS = `
-.delve-cablebox-guide {
-  --u: var(--cb-u);
-  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; background: #000;
-  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font);
-  text-align: left;
-}
-.delve-cablebox-guide[hidden] { display: none; }
-.delve-cablebox-guide-box { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--cb-header-height) 5.7% 1fr 6.6%; }
-.delve-cablebox-guide-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; }
-.delve-cablebox-guide-bar {
-  display: flex; align-items: last baseline; justify-content: space-between; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
-  background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
-}
-.delve-cablebox-guide-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
-.delve-cablebox-guide-heading { display: flex; flex-direction: column; line-height: 1.15; white-space: nowrap; }
-.delve-cablebox-guide-heading > .delve-cablebox-guide-clock { align-self: flex-end; }
-.delve-cablebox-guide-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
-.delve-cablebox-guide-info {
-  display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr; gap: var(--cb-info-gap); line-height: var(--cb-info-line-height);
-  padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
-  color: var(--cb-info-text); min-height: 0; overflow: hidden;
-}
-.delve-cablebox-guide-info-title { color: var(--cb-highlight); }
-.delve-cablebox-guide-info-title, .delve-cablebox-guide-info-slot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.delve-cablebox-guide-info-channel { text-align: right; white-space: nowrap; }
-.delve-cablebox-guide-info-slot { grid-area: 2 / 1 / auto / -1; }   /* the whole line, so a long channel name can't cut it off */
-.delve-cablebox-guide-icons { grid-area: 2 / 2; justify-self: end; }
-.delve-cablebox-guide-info-desc {
-  grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;
-}
-.delve-cablebox-guide-info--channel > :not(.delve-cablebox-guide-about, .delve-cablebox-guide-info-desc), .delve-cablebox-guide-about[hidden] { display: none; }
-.delve-cablebox-guide-about { grid-column: 1 / 3; display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
-.delve-cablebox-guide-about-icon { flex: none; width: calc(var(--u) * 7.2); height: calc(var(--u) * 7.2); }
-.delve-cablebox-guide-about-text { flex: 1; min-width: 0; }
-.delve-cablebox-guide-about-text > .delve-cablebox-guide-about-number { display: flex; justify-content: space-between; }
-.delve-cablebox-guide-about-number svg { width: 1em; height: 1em; margin-right: .3em; vertical-align: -.12em; }
-.delve-cablebox-guide-about-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.delve-cablebox-guide-keys {
-  display: flex; align-items: center; padding-left: var(--cb-text-left); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
-  font-size: var(--cb-size-hint); white-space: pre;
-}
-/* On a tall window the rows have room to keep a cut-off third title line out of view. */
-@media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-guide .delve-cablebox-guide-cell > span { line-height: 1.2; padding-bottom: 0; } }
-.delve-cablebox-guide-empty { grid-row: 1 / -1; align-self: center; padding: 0 calc(var(--u) * 8); text-align: center; line-height: 1.3; }
-/* Until the channels and listings are in: only the top bar and the time row. */
-.delve-cablebox-guide--loading .delve-cablebox-guide-rows { background: var(--cb-bar); }
-.delve-cablebox-guide--loading .delve-cablebox-guide-info > * { visibility: hidden; }
-.delve-cablebox-guide--loading:not(.delve-cablebox-guide--no-favorites) .delve-cablebox-guide-keys { color: transparent; text-shadow: none; }
-`;
-
-    const node = (tag, className, text) => {
-      const element = document.createElement(tag);
-      if (className) element.className = className;
-      if (text != null) element.textContent = text;
-      return element;
-    };
-
-    const watcherCount = createCableWatcherCount();
-    let favoritesOnly = false;
-    const listedChannels = () => (favoritesOnly ? visibleChannels().filter(channel => favorites.has(channel.id)) : visibleChannels());
-    const noFavorites = () => favoritesOnly && visibleChannels().length > 0 && !listedChannels().length;
-    const rows = createCableGuideRows({ doubleRowCount: ROWS, guideSetup, schedule, visibleChannels: listedChannels, currentChannelId, favorites, hasReminder, onDetails: render });
-    const isLoading = () => rows.isLoading() && !noFavorites();
-    const { selectedChannel, selectedProgram } = rows;
-    let guide = null, parts = null, refreshTimer = 0;
-    function ensureGuide() {
-      if (guide || !document.body) return guide;
-      const style = document.createElement('style');
-      style.textContent = GUIDE_CSS;
-      root.appendChild(style);
-      rows.addStyle();
-      parts = {
-        heading: node('span'),
-        clock: node('span', 'delve-cablebox-guide-clock'),
-        title: node('div', 'delve-cablebox-guide-info-title'),
-        channel: node('div', 'delve-cablebox-guide-info-channel'),
-        slot: node('div', 'delve-cablebox-guide-info-slot'),
-        icons: createCableProgramIcons('delve-cablebox-guide-icons'),
-        about: node('div', 'delve-cablebox-guide-about'),
-        desc: node('div', 'delve-cablebox-guide-info-desc'),
-        info: node('div', 'delve-cablebox-guide-info'),
-        keys: node('div', 'delve-cablebox-guide-keys'),
-      };
-      const logo = node('img', 'delve-cablebox-guide-logo');
-      logo.src = LOGO_URL;
-      logo.alt = '';
-      const bar = node('div', 'delve-cablebox-guide-bar');
-      const heading = node('div', 'delve-cablebox-guide-heading');
-      heading.append(parts.heading, parts.clock);
-      bar.append(node('span', 'delve-cablebox-guide-name', 'Spelunkr'), heading, logo);
-      parts.info.append(parts.title, parts.channel, parts.slot, parts.icons.element, parts.about, parts.desc);
-      const panel = node('div', 'delve-cablebox-guide-panel');
-      panel.append(bar, parts.info);
-      const box = node('div', 'delve-cablebox-guide-box');
-      box.append(panel, rows.times, rows.list, parts.keys);
-      guide = node('div', 'delve-cablebox-guide');
-      guide.hidden = true;
-      guide.appendChild(box);
-      document.body.appendChild(guide);
-      return guide;
-    }
-
-    function keyHints() {
-      const hint = (ids, does) => (ids.every(keys.label) ? ids.map(keys.label).join('/') + ' - ' + does : '');
-      const channelKeys = noFavorites() ? [] : [hint(['up', 'left', 'down', 'right'], 'Move'), hint(['previousPage', 'nextPage'], 'Page'), hint(['select'], 'Watch')];
-      return [...channelKeys, hint(['favorites'], favoritesOnly ? 'All Channels' : 'Favorites'), 'Esc - Close'].filter(Boolean).join('    ');
-    }
-    function render() {
-      if (!guide || guide.hidden) return;
-      parts.clock.textContent = cableTimeNow();
-      parts.heading.textContent = favoritesOnly ? 'Favorites' : 'TV Listings';
-      parts.keys.textContent = keyHints();
-      rows.render();
-      if (noFavorites()) rows.list.replaceChildren(node('div', 'delve-cablebox-guide-empty', noFavoritesText()));
-      guide.classList.toggle('delve-cablebox-guide--loading', rows.isLoading());
-      guide.classList.toggle('delve-cablebox-guide--no-favorites', noFavorites());
-      if (rows.isLoading()) return;
-      const channel = selectedChannel(), program = selectedProgram();
-      const showsChannel = !!channel && rows.isOnChannel();
-      parts.info.classList.toggle('delve-cablebox-guide-info--channel', showsChannel);
-      parts.about.hidden = !showsChannel;
-      if (showsChannel) {
-        const text = node('div', 'delve-cablebox-guide-about-text');
-        const number = node('div', 'delve-cablebox-guide-about-number');
-        number.append(node('span', '', cableChannelNumber(channel)), watcherCount(channel));
-        text.append(number, node('div', '', channel.name));
-        parts.about.replaceChildren(...[cableChannelIcon(channel, 'delve-cablebox-guide-about-icon'), text].filter(Boolean));
-        parts.desc.textContent = channel.description;
-        return;
-      }
-      parts.channel.textContent = channel ? cableChannelNumber(channel) + ' ' + channel.name : '';
-      parts.title.textContent = program ? program.title : '';
-      parts.slot.textContent = program && Number.isFinite(program.end) ? cableTimeSlot(program.start, program.end) : '';
-      const details = channel && program && !program.shows ? schedule.programDetails(channel, program.title, render) : null;
-      parts.icons.show(details);
-      if (program && program.shows) parts.desc.textContent = cableMarathonTitles(program);
-      else parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
-    }
-
-    function open(options) {
-      if (!ensureGuide()) return;
-      favoritesOnly = !!options && options.favoritesOnly;
-      rows.startNow();
-      root.classList.add('delve-cablebox-guide-open');
-      guide.hidden = false;
-      render();
-      clearInterval(refreshTimer);
-      refreshTimer = setInterval(render, REFRESH_MS);
-      schedule.load().then(render);
-    }
-    function close() {
-      clearInterval(refreshTimer);
-      root.classList.remove('delve-cablebox-guide-open');
-      if (guide) guide.hidden = true;
-    }
-    const isOpen = () => !!guide && !guide.hidden;
-
-    function highlight(channel) {
-      rows.highlight(channel);
-      render();
-    }
-
-    // After the program screen, where a favorite can be removed.
-    function refreshChannels() {
-      if (!isOpen() || rows.isLoading()) return;
-      rows.refreshChannels();
-      render();
-    }
-
-    // A key while the guide is open; true when the guide used it.
-    function key(name) {
-      if (name === 'Escape') close();
-      else if (name === 'Favorites' && !isLoading()) {
-        favoritesOnly = !favoritesOnly;
-        rows.changeList();
-      } else if (rows.isLoading()) return false;
-      else if (name === 'Enter') {
-        const channel = selectedChannel();
-        close();
-        if (channel) watch(channel);
-        return true;
-      } else if (name === 'Info') {
-        const channel = selectedChannel(), program = selectedProgram();
-        if (channel) showInfo(channel, program);
-        return true;
-      } else if (!rows.move(name)) return false;
-      render();
-      return true;
-    }
-    schedule.onUpdate(render);
-    return { open, close, isOpen, isLoading, listedChannels, highlight, refreshChannels, key, render };
-  }
-
-  // ---------------------------------------------------------------------------
-  // Cable box program view (I in the guide): the guide's top bar and picture, the highlighted program's title, time
-  // slot, channel and rating, its whole description, and a strip of action buttons (Back, Other Airtimes, Watch while it airs or Reminder before, and Favorite).
-  // Opened without a program it is the channel's own screen, with the channel's whole description,
-  // its line-up version and a button to its listings. A marathon's screen has its programs to pick from instead of a description.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
-  // ---------------------------------------------------------------------------
-  function startCableProgramView({ schedule, favorites, reminders, watch, openAirtimes, openListings, closed }) {
-    const REFRESH_MS = 15000;
-    const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
-    const VIEW_CSS = `
-.delve-cablebox-program {
-  --u: var(--cb-u);
-  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; display: grid; grid-template-rows: var(--cb-header-height) 1fr var(--cb-actions-height);
-  background: var(--cb-bar); color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font);
-  text-align: left;
-}
-.delve-cablebox-program[hidden] { display: none; }
-.delve-cablebox-program-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; }
-.delve-cablebox-program-bar {
-  display: flex; align-items: last baseline; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
-  background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
-}
-.delve-cablebox-program-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
-.delve-cablebox-program-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
-.delve-cablebox-program-info {
-  display: grid; grid-template-columns: 1fr auto; align-content: start; gap: var(--cb-info-gap);
-  padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
-  color: var(--cb-info-text); line-height: var(--cb-info-line-height); min-height: 0; overflow: hidden;
-}
-.delve-cablebox-program-title, .delve-cablebox-program-slot, .delve-cablebox-program-channel-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.delve-cablebox-program-title { grid-column: 1 / 3; color: var(--cb-highlight); }
-.delve-cablebox-program .delve-cablebox-program-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-@media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-program .delve-cablebox-program-title { -webkit-line-clamp: none; } }
-.delve-cablebox-program .delve-cablebox-program-info > div:empty { display: none; }   /* a channel has no title or slot: no gaps for them */
-.delve-cablebox-program-channel { grid-column: 1 / 3; display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
-.delve-cablebox-program-channel-icon { flex: none; width: calc(var(--u) * 7.2); height: calc(var(--u) * 7.2); }
-.delve-cablebox-program-channel-text { flex: 1; min-width: 0; }
-.delve-cablebox-program-channel-text > .delve-cablebox-program-channel-number { display: flex; justify-content: space-between; }
-.delve-cablebox-program-desc {
-  padding: calc(var(--u) * 0.5) calc(var(--cb-width) * 0.09) calc(var(--u) * 0.5) var(--cb-text-left); border-top: var(--cb-divider-width) solid var(--cb-divider);
-  line-height: 1.2; min-height: 0; overflow: hidden;
-}
-${cableMarathonCss()}
-${cableButtonStripCss()}`;
-    const SVG = 'http://www.w3.org/2000/svg';
-    const ICONS = {   // [tag, attributes] on a 24-unit square
-      back: [['path', { d: cableBackPath(), fill: 'currentColor', stroke: 'none' }]],
-      nextPage: [['path', { d: 'M2 7.5h20L12 17.5z', fill: 'currentColor', stroke: 'none' }]],
-      previousPage: [['path', { d: 'M2 16.5h20L12 6.5z', fill: 'currentColor', stroke: 'none' }]],
-      airtimes: [['path', { d: cableClockPath(), fill: 'currentColor', stroke: 'none' }]],
-      listings: [['path', { d: cableListByChannelPath(), fill: 'currentColor', stroke: 'none' }]],
-      watch: [['path', { d: 'M1 12C4.8 7.9 8.3 6.2 12 6.2S19.2 7.9 23 12c-3.8 4.1-7.3 5.8-11 5.8S4.8 16.1 1 12zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z', fill: 'currentColor', 'fill-rule': 'evenodd', stroke: 'none' }]],
-      reminder: [['path', { d: cableBellPath(), fill: 'currentColor', stroke: 'none' }]],
-      favorite: [['path', { d: cableHeartPath(), fill: 'currentColor' }]],
-    };
-    const ACTIONS = {
-      back: { get label() { return shown.backLabel; }, press: () => leave() },
-      nextPage: { label: 'Next page', press: () => { shown.lineup.turnPage(1); render(); } },
-      previousPage: { label: 'Previous page', press: () => { shown.lineup.turnPage(-1); render(); } },
-      airtimes: {
-        label: 'View upcoming times for this title',
-        press: () => { const { channel, program } = shown; openAirtimes({ channel, program }, closeForNow()); },
-      },
-      listings: {
-        label: 'View listings for this channel',
-        press: () => { const { channel } = shown; openListings(channel, closeForNow()); },
-      },
-      watch: { label: 'Watch this channel', press: () => { const channel = shown.channel; close(); watch(channel); } },
-      reminder: {
-        get label() {
-          const reminder = reminders.find(shown.channel, shown.program);
-          return reminder ? (reminder.autoTune ? 'Auto Tune' : 'Reminder') + ' is on. Select to remove it' : 'Set a reminder for this program';
-        },
-        press: () => reminders.toggle(shown.channel, shown.program),
-      },
-      favorite: {
-        get label() {
-          const { id, name } = shown.channel, channelName = name || 'channel ' + cableChannelNumber(shown.channel);
-          return favorites.has(id) ? 'Remove ' + channelName + ' from favorites' : 'Add ' + channelName + ' to favorites';
-        },
-        press: () => { favorites.toggle(shown.channel.id); render(); },
-      },
-    };
-
-    const node = (tag, className, text) => {
-      const element = document.createElement(tag);
-      if (className) element.className = className;
-      if (text != null) element.textContent = text;
-      return element;
-    };
-    function icon(name) {
-      const svg = document.createElementNS(SVG, 'svg');
-      svg.setAttribute('viewBox', '0 0 24 24');
-      svg.setAttribute('fill', 'none');
-      svg.setAttribute('stroke', 'currentColor');
-      svg.setAttribute('stroke-width', '2.6');
-      svg.setAttribute('stroke-linecap', 'round');
-      svg.setAttribute('stroke-linejoin', 'round');
-      svg.setAttribute('aria-hidden', 'true');
-      for (const [tag, attributes] of ICONS[name]) {
-        const shape = document.createElementNS(SVG, tag);
-        for (const attribute in attributes) shape.setAttribute(attribute, attributes[attribute]);
-        svg.appendChild(shape);
-      }
-      return svg;
-    }
-
-    let view = null, parts = null, shown = null, selected = 'back', refreshTimer = 0;
-    function ensureView() {
-      if (view || !document.body) return view;
-      const style = document.createElement('style');
-      style.textContent = VIEW_CSS;
-      root.appendChild(style);
-      parts = {
-        clock: node('span', 'delve-cablebox-program-clock'),
-        title: node('div', 'delve-cablebox-program-title'),
-        slot: node('div', 'delve-cablebox-program-slot'),
-        icons: createCableProgramIcons('delve-cablebox-program-icons'),
-        channel: node('div', 'delve-cablebox-program-channel'),
-        about: node('div', 'delve-cablebox-program-about'),
-        info: node('div', 'delve-cablebox-program-info'),
-        desc: node('div', 'delve-cablebox-program-desc'),
-        buttons: node('div', 'delve-cablebox-program-buttons'),
-        label: node('div', 'delve-cablebox-program-label'),
-        more: node('div', 'delve-cablebox-program-more'),
-      };
-      const logo = node('img', 'delve-cablebox-program-logo');
-      logo.src = LOGO_URL;
-      logo.alt = '';
-      const bar = node('div', 'delve-cablebox-program-bar');
-      bar.append(node('span', 'delve-cablebox-program-name', 'Spelunkr'), parts.clock, logo);
-      parts.info.append(parts.title, parts.slot, parts.icons.element, parts.channel, parts.about);
-      const panel = node('div', 'delve-cablebox-program-panel');
-      panel.append(bar, parts.info);
-      const actions = node('div', 'delve-cablebox-program-actions');
-      actions.append(parts.buttons, parts.label, parts.more);
-      view = node('div', 'delve-cablebox-program');
-      view.hidden = true;
-      view.append(panel, parts.desc, actions);
-      document.body.appendChild(view);
-      return view;
-    }
-    const airing = program => !!program && program.start <= Date.now() && !(program.end <= Date.now());
-    const isLater = program => !!program && program.start > Date.now();
-    const buttonNames = () => ['back', ...(shown.lineup && shown.lineup.hasPages() ? ['nextPage', 'previousPage'] : []), shown.program ? 'airtimes' : 'listings', (!shown.program || airing(shown.program)) && 'watch', isLater(shown.program) && 'reminder', 'favorite'].filter(Boolean);
-    // The description, then the year, director and stars in brackets.
-    function description(details) {
-      const extras = [];
-      if (details.year) extras.push(details.year);
-      if (details.director) extras.push('Directed by ' + details.director);
-      if (details.stars && details.stars.length) extras.push('with ' + details.stars.join(', '));
-      return [details.description || '', extras.length ? '(' + extras.join(', ') + (extras.length === 1 && details.year ? ')' : '.)') : ''].filter(Boolean).join(' ');
-    }
-    function render() {
-      if (!shown || !isOpen()) return;
-      const { channel, program, lineup } = shown;
-      const described = lineup ? lineup.selectedProgram() : program;
-      const details = (described && schedule.programDetails(channel, described.title, render)) || {};
-      parts.clock.textContent = cableTimeNow();
-      parts.title.textContent = described ? described.title : '';
-      parts.slot.textContent = described ? cableTimeSlot(described.start, described.end) : '';
-      parts.icons.show(details);
-      const channelText = node('div', 'delve-cablebox-program-channel-text');
-      const number = node('div', 'delve-cablebox-program-channel-number');
-      number.append(node('span', '', cableChannelNumber(channel)), program ? '' : cableLineupVersion(channel));
-      channelText.append(number, node('div', '', channel.name));
-      if (lineup) parts.channel.textContent = cableChannelNumber(channel) + ' ' + channel.name;
-      else parts.channel.replaceChildren(...[cableChannelIcon(channel, 'delve-cablebox-program-channel-icon'), channelText].filter(Boolean));
-      parts.about.textContent = lineup ? (details.year ? '(' + details.year + ') ' : '') + (details.description || '') : '';
-      parts.info.classList.toggle('delve-cablebox-program-info--marathon', !!lineup);
-      parts.desc.classList.toggle('delve-cablebox-marathon', !!lineup);
-      parts.more.replaceChildren(...(lineup && lineup.hasMore() ? [cableMoreIcon()] : []));
-      if (lineup) parts.desc.replaceChildren(...lineup.draw(render));
-      else parts.desc.textContent = program ? description(details) : channel.description;
-      const names = buttonNames();
-      if (!names.includes(selected)) selected = 'back';   // Watch goes when the program ends
-      const onButtons = !lineup || !lineup.isInRows();
-      parts.buttons.replaceChildren(...names.map(name => {
-        const button = node('div', 'delve-cablebox-program-button' + (onButtons && name === selected ? ' delve-cablebox-program-button--on' : ''));
-        button.appendChild(icon(name));
-        return cableMouseTarget(button, { point: () => {
-          if (lineup) lineup.leaveRows();
-          selected = name;
-          render();
-        } });
-      }));
-      parts.label.textContent = onButtons ? ACTIONS[selected].label : '';
-    }
-    // goBack: opens the screen this one replaced; without it, the screen underneath shows again.
-    function open(channel, program, { backLabel = 'Go back to the guide', goBack = null, button = 'back', lineup = program && program.shows ? createCableMarathonLineup(program) : null } = {}) {
-      if (!ensureView()) return;
-      shown = { channel, program, backLabel, goBack, lineup };
-      selected = button;
-      document.body.appendChild(view);   // over the screens already open
-      root.classList.add('delve-cablebox-program-open');
-      view.hidden = false;
-      render();
-      clearInterval(refreshTimer);
-      refreshTimer = setInterval(render, REFRESH_MS);
-    }
-    function close() {
-      if (!isOpen()) return;
-      clearInterval(refreshTimer);
-      shown = null;
-      root.classList.remove('delve-cablebox-program-open');
-      view.hidden = true;
-      closed();
-    }
-    // Closes, and returns what opens it again on the same button or row.
-    function closeForNow() {
-      const { channel, program, backLabel, goBack, lineup } = shown, button = selected;
-      close();
-      return () => open(channel, program, { backLabel, goBack, button, lineup });
-    }
-    function leave() {
-      const { goBack } = shown;
-      close();
-      if (goBack) goBack();
-    }
-    const isOpen = () => !!view && !view.hidden;
-    const showsMarathon = () => !!shown && !!shown.lineup;
-
-    // A key while a marathon's line-up is open; true when it was for the rows.
-    function lineupKey(name) {
-      const { channel, lineup } = shown;
-      if (name in lineup.moves) {
-        const wasInRows = lineup.isInRows();
-        lineup.moves[name]();
-        if (wasInRows && !lineup.isInRows()) selected = lineup.hasPages() ? 'nextPage' : 'back';
-        render();
-        return true;
-      }
-      if (!lineup.isInRows()) return false;
-      if (name === 'Enter') open(channel, lineup.selectedProgram(), { backLabel: 'Go back to the marathon', goBack: closeForNow() });
-      return name !== 'Escape';
-    }
-    // A key while the view is open.
-    function key(name) {
-      if (shown.lineup && lineupKey(name)) return;
-      if (name === 'Escape') leave();
-      else if (name === 'ArrowLeft' || name === 'ArrowRight') {
-        const names = buttonNames();
-        selected = names[names.indexOf(selected) + (name === 'ArrowRight' ? 1 : -1)] || selected;
-        render();
-      } else if (name === 'Enter') ACTIONS[selected].press();
-    }
-    return { open, close, isOpen, showsMarathon, key, render };
-  }
-
-  // The strip of action buttons under a program or a list, with the arrow for more rows.
-  function cableButtonStripCss() {
-    return `.delve-cablebox-program-more { position: absolute; left: max(50%, var(--u) * 80); top: calc(var(--u) * 6.15); transform: translate(-50%, -50%); }
-.delve-cablebox-program-actions {
-  position: relative; display: flex; flex-direction: column; gap: calc(var(--u) * 0.5); padding: calc(var(--u) * 1.9) calc(var(--u) * 2.4) 0 var(--cb-text-left);
-  background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); border-top: var(--cb-divider-width) solid var(--cb-divider);
-}
-.delve-cablebox-program-buttons { display: flex; gap: calc(var(--u) * 1.5); }
-.delve-cablebox-program-button {
-  display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: calc(var(--u) * 9.5); height: calc(var(--u) * 8.5);
-  background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.3) rgb(0 0 0 / 0.55);
-}
-.delve-cablebox-program-button > svg { width: 80%; height: 80%; }
-.delve-cablebox-program-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
-`;
-  }
-  // The Back button's arrow, on a 24-unit square.
-  function cableBackPath() {
-    return 'M10.2 2.8 2.6 8.8l7.6 6v-3.6c5.6-.2 8.3 2.3 5.6 9.5C22.4 14.6 20.8 6.6 10.2 6.4z';
-  }
-  // The TV-MA rating badge: near-black letters on a rounded box in the text color.
-  function cableMatureIcon() {
-    const SVG = 'http://www.w3.org/2000/svg';
-    const letters = 'M40 29H150V50H111V109H79V50H40Z'
-      + 'M172 29H208L239 78L270 29H305L255 109H223Z'
-      + 'M34 244V139H70L104 192L138 139H174V244H143V186L115 230H93L65 186V244Z'
-      + 'M180 244L229 139H269L318 244H283L274 222H224L215 244ZM233 202H265L249 164Z';
-    const shape = (tag, attributes) => {
-      const element = document.createElementNS(SVG, tag);
-      for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
-      return element;
-    };
-    const svg = shape('svg', { class: 'delve-cablebox-badge', viewBox: '0 0 348 277', role: 'img', 'aria-label': 'TV-MA' });
-    svg.append(shape('rect', { width: 348, height: 277, rx: 48, fill: 'currentColor' }),
-      shape('path', { d: letters, fill: '#0b0d14', 'fill-rule': 'evenodd' }));
-    return svg;
-  }
-  // At least two digits, as on the site: "01".
-  function cableChannelNumber(channel) { return String(channel.dial).padStart(2, '0'); }
-
-  // A channel's pixel icon from the lineup, drawn as the site draws it; null when the channel has none.
-  function cableChannelIcon(channel, className) {
-    const rows = channel.logomark && channel.logomark.type === 'pixel' && Array.isArray(channel.logomark.rows) ? channel.logomark.rows : null;
-    if (!rows || !rows.length || rows.some(line => typeof line !== 'string' || line.length !== rows.length)) return null;
-    const colors = cableIconColors(channel.color);
-    const SVG = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(SVG, 'svg');
-    svg.setAttribute('viewBox', '0 0 ' + rows.length + ' ' + rows.length);
-    svg.setAttribute('shape-rendering', 'crispEdges');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('class', className);
-    rows.forEach((line, y) => {
-      for (let x = 0; x < line.length;) {
-        let end = x + 1;
-        while (end < line.length && line[end] === line[x]) end++;
-        if (line[x] !== '.') {
-          const run = document.createElementNS(SVG, 'rect');
-          run.setAttribute('x', x); run.setAttribute('y', y); run.setAttribute('width', end - x); run.setAttribute('height', 1);
-          run.setAttribute('fill', colors[line[x]] || colors.p);
-          svg.appendChild(run);
-        }
-        x = end;
-      }
-    });
-    return svg;
-  }
-  // The site's icon colors by letter: fixed ones, plus the channel color (c), a shade (d) and a light (l) of it.
-  function cableIconColors(color) {
-    const base = /^#[0-9a-f]{6}$/i.test(color || '') ? color.toLowerCase() : '#666666';
-    const [red, green, blue] = [1, 3, 5].map(at => parseInt(base.slice(at, at + 2), 16) / 255);
-    const max = Math.max(red, green, blue), spread = max - Math.min(red, green, blue);
-    let sixth = 0;
-    if (spread) sixth = max === red ? (green - blue) / spread + (green < blue ? 6 : 0) : max === green ? (blue - red) / spread + 2 : (red - green) / spread + 4;
-    const hue = sixth * 60, saturation = max ? spread / max : 0;
-    const hex = (h, s, v) => '#' + [5, 3, 1].map(shift => {
-      const k = (shift + h / 60) % 6;
-      return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0');
-    }).join('');
-    const hueToward = (toward, step) => {
-      const turn = (toward - hue + 540) % 360 - 180;
-      return (hue + Math.sign(turn) * Math.min(step, Math.abs(turn)) + 360) % 360;
-    };
-    return {
-      k: '#0b0f26', n: '#2a3580', s: '#8899cc', p: '#e8eaf0', g: '#ffd740', o: '#d2500c', r: '#c8143c', h: '#1b7a3a', c: base,
-      d: hex(hueToward(255, 14), Math.min(1, saturation * 1.1), max * 0.6),
-      l: hex(hueToward(50, 10), saturation * 0.6, max + (1 - max) * 0.6),
-    };
-  }
-  // ---------------------------------------------------------------------------
-  // Cable box quick menu (Tab): a strip across the bottom over any Cable box screen, with Main Menu, Guide, Search and
-  // Favorites buttons and the highlighted button's label.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
-  // ---------------------------------------------------------------------------
-  function startCableQuickMenu({ openMainMenu, openGuide, openSearch, openFavorites }) {
-    const MENU_CSS = `
-.delve-cablebox-quick {
-  --u: var(--cb-u);
-  position: fixed; left: var(--cb-left); right: var(--cb-left); bottom: var(--cb-top); z-index: 2147483646; visibility: visible !important; background: var(--cb-divider);
-  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font);
-  display: grid; grid-template-rows: calc(var(--u) * 6.9) calc(var(--u) * 24.8); text-align: center;
-}
-.delve-cablebox-quick[hidden] { display: none; }
-.delve-cablebox-quick-title {
-  display: grid; place-items: center; background: linear-gradient(var(--cb-bar), color-mix(in srgb, var(--cb-bar), #000 32%) 62%, var(--cb-bar));
-  border-bottom: var(--cb-divider-width) solid var(--cb-divider);
-}
-.delve-cablebox-quick-body {
-  display: flex; flex-direction: column; align-items: center; padding-top: calc(var(--u) * 1.5);
-  background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
-}
-.delve-cablebox-quick-buttons { display: flex; gap: calc(var(--u) * 2); }
-.delve-cablebox-quick-button {
-  display: flex; align-items: center; justify-content: center; width: calc(var(--u) * 9); height: calc(var(--u) * 8);
-  background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.3) rgb(0 0 0 / 0.55);
-}
-.delve-cablebox-quick-button > svg { width: 78%; height: 78%; }
-.delve-cablebox-quick-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
-.delve-cablebox-quick-label-name { color: var(--cb-highlight); }
-`;
-    const SVG = 'http://www.w3.org/2000/svg';
-    // The word MENU over two columns of lines.
-    const MENU_WORD = 'M2 11.4V2h5v9.4M4.5 2v7M12.2 2H9.4v8.6h2.8M9.4 6.3h2.4M14.2 11.4V1.2M14.2 2h.9l1.9 8.6h.8M17.6 11.4V1.2M20 1.2v9.4h2.6V1.2';
-    const MENU_LINES = 'M2 13.6h9.3v2.2H2zM12.7 13.6H22v2.2h-9.3zM2 17.2h9.3v2.2H2zM12.7 17.2H22v2.2h-9.3zM2 20.8h9.3V23H2zM12.7 20.8H22V23h-9.3z';
-    const BUTTONS = [   // icon shapes as [tag, attributes] on a 24-unit square
-      { name: 'Main Menu', about: 'Go to the Main Menu.', press: () => openMainMenu(),
-        icon: [['path', { d: MENU_WORD, 'stroke-width': 1.6, 'stroke-linecap': 'butt', 'stroke-linejoin': 'miter' }],
-          ['path', { d: MENU_LINES, fill: 'currentColor', stroke: 'none' }]] },
-      { name: 'Guide', about: 'Go to the TV Guide.', press: () => openGuide(),
-        icon: [['path', { d: cableListingsClockPath(), fill: 'currentColor', stroke: 'none' }]] },
-      { name: 'Search', about: 'Search for programs.', press: () => openSearch(),
-        icon: [['path', { d: cableMagnifierPath(), fill: 'currentColor', stroke: 'none' }]] },
-      { name: 'Favorites', about: 'Go to your favorite channels.', press: () => openFavorites(),
-        icon: [['path', { d: cableHeartPath(), fill: 'currentColor' }]] },
-    ];
-
-    const node = (tag, className, text) => {
-      const element = document.createElement(tag);
-      if (className) element.className = className;
-      if (text != null) element.textContent = text;
-      return element;
-    };
-    function icon(shapes) {
-      const svg = document.createElementNS(SVG, 'svg');
-      svg.setAttribute('viewBox', '0 0 24 24');
-      svg.setAttribute('fill', 'none');
-      svg.setAttribute('stroke', 'currentColor');
-      svg.setAttribute('stroke-width', '2.4');
-      svg.setAttribute('stroke-linecap', 'round');
-      svg.setAttribute('stroke-linejoin', 'round');
-      svg.setAttribute('aria-hidden', 'true');
-      for (const [tag, attributes] of shapes) {
-        const shape = document.createElementNS(SVG, tag);
-        for (const attribute in attributes) shape.setAttribute(attribute, attributes[attribute]);
-        svg.appendChild(shape);
-      }
-      return svg;
-    }
-
-    let menu = null, buttons = null, label = null, selected = 0;
-    function ensureMenu() {
-      if (menu || !document.body) return menu;
-      const style = document.createElement('style');
-      style.textContent = MENU_CSS;
-      root.appendChild(style);
-      buttons = node('div', 'delve-cablebox-quick-buttons');
-      buttons.append(...BUTTONS.map((button, index) => {
-        const element = node('div', 'delve-cablebox-quick-button');
-        element.appendChild(icon(button.icon));
-        return cableMouseTarget(element, { point: () => { selected = index; render(); } });
-      }));
-      label = node('div', 'delve-cablebox-quick-label');
-      const body = node('div', 'delve-cablebox-quick-body');
-      body.append(buttons, label);
-      menu = node('div', 'delve-cablebox-quick');
-      menu.hidden = true;
-      menu.append(node('div', 'delve-cablebox-quick-title', 'Quick Menu'), body);
-      document.body.appendChild(menu);
-      return menu;
-    }
-    function render() {
-      [...buttons.children].forEach((element, index) => element.classList.toggle('delve-cablebox-quick-button--on', index === selected));
-      label.replaceChildren(node('span', 'delve-cablebox-quick-label-name', BUTTONS[selected].name), ' - ' + BUTTONS[selected].about);
-    }
-    function open() {
-      if (!ensureMenu()) return;
-      selected = 0;
-      menu.hidden = false;
-      render();
-    }
-    function close() {
-      if (menu) menu.hidden = true;
-    }
-    const isOpen = () => !!menu && !menu.hidden;
-
-    // A key while the menu is open.
-    function key(name) {
-      if (name === 'Escape') close();
-      else if (name === 'ArrowLeft' || name === 'ArrowRight') {
-        selected = Math.max(0, Math.min(BUTTONS.length - 1, selected + (name === 'ArrowRight' ? 1 : -1)));
-        render();
-      } else if (name === 'Enter' && BUTTONS[selected].press) {
-        close();
-        BUTTONS[selected].press();
-      }
-    }
-    return { open, close, isOpen, key };
-  }
-  // ---------------------------------------------------------------------------
-  // Cable box Main Menu (from the quick menu) and its Setup, Guide Setup, Guide Colors Setup, Cable Box Setup and Comments and Reactions pages, plus
-  // the Search Menu, which the quick menu also opens directly: the top bar, a panel naming the highlighted button with the
-  // picture over its right side, and a grid of pill buttons, 10 to a sheet. Placeholder buttons do nothing.
-  // Guide Setup, Cable Box Setup and Comments and Reactions list settings instead: Left and Right pick a value. A change applies and is saved at once.
-  // On Guide Colors Setup the highlighted palette is shown at once, Enter keeps it, and Esc puts back the kept one.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
-  // ---------------------------------------------------------------------------
-  function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, reminderSettings, commentSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
-    const REFRESH_MS = 15000;
-    const COLUMNS = 2;
-    const SHEET_SIZE = 10;
-    const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
-    const MENU_CSS = `
-.delve-cablebox-main {
-  --u: var(--cb-u);
-  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; display: grid; grid-template-rows: var(--cb-header-height) 1fr 7%;
-  background: var(--cb-bar); color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font);
-  text-align: left;
-}
-.delve-cablebox-main[hidden] { display: none; }
-.delve-cablebox-main-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; }
-.delve-cablebox-main-bar {
-  display: flex; align-items: last baseline; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
-  background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
-}
-.delve-cablebox-main-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
-.delve-cablebox-main-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
-.delve-cablebox-main-about {
-  display: grid; align-content: start; gap: var(--cb-info-gap); line-height: var(--cb-info-line-height);
-  padding: var(--cb-info-padding);
-  background: linear-gradient(var(--cb-info-dark), var(--cb-info-light)); color: var(--cb-info-text); min-height: 0; overflow: hidden;
-}
-.delve-cablebox-main-heading, .delve-cablebox-main-item { display: flex; align-items: center; gap: var(--cb-heading-icon-gap); }
-.delve-cablebox-main-heading { justify-content: center; margin-left: calc(var(--u) - var(--cb-text-left)); }   /* centered beside the picture */
-.delve-cablebox-main-item { color: var(--cb-highlight); }
-.delve-cablebox-main-heading > svg, .delve-cablebox-main-item > svg { flex: none; width: var(--cb-heading-icon-size); height: var(--cb-heading-icon-size); }
-.delve-cablebox-main-lower {
-  display: flex; flex-direction: column; gap: calc(var(--u) * 3.4); min-height: 0;
-  padding: calc(var(--u) * 1.7) calc(var(--cb-width) * 0.0725) 0; border-top: var(--cb-divider-width) solid var(--cb-divider);
-}
-.delve-cablebox-main-buttons { display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); gap: calc(var(--u) * 1.17) calc(var(--cb-width) * 0.0125);
-  align-content: start; min-height: calc(var(--u) * 35.4);   /* a full sheet, so More Choices stays put */
-}
-.delve-cablebox-main-more { display: flex; justify-content: center; align-items: center; gap: calc(var(--u) * 2.1); }
-.delve-cablebox-main-more-arrow { width: calc(var(--u) * 5.6); height: calc(var(--u) * 2.8); background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); }
-.delve-cablebox-main-more-arrow--up { transform: scaleY(-1); }
-.delve-cablebox-main-more[hidden] { display: none; }
-.delve-cablebox-main-button {
-  padding: calc(var(--u) * 0.28) 0; text-align: center; background: var(--cb-button);
-  border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px;
-}
-.delve-cablebox-main-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
-.delve-cablebox-main-setting { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 42% auto; align-items: center; gap: calc(var(--u) * 1); }
-.delve-cablebox-main-arrow--off { visibility: hidden; }
-.delve-cablebox-main-strip { background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
-`;
-    const SVG = 'http://www.w3.org/2000/svg';
-    const WRENCH = 'M14.5 3.5a5 5 0 0 0-5.6 6.7L3.4 15.7a2 2 0 0 0 2.9 2.9l5.5-5.5a5 5 0 0 0 6.7-5.6l-3 3-2.6-.6-.6-2.6z';
-    const LISTINGS_BY_CHANNEL = { name: 'TV Listings By Channel', about: 'View a list of TV shows by channel and time.',
-      icon: cableListByChannelPath(), press: () => openChannelList() };
-    // back is the page Esc returns to (none, or the menu opened on this page: Esc closes);
-    // highlight runs when a button is highlighted, leave when the page is left.
-    // A button with choices is a setting; chosen is the index of its value, change applies it.
-    // On a page of settings a button is drawn as one, with pressLabel in place of a value.
-    const PAGES = {
-      main: { heading: 'Main Menu', back: null, buttons: [
-        { name: 'Find Shows', about: 'Search for shows.', icon: cableMagnifierPath(), press: () => openSubpage('search') },
-        { name: 'TV Listings', about: 'View the TV listings grid.', icon: cableListingsClockPath(), press: () => openGuide() },
-        LISTINGS_BY_CHANNEL,
-        { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
-      ] },
-      setup: { heading: 'Setup', icon: WRENCH, back: 'main', buttons: [
-        { name: 'Guide Setup', about: 'Configure the general settings for your program guide.', press: () => openSubpage('guide') },
-        { name: 'Favorite Lists Setup', about: 'Add and remove your favorite channels.', press: () => openFavoritesSetup() },
-        { name: 'Guide Colors Setup', about: 'Choose the colors for your program guide.',
-          press: () => openSubpage('colors', palettes.findIndex(palette => palette.key === keptPalette())) },
-        { name: 'Cable Box Setup', about: 'Configure the general settings for your cable box.', press: () => openSubpage('cableBox') },
-        { name: 'Comments and Reactions', about: 'Choose what viewers add to the picture.', press: () => openSubpage('comments') },
-      ] },
-      search: { heading: 'Search Menu', icon: cableMagnifierPath(), back: 'main', buttons: [
-        { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableMagnifierPath(), press: () => openTitleSearch() },
-        LISTINGS_BY_CHANNEL,
-      ] },
-      guide: { heading: 'Guide Setup', icon: WRENCH, back: 'setup', buttons: guideSettings },
-      cableBox: { heading: 'Cable Box Setup', icon: WRENCH, back: 'setup', buttons: [
-        { name: 'Aspect Ratio', about: 'Choose the shape of your screen.', choices: aspects.map(aspect => aspect.name),
-          get chosen() { return aspects.findIndex(aspect => aspect.key === keptAspect()); }, change: index => changeAspect(aspects[index].key) },
-        { name: 'Clock', about: 'Choose 12-hour or 24-hour times.', choices: ['12-Hour', '24-Hour'],
-          get chosen() { return isClock24() ? 1 : 0; }, change: index => changeClock24(index === 1) },
-        { name: 'Sleep Timer', choices: sleepTimer.choices,
-          get about() {
-            const left = sleepTimer.minutesLeft();
-            return 'Turn off after a set time.' + (left ? ' ' + left + ' min left.' : '');
-          },
-          get chosen() { return sleepTimer.chosenIndex(); }, change: sleepTimer.choose },
-        { name: 'Keybindings', about: 'Change the keys of your cable box.', pressLabel: 'Change', press: () => openKeybindings() },
-        ...reminderSettings,
-      ] },
-      comments: { heading: 'Comments and Reactions', icon: WRENCH, back: 'setup', buttons: commentSettings },
-      colors: { heading: 'Guide Colors Setup', back: 'setup',
-        highlight: button => previewPalette(button.key), leave: () => previewPalette(keptPalette()),
-        buttons: palettes.map(({ key, name }) => ({ key, name, about: `Change your guide's color palette to ${name}.`, press: () => keepPalette(key) })) },
-    };
-
-    const node = (tag, className, text) => {
-      const element = document.createElement(tag);
-      if (className) element.className = className;
-      if (text != null) element.textContent = text;
-      return element;
-    };
-    function icon(path) {
-      const svg = document.createElementNS(SVG, 'svg');
-      svg.setAttribute('viewBox', '0 0 24 24');
-      svg.setAttribute('aria-hidden', 'true');
-      const shape = document.createElementNS(SVG, 'path');
-      shape.setAttribute('d', path);
-      shape.setAttribute('fill', 'currentColor');
-      svg.appendChild(shape);
-      return svg;
-    }
-
-    let menu = null, parts = null, page = 'main', selected = 0, refreshTimer = 0;
-    const backHighlights = [];
-    function ensureMenu() {
-      if (menu || !document.body) return menu;
-      const style = document.createElement('style');
-      style.textContent = MENU_CSS;
-      root.appendChild(style);
-      parts = {
-        clock: node('span', 'delve-cablebox-main-clock'),
-        heading: node('div', 'delve-cablebox-main-heading'),
-        item: node('div', 'delve-cablebox-main-item'),
-        about: node('div', 'delve-cablebox-main-text'),
-        buttons: node('div', 'delve-cablebox-main-buttons'),
-        more: node('div', 'delve-cablebox-main-more'),
-      };
-      const logo = node('img', 'delve-cablebox-main-logo');
-      logo.src = LOGO_URL;
-      logo.alt = '';
-      const bar = node('div', 'delve-cablebox-main-bar');
-      bar.append(node('span', 'delve-cablebox-main-name', 'Spelunkr'), parts.clock, logo);
-      const about = node('div', 'delve-cablebox-main-about');
-      about.append(parts.heading, parts.item, parts.about);
-      const panel = node('div', 'delve-cablebox-main-panel');
-      panel.append(bar, about);
-      menu = node('div', 'delve-cablebox-main');
-      menu.hidden = true;
-      const lower = node('div', 'delve-cablebox-main-lower');
-      lower.append(parts.buttons, parts.more);
-      menu.append(panel, lower, node('div', 'delve-cablebox-main-strip'));
-      document.body.appendChild(menu);
-      return menu;
-    }
-    const iconAndName = (path, name) => path ? [icon(path), node('span', '', name)] : [node('span', '', name)];
-    function showPage(name, highlight = 0) {
-      page = name;
-      selected = highlight;
-      shownSheet = -1;
-      parts.heading.replaceChildren(...iconAndName(PAGES[page].icon, PAGES[page].heading));
-      highlightChanged();
-    }
-    function openSubpage(name, highlight = 0) {
-      backHighlights.push(selected);
-      showPage(name, Math.max(0, highlight));
-    }
-    const isSettingsPage = () => PAGES[page].buttons.some(button => button.choices);
-    function point(index) {
-      if (selected === index) return;
-      selected = index;
-      highlightChanged();
-    }
-    // Another sheet, with the highlight in the same place or on its last button.
-    function turnPage(direction) {
-      const last = PAGES[page].buttons.length - 1, sheet = shownSheet + direction;
-      if (sheet >= 0 && sheet <= Math.floor(last / SHEET_SIZE)) point(Math.min(last, selected + direction * SHEET_SIZE));
-    }
-    function settingRow(setting, index) {
-      const { name, choices, chosen, pressLabel } = setting;
-      const arrow = (symbol, available, step) => cableMouseTarget(node('span', available ? '' : 'delve-cablebox-main-arrow--off', symbol),
-        { point: () => point(index), press: () => changeSetting(setting, step) });
-      const row = node('div', 'delve-cablebox-main-setting');
-      row.append(node('span', '', name + ':'), arrow('◀', !!choices && chosen > 0, -1),
-        node('div', 'delve-cablebox-main-button', choices ? choices[chosen] : pressLabel), arrow('▶', !!choices && chosen < choices.length - 1, 1));
-      return row;
-    }
-    // Buttons are drawn a sheet at a time; More Choices points to the other sheets.
-    let shownSheet = -1;
-    function drawSheet(sheet) {
-      const buttons = PAGES[page].buttons;
-      const lastSheet = Math.ceil(buttons.length / SHEET_SIZE) - 1;
-      shownSheet = sheet;
-      parts.buttons.replaceChildren(...buttons.slice(sheet * SHEET_SIZE, (sheet + 1) * SHEET_SIZE)
-        .map((button, offset) => {
-          const index = sheet * SHEET_SIZE + offset;
-          const element = isSettingsPage() ? settingRow(button, index) : node('div', 'delve-cablebox-main-button', button.name);
-          return cableMouseTarget(element, { point: () => point(index) });
-        }));
-      parts.more.hidden = lastSheet === 0;
-      cableMouseTarget(parts.more, { press: () => (sheet === lastSheet ? point(0) : turnPage(1)) });
-      const arrow = node('span', 'delve-cablebox-main-more-arrow');
-      arrow.classList.toggle('delve-cablebox-main-more-arrow--up', sheet === lastSheet);
-      parts.more.replaceChildren(node('span', '', 'More'), arrow, node('span', '', 'Choices'));
-    }
-    function highlightChanged() {
-      if (PAGES[page].highlight) PAGES[page].highlight(PAGES[page].buttons[selected]);
-      render();
-    }
-    function render() {
-      if (!isOpen()) return;
-      const button = PAGES[page].buttons[selected];
-      parts.clock.textContent = cableTimeNow();
-      parts.item.replaceChildren(...iconAndName(button.icon, button.name));
-      parts.about.textContent = button.about;
-      const sheet = Math.floor(selected / SHEET_SIZE);
-      if (sheet !== shownSheet || isSettingsPage()) drawSheet(sheet);   // a setting can change by itself
-      parts.buttons.querySelectorAll('.delve-cablebox-main-button').forEach((element, index) =>
-        element.classList.toggle('delve-cablebox-main-button--on', sheet * SHEET_SIZE + index === selected));
-    }
-    function open(options) {
-      if (!ensureMenu()) return;
-      root.classList.add('delve-cablebox-main-open');
-      menu.hidden = false;
-      backHighlights.length = 0;
-      showPage(options && options.page || 'main');
-      clearInterval(refreshTimer);
-      refreshTimer = setInterval(render, REFRESH_MS);
-    }
-    function close() {
-      if (isOpen() && PAGES[page].leave) PAGES[page].leave();
-      clearInterval(refreshTimer);
-      root.classList.remove('delve-cablebox-main-open');
-      if (menu) menu.hidden = true;
-    }
-    const isOpen = () => !!menu && !menu.hidden;
-
-    // A key while the menu is open: arrows move through the grid, Up and Down across sheets; Left and Right stay in the row.
-    const MOVES = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS, ArrowDown: COLUMNS };
-    function changeSetting(setting, step) {
-      const next = setting.chosen + step;
-      if (!setting.choices[next]) return;
-      setting.change(next);
-      render();
-    }
-    function key(name) {
-      const { back, buttons } = PAGES[page];
-      if (name === 'Escape') {
-        if (!back || !backHighlights.length) close();
-        else {
-          if (PAGES[page].leave) PAGES[page].leave();
-          showPage(back, backHighlights.pop());
-        }
-      } else if (buttons[selected].choices && (name === 'ArrowLeft' || name === 'ArrowRight')) {
-        changeSetting(buttons[selected], MOVES[name]);
-      } else if (isSettingsPage() && name in MOVES) {   // one setting to a row
-        if (name === 'ArrowLeft' || name === 'ArrowRight') return;
-        const next = selected + Math.sign(MOVES[name]);
-        if (buttons[next]) { selected = next; highlightChanged(); }
-      } else if (name in MOVES) {
-        const next = selected + MOVES[name];
-        const sameRow = Math.floor(next / COLUMNS) === Math.floor(selected / COLUMNS);
-        if (next >= 0 && next < buttons.length && (Math.abs(MOVES[name]) === COLUMNS || sameRow)) { selected = next; highlightChanged(); }
-      } else if (name === 'Enter' && buttons[selected].press) buttons[selected].press();
-    }
-    const hasButton = () => PAGES[page].buttons.some(button => button.press);
-    return { open, close, isOpen, isSettingsPage, hasButton, turnPage, key, render };
-  }
-  // Listing lines with a clock, on a 24-unit square.
-  function cableListingsClockPath() {
-    const lines = 'M1 4.8H20.1V7H8.3V5.9H7.3V7H1zM1 8.4H7.3V10.6H1zM8.3 8.4H13.4A6.9 6.9 0 0 0 11.2 10.6H8.3z'
-      + 'M1 12H7.3V14.2H1zM8.3 12H10.6A6.9 6.9 0 0 0 10.2 14.2H8.3zM1 15.5H7.3V17.7H1zM8.3 15.5H10.3A6.9 6.9 0 0 0 11.1 17.7H8.3z';
-    const clock = 'M17.1 8.6a5.6 5.6 0 1 0 0 11.2a5.6 5.6 0 1 0 0-11.2zM16.3 10h1.6v4.4l-2.9 2.9-1.1-1.1 2.4-2.4z';
-    return lines + clock;
-  }
-
-  // ---------------------------------------------------------------------------
-  // Cable box channel number input: typed digits tune a channel, or highlight it in the guide. They show in the channel
-  // banner while watching and in a box at the top center over the guide. Keys come from 03-cablebox.js.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
-  // ---------------------------------------------------------------------------
-  function startCableChannelInput({ maxDigits, channelNumbered, watch, banner, guide }) {
-    const ENTRY_MS = 2000;
-    const MESSAGE_MS = 3000;
-    const UNAVAILABLE = 'Channel not available';
-    const INPUT_CSS = `
-.delve-cablebox-input {
-  --u: var(--cb-u);
-  position: fixed; top: calc(var(--cb-top) + var(--u) * 4); left: 50%; transform: translateX(-50%); z-index: 2147483646; visibility: visible !important;
-  box-sizing: border-box; min-width: calc(var(--u) * 24); padding: calc(var(--u) * 1.6) calc(var(--u) * 3); white-space: nowrap; text-align: center;
-  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font);
-  background: linear-gradient(var(--cb-info-light), var(--cb-info-dark)); border: calc(var(--u) * 0.5) solid var(--cb-line);
-}
-.delve-cablebox-input[hidden] { display: none; }
-.delve-cablebox-input-number { font-size: var(--cb-size-name); line-height: 1; }
-`;
-
-    let box = null, numberText, messageText;
-    function showBox(number, message) {
-      if (!box) {
-        const style = document.createElement('style');
-        style.textContent = INPUT_CSS;
-        root.appendChild(style);
-        box = document.createElement('div');
-        box.className = 'delve-cablebox-input';
-        numberText = document.createElement('div');
-        numberText.className = 'delve-cablebox-input-number';
-        messageText = document.createElement('div');
-        box.append(numberText, messageText);
-        document.body.appendChild(box);
-      }
-      numberText.textContent = number;
-      messageText.textContent = message;
-      box.hidden = false;
-    }
-
-    let digits = '', showing = false, timer = 0;
-    function show(number, message) {
-      showing = true;
-      if (guide.isOpen()) showBox(number, message);
-      else banner.showInput(number, message);
-    }
-    function cancel() {
-      if (!showing) return;
-      clearTimeout(timer);
-      digits = '';
-      showing = false;
-      if (box) box.hidden = true;
-      banner.hide();
-    }
-    function addDigit(digit) {
-      clearTimeout(timer);
-      digits += digit;
-      show(digits.padEnd(maxDigits, '-'), '');
-      if (digits.length === maxDigits) finish();
-      else timer = setTimeout(finish, ENTRY_MS);
-    }
-    function finish() {
-      const number = digits, channel = channelNumbered(Number(number));
-      cancel();
-      if (!channel) {
-        show(number, UNAVAILABLE);
-        timer = setTimeout(cancel, MESSAGE_MS);
-      } else if (guide.isOpen()) guide.highlight(channel);
-      else watch(channel);
-    }
-
-    // True when the key was used. Any other key drops the number and does its usual job.
-    function key(name) {
-      if (/^\d$/.test(name)) {
-        addDigit(name);
-        return true;
-      }
-      if (name === 'Enter' && digits) {
-        finish();
-        return true;
-      }
-      const cancelled = name === 'Escape' && showing;
-      cancel();
-      return cancelled;
-    }
-    return { key, cancel };
-  }
-
-  // ---------------------------------------------------------------------------
-  // Cable box guide rows: the time row and the channel rows by three half-hours, with the highlighted program or
-  // channel and the moves between them. The guide (06) and the mini-guide (12) each
-  // make their own set.
-  // 03-cablebox.js returns before this file runs; the guides call this hoisted function, so nothing here may sit outside it.
-  // ---------------------------------------------------------------------------
-  function createCableGuideRows({ doubleRowCount, guideSetup, schedule, visibleChannels, currentChannelId, favorites, hasReminder, onDetails }) {
-    const COLUMNS = 3;
-    const COLUMN_MS = 30 * 60 * 1000;
-    const WINDOW_MS = COLUMNS * COLUMN_MS;
-    const CHANNEL_COLUMN = 20.5, END_COLUMN = 7.6;   // % of the guide width
-    const END_SHARE = END_COLUMN / (100 - CHANNEL_COLUMN - END_COLUMN);   // the end column, as a share of the listings
-    const AHEAD_MS = 24 * 3600 * 1000;
-    const ROWS_CSS = `
-.delve-cablebox-guide-times, .delve-cablebox-guide-row { display: grid; grid-template-columns: ${CHANNEL_COLUMN}% 1fr ${END_COLUMN}%; }
-.delve-cablebox-guide-times { align-items: center; background: var(--cb-bar); border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: 1; min-height: 0; }
-.delve-cablebox-guide-day { text-align: center; }
-.delve-cablebox-guide-labels { display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); text-align: center; }
-.delve-cablebox-guide-labels > span, .delve-cablebox-guide-arrow {
-  position: relative; left: calc((var(--cb-tick-width) + var(--cb-line-width)) / -2);   /* centered on the program lines */
-  border-left: var(--cb-tick-width) solid; line-height: calc(var(--u) * 4.2);
-}
-.delve-cablebox-guide-arrow { height: calc(var(--u) * 4.2); }
-.delve-cablebox-guide-arrow::before {
-  content: ''; position: absolute; left: calc(var(--u) * 1.1); top: calc(var(--u) * 0.95); width: calc(var(--u) * 1.25); height: calc(var(--u) * 2.3);
-  background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%);
-}
-.delve-cablebox-guide-rows {
-  display: grid; gap: var(--cb-line-width) 0; padding: var(--cb-line-width) 0; line-height: 1.02; min-height: 0;
-  background: linear-gradient(to right, var(--cb-bar) ${CHANNEL_COLUMN}%, var(--cb-line) 0);   /* the lines between rows */
-}
-.delve-cablebox-guide-row { min-height: 0; }
-.delve-cablebox-guide-channel-icon { flex: none; width: calc(var(--u) * 6.4); height: calc(var(--u) * 6.4); }
-.delve-cablebox-guide-channel-text { flex: 1; min-width: 0; }
-.delve-cablebox-guide-channel-text {
-  white-space: nowrap; overflow: hidden; padding: 0.1em 0; -webkit-text-stroke: 0.03em currentColor;   /* between regular and bold */
-  --8s-ls: 0.015em; letter-spacing: var(--8s-ls);   /* the site's theme sets every element's spacing from --8s-ls */
-}
-.delve-cablebox-guide-channel-name { display: inline-block; }
-.delve-cablebox-guide-channel {
-  display: flex; align-items: center; gap: calc(var(--u) * 0.8); text-align: center; line-height: 1.02;
-  background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
-  padding: 0 calc(var(--cb-edge-width) + var(--u) * 0.8) 0 var(--cb-edge-width); overflow: hidden;
-  border-right: var(--cb-edge-width) solid var(--cb-bar); box-shadow: inset calc(var(--cb-edge-width) * -1) 0 var(--cb-channel-edge);
-}
-.delve-cablebox-guide-channel--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
-.delve-cablebox-guide-cells { position: relative; background: var(--cb-line); }
-.delve-cablebox-guide-cell {
-  position: absolute; top: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; padding: 0 var(--cb-cell-indent);
-  background: var(--cb-program); border-right: var(--cb-line-width) solid var(--cb-line); overflow: hidden;
-}
-.delve-cablebox-guide-cell > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-overflow: ellipsis; padding: 0.1em 0; }   /* room for the tails of letters */
-.delve-cablebox-guide-cell--past-end { border-right: 0; }
-.delve-cablebox-guide-break { position: absolute; top: 0; bottom: 0; background: var(--cb-divider); }
-.delve-cablebox-guide-rows--single .delve-cablebox-guide-cell > span { -webkit-line-clamp: 1; padding: 0; }
-.delve-cablebox-guide-rows--single .delve-cablebox-guide-channel-icon { width: calc(var(--u) * 3.8); height: calc(var(--u) * 3.8); }
-.delve-cablebox-guide-rows--single .delve-cablebox-guide-channel-text { display: flex; gap: 0.4em; padding: 0; text-align: left; }
-.delve-cablebox-guide-rows--single .delve-cablebox-guide-channel-name-space { flex: 1; min-width: 0; overflow: hidden; }
-.delve-cablebox-guide-cell { container-type: inline-size; }
-@container (max-width: 4ch) {
-  .delve-cablebox-guide-cell > span { font-size: 0; margin-left: calc(-1 * var(--cb-cell-indent)); overflow: visible; }   /* a dash from the cell line replaces the title */
-  .delve-cablebox-guide-cell > span::before {
-    content: ''; display: block; width: calc(var(--u) * 2.65); height: var(--cb-line-width);
-    background: var(--cb-line); transform: translateY(var(--u));
-  }
-  .delve-cablebox-guide-cell--on > span::before { background: currentColor; }
-}
-.delve-cablebox-guide-cell--movie { background: var(--cb-movie); }
-.delve-cablebox-guide-cell--marathon { background: var(--cb-marathon); }
-.delve-cablebox-guide-cell--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
-.delve-cablebox-guide-bell { width: 0.8em; height: 0.9em; margin-right: 0.3em; vertical-align: -0.1em; }
-.delve-cablebox-guide-heart { width: 0.75em; height: 0.75em; margin-left: 0.3em; }
-.delve-cablebox-guide-blank { background: var(--cb-bar); margin-bottom: calc(var(--cb-line-width) * -1); }   /* below the last of fewer channels than rows, over the bottom line */
-.delve-cablebox-guide-end { background: var(--cb-program); }
-`;
-
-    const clockTime = cableClockTime;
-    const halfHourFloor = ms => Math.floor(ms / COLUMN_MS) * COLUMN_MS;
-    const node = (tag, className, text) => {
-      const element = document.createElement(tag);
-      if (className) element.className = className;
-      if (text != null) element.textContent = text;
-      return element;
-    };
-
-    const parts = {
-      day: node('span', 'delve-cablebox-guide-day'),
-      labels: node('div', 'delve-cablebox-guide-labels'),
-      rows: node('div', 'delve-cablebox-guide-rows'),
-    };
-    const times = node('div', 'delve-cablebox-guide-times');
-    times.append(parts.day, parts.labels, cableMouseTarget(node('span', 'delve-cablebox-guide-arrow'), { press: scrollLater }));
-    function addStyle() {
-      if (root.querySelector('.delve-cablebox-guide-rows-style')) return;
-      const style = document.createElement('style');
-      style.className = 'delve-cablebox-guide-rows-style';
-      style.textContent = ROWS_CSS;
-      root.appendChild(style);
-    }
-
-    // channels: the visible channels when the guide opened; top: the first row's index; row: the highlighted one;
-    // windowStart: the first column's time; focus: a time inside the highlighted program;
-    // onChannel: the channel cell is highlighted instead.
-    let channels = [], top = 0, row = 0, windowStart = 0, focus = 0, onChannel = false;
-    const rowCount = () => doubleRowCount * (guideSetup.isSingleHeight() ? 2 : 1);
-    const firstColumn = () => halfHourFloor(Date.now());
-    const lastStart = () => firstColumn() + AHEAD_MS;
-    const lastTop = () => Math.max(0, channels.length - rowCount());   // the list ends on a full screen
-    const selectedChannel = () => channels[top + row] || null;
-    function openAt(index) {
-      top = Math.min(index, lastTop());
-      row = index - top;
-    }
-    function scrollTo(index) {
-      if (index < top) top = index;
-      else if (index >= top + rowCount()) top = index - rowCount() + 1;
-      row = index - top;
-    }
-    const listedPrograms = (channel, from, to) => schedule.programs(channel.id, from, to, { groupMarathons: guideSetup.groupsMarathons() });
-    function programAt(channel, time) {
-      const list = listedPrograms(channel, time, time + 1);
-      return list.find(program => program.start <= time) || null;
-    }
-    const selectedProgram = () => (selectedChannel() && !onChannel ? programAt(selectedChannel(), focus) : null);
-    // A program lasts until the next one starts, or with breaks shown until its own end. A break on now is not shown.
-    function shownEnd(program) {
-      const isOnBreak = program.airEnd <= Date.now() && program.end > Date.now();
-      return guideSetup.showsBreaks() && !isOnBreak ? program.airEnd : program.end;
-    }
-    function programToOpen() {
-      const program = selectedProgram();
-      return program && { ...program, end: shownEnd(program) };
-    }
-
-    const isLoading = () => !channels.length || !schedule.isReady();
-    let comparison = guideSetup.channelComparison();   // renewed when the guide opens, so the order holds while it is open
-    function startAtCurrentChannel() {
-      channels = visibleChannels().slice().sort(comparison);
-      openAt(Math.max(0, channels.findIndex(channel => channel.id === currentChannelId())));
-    }
-    function startNow() {
-      comparison = guideSetup.channelComparison();
-      startAtCurrentChannel();
-      windowStart = firstColumn();
-      focus = Date.now();
-      onChannel = false;
-    }
-    // The row's programs. The site's schedule may leave out one that just finished: an untitled block stands in for it.
-    function rowPrograms(channel, windowEnd) {
-      const programs = listedPrograms(channel, windowStart, windowEnd);
-      const first = programs[0];
-      if (first && first.start > windowStart && first.start <= Date.now()) programs.unshift({ title: '', start: windowStart, end: first.start, airEnd: first.start });
-      return programs;
-    }
-    // Places a block of the row; true when it runs on into the end column.
-    function place(block, from, until) {
-      const windowEnd = windowStart + WINDOW_MS;
-      const start = Math.max(from, windowStart), pastEnd = !(until <= windowEnd);
-      block.style.left = (start - windowStart) / WINDOW_MS * 100 + '%';
-      block.style.width = (((pastEnd ? windowEnd : until) - start) / WINDOW_MS + (pastEnd ? END_SHARE : 0)) * 100 + '%';
-      return pastEnd;
-    }
-    let drawnRowCount = 0;
-    function fitRowCount() {
-      if (drawnRowCount === rowCount()) return;
-      drawnRowCount = rowCount();
-      parts.rows.style.gridTemplateRows = 'repeat(' + drawnRowCount + ', minmax(0, 1fr))';
-      parts.rows.classList.toggle('delve-cablebox-guide-rows--single', guideSetup.isSingleHeight());
-      const index = top + row;
-      top = Math.min(top, lastTop());
-      scrollTo(index);
-    }
-    function render() {
-      if (!channels.length) startAtCurrentChannel();   // opened before the lineup arrived
-      fitRowCount();
-      const now = new Date();
-      if (windowStart < firstColumn()) windowStart = firstColumn();
-      if (focus < Date.now()) focus = Date.now();
-      const windowEnd = windowStart + WINDOW_MS;
-      const startDay = new Date(windowStart).toDateString();
-      parts.day.textContent = startDay === now.toDateString() ? 'Today' : 'Tomorrow';
-      parts.labels.replaceChildren(...Array.from({ length: COLUMNS }, (_, column) => node('span', '', clockTime(new Date(windowStart + column * COLUMN_MS)))));
-
-      if (isLoading()) { parts.rows.replaceChildren(); return; }
-
-      const program = selectedProgram();
-      const rows = [];
-      for (let offset = 0; offset < Math.min(drawnRowCount, channels.length); offset++) {
-        const rowChannel = channels[top + offset];
-        const line = node('div', 'delve-cablebox-guide-row');
-        const name = node('div', 'delve-cablebox-guide-channel');
-        name.classList.toggle('delve-cablebox-guide-channel--on', offset === row && onChannel);
-        cableMouseTarget(name, { point: () => { row = offset; onChannel = true; onDetails(); } });
-        const icon = cableChannelIcon(rowChannel, 'delve-cablebox-guide-channel-icon');
-        if (icon) name.appendChild(icon);
-        const text = node('div', 'delve-cablebox-guide-channel-text');
-        const number = node('div', '', cableChannelNumber(rowChannel));
-        if (favorites.has(rowChannel.id)) number.appendChild(cableHeartMark('delve-cablebox-guide-heart'));
-        const nameSpace = node('div', 'delve-cablebox-guide-channel-name-space');
-        nameSpace.append(node('span', 'delve-cablebox-guide-channel-name', rowChannel.name));
-        text.append(number, nameSpace);
-        name.appendChild(text);
-        const cells = node('div', 'delve-cablebox-guide-cells');
-        for (const shown of rowPrograms(rowChannel, windowEnd)) {
-          const programEnd = shownEnd(shown);
-          if (programEnd < shown.end && programEnd < windowEnd) {
-            const gap = node('div', 'delve-cablebox-guide-break');
-            place(gap, programEnd, shown.end);
-            cells.appendChild(gap);
-          }
-          if (programEnd <= windowStart) continue;
-          const cell = node('div', 'delve-cablebox-guide-cell');
-          cell.classList.toggle('delve-cablebox-guide-cell--past-end', place(cell, shown.start, programEnd));   // no line at the edge
-          const finished = shown.end <= now;
-          if (!finished) {
-            cell.classList.toggle('delve-cablebox-guide-cell--movie', schedule.isMovieTitle(rowChannel, shown.title, onDetails));
-            cell.classList.toggle('delve-cablebox-guide-cell--marathon', !!shown.shows);
-            const title = node('span', '', shown.title);
-            if (hasReminder(rowChannel, shown)) title.prepend(cableBellMark('delve-cablebox-guide-bell'));
-            cell.appendChild(title);
-            cableMouseTarget(cell, { point: () => pointAt(offset, shown) });
-          }
-          if (offset === row && program && shown.start === program.start) cell.classList.add('delve-cablebox-guide-cell--on');
-          cells.appendChild(cell);
-        }
-        line.append(name, cells, node('div', 'delve-cablebox-guide-end'));
-        rows.push(line);
-      }
-      if (rows.length < drawnRowCount) {
-        const blank = node('div', 'delve-cablebox-guide-blank');
-        blank.style.gridRow = rows.length + 1 + ' / -1';
-        rows.push(blank);
-      }
-      parts.rows.replaceChildren(...rows);
-      parts.rows.querySelectorAll('.delve-cablebox-guide-channel-name').forEach(scrollLongCableName);
-    }
-
-    function pointAt(offset, program) {
-      row = offset;
-      onChannel = false;
-      focus = Math.max(program.start, windowStart, Date.now());
-      onDetails();
-    }
-    // The arrow after the times: half an hour later.
-    function scrollLater() {
-      if (isLoading() || windowStart + WINDOW_MS >= lastStart()) return;
-      windowStart += COLUMN_MS;
-      focus = Math.max(focus, windowStart);
-      onDetails();
-    }
-
-    // Left / Right: the program before or after the highlighted one, scrolling the half-hours at the edges.
-    // Left of the program on now is the channel cell.
-    function moveAcross(direction) {
-      const channel = selectedChannel();
-      if (!channel) return;
-      if (onChannel) {
-        onChannel = direction < 0;
-        return;
-      }
-      const program = selectedProgram();
-      let target;
-      if (direction > 0) {
-        const next = program && Number.isFinite(program.end) ? programAt(channel, program.end) : null;
-        target = next ? next.start : (program && Number.isFinite(program.end) ? program.end : focus + COLUMN_MS);
-        if (target >= lastStart()) return;
-      } else {
-        if ((program ? program.start : focus) <= Date.now()) {
-          onChannel = true;
-          return;
-        }
-        const previous = program ? programAt(channel, program.start - 1) : null;
-        target = previous ? Math.max(previous.start, Date.now()) : Math.max(focus - COLUMN_MS, Date.now());
-        if (program && target >= program.start) return;
-      }
-      focus = target;
-      while (focus >= windowStart + WINDOW_MS) windowStart += COLUMN_MS;
-      while (focus < windowStart && windowStart > firstColumn()) windowStart -= COLUMN_MS;
-    }
-    // Down from the last channel goes to the first, and Up from the first to the last.
-    function moveDown(step) {
-      if (channels.length) scrollTo((top + row + step + channels.length) % channels.length);
-    }
-    function turnPage(direction) {
-      const end = direction > 0 ? lastTop() : 0;
-      if (top === end) top = lastTop() - end;   // the other end
-      else top = Math.max(0, Math.min(top + direction * rowCount(), lastTop()));
-    }
-
-    // A typed channel number: that channel becomes the top row, or as near it as the end of the list allows, at the same time of day.
-    function highlight(channel) {
-      const index = channels.findIndex(candidate => candidate.id === channel.id);
-      if (index === -1) startAtCurrentChannel();
-      else openAt(index);
-    }
-
-    // Reads the channels again; when the highlighted one is gone, the next one takes its place, or the last.
-    function refreshChannels() {
-      const fromHighlighted = channels.slice(top + row);
-      channels = visibleChannels().slice().sort(comparison);
-      const next = channels.indexOf(fromHighlighted.find(channel => channels.includes(channel)));
-      top = Math.min(top, lastTop());
-      scrollTo(next === -1 ? Math.max(0, channels.length - 1) : next);
-    }
-
-    // After switching to another list: the highlighted channel stays, or the next one in the list takes its place.
-    function changeList() {
-      const fromHighlighted = [...channels.slice(top + row), ...channels.slice(0, top + row)];
-      startAtCurrentChannel();
-      const index = channels.indexOf(fromHighlighted.find(channel => channels.includes(channel)));
-      if (index !== -1) openAt(index);
-    }
-
-    // True when the key moved the highlight.
-    function move(name) {
-      if (name === 'ArrowUp') moveDown(-1);
-      else if (name === 'ArrowDown') moveDown(1);
-      else if (name === 'PageUp') turnPage(-1);
-      else if (name === 'PageDown') turnPage(1);
-      else if (name === 'ArrowLeft') moveAcross(-1);
-      else if (name === 'ArrowRight') moveAcross(1);
-      else return false;
-      return true;
-    }
-    return { times, list: parts.rows, addStyle, startNow, isLoading, render, highlight, refreshChannels, changeList, move, selectedChannel, selectedProgram: programToOpen, isOnChannel: () => onChannel };
-  }
-
-  // A name wider than its space slides to its end and back, with the timing of the site's own guide.
-  function scrollLongCableName(name) {
-    const NAME_SCROLL_MS = 4000;
-    const space = name.parentElement;
-    let overflow = 0, scrolling = null;
-    function fit() {
-      const newOverflow = Math.max(0, name.offsetWidth - space.clientWidth);
-      if (newOverflow === overflow) return;
-      overflow = newOverflow;
-      if (scrolling) scrolling.cancel();
-      scrolling = null;
-      if (!overflow) return;
-      const start = 'translateX(0)', end = 'translateX(' + -overflow + 'px)';
-      scrolling = name.animate([
-        { transform: start, offset: 0 }, { transform: start, offset: 0.2 }, { transform: end, offset: 0.45 },
-        { transform: end, offset: 0.55 }, { transform: start, offset: 0.8 }, { transform: start, offset: 1 },
-      ], { duration: NAME_SCROLL_MS, iterations: Infinity });
-      scrolling.startTime = 0;   // one shared clock, so redrawing the rows doesn't restart it
-    }
-    fit();
-    const sizeObserver = new ResizeObserver(fit);
-    sizeObserver.observe(name);
-    sizeObserver.observe(space);
-  }
-
-  // ---------------------------------------------------------------------------
-  // Cable box mini-guide: the guide's time row and two channel rows (four at single height) along the bottom while the
-  // channel keeps playing. It closes after 10 seconds without a key. Keys come from 03-cablebox.js.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
-  // ---------------------------------------------------------------------------
-  function startCableMiniGuide({ schedule, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, watch, showInfo, isCovered }) {
-    const ROWS = 2;
-    const IDLE_MS = 10000;
-    const TICK_MS = 1000;
-    const MINI_CSS = `
-.delve-cablebox-mini {
-  --u: var(--cb-u);
-  position: fixed; left: var(--cb-left); right: var(--cb-left); bottom: var(--cb-top); z-index: 2147483646; visibility: visible !important;
-  display: grid; grid-template-rows: calc(var(--u) * 5.7) calc(var(--u) * 17.93);
-  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
-}
-.delve-cablebox-mini[hidden], html:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) .delve-cablebox-mini { display: none; }
-`;
-
-    const rows = createCableGuideRows({ doubleRowCount: ROWS, guideSetup, schedule, visibleChannels, currentChannelId, favorites, hasReminder, onDetails: render });
-    let strip = null, idleSince = 0, tickTimer = 0;
-    function ensureStrip() {
-      if (strip || !document.body) return strip;
-      const style = document.createElement('style');
-      style.textContent = MINI_CSS;
-      root.appendChild(style);
-      rows.addStyle();
-      strip = document.createElement('div');
-      strip.className = 'delve-cablebox-mini';
-      strip.hidden = true;
-      strip.append(rows.times, rows.list);
-      document.body.appendChild(strip);
-      return strip;
-    }
-
-    const isOpen = () => !!strip && !strip.hidden;
-    const keepOpen = () => { idleSince = Date.now(); };
-    function render() {
-      if (isOpen()) rows.render();
-    }
-    function tick() {
-      if (isCovered()) keepOpen();
-      else if (Date.now() - idleSince >= IDLE_MS) close();
-      else render();
-    }
-    // Does nothing until the channels and listings are in.
-    function open() {
-      if (!ensureStrip()) return false;
-      rows.startNow();
-      if (rows.isLoading()) return false;
-      strip.hidden = false;
-      render();
-      keepOpen();
-      clearInterval(tickTimer);
-      tickTimer = setInterval(tick, TICK_MS);
-      schedule.load().then(render);
-      return true;
-    }
-    function close() {
-      clearInterval(tickTimer);
-      if (strip) strip.hidden = true;
-    }
-    function highlight(channel) {
-      rows.highlight(channel);
-      render();
-    }
-
-    // True when the mini-guide used the key.
-    function key(name) {
-      const channel = rows.selectedChannel();
-      if (name === 'Escape') close();
-      else if (name === 'Enter') { close(); watch(channel); }
-      else if (name === 'Info') showInfo(channel, rows.selectedProgram());
-      else if (rows.move(name)) render();
-      else return false;
-      return true;
-    }
-    schedule.onUpdate(render);
-    return { open, close, isOpen, keepOpen, highlight, key, render };
-  }
-
-  // ---------------------------------------------------------------------------
-  // Settings
-  // One object under the single GM key 'settings'. Fields not in DEFAULTS are dropped on save.
-  // ---------------------------------------------------------------------------
-  const STORAGE_KEY = 'settings';
-  const SITE_FAVORITES_KEY = 'spelunkr-favourites';   // the site's own favorites list, in localStorage
-  const SITE_SETTINGS_EVENT = 'spelunkr:this-tv';     // on this the site re-reads that list and syncs it to a signed-in account
-  const LAYOUTS = ['default', 'wide', 'split', 'adaptive'];
-  const SIDES = ['left', 'right'];
-  const PALETTES = [['site', 'Blue (Default)'], ['teal', 'Teal'], ['pink', 'Pink'], ['dark', 'Graphite'], ['coastal', 'Coastal'], ['stormy-morning', 'Stormy Morning'], ['matinee', 'Matinee'], ['lichen', 'Lichen'], ['driftwood', 'Driftwood']];
-  const SKINS = [['classic', 'Classic (Default)'], ['minimal', 'Minimalist']];
-  const MODES = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']];
-  const DEFAULTS = {
-    layout: 'default',   // guide arrangement
-    splitSide: 'left',   // side the video takes in every layout
-    palette: 'site',     // color palette, PALETTES
-    skin: 'classic',     // look of the elements, SKINS
-    mode: 'auto',        // light or dark variant of the palette, MODES
-    drawerClosed: [],    // drawer groups folded shut, DRAWER_GROUPS keys
-    favOnly: false,      // show only favorite channels
-    hiddenChannels: [],  // channel ids hidden from the guide
-    showHidden: false,   // the Hidden button: hidden channels are shown, dimmed
-    sort: 'dial',        // 'dial' | 'name' | 'viewers' | 'favorites'
-    volume: 0.5,         // remembered between page loads
-    muted: true,         // remembered between page loads
-    cableBoxPalette: 'topaz-blue',   // the Cable box's guide colors, a cableBoxPalettes() key
-    cableBoxAspect: 'auto',   // the Cable box's screen shape, a cableBoxAspects() key
-    cableBoxCellHeight: 'double',   // the Cable box guide's rows, a cableCellHeights() key
-    cableBoxGroupMarathons: true,
-    cableBoxShowBreaks: false,
-    cableBoxKeys: {},   // the Cable box's changed keys, see cableChangedKeys()
-    cableBoxReminders: [],   // programs with a Cable box reminder, see cableValidReminders()
-    cableBoxReminderTime: 1,   // minutes before the program, a cableReminderTimes() key
-    cableBoxReminderPush: false,   // reminders also as browser notifications
-    cableBoxComments: false,   // viewers' comments over the Cable box's picture
-    cableBoxReactions: false,
-    cableBoxChannelSort: 'number',   // the Cable box guide's order, a cableChannelSorts() key
-    // Feature switches in the drawer; all off by default
-    programInfo: false,   // click-for-info card and IMDb / Archive links
-    favoritesOn: false,   // stars and Favorites button
-    hideChannelsOn: false,   // hide button on every channel and the Hidden button
-    sortOn: false,        // Sort drop-down
-    theater: false,       // THEATER button on the player
-    clock24: false,       // times shown as 13:00 instead of 1:00 PM
-    watchers: false,      // total watcher count beside the nav bar clock and as a card on the home page
-    pictureOn: false,     // brightness and contrast sliders for the video
-    brightness: 100,      // percent, PICTURE_SLIDERS
-    contrast: 100,        // percent, PICTURE_SLIDERS
-    saturation: 100,      // percent, PICTURE_SLIDERS
-    dim: 0,               // percent toward black, PICTURE_SLIDERS
-    pictureZoom: 100,     // percent, PICTURE_SLIDERS
-    pictureWidth: 100,    // percent, stretches the picture sideways only, PICTURE_SLIDERS
-    pictureHeight: 100,   // percent, stretches the picture up and down only, PICTURE_SLIDERS
-    alignX: 0,            // percent of the width the picture is moved right (overscan), PICTURE_SLIDERS
-    alignY: 0,            // percent of the height the picture is moved down, PICTURE_SLIDERS
-    pictureCrop: 'off',   // PICTURE_CROPS
-    pictureCropFit: 'fill',   // PICTURE_CROP_FITS: the picture fills the crop box or fits inside it
-    audioOn: false,       // AUDIO button: the audio settings below
-    boost: 100,           // percent, BOOST_RANGE
-    mono: false,          // play one channel, or both mixed, in both ears
-    monoSource: 'mix',    // MONO_SOURCES
-    syncMs: 0,            // audio earlier (-) or later (+) than the video, SYNC_RANGE
-    night: false,         // night mode: loud sounds pulled down toward quiet ones
-    hiss: false,          // hiss reduction: highs above 6 kHz turned down
-    level: false,         // loudness leveling: quiet channels lifted, loud ones trimmed
-    levelTarget: -23,     // LUFS, LEVEL_RANGE
-    bumpMatch: false,     // leveling brings bumps to the tape's loudness instead of the page's 10.5 dB gap
-    stereoWidth: 100,     // percent, STEREO_WIDTH_RANGE: 0 mono, 100 as recorded
-    pseudoStereo: false,  // a mono tape spread across both speakers
-    hum: 0,               // Hz of the mains hum cut (50 or 60), 0 off, HUM_FREQUENCIES
-    eqBass: 0,            // dB, EQ_BANDS and EQ_RANGE
-    eqLow: 0,
-    eqMid: 0,
-    eqVoice: 0,
-    eqTreble: 0,
-    watermarkOn: false,   // WATERMARK button: the channel logo shown over a corner of the picture
-    watermarkShow: false, // the popup's On / Off
-    watermarkSize: 8,     // percent of the picture height, WATERMARK_SLIDERS
-    watermarkOpacity: 10, // percent, WATERMARK_SLIDERS
-    watermarkAcross: 0,   // percent of the picture width, away from the corner's side, WATERMARK_SLIDERS
-    watermarkDown: 0,     // percent of the picture height, away from the corner's edge, WATERMARK_SLIDERS
-    watermarkCorner: 'bottom-right',   // WATERMARK_CORNERS
-    watermarkLogo: 'original',         // WATERMARK_LOGOS
-    crtOn: false,         // TUBE button: CRT look with scanlines, mask, curvature, corners and vignette over the video
-    crtScan: 80,          // percent, CRT_SLIDERS
-    crtBeam: 46,          // percent, CRT_SLIDERS
-    crtBloom: 0,          // percent, CRT_SLIDERS: bright areas swell into the lines around them
-    crtFringe: 0,         // percent, CRT_SLIDERS: red and blue drift apart toward the edges (100% = 3 px at 480 lines)
-    crtAfterglow: 0,      // milliseconds, CRT_SLIDERS: how long a bright spot takes to fade after the picture moves on
-    crtBurnIn: 0,         // percent, CRT_SLIDERS: areas lit for a long time dim, building over about a minute; lost on reload
-    crtMask: 50,          // percent, CRT_SLIDERS
-    crtCurve: 15,         // percent, CRT_SLIDERS
-    crtCorner: 33,        // percent, CRT_SLIDERS
-    crtVignette: 30,      // percent, CRT_SLIDERS
-    crtDiffusion: 0,      // percent, CRT_GLASS_SLIDERS: the glass effects
-    crtHalation: 0,
-    crtGlassThickness: 0, // percent of the picture's width, CRT_GLASS_SLIDERS
-    crtTint: 0,
-    crtTintColor: 'grey', // CRT_TINTS
-    crtScratches: 0,
-    crtScratchCount: 50,
-    crtDust: 0,           // percent, CRT_GLASS_SLIDERS: specks and fibers on the glass
-    crtSmudges: 0,        // percent, CRT_GLASS_SLIDERS: fingerprints and oily wipes, shown by the room's light
-    crtCabinet: 'off',    // CRT_CABINET_CHOICES: the monitor cabinet around the picture
-    crtBezel: 5,          // percent of the monitor's width, CRT_CABINET_SLIDERS
-    crtFace: 35,
-    crtSlopeRadius: 30,
-    crtSlopeThickness: 100,
-    crtFrameGlow: 0,
-    crtGlowSpecular: 0,
-    crtGlowRate: 15,      // fps
-    crtAmbient: 0,        // percent, CRT_LIGHTING_SLIDERS: room light lifting the blacks
-    crtLightAngle: 45,    // degrees: the way the light travels, 0 right, 90 down; 45 comes from the top left
-    crtGlare: 0,          // percent: a pale wash on the glass, strongest toward the light
-    crtGlareSize: 60,
-    crtGlareHaze: 0,      // percent: the same wash, even all over
-    crtShadowSharp: 50,   // percent: how crisp the bezel's shadow on the picture is
-    crtShadowLength: 0,   // percent: how far the bezel's shadow is thrown; 0 is no shadow
-    crtReflection: 0,     // percent: how strong the reflection of a room object in the glass is; 0 is none
-    crtReflectionShape: 'window',   // CRT_REFLECTION_SHAPES
-    crtReflectionFrom: 'light',     // CRT_REFLECTION_FROMS
-    crtReflectionWidth: 40,         // percent: the same eight values as the shape's preset in CRT_REFLECTION_PRESETS
-    crtReflectionHeight: 60,
-    crtReflectionForeshortenX: 80,
-    crtReflectionForeshortenY: 0,
-    crtReflectionSharp: 60,
-    crtReflectionX: -66,
-    crtReflectionY: 1,
-    crtBrightness: 100,   // Tube's own picture settings, same meaning and ranges as Picture's, except Brightness and Contrast start at 0 (CRT_PICTURE_SLIDERS)
-    crtContrast: 100,
-    crtGamma: 0,          // hundredths of v3's gamma, -50 to 50
-    crtSaturation: 100,
-    crtHue: 0,            // degrees, -45 to 45
-    crtWhitePoint: 6500,  // kelvin, 4000 to 12000; 6500 is neutral
-    crtDim: 0,
-    crtZoom: 100,
-    crtWidth: 100,
-    crtHeight: 100,
-    crtAlignX: 0,
-    crtAlignY: 0,
-    crtAspect: 'off',     // CRT_ASPECTS: the tube's shape; off follows the video
-    crtDeflection: '90',  // CRT_DEFLECTIONS: how wide the beam sweeps; a wider angle bends the picture more
-    crtMaskType: 'grille', // CRT_MASK_TYPES
-    crtPhosphor: 'color', // CRT_PHOSPHORS: a single-color tube shows the picture in that color and has no mask
-    crtScreenSize: 50,    // percent, the Basic tab's Screen size slider (0 small, 100 large); it sets the sliders in CRT_COMBOS
-    crtAmbientLight: 50,  // percent, the Basic tab's Ambient lighting slider (0 dark, 100 bright; 50 neutral)
-    crtTubeAge: 0,        // percent, the Basic tab's Tube age slider (0 fresh, 100 worn)
-    crtMoire: 0,          // percent, the Basic tab's Moire reduction slider (0 off, 100 most)
-    crtScreenBrightness: 50,   // percent, the Basic tab's Screen brightness slider (0 dim, 100 bright; 50 neutral)
-    crtClosed: ['phosphor', 'signal', 'tuner', 'glass', 'cabinet', 'lighting', 'reflection', 'picture'],   // CRT_GROUPS: the groups of the TUBE panel that are folded shut
-    crtLineBend: 'on',    // CRT_BEND_CHOICES: scanlines follow the screen's curve (off: they stay straight)
-    crtMaskBend: 'on',    // the mask follows the curve
-    crtSignal: 'rgb',     // CRT_SIGNALS: how clean the signal reaching the tube is; RGB is untouched
-    crtGhost: 0,          // percent, CRT_SIGNAL_SLIDERS: a faint second image
-    crtGhostOffset: 6,    // pixels to the right of the picture, CRT_SIGNAL_SLIDERS
-    crtTuner: 'tv',      // CRT_TUNERS: snow between channels, or a VCR's blue screen, tracking noise and text
-    crtFit: 'fill',       // PICTURE_CROP_FITS: the picture fills the tube or fits inside it
-    crtPresetApply: 'both',   // CRT_PRESET_PARTS: what applying one of My presets sets: its screen look, its cabinet or both
-    crtPresets: [],       // saved Tube looks: { name, values } with a value for every CRT_LOOK_KEYS entry
-    volumePopup: false,   // volume slider popup on the guide's mute button
-    autoSpelunkOn: false, // AUTO button beside SPELUNK: tunes a random channel on a timer
-    autoSpelunkSeconds: 0,   // AUTO_SPELUNK_INTERVALS; 0 is off
-    spelunkFavoritesOnly: false,   // in the AUTO popup: SPELUNK and the timer pick only starred channels
-    tapesOn: false,       // tape stack: Check out tape on program cards, a TAPES tab, and a TAPES channel
-  };
-  const DRAWER_GROUPS = [['layout', 'Layout'], ['theme', 'Theme'], ['guide', 'Guide'], ['player', 'Player']];
-  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['clock24', '24-hour clock', 'guide'], ['watchers', 'Watcher count', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player']];
-  const AUTO_SPELUNK_INTERVALS = [[0, 'Off'], [15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min']];
-  const WATERMARK_SLIDERS = [['watermarkSize', 'Size', { min: 4, max: 20, step: 1 }], ['watermarkOpacity', 'Opacity', { min: 1, max: 50, step: 1 }], ['watermarkAcross', 'In from the side', { min: 0, max: 50, step: 1 }], ['watermarkDown', 'In from the top/bottom', { min: 0, max: 50, step: 1 }]];
-  const WATERMARK_CORNERS = [['top-left', '↖', 'Top left'], ['top-right', '↗', 'Top right'], ['bottom-left', '↙', 'Bottom left'], ['bottom-right', '↘', 'Bottom right']];
-  const WATERMARK_LOGOS = [['original', 'Original'], ['contrast', 'B&W']];
-  const CRT_RANGE = { min: 0, max: 100, step: 1 };
-  const CRT_SLIDERS = [['crtScan', 'Scanlines', CRT_RANGE], ['crtBeam', 'Beam width', CRT_RANGE], ['crtBloom', 'Bloom', CRT_RANGE], ['crtFringe', 'Color fringing', CRT_RANGE], ['crtAfterglow', 'Afterglow', { min: 0, max: 500, step: 5, unit: ' ms' }], ['crtBurnIn', 'Burn-in', { min: 0, max: 100, step: 5 }], ['crtMask', 'Mask', CRT_RANGE], ['crtCurve', 'Curvature', CRT_RANGE], ['crtCorner', 'Corners', CRT_RANGE], ['crtVignette', 'Vignette', CRT_RANGE]];
-  const BOOST_RANGE = { min: 50, max: 400, step: 5 };
-  const SYNC_RANGE = { min: -500, max: 500, step: 10 };   // ms
-  const SYNC_IDLE_MS = 1500;   // pause in slider input after which the stream is refetched
-  const LEVEL_RANGE = { min: -30, max: -10, step: 1 };
-  const MONO_SOURCES = [['left', 'Left'], ['mix', 'Mix'], ['right', 'Right']];
-  const HUM_FREQUENCIES = [50, 60];
-  const STEREO_WIDTH_RANGE = { min: 0, max: 200, step: 10 };
-  const EQ_BANDS = [   // key, label, Hz, filter type
-    ['eqBass', 'Bass', 80, 'lowshelf'],
-    ['eqLow', 'Low mids', 250, 'peaking'],
-    ['eqMid', 'Mids', 1000, 'peaking'],
-    ['eqVoice', 'Voice', 3000, 'peaking'],
-    ['eqTreble', 'Treble', 8000, 'highshelf'],
-  ];
-  const EQ_RANGE = { min: -12, max: 12, step: 1 };   // dB
-  const PICTURE_SLIDERS = [
-    ['brightness', 'Brightness', { min: 50, max: 150, step: 5 }],
-    ['contrast', 'Contrast', { min: 50, max: 150, step: 5 }],
-    ['saturation', 'Saturation', { min: 0, max: 200, step: 5 }],
-    ['dim', 'Dim', { min: 0, max: 90, step: 5 }],
-    ['pictureZoom', 'Zoom', { min: 50, max: 150, step: 1 }],
-    ['pictureWidth', 'Width', { min: 50, max: 150, step: 1 }],
-    ['pictureHeight', 'Height', { min: 50, max: 150, step: 1 }],
-    ['alignX', 'Left / right', { min: -25, max: 25, step: 1 }],
-    ['alignY', 'Up / down', { min: -25, max: 25, step: 1 }],
-  ];
-  const PICTURE_CROP_FITS = [['fill', 'Fill'], ['fit', 'Fit']];
-  const PICTURE_CROPS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['16:9', '16:9', 16 / 9], ['21:9', '21:9', 21 / 9]];
-  const CRT_MASK_TYPES = [['grille', 'Grille'], ['shadow', 'Shadow'], ['slot', 'Slot']];
-  const CRT_PHOSPHORS = [['color', 'Color'], ['green', 'Green P1'], ['amber', 'Amber P3'], ['white', 'White P4']];
-  const CRT_GLASS_SLIDERS =[['crtDiffusion', 'Diffusion', CRT_RANGE], ['crtHalation', 'Halation', CRT_RANGE], ['crtGlassThickness', 'Glass thickness', { min: 0, max: 5, step: 0.1 }], ['crtTint', 'Tint', CRT_RANGE], ['crtScratches', 'Scratches', CRT_RANGE], ['crtScratchCount', 'Scratch count', CRT_RANGE], ['crtDust', 'Dust', CRT_RANGE], ['crtSmudges', 'Smudges', CRT_RANGE]];
-  const CRT_TINTS = [['grey', 'Smoked grey', '#7c7c7c'], ['green', 'Green', '#7fae8c'], ['bronze', 'Bronze', '#b38d5e'], ['blue', 'Blue', '#7b95bd']];
-  const CRT_CABINET_CHOICES = [['off', 'Off'], ['on', 'On']];
-  const CRT_CABINET_SLIDERS = [['crtBezel', 'Bezel', { min: 2, max: 15, step: 0.5 }], ['crtFace', 'Flat face', { min: 10, max: 90, step: 5 }], ['crtSlopeRadius', 'Corner radius', { min: 0, max: 100, step: 5 }], ['crtSlopeThickness', 'Top and bottom thickness', { min: 20, max: 100, step: 5 }], ['crtFrameGlow', 'Frame glow', { min: 0, max: 100, step: 5 }], ['crtGlowSpecular', 'Glow specularity', { min: 0, max: 100, step: 5 }], ['crtGlowRate', 'Glow update rate', { min: 5, max: 60, step: 5, unit: ' fps' }]];
-  const CRT_LIGHTING_SLIDERS = [['crtAmbient', 'Ambient', { min: 0, max: 30, step: 1 }], ['crtLightAngle', 'Light direction', { min: 0, max: 360, step: 5, unit: '°' }], ['crtGlare', 'Veiling glare (directional)', { min: 0, max: 100, step: 5 }], ['crtGlareSize', 'Directional size', { min: 20, max: 100, step: 5 }], ['crtGlareHaze', 'Veiling glare (even)', { min: 0, max: 100, step: 5 }], ['crtShadowSharp', 'Shadow sharpness', { min: 0, max: 100, step: 5 }], ['crtShadowLength', 'Shadow length', { min: 0, max: 300, step: 5 }],
-    ['crtReflection', 'Reflection', CRT_RANGE], ['crtReflectionWidth', 'Width scale', { min: 40, max: 200, step: 5 }], ['crtReflectionHeight', 'Height scale', { min: 40, max: 200, step: 5 }],
-    ['crtReflectionForeshortenX', 'Foreshortening X', { min: -100, max: 100, step: 5 }], ['crtReflectionForeshortenY', 'Foreshortening Y', { min: -100, max: 100, step: 5 }], ['crtReflectionSharp', 'Edge sharpness', CRT_RANGE],
-    ['crtReflectionX', 'Horizontal position', { min: -70, max: 30, step: 1 }], ['crtReflectionY', 'Vertical position', { min: -10, max: 90, step: 1 }]];
-  const CRT_REFLECTION_SHAPES = [['window', 'Window'], ['lamp', 'Lamp'], ['ceiling', 'Ceiling'], ['bar', 'Bar'], ['hotel', 'Hotel'], ['bigwindow', 'Big window'], ['twowindows', 'Two windows'], ['sunbeams', 'Sunbeams'], ['fireplace', 'Fireplace']];
-  const CRT_REFLECTION_FROMS = [['light', 'Opposite the shadow'], ['ur', 'Upper right'], ['ul', 'Upper left'], ['lr', 'Lower right'], ['ll', 'Lower left']];
-  const CRT_GROUPS = [['scanlines', 'Scanlines'], ['phosphor', 'Phosphor'], ['mask', 'Mask'], ['screen', 'Screen'], ['signal', 'Signal'], ['tuner', 'Tuner'], ['glass', 'Glass'], ['cabinet', 'Cabinet'], ['lighting', 'Lighting'], ['reflection', 'Reflection'], ['picture', 'Picture']];
-  const CRT_BEND_CHOICES = [['on', 'On'], ['off', 'Off']];
-  const CRT_DEFLECTIONS = [['70', '70°'], ['90', '90°'], ['110', '110°']];
-  const CRT_TUNERS = [['tv', 'TV'], ['vcr', 'VCR']];
-  const CRT_SIGNAL_SLIDERS = [['crtGhost', 'Ghost strength', { min: 0, max: 50, step: 1 }], ['crtGhostOffset', 'Ghost offset', { min: 1, max: 20, step: 1, unit: ' px' }]];
-  const CRT_SIGNALS = [['rgb', 'RGB'], ['svideo', 'S-Video'], ['composite', 'Composite'], ['rf', 'RF']];
-  const CRT_ASPECTS = [['off', 'Off', 0], ['4:3', '4:3', 4 / 3], ['5:4', '5:4', 5 / 4], ['16:9', '16:9', 16 / 9]];
-  // Tube's picture settings: the saved name of each part of the look.
-  const CRT_PICTURE_KEYS = { brightness: 'crtBrightness', contrast: 'crtContrast', gamma: 'crtGamma', saturation: 'crtSaturation', hue: 'crtHue', whitePoint: 'crtWhitePoint', dim: 'crtDim', zoom: 'crtZoom', width: 'crtWidth', height: 'crtHeight', alignX: 'crtAlignX', alignY: 'crtAlignY' };
-  const CRT_PICTURE_SLIDERS = ['crtBrightness', 'crtContrast', 'crtSaturation', 'crtDim', 'crtZoom', 'crtWidth', 'crtHeight', 'crtAlignX', 'crtAlignY'].map((key, index) => [key, ...PICTURE_SLIDERS[index].slice(1)]);
-  for (const slider of CRT_PICTURE_SLIDERS.slice(0, 2)) slider[2] = { ...slider[2], min: 0 };   // Tube's Brightness and Contrast start at 0
-  CRT_PICTURE_SLIDERS.splice(2, 0, ['crtGamma', 'Gamma', { min: -50, max: 50, step: 5 }]);   // Tube only; v3's -0.5 to 0.5 in hundredths
-  const CRT_NEUTRAL_WHITE_POINT = 6500;
-  CRT_PICTURE_SLIDERS.splice(4, 0, ['crtHue', 'Tint', { min: -45, max: 45, step: 1, unit: '°' }]);   // Tube only: rotates the colors toward green or magenta (crtTint is the glass's)
-  CRT_PICTURE_SLIDERS.splice(5, 0, ['crtWhitePoint', 'White point', { min: 4000, max: 12000, step: 100, unit: ' K' }]);   // Tube only, after Saturation
-  // The saved values that make up a Tube look: everything but the on switch, the folded groups and the presets themselves.
-  const CRT_LOOK_KEYS = Object.keys(DEFAULTS).filter(key => key.startsWith('crt') && !['crtOn', 'crtScreenSize', 'crtAmbientLight', 'crtTubeAge', 'crtMoire', 'crtScreenBrightness', 'crtClosed', 'crtPresets', 'crtPresetApply'].includes(key));
-  const CRT_PRESET_PARTS = [['both', 'Both'], ['cabinet', 'Cabinet'], ['screen', 'Screen']];
-  const CRT_PRESET_NAME_MAX = 30;
-  const CRT_LOOK_CHOICES = { crtTintColor: CRT_TINTS, crtCabinet: CRT_CABINET_CHOICES, crtAspect: CRT_ASPECTS, crtFit: PICTURE_CROP_FITS, crtMaskType: CRT_MASK_TYPES, crtPhosphor: CRT_PHOSPHORS, crtLineBend: CRT_BEND_CHOICES, crtMaskBend: CRT_BEND_CHOICES, crtDeflection: CRT_DEFLECTIONS, crtTuner: CRT_TUNERS, crtSignal: CRT_SIGNALS, crtReflectionShape: CRT_REFLECTION_SHAPES, crtReflectionFrom: CRT_REFLECTION_FROMS };
-  // A saved look with every value checked; anything missing or invalid takes its default.
-  function cleanCrtLook(values) {
-    const ranges = CRT_SLIDERS.concat(CRT_SIGNAL_SLIDERS, CRT_GLASS_SLIDERS, CRT_CABINET_SLIDERS, CRT_LIGHTING_SLIDERS, CRT_PICTURE_SLIDERS);
-    const look = {};
-    CRT_LOOK_KEYS.forEach(key => {
-      const value = values[key];
-      const choices = CRT_LOOK_CHOICES[key];
-      const range = (ranges.find(([rangeKey]) => rangeKey === key) || [])[2];
-      const valid = choices ? choices.some(([choice]) => choice === value) : Number.isFinite(value) && value >= range.min && value <= range.max;
-      look[key] = valid ? value : DEFAULTS[key];
-    });
-    return look;
-  }
-  function cleanCrtPresets(list) {
-    const seen = new Set();
-    return list.filter(preset => preset && typeof preset === 'object' && typeof preset.name === 'string' && preset.values && typeof preset.values === 'object')
-      .map(preset => ({ name: preset.name.trim().slice(0, CRT_PRESET_NAME_MAX), values: cleanCrtLook(preset.values) }))
-      .filter(preset => preset.name && !seen.has(preset.name) && seen.add(preset.name));
-  }
-  const SORTS = { dial: 'Channel #', name: 'Name', viewers: 'Most watched', favorites: 'Favorites first' };
-
-  function load() {
-    const out = Object.assign({}, DEFAULTS);
-    let resave = false;   // an old field was carried elsewhere: save once without it
-    try {
-      const raw = GM_getValue(STORAGE_KEY, null);
-      const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-      if (parsed && typeof parsed === 'object') {
-        if (LAYOUTS.indexOf(parsed.layout) !== -1) out.layout = parsed.layout;
-        if (SIDES.indexOf(parsed.splitSide) !== -1) out.splitSide = parsed.splitSide;
-        if (parsed.palette === 'gruvbox') parsed.palette = 'driftwood';   // Driftwood was first called Gruvbox
-        if (PALETTES.some(([key]) => key === parsed.palette)) out.palette = parsed.palette;
-        else if (parsed.tealOn === true) out.palette = 'teal';   // 'tealOn' was the first form of the Teal palette
-        if (SKINS.some(([key]) => key === parsed.skin)) out.skin = parsed.skin;
-        if (MODES.some(([key]) => key === parsed.mode)) out.mode = parsed.mode;
-        if (Array.isArray(parsed.drawerClosed)) out.drawerClosed = DRAWER_GROUPS.map(g => g[0]).filter(key => parsed.drawerClosed.includes(key));
-        if (Array.isArray(parsed.favorites)) {   // Delve's own list, before favorites moved to the site's list
-          addSiteFavorites(parsed.favorites.filter(x => typeof x === 'string'));
-          resave = true;
-        }
-        if (typeof parsed.favOnly === 'boolean') out.favOnly = parsed.favOnly;
-        if (cableBoxPalettes().some(palette => palette.key === parsed.cableBoxPalette)) out.cableBoxPalette = parsed.cableBoxPalette;
-        if (cableBoxAspects().some(aspect => aspect.key === parsed.cableBoxAspect)) out.cableBoxAspect = parsed.cableBoxAspect;
-        if (cableCellHeights().some(height => height.key === parsed.cableBoxCellHeight)) out.cableBoxCellHeight = parsed.cableBoxCellHeight;
-        if (typeof parsed.cableBoxGroupMarathons === 'boolean') out.cableBoxGroupMarathons = parsed.cableBoxGroupMarathons;
-        if (typeof parsed.cableBoxShowBreaks === 'boolean') out.cableBoxShowBreaks = parsed.cableBoxShowBreaks;
-        if (cableChannelSorts().some(sort => sort.key === parsed.cableBoxChannelSort)) out.cableBoxChannelSort = parsed.cableBoxChannelSort;
-        out.cableBoxReminders = cableValidReminders(parsed.cableBoxReminders);
-        if (cableReminderTimes().some(time => time.key === parsed.cableBoxReminderTime)) out.cableBoxReminderTime = parsed.cableBoxReminderTime;
-        if (typeof parsed.cableBoxReminderPush === 'boolean') out.cableBoxReminderPush = parsed.cableBoxReminderPush;
-        if (typeof parsed.cableBoxComments === 'boolean') out.cableBoxComments = parsed.cableBoxComments;
-        if (typeof parsed.cableBoxReactions === 'boolean') out.cableBoxReactions = parsed.cableBoxReactions;
-        out.cableBoxKeys = cableChangedKeys(parsed.cableBoxKeys);
-        if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
-        if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;
-        if (typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 1) out.volume = parsed.volume;
-        if (typeof parsed.muted === 'boolean') out.muted = parsed.muted;
-        FEATURES.forEach(f => { if (typeof parsed[f[0]] === 'boolean') out[f[0]] = parsed[f[0]]; });
-        if (out.pictureOn && out.crtOn) out.crtOn = false;   // never both: Picture tweaks and Tube
-        PICTURE_SLIDERS.forEach(([key, , range]) => {
-          const v = parsed[key];
-          if (Number.isFinite(v) && v >= range.min && v <= range.max) out[key] = v;
-        });
-        if (PICTURE_CROPS.some(([key]) => key === parsed.pictureCrop)) out.pictureCrop = parsed.pictureCrop;
-        if (PICTURE_CROP_FITS.some(([key]) => key === parsed.pictureCropFit)) out.pictureCropFit = parsed.pictureCropFit;
-        if (Number.isFinite(parsed.boost) && parsed.boost >= BOOST_RANGE.min && parsed.boost <= BOOST_RANGE.max) out.boost = parsed.boost;
-        if (Number.isInteger(parsed.syncMs) && parsed.syncMs >= SYNC_RANGE.min && parsed.syncMs <= SYNC_RANGE.max) out.syncMs = parsed.syncMs;
-        else if (Number.isInteger(parsed.syncMs) && Math.abs(parsed.syncMs) <= 1000) out.syncMs = Math.min(SYNC_RANGE.max, Math.max(SYNC_RANGE.min, parsed.syncMs));   // the range was -1000 to 1000 ms
-        if (typeof parsed.night === 'boolean') out.night = parsed.night;
-        if (typeof parsed.hiss === 'boolean') out.hiss = parsed.hiss;
-        if (typeof parsed.level === 'boolean') out.level = parsed.level;
-        if (Number.isInteger(parsed.levelTarget) && parsed.levelTarget >= LEVEL_RANGE.min && parsed.levelTarget <= LEVEL_RANGE.max) out.levelTarget = parsed.levelTarget;
-        if (typeof parsed.bumpMatch === 'boolean') out.bumpMatch = parsed.bumpMatch;
-        if (HUM_FREQUENCIES.includes(parsed.hum)) out.hum = parsed.hum;
-        if (Number.isInteger(parsed.stereoWidth) && parsed.stereoWidth >= STEREO_WIDTH_RANGE.min && parsed.stereoWidth <= STEREO_WIDTH_RANGE.max) out.stereoWidth = parsed.stereoWidth;
-        if (typeof parsed.pseudoStereo === 'boolean') out.pseudoStereo = parsed.pseudoStereo;
-        EQ_BANDS.forEach(([key]) => {
-          const v = parsed[key];
-          if (Number.isInteger(v) && v >= EQ_RANGE.min && v <= EQ_RANGE.max) out[key] = v;
-        });
-        if (typeof parsed.mono === 'boolean') out.mono = parsed.mono;
-        if (MONO_SOURCES.some(([key]) => key === parsed.monoSource)) out.monoSource = parsed.monoSource;
-        // Hide options was removed: the site's own REACTIONS and COMMENTS ticks take over the saved choice
-        if (parsed.hideOn === true) hideOnSite(parsed.hideMode);
-        if ('hideOn' in parsed || 'hideMode' in parsed) resave = true;
-        if (typeof parsed.spelunkFavoritesOnly === 'boolean') out.spelunkFavoritesOnly = parsed.spelunkFavoritesOnly;
-        if (AUTO_SPELUNK_INTERVALS.some(([seconds]) => seconds === parsed.autoSpelunkSeconds)) out.autoSpelunkSeconds = parsed.autoSpelunkSeconds;
-        if (typeof parsed.watermarkShow === 'boolean') out.watermarkShow = parsed.watermarkShow;
-        // 0.34.0 and 0.34.1 allowed 10-100; a saved value above the maximum becomes the maximum
-        if (Number.isInteger(parsed.watermarkOpacity) && parsed.watermarkOpacity > 50 && parsed.watermarkOpacity <= 100) parsed.watermarkOpacity = 50;
-        WATERMARK_SLIDERS.forEach(([key, , range]) => {
-          if (Number.isInteger(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
-        });
-        if (CRT_TINTS.some(([key]) => key === parsed.crtTintColor)) out.crtTintColor = parsed.crtTintColor;
-        CRT_GLASS_SLIDERS.forEach(([key, , range]) => {
-          if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
-        });
-        if (CRT_CABINET_CHOICES.some(([key]) => key === parsed.crtCabinet)) out.crtCabinet = parsed.crtCabinet;
-        CRT_CABINET_SLIDERS.forEach(([key, , range]) => {
-          if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
-        });
-        if (CRT_REFLECTION_SHAPES.some(([key]) => key === parsed.crtReflectionShape)) out.crtReflectionShape = parsed.crtReflectionShape;
-        if (CRT_REFLECTION_FROMS.some(([key]) => key === parsed.crtReflectionFrom)) out.crtReflectionFrom = parsed.crtReflectionFrom;
-        CRT_LIGHTING_SLIDERS.forEach(([key, , range]) => {
-          if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
-        });
-        CRT_SLIDERS.forEach(([key, , range]) => {
-          if (Number.isInteger(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
-        });
-        CRT_SIGNAL_SLIDERS.forEach(([key, , range]) => {
-          if (Number.isInteger(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
-        });
-        CRT_PICTURE_SLIDERS.forEach(([key, , range]) => {
-          if (Number.isFinite(parsed[key]) && parsed[key] >= range.min && parsed[key] <= range.max) out[key] = parsed[key];
-        });
-        if (CRT_ASPECTS.some(([key]) => key === parsed.crtAspect)) out.crtAspect = parsed.crtAspect;
-        else if (parsed.crtAspect === '21:9') out.crtAspect = '16:9';   // 21:9 was replaced by 5:4
-        if (PICTURE_CROP_FITS.some(([key]) => key === parsed.crtFit)) out.crtFit = parsed.crtFit;
-        if (CRT_MASK_TYPES.some(([key]) => key === parsed.crtMaskType)) out.crtMaskType = parsed.crtMaskType;
-        if (CRT_PHOSPHORS.some(([key]) => key === parsed.crtPhosphor)) out.crtPhosphor = parsed.crtPhosphor;
-        if (Number.isInteger(parsed.crtAmbientLight) && parsed.crtAmbientLight >= 0 && parsed.crtAmbientLight <= 100) out.crtAmbientLight = parsed.crtAmbientLight;
-        if (Number.isInteger(parsed.crtTubeAge) && parsed.crtTubeAge >= 0 && parsed.crtTubeAge <= 100) out.crtTubeAge = parsed.crtTubeAge;
-        if (Number.isInteger(parsed.crtMoire) && parsed.crtMoire >= 0 && parsed.crtMoire <= 100) out.crtMoire = parsed.crtMoire;
-        if (Number.isInteger(parsed.crtScreenBrightness) && parsed.crtScreenBrightness >= 0 && parsed.crtScreenBrightness <= 100) out.crtScreenBrightness = parsed.crtScreenBrightness;
-        if (Number.isInteger(parsed.crtScreenSize) && parsed.crtScreenSize >= 0 && parsed.crtScreenSize <= 100) out.crtScreenSize = parsed.crtScreenSize;
-        if (Array.isArray(parsed.crtClosed)) out.crtClosed = CRT_GROUPS.map(g => g[0]).filter(key => parsed.crtClosed.includes(key));
-        if (CRT_BEND_CHOICES.some(([key]) => key === parsed.crtLineBend)) out.crtLineBend = parsed.crtLineBend;
-        if (CRT_BEND_CHOICES.some(([key]) => key === parsed.crtMaskBend)) out.crtMaskBend = parsed.crtMaskBend;
-        if (CRT_DEFLECTIONS.some(([key]) => key === parsed.crtDeflection)) out.crtDeflection = parsed.crtDeflection;
-        if (CRT_TUNERS.some(([key]) => key === parsed.crtTuner)) out.crtTuner = parsed.crtTuner;
-        if (CRT_SIGNALS.some(([key]) => key === parsed.crtSignal)) out.crtSignal = parsed.crtSignal;
-        if (CRT_PRESET_PARTS.some(([key]) => key === parsed.crtPresetApply)) out.crtPresetApply = parsed.crtPresetApply;
-        if (Array.isArray(parsed.crtPresets)) out.crtPresets = cleanCrtPresets(parsed.crtPresets);
-        if (WATERMARK_CORNERS.some(([key]) => key === parsed.watermarkCorner)) out.watermarkCorner = parsed.watermarkCorner;
-        if (WATERMARK_LOGOS.some(([key]) => key === parsed.watermarkLogo)) out.watermarkLogo = parsed.watermarkLogo;
-        if (Object.prototype.hasOwnProperty.call(SORTS, parsed.sort)) out.sort = parsed.sort;
-      }
-    } catch (e) { /* use defaults */ }
-    if (resave) save(out);   // so a later change on the site is not overwritten by the old value
-    return out;
-  }
-
-  // The site keeps what its Settings key hides in two localStorage keys, read when the player starts.
-  function hideOnSite(mode) {
-    const parts = { both: 'reactions,comments', comments: 'comments', reactions: 'reactions' }[mode];
-    if (!parts) return;
-    try {
-      localStorage.setItem('spelunkr-hide-parts', parts);
-      localStorage.setItem('spelunkr-popup-comments', mode === 'both' ? 'off' : 'on');
-    } catch (e) { console.warn('[delve] could not carry the Hide choice to the site', e); }
-  }
-
-  function save(s) {
-    try { GM_setValue(STORAGE_KEY, s); }
-    catch (e) { console.warn('[delve] could not save settings', e); }
-  }
-
-  let settings = load();
-  function setSettings(patch) {
-    // Picture tweaks and Tube cannot both be on: the one switched on turns the other off
-    if (patch.crtOn) patch = Object.assign({}, patch, { pictureOn: false });
-    else if (patch.pictureOn) patch = Object.assign({}, patch, { crtOn: false });
-    settings = Object.assign({}, settings, patch);
-    save(settings);
-    applyLayout();
-    applyPicture();
-    applyAudio();
-    applyWatermark();
-    applyCrt();
-    applyPalette();
-    applySkin();
-    syncDrawer();
-  }
 
   function applyPicture() {
     if (!settings.pictureOn) { root.removeAttribute('data-delve-picture'); return; }
@@ -4239,155 +3507,6 @@ html[data-delve-favorites] .grid-channel-fav { display: none; }
     if (ctl.parentElement === bar && ctl.nextElementSibling === before) return;
     bar.insertBefore(ctl, before);
   }
-  // ---------------------------------------------------------------------------
-  // Cable box volume: + and - change it in 20 steps, M mutes. Shown over everything on every Cable box screen, like an old
-  // television set: green text and bars at the bottom center, and a speaker with an X at the top right while muted
-  // or while the browser blocks the sound, then with a message beside it.
-  // It moves the site's own (hidden) volume slider; keys come from 03-cablebox.js.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
-  // ---------------------------------------------------------------------------
-  function startCableVolume({ keptVolume, keepVolume, turnSoundOn }) {
-    const STEPS = 20;
-    const SHOW_MS = 3000;
-    const VOLUME_CSS = `
-.delve-cablebox-volume {
-  --u: var(--cb-u);
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--cb-top) + var(--u) * 10); z-index: 2147483647;
-  visibility: visible !important; pointer-events: none; color: #2f3; font: var(--cb-weight) calc(var(--u) * 5) / 1.2 var(--cb-font); text-align: center;
-}
-.delve-cablebox-volume--muted { inset: calc(var(--cb-top) + var(--u) * 3) calc(var(--cb-left) + var(--u) * 3) auto auto; transform: none; display: flex; align-items: center; gap: calc(var(--u) * 2); }
-.delve-cablebox-volume[hidden] { display: none; }
-.delve-cablebox-mute-icon { display: none; width: calc(var(--u) * 11.4); height: calc(var(--u) * 9.2); }
-.delve-cablebox-volume--muted .delve-cablebox-mute-icon { display: block; }
-.delve-cablebox-volume--muted > :is(.delve-cablebox-volume-title, .delve-cablebox-volume-line) { display: none; }
-.delve-cablebox-sound-message { display: none; font-size: var(--cb-size-text); }
-.delve-cablebox-volume--blocked .delve-cablebox-sound-message { display: block; }
-.delve-cablebox-volume-line { display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
-.delve-cablebox-volume-bar { width: calc(var(--u) * 1.4); height: calc(var(--u) * 0.7); background: currentColor; }
-.delve-cablebox-volume-bar--on { height: calc(var(--u) * 5); }
-.delve-cablebox-volume-number { padding-left: calc(var(--u) * 1.2); }
-`;
-    function muteIcon() {
-      const SVG = 'http://www.w3.org/2000/svg';
-      const svg = document.createElementNS(SVG, 'svg');
-      svg.setAttribute('class', 'delve-cablebox-mute-icon');
-      svg.setAttribute('viewBox', '4 7 42 34');
-      const draw = (path, attributes) => {
-        const shape = document.createElementNS(SVG, 'path');
-        shape.setAttribute('d', path);
-        Object.keys(attributes).forEach(name => shape.setAttribute(name, attributes[name]));
-        svg.appendChild(shape);
-      };
-      draw('M4 17h9l12-10v34L13 31H4z', { fill: 'currentColor' });
-      draw('M31 17l13 14M44 17L31 31', { stroke: 'currentColor', 'stroke-width': 4 });
-      return svg;
-    }
-    const siteSlider = () => document.querySelector('.player-volume-slider');
-
-    let level = Math.round(keptVolume() * STEPS), muted = false;
-    let volumeShowing = false;
-    let display = null, line, number, hideTimer = 0, warned = false;
-    function ensureDisplay() {
-      if (display) return;
-      const style = document.createElement('style');
-      style.textContent = VOLUME_CSS;
-      root.appendChild(style);
-      const node = (tag, className) => {
-        const element = document.createElement(tag);
-        element.className = className;
-        return element;
-      };
-      const title = node('div', 'delve-cablebox-volume-title');
-      title.textContent = 'VOLUME';
-      line = node('div', 'delve-cablebox-volume-line');
-      number = node('span', 'delve-cablebox-volume-number');
-      line.append(...Array.from({ length: STEPS }, () => node('span', 'delve-cablebox-volume-bar')), number);
-      display = node('div', 'delve-cablebox-volume');
-      const message = node('div', 'delve-cablebox-sound-message');
-      message.textContent = 'PRESS ANY KEY FOR SOUND';
-      display.append(title, line, message, muteIcon());
-      document.body.appendChild(display);
-    }
-    const soundBlocked = () => !!document.querySelector('.stage-sound-prompt');
-    // The volume for a few seconds; the mute icon until the sound is on.
-    function refresh() {
-      const silent = muted || soundBlocked();
-      if (!volumeShowing && !silent) {
-        if (display) display.hidden = true;
-        return;
-      }
-      ensureDisplay();
-      display.classList.toggle('delve-cablebox-volume--muted', !volumeShowing);
-      display.classList.toggle('delve-cablebox-volume--blocked', !volumeShowing && soundBlocked());
-      display.hidden = false;
-    }
-    function show() {
-      ensureDisplay();
-      clearTimeout(hideTimer);
-      volumeShowing = !muted;
-      number.textContent = level;
-      line.querySelectorAll('.delve-cablebox-volume-bar').forEach((bar, index) => bar.classList.toggle('delve-cablebox-volume-bar--on', index < level));
-      refresh();
-      if (volumeShowing) hideTimer = setTimeout(() => { volumeShowing = false; refresh(); }, SHOW_MS);
-    }
-
-    // Moving the site's slider also unmutes.
-    function setVolume(volume) {
-      const slider = siteSlider(), video = document.querySelector('.stage-video');
-      if (video) video.volume = volume;
-      if (!slider) {
-        if (!warned) console.warn('[delve] .player-volume-slider not found; Cable box volume may not last past this program');
-        warned = true;
-        if (video) video.muted = volume === 0;
-        return;
-      }
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(slider, String(volume));
-      slider.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    function change(step) {
-      turnSoundOn();
-      muted = false;
-      level = Math.max(0, Math.min(STEPS, level + step));
-      setVolume(level / STEPS);
-      if (level) keepVolume(level / STEPS);   // the normal site keeps no silent volume either
-      show();
-    }
-    function toggleMute() {
-      const wasBlocked = soundBlocked();
-      if (wasBlocked) turnSoundOn();
-      muted = !muted && !wasBlocked;
-      if (muted) setMuted(true);
-      else setVolume(level / STEPS);
-      show();
-    }
-
-    // The kept volume applies once the video has sound: unmuting it sooner makes the browser pause it.
-    let applied = false;
-    function videoChanged(event) {
-      const video = event.target;
-      if (!video.matches || !video.matches('.stage-video') || video.muted) return;
-      if (!applied && siteSlider()) {
-        applied = true;
-        setVolume(keptVolume());
-      }
-      if (muted) {   // the site turned the sound back on
-        muted = false;
-        refresh();
-      }
-    }
-    ['playing', 'volumechange'].forEach(type => document.addEventListener(type, videoChanged, true));
-
-    // True when the action was one of these.
-    function key(action, once) {
-      if (action === 'volumeUp') change(1);
-      else if (action === 'volumeDown') change(-1);
-      else if (action === 'mute') { if (once) toggleMute(); }
-      else return false;
-      return true;
-    }
-    return { key, refresh };
-  }
-
   // ---------------------------------------------------------------------------
   // Guide mute button, volume memory and the volume slider popup. (The Now line and playhead went with the Extended guide.)
   // ---------------------------------------------------------------------------
@@ -8187,1214 +7306,2096 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
   }
 
   // ---------------------------------------------------------------------------
-  // Audio: volume boost. The streams come from archive.org without CORS headers, so Web Audio would play silence from them.
-  // With the feature on, each stream is fetched through GM_xmlhttpRequest, cut into fragments by MP4Box and fed to the
-  // video through MediaSource (a blob: source Web Audio may read). A video's Web Audio source can't be undone, so once the
-  // first stream has been swapped every later one is too, until the page reloads.
+  // Cable box channel banner: an Xfinity-style band across the bottom of the window for 5 seconds when the box opens and
+  // on each channel change. Program details come from the site's own (hidden) now-playing info; during the site's ad breaks
+  // it shows the next program, whose description is looked up on data.spelunkr.tv, as the icons are for either.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  const AUDIO_CSS = `
-.delve-audio-panel[hidden] { display: none; }
-.delve-audio-ctl .delve-audio-panel { width: 300px; max-width: calc(100vw - 40px); left: 0; right: auto; transform: none; }
-@media (max-width: 480px) { :root .delve-audio-ctl .delve-audio-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
-.delve-audio-panel .delve-seg { gap: 4px; }
-:root .delve-audio-panel .delve-seg button { padding-left: 2px; padding-right: 2px; letter-spacing: 0; font-size: 16px; }
-.delve-audio-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
-:root .delve-audio-panel .delve-slider.player-volume-slider { display: block; flex: none; width: 100%; max-width: none; margin: 6px 0 0; box-sizing: border-box; }
-.delve-audio-panel [data-audio-section] > .cc-panel-head:not(:first-child) { margin-top: 12px; }
-.delve-audio-panel .delve-eq-bands { display: flex; justify-content: space-between; gap: 4px; margin-top: 10px; }
-.delve-audio-panel .delve-eq-band { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 6px; }
-.delve-audio-panel .delve-eq-track { position: relative; width: 24px; height: 120px; }
-:root .delve-audio-panel .delve-eq-track .delve-slider.player-volume-slider { position: absolute; left: 50%; top: 50%; width: 120px; margin: 0; transform: translate(-50%, -50%) rotate(-90deg); }
-.delve-audio-panel .delve-eq-name { text-align: center; line-height: 1.2; white-space: nowrap; }
-.delve-audio-panel .delve-eq-name small { display: block; font-size: 9px; opacity: .7; }
-.delve-audio-panel .cc-panel-head + .delve-seg { margin-top: 4px; }
-.delve-audio-panel .delve-audio-tabs { margin: 0 0 8px; }
-.delve-audio-panel .delve-audio-tabs button { flex: 1; }
-.delve-audio-panel .popup-toggle-btn:disabled { opacity: .5; cursor: default; }
-.delve-audio-panel .delve-group-head { margin: 12px 0 6px; font-size: 12px; }
-.delve-audio-panel .delve-eq-preset-name { margin-left: auto; padding-right: 6px; color: var(--text, #fff); letter-spacing: 0; text-transform: none; }
+  function startCableBanner(schedule, keys) {
+    const BANNER_MS = 5000;
+    const REFRESH_MS = 250;   // the clock ticks, late program info fills in, and the tape is watched for
+    const BANNER_CSS = `
+.delve-cablebox-banner {
+  --u: var(--cb-u);
+  position: fixed; left: var(--cb-left); right: var(--cb-left); bottom: var(--cb-top); z-index: 2147483646; visibility: visible !important;
+  background: var(--cb-bar);   /* no hairline of video between the parts */
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font);
+  text-align: left;
+}
+.delve-cablebox-banner[hidden] { display: none; }
+.delve-cablebox-banner-top {
+  display: flex; align-items: center; gap: calc(var(--u) * 1.3); box-sizing: border-box; min-height: calc(var(--u) * 7.7);
+  padding: 0 var(--cb-text-left); background: linear-gradient(var(--cb-info-light), var(--cb-info-dark));
+}
+.delve-cablebox-banner-title { flex: 1; min-width: 0; color: var(--cb-highlight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-banner-channel { flex: none; }
+.delve-cablebox-banner-clock { flex: none; padding-left: calc(var(--u) * 1.3); border-left: calc(var(--u) * 0.3) solid var(--cb-text); line-height: 1.1; }
+.delve-cablebox-banner-body { padding: calc(var(--u) * 0.4) var(--cb-text-left) 0; }
+.delve-cablebox-banner-slot-line { display: flex; align-items: center; justify-content: space-between; min-height: 1.25em; white-space: nowrap; }
+.delve-cablebox-banner-icons { flex: none; }
+.delve-cablebox-banner-desc {
+  margin-top: calc(var(--u) * 1.4); line-height: 1.2; min-height: 2.4em;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.delve-cablebox-banner-keys { padding: calc(var(--u) * 1.8) var(--cb-text-left) calc(var(--u) * 2.6); font-size: var(--cb-size-hint); }
+.delve-cablebox-banner-expanded .delve-cablebox-banner-title { white-space: normal; overflow: visible; }
+.delve-cablebox-banner-expanded .delve-cablebox-banner-desc { display: block; overflow: visible; }
+.delve-cablebox-banner-expanded .delve-cablebox-banner-top { padding-block: calc(var(--u) * 1.6); }
 `;
-  const STREAM_CHUNK_BYTES = 2 * 1024 * 1024;
-  const STREAM_BUFFER_AHEAD_SEC = 15;
-  const STREAM_RETRIES = 2;            // failed range requests retried before the site's own stream takes over
-  const STREAM_RETRY_DELAY_MS = 800;
-  const STREAM_SWAP_RETRIES = 3, STREAM_SWAP_RETRY_DELAY_MS = 3000;   // whole swap tried again after the requests kept failing, once the audio graph exists
-  const STREAM_FULL_RETRY_MS = 1000;   // wait before appending again to a full buffer
-  let audioGraph = null;          // { context, gain }
-  let audioStreamUrl = '';        // the archive.org URL being fed through MediaSource, '' when none
-  let audioSkippedUrl = '';       // a stream that failed to swap; the site's own playback is restored for it
-  let swapRetries = { url: '', count: 0 };
-  let stopAudioStream = () => {};
-  let resyncAudioStream = () => {};   // re-applies the audio sync setting to the running stream
-  const audioWatchedVideos = new WeakSet();
 
-  const HISS_SHELF_HZ = 6000, HISS_CUT_DB = -6;
+    let banner = null, keysText, titleText, channelText, clockText, slotText, icons, descText;
+    function ensureBanner() {
+      if (banner || !document.body) return banner;
+      const style = document.createElement('style');
+      style.textContent = BANNER_CSS;
+      root.appendChild(style);
+      const line = className => { const node = document.createElement('div'); node.className = className; return node; };
+      const top = line('delve-cablebox-banner-top');
+      titleText = document.createElement('span');
+      titleText.className = 'delve-cablebox-banner-title';
+      channelText = document.createElement('span');
+      channelText.className = 'delve-cablebox-banner-channel';
+      clockText = document.createElement('span');
+      clockText.className = 'delve-cablebox-banner-clock';
+      top.append(titleText, channelText, clockText);
+      slotText = document.createElement('span');
+      slotText.className = 'delve-cablebox-banner-slot';
+      icons = createCableProgramIcons('delve-cablebox-banner-icons');
+      const slotLine = line('delve-cablebox-banner-slot-line');
+      slotLine.append(slotText, icons.element);
+      descText = line('delve-cablebox-banner-desc');
+      banner = line('delve-cablebox-banner');
+      banner.hidden = true;
+      const body = line('delve-cablebox-banner-body');
+      body.append(slotLine, descText);
+      keysText = line('delve-cablebox-banner-keys');
+      banner.append(top, body, keysText);
+      document.body.appendChild(banner);
+      return banner;
+    }
 
-  function ensureAudioGraph(video) {
-    if (audioGraph) return;
-    const context = new AudioContext();
-    const gain = context.createGain();
-    const monoBus = context.createGain();   // one channel in, played in both ears
-    monoBus.channelCount = 1; monoBus.channelCountMode = 'explicit';
-    monoBus.connect(gain);
-    // Leveling: the boost's output goes through levelGain, a limiter and a fade-in; a loudness meter listens to the source.
-    const levelGain = context.createGain(), fade = context.createGain();
-    const limiter = context.createDynamicsCompressor();
-    limiter.threshold.value = -2; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.003; limiter.release.value = 0.12;
-    levelGain.connect(limiter); limiter.connect(fade); fade.connect(context.destination);
-    // Night mode: a compressor that pulls loud sounds down (the browser adds its own makeup gain).
-    const nightCompressor = context.createDynamicsCompressor();
-    nightCompressor.threshold.value = -30; nightCompressor.knee.value = 20; nightCompressor.ratio.value = 6;
-    nightCompressor.attack.value = 0.01; nightCompressor.release.value = 0.25;
-    const hissShelf = context.createBiquadFilter();   // 0 dB (transparent) until hiss reduction is on
-    hissShelf.type = 'highshelf'; hissShelf.frequency.value = HISS_SHELF_HZ;
-    const equalizer = createEqualizer(context);
-    gain.connect(equalizer[0]); equalizer[equalizer.length - 1].connect(hissShelf);
-    const stereo = createStereoStage(context);
-    hissShelf.connect(stereo.input); stereo.output.connect(context.destination);
-    const humFilter = createHumFilter(context, equalizer[0]);   // switched in between the boost and the equalizer
-    const humMeter = createHumMeter(context);
-    gain.connect(humMeter);
-    const weightHighpass = context.createBiquadFilter(), weightShelf = context.createBiquadFilter();   // K-weighting for LUFS
-    weightHighpass.type = 'highpass'; weightHighpass.frequency.value = 38.13; weightHighpass.Q.value = -6;
-    weightShelf.type = 'highshelf'; weightShelf.frequency.value = 1681.97; weightShelf.gain.value = 4;
-    const meterSplitter = context.createChannelSplitter(2), meterLeft = context.createAnalyser(), meterRight = context.createAnalyser();
-    [meterLeft, meterRight].forEach(meter => { meter.fftSize = 4096; meter.smoothingTimeConstant = 0; });
-    weightHighpass.connect(weightShelf); weightShelf.connect(meterSplitter);
-    meterSplitter.connect(meterLeft, 0); meterSplitter.connect(meterRight, 1);
-    const resume = () => { if (context.state === 'suspended') context.resume(); };
-    ['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, resume, true));
-    video.addEventListener('play', resume);
-    audioGraph = {
-      context, video, gain, humFilter, humMeter, humOn: false, equalizer, hissShelf, stereo, monoBus, levelGain, fade, nightCompressor, weightHighpass, meterLeft, meterRight,
-      meterBufferLeft: new Float32Array(4096), meterBufferRight: new Float32Array(4096),
-      source: context.createMediaElementSource(video), splitter: context.createChannelSplitter(2), route: '', leveling: false, night: false,
+    const clockTime = cableClockTime;
+    const textOf = (scope, selector) => {
+      const node = scope.querySelector(selector);
+      return node ? node.textContent.trim() : '';
     };
-    setInterval(() => { levelTick(); detectTick(); humTick(); }, LEVEL_TICK_MS);
-    applyAudio();
-    routeBumpAudioElements();
-  }
-
-  // The video's source and the routed bump sources all feed the same chain.
-  function connectAudioSource(source, route) {
-    const graph = audioGraph;
-    source.connect(graph.weightHighpass);
-    if (route === 'stereo') source.connect(graph.gain);
-    else if (route === 'mix') source.connect(graph.monoBus);
-    else source.connect(graph.splitter);
-  }
-
-  function routeAudio() {
-    const graph = audioGraph;
-    const route = settings.audioOn && settings.mono ? settings.monoSource : 'stereo';
-    if (route === graph.route) return;
-    graph.route = route;
-    graph.splitter.disconnect();
-    [graph.source, ...routedBumps.values()].forEach(source => { source.disconnect(); connectAudioSource(source, route); });
-    if (route === 'left' || route === 'right') graph.splitter.connect(graph.monoBus, route === 'left' ? 0 : 1);
-  }
-
-  // Boost gain -> hum notches (if on) -> equalizer -> hiss shelf -> stereo width -> night compressor (if on) -> leveling (if on) -> output.
-  function routeOutput() {
-    const graph = audioGraph;
-    graph.hissShelf.gain.setTargetAtTime(settings.audioOn && settings.hiss ? HISS_CUT_DB : 0, graph.context.currentTime, 0.01);
-    applyHumFilter();
-    applyEqualizer();
-    applyStereo();
-    const leveling = settings.audioOn && settings.level, night = settings.audioOn && settings.night;
-    if (leveling === graph.leveling && night === graph.night) return;
-    const levelingChanged = leveling !== graph.leveling;
-    graph.leveling = leveling; graph.night = night;
-    graph.stereo.output.disconnect(); graph.nightCompressor.disconnect();
-    const next = leveling ? graph.levelGain : graph.context.destination;
-    if (night) { graph.stereo.output.connect(graph.nightCompressor); graph.nightCompressor.connect(next); }
-    else graph.stereo.output.connect(next);
-    if (levelingChanged) resetLeveler();
-  }
-
-  function applyAudio() {
-    syncAudioPanel();
-    resyncOnAudioSwitch();
-    if (!audioGraph) return;
-    const factor = settings.audioOn ? settings.boost / 100 : 1;
-    audioGraph.gain.gain.setTargetAtTime(factor, audioGraph.context.currentTime, 0.01);
-    routeAudio();
-    routeOutput();
-  }
-
-  // Loudness leveling, from the user's stream-swap script: measures the short-term loudness (LUFS) of the source and moves
-  // levelGain toward the target, cutting fast and lifting slowly. Quiet passages hold the gain.
-  const LEVEL_TICK_MS = 100, LEVEL_SHORT_TICKS = 30, LEVEL_SHORT_MIN_TICKS = 10, LEVEL_MOMENTARY_TICKS = 4;
-  const LEVEL_GATE_LUFS = -70, LEVEL_HOLD_LUFS = -45, LEVEL_BOOST_MAX_DB = 15, LEVEL_CUT_MAX_DB = -12;
-  const LEVEL_TAU_CUT = 0.8, LEVEL_TAU_LIFT = 4, LEVEL_TAU_SETTLE = 1, LEVEL_SETTLE_MS = 6000, LEVEL_MIN_VOLUME = 0.02, LEVEL_FADE_SEC = 1;
-  const LUFS_OFFSET = -0.43;
-  const lufsToPower = lufs => Math.pow(10, (lufs - LUFS_OFFSET) / 10);
-  const levelers = { tape: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0 }, bump: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0 } };
-  let levelFadePending = false;
-  const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
-  function meanSquare(samples) {   // a plain loop: runs on 8192 samples every tick
-    let sum = 0;
-    for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
-    return sum / samples.length;
-  }
-  const clampBetween = (value, low, high) => Math.min(high, Math.max(low, value));
-
-  // New stream or leveling switched on: start from no gain and fade the sound in once it plays.
-  // A held show that is only restarted (same stream) keeps its gain.
-  function resetLeveler(nextStreamUrl) {
-    const keepTape = levelHoldKeeps(nextStreamUrl);
-    if (!keepTape) releaseLevelHold();
-    Object.values(levelers).forEach(leveler => {
-      if (keepTape && leveler === levelers.tape) { leveler.lastTickMs = 0; return; }
-      leveler.powers = []; leveler.gainDb = 0; leveler.lastTickMs = 0; leveler.settleUntil = performance.now() + LEVEL_SETTLE_MS;
-    });
-    syncAudioPanel();
-    if (!audioGraph) return;
-    const now = audioGraph.context.currentTime;
-    audioGraph.levelGain.gain.cancelScheduledValues(now); audioGraph.levelGain.gain.setValueAtTime(keepTape ? Math.pow(10, levelers.tape.gainDb / 20) : 1, now);
-    audioGraph.fade.gain.cancelScheduledValues(now); audioGraph.fade.gain.setValueAtTime(audioGraph.leveling ? 0 : 1, now);
-    levelFadePending = audioGraph.leveling;
-  }
-
-  function fadeInWhenPlaying() {
-    const { video, context, fade } = audioGraph;
-    const videoReady = !video.paused && !video.seeking && video.readyState >= 3;
-    if (!levelFadePending || !(videoReady || playingBumpAudio())) return;
-    fade.gain.cancelScheduledValues(context.currentTime);
-    fade.gain.setValueAtTime(0, context.currentTime);
-    fade.gain.linearRampToValueAtTime(1, context.currentTime + LEVEL_FADE_SEC);
-    levelFadePending = false;
-  }
-
-  function stepLeveler(leveler, power, seconds, nowMs) {
-    leveler.powers.push(power >= lufsToPower(LEVEL_GATE_LUFS) ? power : 0);
-    if (leveler.powers.length > LEVEL_SHORT_TICKS) leveler.powers.shift();
-    const audible = leveler.powers.filter(value => value > 0);
-    const recent = leveler.powers.slice(-LEVEL_MOMENTARY_TICKS);
-    const shortTerm = audible.length >= LEVEL_SHORT_MIN_TICKS ? mean(audible) : 0;
-    const momentary = recent.length === LEVEL_MOMENTARY_TICKS && recent.every(value => value > 0) ? mean(recent) : 0;
-    const measured = Math.max(shortTerm, momentary);
-    if (measured <= 0) return;
-    const loudness = LUFS_OFFSET + 10 * Math.log10(measured);
-    if (loudness < LEVEL_HOLD_LUFS) return;
-    const wantedDb = clampBetween(settings.levelTarget - loudness, LEVEL_CUT_MAX_DB, LEVEL_BOOST_MAX_DB);
-    const tau = wantedDb < leveler.gainDb ? LEVEL_TAU_CUT : nowMs < leveler.settleUntil ? LEVEL_TAU_SETTLE : LEVEL_TAU_LIFT;
-    leveler.gainDb += (wantedDb - leveler.gainDb) * (1 - Math.exp(-seconds / tau));
-  }
-
-  // Channel detection (the AUTO choice next to LEFT | MIX | RIGHT). Listens to the left and right meters; once it is confident
-  // it turns Mono on with Left (right side dead), Right (left side dead) or Mix (sides uneven), then stops until the user
-  // selects AUTO again. Evenly balanced sound changes nothing.
-  const DETECT_MIN_SOUNDS = 100, DETECT_WINDOW_SOUNDS = 300;   // 10 s of sound before deciding, the last 30 s kept
-  const DETECT_DEAD_DB = 30, DETECT_UNEVEN_DB = 1;               // left-right energy difference that counts as dead / uneven
-  let monoDetection = null;   // { sounds: [[left power, right power], ...] } while listening, otherwise null
-
-  function startMonoDetection() {
-    monoDetection = { sounds: [] };
-    syncAudioPanel();
-  }
-
-  function classifyChannels(sounds) {
-    const left = sounds.reduce((sum, sound) => sum + sound[0], 0), right = sounds.reduce((sum, sound) => sum + sound[1], 0);
-    const differenceDb = 10 * Math.log10((left + 1e-20) / (right + 1e-20));
-    if (differenceDb >= DETECT_DEAD_DB) return 'left';
-    if (differenceDb <= -DETECT_DEAD_DB) return 'right';
-    return Math.abs(differenceDb) >= DETECT_UNEVEN_DB ? 'mix' : 'even';
-  }
-
-  function detectTick() {
-    if (!monoDetection || !audioGraph || !settings.audioOn) return;
-    const { video, context, meterLeft, meterRight, meterBufferLeft, meterBufferRight } = audioGraph;
-    if (context.state !== 'running' || video.paused || video.muted || video.ended || !(video.volume >= LEVEL_MIN_VOLUME)) return;
-    meterLeft.getFloatTimeDomainData(meterBufferLeft); meterRight.getFloatTimeDomainData(meterBufferRight);
-    const left = meanSquare(meterBufferLeft) / (video.volume * video.volume), right = meanSquare(meterBufferRight) / (video.volume * video.volume);
-    if (Math.max(left, right) < lufsToPower(LEVEL_GATE_LUFS)) return;   // silence says nothing about the channels
-    const sounds = monoDetection.sounds;
-    sounds.push([left, right]);
-    if (sounds.length > DETECT_WINDOW_SOUNDS) sounds.shift();
-    if (sounds.length < DETECT_MIN_SOUNDS) return;
-    const half = Math.floor(sounds.length / 2);
-    const verdict = classifyChannels(sounds);
-    if (classifyChannels(sounds.slice(0, half)) !== verdict || classifyChannels(sounds.slice(half)) !== verdict) return;   // not steady yet
-    monoDetection = null;
-    if (verdict === 'even') syncAudioPanel();
-    else setSettings({ mono: true, monoSource: verdict });
-  }
-
-  // What the meters hear: a playing bump or sting, else the video. A bump's volume is the page's own (your volume x 0.3);
-  // with Bumps match tape on, that factor is taken out so the bump is leveled as if it played at your volume.
-  function levelSource() {
-    const bump = playingBumpAudio();
-    if (bump) return { element: bump, leveler: levelers.bump, volume: settings.bumpMatch ? bump.volume / BUMP_VOLUME_FACTOR : bump.volume };
-    return { element: audioGraph.video, leveler: levelers.tape, volume: audioGraph.video.volume };
-  }
-
-  function levelTick() {
-    if (!audioGraph || !audioGraph.leveling) return;
-    const { context, levelGain, meterLeft, meterRight, meterBufferLeft, meterBufferRight } = audioGraph;
-    fadeInWhenPlaying();
-    const { element, leveler, volume } = levelSource();
-    const nowMs = performance.now();
-    const seconds = clampBetween((nowMs - (leveler.lastTickMs || nowMs - LEVEL_TICK_MS)) / 1000, 0.01, 1);
-    leveler.lastTickMs = nowMs;
-    const held = leveler === levelers.tape && !!levelHold;
-    if (!held && context.state === 'running' && !element.paused && !element.muted && !element.ended && volume >= LEVEL_MIN_VOLUME) {
-      meterLeft.getFloatTimeDomainData(meterBufferLeft); meterRight.getFloatTimeDomainData(meterBufferRight);
-      stepLeveler(leveler, (meanSquare(meterBufferLeft) + meanSquare(meterBufferRight)) / (volume * volume), seconds, nowMs);
+    // The site's "3:05 PM" or "15:05", on the day of `after` or the next.
+    function siteTime(text, after) {
+      const match = /^(\d{1,2}):(\d{2})\s*([AP]M)?$/i.exec(text);
+      if (!match) return null;
+      let hours = Number(match[1]) % (match[3] ? 12 : 24);
+      if (match[3] && match[3].toUpperCase() === 'PM') hours += 12;
+      const time = new Date(after);
+      time.setHours(hours, Number(match[2]), 0, 0);
+      if (time < after) time.setDate(time.getDate() + 1);
+      return time;
     }
-    levelGain.gain.setTargetAtTime(Math.pow(10, leveler.gainDb / 20), context.currentTime, 0.05);
-  }
 
-  // Where the file continues after a media-data box (mdat) that comes before the index (moov); 0 when the index is first.
-  function offsetAfterLeadingMdat(data) {
-    const view = new DataView(data);
-    let position = 0;
-    while (position + 16 <= data.byteLength) {
-      const type = String.fromCharCode(...new Uint8Array(data, position + 4, 4));
-      const size = view.getUint32(position) === 1 ? Number(view.getBigUint64(position + 8)) : view.getUint32(position);
-      if (type === 'moov' || !size) return 0;
-      if (type === 'mdat') return position + size;
-      position += size;
+    // The site's now-playing info, once it shows the channel the banner is for.
+    function siteProgram(channel) {
+      const shownNumber = textOf(document, '.stage-player-header .player-channel-num').replace(/\D/g, '');
+      const info = document.querySelector('.stage-player-info');
+      if (!info || info.classList.contains('stage-player-info--break') || Number(shownNumber) !== channel.dial) return null;
+      const title = textOf(info, '.player-info-title');
+      if (!title) return null;
+      const year = (textOf(info, '.film-credits').match(/\b(1[89]\d\d|20\d\d)\b/) || [])[1] || '';
+      const now = new Date();
+      const elapsed = cableClockSeconds(textOf(info, '.vcr-elapsed'));
+      const remaining = cableClockSeconds(textOf(info, '.vcr-remaining'));
+      const start = elapsed === null ? null : new Date(now - elapsed * 1000);
+      const end = siteTime(textOf(info, '.player-upcoming-time'), now) || (remaining === null ? null : new Date(+now + remaining * 1000));
+      const slot = start && end ? cableTimeSlot(start, end) : '';
+      const details = schedule.programDetails(channel, title);
+      return { title, year, slot, description: textOf(info, '.player-info-desc'), details };
     }
-    return 0;
-  }
 
-  // The browser ignores edit lists. A track whose list starts with an empty edit begins late (its audio would run early
-  // against the video), so the edit list is removed and the delay applied as a timestamp offset. Returns the delay in seconds.
-  function takeStartDelaySec(mp4, track) {
-    const trak = mp4.getTrackById(track.id);
-    const edits = trak && trak.edts && trak.edts.elst ? trak.edts.elst.entries : null;
-    if (!edits || edits.length < 2) return 0;
-    const movieTimescale = (mp4.moov && mp4.moov.mvhd && mp4.moov.mvhd.timescale) || 1000;
-    let emptySec = 0;
-    for (const edit of edits) {
-      if (edit.media_time === -1) { emptySec += edit.segment_duration / movieTimescale; continue; }
-      const delaySec = emptySec - edit.media_time / track.timescale;
-      if (!(delaySec > 0.001)) return 0;
-      trak.boxes = trak.boxes.filter(box => box.type !== 'edts');
-      return delaySec;
+    // During an ad break: the site's first UP NEXT program, with its details once looked up.
+    function siteNextProgram(channel) {
+      const shownNumber = textOf(document, '.stage-player-header .player-channel-num').replace(/\D/g, '');
+      const info = document.querySelector('.stage-player-info.stage-player-info--break');
+      if (!info || Number(shownNumber) !== channel.dial) return null;
+      const next = info.querySelector('.player-upcoming-item');
+      const title = next ? textOf(next, '.player-upcoming-title') : '';
+      if (!title) return null;
+      const start = siteTime(textOf(next, '.player-upcoming-time'), new Date());
+      const details = schedule.programDetails(channel, title);
+      return {
+        title: 'Up Next: ' + title, year: details ? details.year : '',
+        slot: start ? 'Starts at ' + clockTime(start) : '', description: details ? details.description : '', details,
+      };
     }
-    return 0;
+
+    const keyHint = action => (keys.label('banner') ? keys.label('banner') + ' - ' + action : '');
+    let shownChannel = null, hideTimer = 0, refreshTimer = 0;
+    // The 5 seconds count from when the tape plays; after a channel change, the new channel's tape.
+    let waitingForTape = false, waitingForNewTape = false, srcAtShow = null;
+    function tapePlaying() {
+      const wrap = document.querySelector('.stage-video-wrap');
+      const video = document.querySelector('.stage-video');
+      if (!wrap || !video) return false;
+      if (wrap.classList.contains('switching') || video.getAttribute('src') !== srcAtShow) waitingForNewTape = false;
+      return !waitingForNewTape && !wrap.classList.contains('switching') && !video.paused && video.readyState >= 3;
+    }
+    function tick() {
+      fill();
+      if (waitingForTape && tapePlaying()) {
+        waitingForTape = false;
+        hideTimer = setTimeout(hide, BANNER_MS);
+      }
+    }
+    function fill() {
+      const number = cableChannelNumber(shownChannel);
+      channelText.textContent = number + ' ' + shownChannel.name;
+      clockText.textContent = cableTimeNow();
+      const program = siteProgram(shownChannel) || siteNextProgram(shownChannel);
+      titleText.textContent = program ? program.title : '';
+      slotText.textContent = program ? program.slot : '';
+      icons.show(program && program.details);
+      descText.textContent = program ? (program.year ? '(' + program.year + ') ' : '') + program.description : '';
+    }
+    function hide() {
+      clearTimeout(hideTimer);
+      clearInterval(refreshTimer);
+      shownChannel = null;
+      if (banner) banner.hidden = true;
+    }
+    // Stays until the next key: INFO again hides it, a channel change shows the normal banner.
+    function expand() {
+      clearTimeout(hideTimer);
+      waitingForTape = false;
+      banner.classList.add('delve-cablebox-banner-expanded');
+      keysText.textContent = keyHint('Close Banner');
+    }
+    function show(channel, channelChanged) {
+      if (!ensureBanner()) return;
+      shownChannel = channel;
+      fill();
+      banner.classList.remove('delve-cablebox-banner-expanded');
+      keysText.textContent = keyHint('Expand Banner');
+      banner.hidden = false;
+      clearTimeout(hideTimer);
+      clearInterval(refreshTimer);
+      const video = document.querySelector('.stage-video');
+      srcAtShow = video && video.getAttribute('src');
+      waitingForTape = true;
+      waitingForNewTape = !!channelChanged;
+      tick();
+      refreshTimer = setInterval(tick, REFRESH_MS);
+    }
+    // INFO: banner hidden shows it, banner showing expands it, expanded hides it.
+    function info(channel) {
+      if (!banner || banner.hidden || !shownChannel) show(channel);
+      else if (!banner.classList.contains('delve-cablebox-banner-expanded')) expand();
+      else hide();
+    }
+    // A channel number being typed, or one with no channel.
+    function showInput(number, message) {
+      if (!ensureBanner()) return;
+      hide();
+      banner.classList.remove('delve-cablebox-banner-expanded');
+      channelText.textContent = number;
+      titleText.textContent = message;
+      clockText.textContent = cableTimeNow();
+      slotText.textContent = descText.textContent = '';
+      icons.show(null);
+      keysText.textContent = '\u00A0';   // keeps the line's height
+      banner.hidden = false;
+    }
+    function showMessage(channel, message) {
+      showInput(cableChannelNumber(channel) + ' ' + channel.name, message);
+      hideTimer = setTimeout(hide, BANNER_MS);
+    }
+    return { show, info, hide, showInput, showMessage };
   }
 
-  // MP4Box writes a corrupt init segment when a video entry holds a uuid box, so those boxes are dropped first.
-  function dropUuidBoxes(mp4, track) {
-    const trak = mp4.getTrackById(track.id);
-    const stsd = trak && trak.mdia && trak.mdia.minf && trak.mdia.minf.stbl && trak.mdia.minf.stbl.stsd;
-    if (stsd && stsd.entries) stsd.entries.forEach(entry => { if (entry.boxes) entry.boxes = entry.boxes.filter(box => box.type !== 'uuid'); });
-  }
+  // ---------------------------------------------------------------------------
+  // Cable box schedule: the next 24 hours of every channel, read from the site's own /schedule grid in an unseen frame
+  // (every program's card is opened: a marathon's card lists its programs), plus program details from data.spelunkr.tv.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function startCableSchedule(getJSON, subtitlesPath) {
+    const DATA_BASE = 'https://data.spelunkr.tv/';
+    const marksFor = createCableProgramMarks(getJSON, DATA_BASE, subtitlesPath);
+    const tapeHeight = createCableTapeHeights(getJSON);
+    const definitionOf = height => (height > 0 ? cableDefinitions().find(({ fromLines }) => height >= fromLines).name : '');
+    const SCHEDULE_URL = '/schedule?delve-schedule';   // the marker keeps Delve out of the frame
+    const AHEAD_MS = 24 * 3600 * 1000;
+    const STALE_MS = 30 * 60 * 1000;
+    const MAX_LATER_PRESSES = 60;
+    const WAIT_MS = 20000, POLL_MS = 8;
+    const MAX_MISSING_CARDS = 3;
+    const ROWS_WAIT_MS = 5000;
 
-  // Audio sync applies only with Audio tweaks on; switching them refetches the running stream at the new offset.
-  const appliedSyncMs = () => (settings.audioOn ? settings.syncMs : 0);
-  let syncAudioOn = null;
-  function resyncOnAudioSwitch() {
-    if (syncAudioOn !== null && syncAudioOn !== settings.audioOn && settings.syncMs) resyncAudioStream(0);
-    syncAudioOn = settings.audioOn;
-  }
+    const MOVIE_CELLS_ON = false;   // off until movies can be told apart more reliably
+    // The site has no program types: a movie is a long program outside a series, on a film channel or with a director.
+    const FILM_CHANNEL_MOVIE_MINUTES = 40, OTHER_MOVIE_MINUTES = 60;
+    function isMovie(channel, item, detail) {
+      if (item.show || detail.season || detail.episode) return false;
+      const minutes = ((item.outS || item.duration) - (item.inS || 0)) / 60;
+      if (channel.family === 'film') return minutes >= FILM_CHANNEL_MOVIE_MINUTES;
+      return !!detail.director && minutes >= OTHER_MOVIE_MINUTES;
+    }
 
-  function startAudioStream(video, url) {
-    stopAudioStream();
-    resetLeveler(url);
-    if (monoDetection) monoDetection.sounds = [];
-    if (humDetection) humDetection = { spectrumSum: null, ticks: 0 };
-    const mediaSource = new MediaSource();
-    const objectUrl = URL.createObjectURL(mediaSource);
-    const mp4 = MP4Box.createFile();
-    const sourceBuffers = {}, queues = {}, trackStartDelaySec = {}, audioTrackIds = [];
-    const trackIds = [], trackById = {}, cursor = {}, fedUntilSec = {};   // per track: MP4Box track, next sample to fetch, seconds fetched up to
-    let fileSize = 0, nextOffset = 0, skippedMdat = 0, flushing = false, syncTimer = 0, ready = false, stopped = false, request = null, requestId = 0, finishTimer = 0, failedRequests = 0;
+    // Screens waiting for details; each is told once for all the programs found together.
+    const waitingByProgram = new Map(), toTell = new Set();
+    function tellWaiting(key) {
+      if (!toTell.size) setTimeout(() => {
+        const listeners = [...toTell];
+        toTell.clear();
+        listeners.forEach(listener => listener());
+      }, 0);
+      (waitingByProgram.get(key) || []).forEach(listener => toTell.add(listener));
+      waitingByProgram.delete(key);
+    }
 
-    const stop = () => {
-      stopped = true;
-      requestId++;
-      if (request && request.abort) request.abort();
-      request = null;
-      clearInterval(bufferTimer); clearInterval(finishTimer); clearTimeout(syncTimer);
-      video.removeEventListener('seeking', onSeeking);
-      video.removeEventListener('loadeddata', onLoaded);
-      video.removeEventListener('error', onVideoError);
-      URL.revokeObjectURL(objectUrl);
-      audioStreamUrl = '';
-      stopAudioStream = () => {}; resyncAudioStream = () => {};
-      syncAudioPanel();   // Hold level is only available with a stream
-    };
-    const fail = (reason, networkFailure) => {
-      if (stopped) return;
-      const staleObjectUrl = objectUrl;
-      stop();
-      if (networkFailure && audioGraph) {   // the graph would play the site's own stream as silence, so try the swap again first
-        if (swapRetries.url !== url) swapRetries = { url, count: 0 };
-        if (++swapRetries.count <= STREAM_SWAP_RETRIES) {
-          console.warn('[delve] ' + reason + '; trying the stream again (' + swapRetries.count + ' of ' + STREAM_SWAP_RETRIES + ')');
-          setTimeout(() => { if (video.src === staleObjectUrl && !audioStreamUrl) startAudioStream(video, url); }, STREAM_SWAP_RETRY_DELAY_MS);
+    // { year, description, director, stars, mature, isNew, subtitled, definition, movie } from the channel's data.spelunkr.tv details, or null until found.
+    // definition is a cableDefinitions() name or '' (unknown), and null while archive.org is asked.
+    const detailsByProgram = new Map(), versionFiles = new Map();
+    let warnedDetails = false;
+    function versionData(version) {
+      if (!versionFiles.has(version.manifest)) {
+        versionFiles.set(version.manifest, Promise.all([getJSON(DATA_BASE + version.manifest), getJSON(DATA_BASE + version.details)])
+          .catch(err => { versionFiles.delete(version.manifest); throw err; }));
+      }
+      return versionFiles.get(version.manifest);
+    }
+    function programDetails(channel, title, onFound) {
+      const key = channel.id + '\n' + title;
+      const known = detailsByProgram.get(key);
+      if (known && known.definition !== null) return known;
+      if (onFound) waitingByProgram.set(key, (waitingByProgram.get(key) || new Set()).add(onFound));
+      if (detailsByProgram.has(key)) return known;
+      detailsByProgram.set(key, null);
+      const now = Date.now();
+      const notYetInEffect = version => (version.effectiveAtMs <= now ? 0 : 1);
+      const versions = (channel.versions || []).filter(version => version && version.manifest && version.details)
+        .sort((a, b) => notYetInEffect(a) - notYetInEffect(b) || b.v - a.v);
+      (async () => {
+        for (const version of versions) {
+          const [[manifest, details], marksOf] = await Promise.all([versionData(version), marksFor(version)]);
+          const index = (manifest.items || []).findIndex(item => item.title === title);
+          if (index === -1) continue;
+          const item = manifest.items[index], detail = (details.items || [])[index] || {};
+          const year = item.year || detail.year;
+          const height = tapeHeight(item);
+          const program = {
+            year: year ? String(year) : '',
+            description: typeof detail.description === 'string' ? detail.description : '',
+            director: typeof detail.director === 'string' ? detail.director : '',
+            stars: Array.isArray(detail.stars) ? detail.stars.filter(star => typeof star === 'string') : [],
+            mature: item.mature === true, ...marksOf(item), definition: height instanceof Promise ? null : definitionOf(height),
+            movie: isMovie(channel, item, detail),
+          };
+          detailsByProgram.set(key, program);
+          tellWaiting(key);
+          program.definition = definitionOf(await height);
+          tellWaiting(key);
           return;
         }
+      })().catch(() => {
+        if (warnedDetails) return;
+        warnedDetails = true;
+        console.warn('[delve] data.spelunkr.tv program details not loaded; Cable box program descriptions unavailable');
+      });
+      return null;
+    }
+    const isMovieTitle = (channel, title, onFound) => MOVIE_CELLS_ON && (programDetails(channel, title, onFound) || { movie: false }).movie;
+
+    // "4:43 PM" on the day that puts it nearest `near` (ms).
+    function clockNear(text, near) {
+      const match = /(\d{1,2}):(\d{2})\s*([AP]M)/i.exec(text || '');
+      if (!match) return null;
+      const time = new Date(near);
+      time.setHours(Number(match[1]) % 12 + (match[3].toUpperCase() === 'PM' ? 12 : 0), Number(match[2]), 0, 0);
+      let best = +time;
+      for (const days of [-1, 1]) {
+        const other = +time + days * 86400000;
+        if (Math.abs(other - near) < Math.abs(best - near)) best = other;
       }
-      console.warn('[delve] ' + reason + '; Audio tweaks unavailable for this stream');
-      audioSkippedUrl = url;
-      video.src = url;
-    };
-    stopAudioStream = stop;
-    audioStreamUrl = url;
-    syncAudioPanel();
+      return best;
+    }
+    const waitFor = (test, ms = WAIT_MS) => new Promise(resolve => {
+      const started = Date.now();
+      (function poll() {
+        const found = test();
+        if (found || Date.now() - started > ms) resolve(found || null);
+        else setTimeout(poll, POLL_MS);
+      })();
+    });
 
-    const appendNext = id => {
-      const buffer = sourceBuffers[id], queue = queues[id];
-      if (stopped || !buffer || buffer.updating || !queue.length) return;
-      try { buffer.appendBuffer(queue[0]); queue.shift(); } catch (e) {
-        if (mediaSource.readyState === 'closed') stop();   // the site replaced the source
-        else if (e.name === 'QuotaExceededError') setTimeout(() => appendNext(id), STREAM_FULL_RETRY_MS);   // this track is full (its data runs far ahead of the other track's); playing frees room
-        else fail('stream append failed (' + e.name + ')');
+    // channelId -> Map(start minute -> listing: { title, start, end, shows }); shows is a marathon's programs [{ title, start }],
+    // empty for a single program and null until its card was opened.
+    let byChannel = new Map(), loadedAt = 0, loading = null, firstReadDone = false;
+    const listeners = [];
+    const minuteOf = ms => Math.floor(ms / 60000);
+    function addListing(channelId, title, start, end) {
+      if (!byChannel.has(channelId)) byChannel.set(channelId, new Map());
+      const listings = byChannel.get(channelId), known = listings.get(minuteOf(start));
+      if (known && known.title === title) {
+        known.end = end;
+        return known;
       }
-    };
+      const listing = { title, start, end, shows: null };
+      listings.set(minuteOf(start), listing);
+      return listing;
+    }
 
-    const bufferedAheadSec = () => {
-      for (let i = 0; i < video.buffered.length; i++) {
-        if (video.currentTime >= video.buffered.start(i) && video.currentTime <= video.buffered.end(i)) return video.buffered.end(i) - video.currentTime;
+    // Upcoming listings an earlier read found and this one did not, up to the last one it saw on each channel.
+    function dropMissing(readListings) {
+      for (const listings of byChannel.values()) {
+        const lastRead = Math.max(0, ...[...listings.values()].filter(listing => readListings.has(listing)).map(listing => listing.start));
+        for (const [minute, listing] of listings) {
+          if (!readListings.has(listing) && listing.start > Date.now() && listing.start <= lastRead) listings.delete(minute);
+        }
       }
-      return 0;
+    }
+
+    const gridPosition = doc => {
+      const track = doc.querySelector('.sgrid-row--head .sgrid-track'), tick = doc.querySelector('.sgrid-row--head .sgrid-tick');
+      return (track ? track.style.left : '') + ' ' + (tick ? tick.textContent : '');
     };
 
-    const finishWhenAppended = () => {
-      if (mediaSource.readyState !== 'open' || finishTimer) return;
-      finishTimer = setInterval(() => {
-        const busy = Object.values(sourceBuffers).some(b => b.updating) || Object.values(queues).some(q => q.length);
-        if (busy) return;
-        clearInterval(finishTimer);
-        if (mediaSource.readyState === 'open') mediaSource.endOfStream();
-      }, 100);
+    async function readFrame(doc) {
+      const grid = await waitFor(() => [...doc.querySelectorAll('.sgrid-seg button.sched-key')].find(key => key.textContent.trim() === 'Grid'));
+      if (!grid) throw new Error('no Grid key');
+      grid.click();
+      const sixHours = await waitFor(() => doc.querySelector('button.sched-key[aria-label="Show 6 hours"]'), 3000);
+      if (sixHours) sixHours.click();
+      if (!await waitFor(() => doc.querySelector('.sgrid-row[data-channel] .sgrid-cell'))) throw new Error('no grid cells');
+      // The site fills the rows a few at a time.
+      await waitFor(() => [...doc.querySelectorAll('.sgrid-row[data-channel]')].every(row => row.querySelector('.sgrid-cell')), ROWS_WAIT_MS);
+
+      let missingCards = 0;
+      async function openCard({ cell, listing }) {
+        if (listing.shows || listing.end <= Date.now() || missingCards >= MAX_MISSING_CARDS || !cell.isConnected) return;
+        cell.click();
+        const card = await waitFor(() => doc.querySelector('.sgrid-card .scard[data-start]'), 2000);
+        if (!card) {
+          missingCards++;
+          if (missingCards === MAX_MISSING_CARDS) console.warn('[delve] spelunkr.tv/schedule program cards not found; Cable box marathon programs unavailable');
+          return;
+        }
+        const exactStart = Number(card.getAttribute('data-start'));
+        if (minuteOf(exactStart) === minuteOf(listing.start)) listing.start = exactStart;
+        let showStart = exactStart;
+        listing.shows = [...card.querySelectorAll('.scard-shows li')].map(show => {
+          const at = show.querySelector('.scard-show-at');
+          showStart = clockNear(at ? at.textContent : '', showStart);
+          return { title: show.textContent.slice(at ? at.textContent.length : 0).trim(), start: showStart };
+        }).filter(show => show.title && Number.isFinite(show.start));
+        const [firstShow] = listing.shows;
+        if (firstShow && minuteOf(firstShow.start) === minuteOf(exactStart)) firstShow.start = exactStart;
+        const close = card.querySelector('.scard-close');
+        if (close) close.click();
+        await waitFor(() => !doc.querySelector('.sgrid-card .scard'), 1000);
+      }
+      async function openCards(found) {
+        for (const each of found) await openCard(each);
+      }
+
+      const readListings = new Set();
+      let tickReference = Date.now();
+      const until = Date.now() + AHEAD_MS;
+      for (let presses = 0; presses <= MAX_LATER_PRESSES; presses++) {
+        const ticks = [...doc.querySelectorAll('.sgrid-row--head .sgrid-tick')];
+        if (ticks.length < 2) throw new Error('no time ticks');
+        const firstTick = clockNear(ticks[0].textContent, tickReference);
+        tickReference = firstTick;
+        const msPerPercent = (clockNear(ticks[1].textContent, firstTick) - firstTick) / (parseFloat(ticks[1].style.left) - parseFloat(ticks[0].style.left));
+        const timeAt = percent => firstTick + (percent - parseFloat(ticks[0].style.left)) * msPerPercent;
+        let latest = 0;
+        const found = [];
+        for (const row of doc.querySelectorAll('.sgrid-row[data-channel]')) {
+          const channelId = row.getAttribute('data-channel');
+          for (const cell of row.querySelectorAll('.sgrid-cell')) {
+            const left = parseFloat(cell.style.left), width = parseFloat(String(cell.style.width).replace(/^calc\(/, ''));
+            const estimate = timeAt(left), end = Math.round(timeAt(left + width) / 1000) * 1000;   // percentages miss whole seconds slightly
+            const start = clockNear((/, (\d{1,2}:\d{2}\s*[AP]M) on [^,]*$/i.exec(cell.getAttribute('aria-label') || '') || [])[1], estimate);
+            if (start === null) continue;
+            latest = Math.max(latest, start);
+            const title = cell.getAttribute('title');
+            if (!title) continue;
+            const listing = addListing(channelId, title, start, end);
+            readListings.add(listing);
+            found.push({ cell, listing });
+          }
+        }
+        found.sort((a, b) => a.listing.start - b.listing.start);
+        if (!firstReadDone) {   // the guide waits only for the cards of the programs on now
+          await openCards(found.filter(({ listing }) => listing.start <= Date.now()));
+          firstReadDone = true;
+          listeners.forEach(listener => listener());
+        }
+        await openCards(found);
+        if (presses === 0) listeners.forEach(listener => listener());
+        if (latest >= until) break;
+        const later = doc.querySelector('button.sched-key[aria-label="Later"]');
+        if (!later || later.disabled) break;
+        // The grid takes about a quarter second to move after each press.
+        const before = gridPosition(doc);
+        later.click();
+        await waitFor(() => gridPosition(doc) !== before, 2000);
+      }
+      dropMissing(readListings);
+      loadedAt = Date.now();
+      listeners.forEach(listener => listener());
+    }
+
+    function load() {
+      if (loading) return loading;
+      if (loadedAt && Date.now() - loadedAt < STALE_MS) return Promise.resolve();
+      const frame = document.createElement('iframe');
+      frame.src = SCHEDULE_URL;
+      frame.tabIndex = -1;
+      frame.setAttribute('aria-hidden', 'true');
+      frame.style.cssText = 'position: fixed; left: -10000px; top: 0; width: 1280px; height: 800px; border: 0; opacity: 0; pointer-events: none;';
+      loading = new Promise((resolve, reject) => {
+        frame.addEventListener('load', () => readFrame(frame.contentDocument).then(resolve, reject), { once: true });
+        (document.body || root).appendChild(frame);
+      })
+        .catch(() => console.warn('[delve] spelunkr.tv/schedule grid not read; Cable box guide listings unavailable'))
+        .finally(() => { frame.remove(); loading = null; firstReadDone = true; });
+      return loading;
+    }
+
+    // The channel's programs overlapping [from, to), in time order: { title, start, end, airEnd, shows };
+    // shows is a grouped marathon's programs, else null.
+    // end is the next one's start; airEnd leaves out the break before it. Inside a marathon the breaks are unknown.
+    function programs(channelId, from, to, { groupMarathons = false } = {}) {
+      const list = [...(byChannel.get(channelId) || new Map()).values()].flatMap(({ title, start, end, shows }) => {
+        const isMarathon = !!shows && shows.length > 0;
+        if (!isMarathon || groupMarathons) return [{ title, start, airEnd: end, shows: isMarathon ? shows : null }];
+        return shows.map((show, index) => ({ ...show, airEnd: index === shows.length - 1 ? end : NaN, shows: null }));
+      }).sort((a, b) => a.start - b.start);
+      return list.map((program, index) => {
+        const end = index + 1 < list.length ? list[index + 1].start : program.airEnd;
+        return { ...program, end, airEnd: program.airEnd < end ? program.airEnd : end };
+      }).filter(program => program.start < to && (program.end > from || Number.isNaN(program.end)));
+    }
+    // The upcoming airing of a title nearest to a time: null when there is none, undefined while that can't be told.
+    function upcomingAiring(channelId, title, near) {
+      const listings = [...(byChannel.get(channelId) || new Map()).values()];
+      if (!loadedAt || !listings.length) return undefined;
+      const now = Date.now();
+      const [nearest] = [false, true].flatMap(groupMarathons => programs(channelId, now, Infinity, { groupMarathons }))
+        .filter(program => program.title === title && program.start > now)
+        .sort((a, b) => Math.abs(a.start - near) - Math.abs(b.start - near));
+      if (nearest) return nearest;
+      const isInUnreadListing = listings.some(({ start, end, shows }) => !shows && start <= near && end > near);
+      return isInUnreadListing ? undefined : null;
+    }
+    // True once there are listings to show, or the first read failed.
+    const isReady = () => firstReadDone;
+    return { load, isReady, programs, upcomingAiring, programDetails, isMovieTitle, onUpdate: listener => listeners.push(listener) };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Cable box grid guide: program info top left, the playing channel top right, five channel rows by three half-hours,
+  // and a line of key hints. Opened from Favorites, or after the Favorites key, it lists only favorite channels. Listings come from startCableSchedule; keys come from 14-cablebox.js.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function startCableGuide({ schedule, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, keys, watch, showInfo }) {
+    const ROWS = 5;
+    const noFavoritesText = () => 'You have no favorite channels. To add one, open a program\'s information in the guide' + (keys.label('info') ? ' (' + keys.label('info') + ')' : '') + ', then choose the heart.';
+    const REFRESH_MS = 15000;
+    const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
+    const GUIDE_CSS = `
+.delve-cablebox-guide {
+  --u: var(--cb-u);
+  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; background: #000;
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font);
+  text-align: left;
+}
+.delve-cablebox-guide[hidden] { display: none; }
+.delve-cablebox-guide-box { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--cb-header-height) 5.7% 1fr 6.6%; }
+.delve-cablebox-guide-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; }
+.delve-cablebox-guide-bar {
+  display: flex; align-items: last baseline; justify-content: space-between; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
+  background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
+}
+.delve-cablebox-guide-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
+.delve-cablebox-guide-heading { display: flex; flex-direction: column; line-height: 1.15; white-space: nowrap; }
+.delve-cablebox-guide-heading > .delve-cablebox-guide-clock { align-self: flex-end; }
+.delve-cablebox-guide-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
+.delve-cablebox-guide-info {
+  display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr; gap: var(--cb-info-gap); line-height: var(--cb-info-line-height);
+  padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
+  color: var(--cb-info-text); min-height: 0; overflow: hidden;
+}
+.delve-cablebox-guide-info-title { color: var(--cb-highlight); }
+.delve-cablebox-guide-info-title, .delve-cablebox-guide-info-slot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-guide-info-channel { text-align: right; white-space: nowrap; }
+.delve-cablebox-guide-info-slot { grid-area: 2 / 1 / auto / -1; }   /* the whole line, so a long channel name can't cut it off */
+.delve-cablebox-guide-icons { grid-area: 2 / 2; justify-self: end; }
+.delve-cablebox-guide-info-desc {
+  grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;
+}
+.delve-cablebox-guide-info--channel > :not(.delve-cablebox-guide-about, .delve-cablebox-guide-info-desc), .delve-cablebox-guide-about[hidden] { display: none; }
+.delve-cablebox-guide-about { grid-column: 1 / 3; display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
+.delve-cablebox-guide-about-icon { flex: none; width: calc(var(--u) * 7.2); height: calc(var(--u) * 7.2); }
+.delve-cablebox-guide-about-text { flex: 1; min-width: 0; }
+.delve-cablebox-guide-about-text > .delve-cablebox-guide-about-number { display: flex; justify-content: space-between; }
+.delve-cablebox-guide-about-number svg { width: 1em; height: 1em; margin-right: .3em; vertical-align: -.12em; }
+.delve-cablebox-guide-about-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-guide-keys {
+  display: flex; align-items: center; padding-left: var(--cb-text-left); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
+  font-size: var(--cb-size-hint); white-space: pre;
+}
+/* On a tall window the rows have room to keep a cut-off third title line out of view. */
+@media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-guide .delve-cablebox-guide-cell > span { line-height: 1.2; padding-bottom: 0; } }
+.delve-cablebox-guide-empty { grid-row: 1 / -1; align-self: center; padding: 0 calc(var(--u) * 8); text-align: center; line-height: 1.3; }
+/* Until the channels and listings are in: only the top bar and the time row. */
+.delve-cablebox-guide--loading .delve-cablebox-guide-rows { background: var(--cb-bar); }
+.delve-cablebox-guide--loading .delve-cablebox-guide-info > * { visibility: hidden; }
+.delve-cablebox-guide--loading:not(.delve-cablebox-guide--no-favorites) .delve-cablebox-guide-keys { color: transparent; text-shadow: none; }
+`;
+
+    const node = (tag, className, text) => {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text != null) element.textContent = text;
+      return element;
     };
 
-    const retryChunk = reason => {
-      if (++failedRequests > STREAM_RETRIES) { fail(reason, true); return; }
-      const timer = setTimeout(() => { request = null; fetchNextChunk(); }, STREAM_RETRY_DELAY_MS);
-      request = { abort: () => clearTimeout(timer) };   // holds off new requests while waiting
-    };
+    const watcherCount = createCableWatcherCount();
+    let favoritesOnly = false;
+    const listedChannels = () => (favoritesOnly ? visibleChannels().filter(channel => favorites.has(channel.id)) : visibleChannels());
+    const noFavorites = () => favoritesOnly && visibleChannels().length > 0 && !listedChannels().length;
+    const rows = createCableGuideRows({ doubleRowCount: ROWS, guideSetup, schedule, visibleChannels: listedChannels, currentChannelId, favorites, hasReminder, onDetails: render });
+    const isLoading = () => rows.isLoading() && !noFavorites();
+    const { selectedChannel, selectedProgram } = rows;
+    let guide = null, parts = null, refreshTimer = 0;
+    function ensureGuide() {
+      if (guide || !document.body) return guide;
+      const style = document.createElement('style');
+      style.textContent = GUIDE_CSS;
+      root.appendChild(style);
+      rows.addStyle();
+      parts = {
+        heading: node('span'),
+        clock: node('span', 'delve-cablebox-guide-clock'),
+        title: node('div', 'delve-cablebox-guide-info-title'),
+        channel: node('div', 'delve-cablebox-guide-info-channel'),
+        slot: node('div', 'delve-cablebox-guide-info-slot'),
+        icons: createCableProgramIcons('delve-cablebox-guide-icons'),
+        about: node('div', 'delve-cablebox-guide-about'),
+        desc: node('div', 'delve-cablebox-guide-info-desc'),
+        info: node('div', 'delve-cablebox-guide-info'),
+        keys: node('div', 'delve-cablebox-guide-keys'),
+      };
+      const logo = node('img', 'delve-cablebox-guide-logo');
+      logo.src = LOGO_URL;
+      logo.alt = '';
+      const bar = node('div', 'delve-cablebox-guide-bar');
+      const heading = node('div', 'delve-cablebox-guide-heading');
+      heading.append(parts.heading, parts.clock);
+      bar.append(node('span', 'delve-cablebox-guide-name', 'Spelunkr'), heading, logo);
+      parts.info.append(parts.title, parts.channel, parts.slot, parts.icons.element, parts.about, parts.desc);
+      const panel = node('div', 'delve-cablebox-guide-panel');
+      panel.append(bar, parts.info);
+      const box = node('div', 'delve-cablebox-guide-box');
+      box.append(panel, rows.times, rows.list, parts.keys);
+      guide = node('div', 'delve-cablebox-guide');
+      guide.hidden = true;
+      guide.appendChild(box);
+      document.body.appendChild(guide);
+      return guide;
+    }
 
-    const requestRange = (start, end, onData) => {
-      const id = ++requestId;
-      request = GM_xmlhttpRequest({
-        method: 'GET', url, headers: { Range: 'bytes=' + start + '-' + end }, responseType: 'arraybuffer',
-        onload: response => {
-          if (id !== requestId) return;
-          request = null;
-          const total = /content-range:\s*bytes\s+\d+-\d+\/(\d+)/i.exec(response.responseHeaders);
-          if (response.status !== 206 || !total) { retryChunk('stream request returned HTTP ' + response.status + ' instead of a byte range'); return; }
-          fileSize = parseInt(total[1], 10);
-          const data = response.response;
-          if (!data || !data.byteLength) { retryChunk('stream returned no data'); return; }
-          failedRequests = 0;
-          data.fileStart = start;
-          onData(data);
+    function keyHints() {
+      const hint = (ids, does) => (ids.every(keys.label) ? ids.map(keys.label).join('/') + ' - ' + does : '');
+      const channelKeys = noFavorites() ? [] : [hint(['up', 'left', 'down', 'right'], 'Move'), hint(['previousPage', 'nextPage'], 'Page'), hint(['select'], 'Watch')];
+      return [...channelKeys, hint(['favorites'], favoritesOnly ? 'All Channels' : 'Favorites'), 'Esc - Close'].filter(Boolean).join('    ');
+    }
+    function render() {
+      if (!guide || guide.hidden) return;
+      parts.clock.textContent = cableTimeNow();
+      parts.heading.textContent = favoritesOnly ? 'Favorites' : 'TV Listings';
+      parts.keys.textContent = keyHints();
+      rows.render();
+      if (noFavorites()) rows.list.replaceChildren(node('div', 'delve-cablebox-guide-empty', noFavoritesText()));
+      guide.classList.toggle('delve-cablebox-guide--loading', rows.isLoading());
+      guide.classList.toggle('delve-cablebox-guide--no-favorites', noFavorites());
+      if (rows.isLoading()) return;
+      const channel = selectedChannel(), program = selectedProgram();
+      const showsChannel = !!channel && rows.isOnChannel();
+      parts.info.classList.toggle('delve-cablebox-guide-info--channel', showsChannel);
+      parts.about.hidden = !showsChannel;
+      if (showsChannel) {
+        const text = node('div', 'delve-cablebox-guide-about-text');
+        const number = node('div', 'delve-cablebox-guide-about-number');
+        number.append(node('span', '', cableChannelNumber(channel)), watcherCount(channel));
+        text.append(number, node('div', '', channel.name));
+        parts.about.replaceChildren(...[cableChannelIcon(channel, 'delve-cablebox-guide-about-icon'), text].filter(Boolean));
+        parts.desc.textContent = channel.description;
+        return;
+      }
+      parts.channel.textContent = channel ? cableChannelNumber(channel) + ' ' + channel.name : '';
+      parts.title.textContent = program ? program.title : '';
+      parts.slot.textContent = program && Number.isFinite(program.end) ? cableTimeSlot(program.start, program.end) : '';
+      const details = channel && program && !program.shows ? schedule.programDetails(channel, program.title, render) : null;
+      parts.icons.show(details);
+      if (program && program.shows) parts.desc.textContent = cableMarathonTitles(program);
+      else parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
+    }
+
+    function open(options) {
+      if (!ensureGuide()) return;
+      favoritesOnly = !!options && options.favoritesOnly;
+      rows.startNow();
+      root.classList.add('delve-cablebox-guide-open');
+      guide.hidden = false;
+      render();
+      clearInterval(refreshTimer);
+      refreshTimer = setInterval(render, REFRESH_MS);
+      schedule.load().then(render);
+    }
+    function close() {
+      clearInterval(refreshTimer);
+      root.classList.remove('delve-cablebox-guide-open');
+      if (guide) guide.hidden = true;
+    }
+    const isOpen = () => !!guide && !guide.hidden;
+
+    function highlight(channel) {
+      rows.highlight(channel);
+      render();
+    }
+
+    // After the program screen, where a favorite can be removed.
+    function refreshChannels() {
+      if (!isOpen() || rows.isLoading()) return;
+      rows.refreshChannels();
+      render();
+    }
+
+    // A key while the guide is open; true when the guide used it.
+    function key(name) {
+      if (name === 'Escape') close();
+      else if (name === 'Favorites' && !isLoading()) {
+        favoritesOnly = !favoritesOnly;
+        rows.changeList();
+      } else if (rows.isLoading()) return false;
+      else if (name === 'Enter') {
+        const channel = selectedChannel();
+        close();
+        if (channel) watch(channel);
+        return true;
+      } else if (name === 'Info') {
+        const channel = selectedChannel(), program = selectedProgram();
+        if (channel) showInfo(channel, program);
+        return true;
+      } else if (!rows.move(name)) return false;
+      render();
+      return true;
+    }
+    schedule.onUpdate(render);
+    return { open, close, isOpen, isLoading, listedChannels, highlight, refreshChannels, key, render };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Cable box program view (I in the guide): the guide's top bar and picture, the highlighted program's title, time
+  // slot, channel and rating, its whole description, and a strip of action buttons (Back, Other Airtimes, Watch while it airs or Reminder before, and Favorite).
+  // Opened without a program it is the channel's own screen, with the channel's whole description,
+  // its line-up version and a button to its listings. A marathon's screen has its programs to pick from instead of a description.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function startCableProgramView({ schedule, favorites, reminders, watch, openAirtimes, openListings, closed }) {
+    const REFRESH_MS = 15000;
+    const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
+    const VIEW_CSS = `
+.delve-cablebox-program {
+  --u: var(--cb-u);
+  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; display: grid; grid-template-rows: var(--cb-header-height) 1fr var(--cb-actions-height);
+  background: var(--cb-bar); color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font);
+  text-align: left;
+}
+.delve-cablebox-program[hidden] { display: none; }
+.delve-cablebox-program-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; }
+.delve-cablebox-program-bar {
+  display: flex; align-items: last baseline; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
+  background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
+}
+.delve-cablebox-program-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
+.delve-cablebox-program-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
+.delve-cablebox-program-info {
+  display: grid; grid-template-columns: 1fr auto; align-content: start; gap: var(--cb-info-gap);
+  padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
+  color: var(--cb-info-text); line-height: var(--cb-info-line-height); min-height: 0; overflow: hidden;
+}
+.delve-cablebox-program-title, .delve-cablebox-program-slot, .delve-cablebox-program-channel-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-program-title { grid-column: 1 / 3; color: var(--cb-highlight); }
+.delve-cablebox-program .delve-cablebox-program-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+@media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-program .delve-cablebox-program-title { -webkit-line-clamp: none; } }
+.delve-cablebox-program .delve-cablebox-program-info > div:empty { display: none; }   /* a channel has no title or slot: no gaps for them */
+.delve-cablebox-program-channel { grid-column: 1 / 3; display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
+.delve-cablebox-program-channel-icon { flex: none; width: calc(var(--u) * 7.2); height: calc(var(--u) * 7.2); }
+.delve-cablebox-program-channel-text { flex: 1; min-width: 0; }
+.delve-cablebox-program-channel-text > .delve-cablebox-program-channel-number { display: flex; justify-content: space-between; }
+.delve-cablebox-program-desc {
+  padding: calc(var(--u) * 0.5) calc(var(--cb-width) * 0.09) calc(var(--u) * 0.5) var(--cb-text-left); border-top: var(--cb-divider-width) solid var(--cb-divider);
+  line-height: 1.2; min-height: 0; overflow: hidden;
+}
+${cableMarathonCss()}
+${cableButtonStripCss()}`;
+    const SVG = 'http://www.w3.org/2000/svg';
+    const ICONS = {   // [tag, attributes] on a 24-unit square
+      back: [['path', { d: cableBackPath(), fill: 'currentColor', stroke: 'none' }]],
+      nextPage: [['path', { d: 'M2 7.5h20L12 17.5z', fill: 'currentColor', stroke: 'none' }]],
+      previousPage: [['path', { d: 'M2 16.5h20L12 6.5z', fill: 'currentColor', stroke: 'none' }]],
+      airtimes: [['path', { d: cableClockPath(), fill: 'currentColor', stroke: 'none' }]],
+      listings: [['path', { d: cableListByChannelPath(), fill: 'currentColor', stroke: 'none' }]],
+      watch: [['path', { d: 'M1 12C4.8 7.9 8.3 6.2 12 6.2S19.2 7.9 23 12c-3.8 4.1-7.3 5.8-11 5.8S4.8 16.1 1 12zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z', fill: 'currentColor', 'fill-rule': 'evenodd', stroke: 'none' }]],
+      reminder: [['path', { d: cableBellPath(), fill: 'currentColor', stroke: 'none' }]],
+      favorite: [['path', { d: cableHeartPath(), fill: 'currentColor' }]],
+    };
+    const ACTIONS = {
+      back: { get label() { return shown.backLabel; }, press: () => leave() },
+      nextPage: { label: 'Next page', press: () => { shown.lineup.turnPage(1); render(); } },
+      previousPage: { label: 'Previous page', press: () => { shown.lineup.turnPage(-1); render(); } },
+      airtimes: {
+        label: 'View upcoming times for this title',
+        press: () => { const { channel, program } = shown; openAirtimes({ channel, program }, closeForNow()); },
+      },
+      listings: {
+        label: 'View listings for this channel',
+        press: () => { const { channel } = shown; openListings(channel, closeForNow()); },
+      },
+      watch: { label: 'Watch this channel', press: () => { const channel = shown.channel; close(); watch(channel); } },
+      reminder: {
+        get label() {
+          const reminder = reminders.find(shown.channel, shown.program);
+          return reminder ? (reminder.autoTune ? 'Auto Tune' : 'Reminder') + ' is on. Select to remove it' : 'Set a reminder for this program';
         },
-        onerror: () => { if (id !== requestId) return; request = null; retryChunk('stream request failed'); },
-      });
+        press: () => reminders.toggle(shown.channel, shown.program),
+      },
+      favorite: {
+        get label() {
+          const { id, name } = shown.channel, channelName = name || 'channel ' + cableChannelNumber(shown.channel);
+          return favorites.has(id) ? 'Remove ' + channelName + ' from favorites' : 'Add ' + channelName + ' to favorites';
+        },
+        press: () => { favorites.toggle(shown.channel.id); render(); },
+      },
     };
 
-    // Until MP4Box has the index, read the file from the front (or past a leading mdat box to an index at the end).
-    const fetchIndexChunk = () => {
-      if (fileSize && nextOffset >= fileSize) { fail('stream index not found'); return; }
-      const start = nextOffset;
-      requestRange(start, fileSize ? Math.min(start + STREAM_CHUNK_BYTES, fileSize) - 1 : start + STREAM_CHUNK_BYTES - 1, data => {
-        if (start === 0) skippedMdat = offsetAfterLeadingMdat(data);
-        nextOffset = start === 0 && skippedMdat ? skippedMdat : start + data.byteLength;
-        mp4.appendBuffer(data);
-        if (!ready) fetchNextChunk(); else setTimeout(fetchIfNeeded, 100);
-      });
+    const node = (tag, className, text) => {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text != null) element.textContent = text;
+      return element;
     };
+    function icon(name) {
+      const svg = document.createElementNS(SVG, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2.6');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      svg.setAttribute('aria-hidden', 'true');
+      for (const [tag, attributes] of ICONS[name]) {
+        const shape = document.createElementNS(SVG, tag);
+        for (const attribute in attributes) shape.setAttribute(attribute, attributes[attribute]);
+        svg.appendChild(shape);
+      }
+      return svg;
+    }
 
-    // MP4Box keeps every chunk it is given (bytes of the other track or skipped by a seek are never "used"), so memory
-    // would grow with playing time and seeks. Chunks that end before every track's next unread sample are not needed.
-    const dropConsumedChunks = () => {
-      const chunks = mp4.stream && mp4.stream.buffers;
-      if (!Array.isArray(chunks)) return;
-      const unreadFrom = Math.min(...trackIds.map(id => { const sample = trackById[id].samples[trackById[id].nextSample]; return sample ? sample.offset : Infinity; }));
-      for (let i = chunks.length - 1; i >= 0; i--) if (chunks[i].fileStart + chunks[i].byteLength <= unreadFrom) chunks.splice(i, 1);
-    };
+    let view = null, parts = null, shown = null, selected = 'back', refreshTimer = 0;
+    function ensureView() {
+      if (view || !document.body) return view;
+      const style = document.createElement('style');
+      style.textContent = VIEW_CSS;
+      root.appendChild(style);
+      parts = {
+        clock: node('span', 'delve-cablebox-program-clock'),
+        title: node('div', 'delve-cablebox-program-title'),
+        slot: node('div', 'delve-cablebox-program-slot'),
+        icons: createCableProgramIcons('delve-cablebox-program-icons'),
+        channel: node('div', 'delve-cablebox-program-channel'),
+        about: node('div', 'delve-cablebox-program-about'),
+        info: node('div', 'delve-cablebox-program-info'),
+        desc: node('div', 'delve-cablebox-program-desc'),
+        buttons: node('div', 'delve-cablebox-program-buttons'),
+        label: node('div', 'delve-cablebox-program-label'),
+        more: node('div', 'delve-cablebox-program-more'),
+      };
+      const logo = node('img', 'delve-cablebox-program-logo');
+      logo.src = LOGO_URL;
+      logo.alt = '';
+      const bar = node('div', 'delve-cablebox-program-bar');
+      bar.append(node('span', 'delve-cablebox-program-name', 'Spelunkr'), parts.clock, logo);
+      parts.info.append(parts.title, parts.slot, parts.icons.element, parts.channel, parts.about);
+      const panel = node('div', 'delve-cablebox-program-panel');
+      panel.append(bar, parts.info);
+      const actions = node('div', 'delve-cablebox-program-actions');
+      actions.append(parts.buttons, parts.label, parts.more);
+      view = node('div', 'delve-cablebox-program');
+      view.hidden = true;
+      view.append(panel, parts.desc, actions);
+      document.body.appendChild(view);
+      return view;
+    }
+    const airing = program => !!program && program.start <= Date.now() && !(program.end <= Date.now());
+    const isLater = program => !!program && program.start > Date.now();
+    const buttonNames = () => ['back', ...(shown.lineup && shown.lineup.hasPages() ? ['nextPage', 'previousPage'] : []), shown.program ? 'airtimes' : 'listings', (!shown.program || airing(shown.program)) && 'watch', isLater(shown.program) && 'reminder', 'favorite'].filter(Boolean);
+    // The description, then the year, director and stars in brackets.
+    function description(details) {
+      const extras = [];
+      if (details.year) extras.push(details.year);
+      if (details.director) extras.push('Directed by ' + details.director);
+      if (details.stars && details.stars.length) extras.push('with ' + details.stars.join(', '));
+      return [details.description || '', extras.length ? '(' + extras.join(', ') + (extras.length === 1 && details.year ? ')' : '.)') : ''].filter(Boolean).join(' ');
+    }
+    function render() {
+      if (!shown || !isOpen()) return;
+      const { channel, program, lineup } = shown;
+      const described = lineup ? lineup.selectedProgram() : program;
+      const details = (described && schedule.programDetails(channel, described.title, render)) || {};
+      parts.clock.textContent = cableTimeNow();
+      parts.title.textContent = described ? described.title : '';
+      parts.slot.textContent = described ? cableTimeSlot(described.start, described.end) : '';
+      parts.icons.show(details);
+      const channelText = node('div', 'delve-cablebox-program-channel-text');
+      const number = node('div', 'delve-cablebox-program-channel-number');
+      number.append(node('span', '', cableChannelNumber(channel)), program ? '' : cableLineupVersion(channel));
+      channelText.append(number, node('div', '', channel.name));
+      if (lineup) parts.channel.textContent = cableChannelNumber(channel) + ' ' + channel.name;
+      else parts.channel.replaceChildren(...[cableChannelIcon(channel, 'delve-cablebox-program-channel-icon'), channelText].filter(Boolean));
+      parts.about.textContent = lineup ? (details.year ? '(' + details.year + ') ' : '') + (details.description || '') : '';
+      parts.info.classList.toggle('delve-cablebox-program-info--marathon', !!lineup);
+      parts.desc.classList.toggle('delve-cablebox-marathon', !!lineup);
+      parts.more.replaceChildren(...(lineup && lineup.hasMore() ? [cableMoreIcon()] : []));
+      if (lineup) parts.desc.replaceChildren(...lineup.draw(render));
+      else parts.desc.textContent = program ? description(details) : channel.description;
+      const names = buttonNames();
+      if (!names.includes(selected)) selected = 'back';   // Watch goes when the program ends
+      const onButtons = !lineup || !lineup.isInRows();
+      parts.buttons.replaceChildren(...names.map(name => {
+        const button = node('div', 'delve-cablebox-program-button' + (onButtons && name === selected ? ' delve-cablebox-program-button--on' : ''));
+        button.appendChild(icon(name));
+        return cableMouseTarget(button, { point: () => {
+          if (lineup) lineup.leaveRows();
+          selected = name;
+          render();
+        } });
+      }));
+      parts.label.textContent = onButtons ? ACTIONS[selected].label : '';
+    }
+    // goBack: opens the screen this one replaced; without it, the screen underneath shows again.
+    function open(channel, program, { backLabel = 'Go back to the guide', goBack = null, button = 'back', lineup = program && program.shows ? createCableMarathonLineup(program) : null } = {}) {
+      if (!ensureView()) return;
+      shown = { channel, program, backLabel, goBack, lineup };
+      selected = button;
+      document.body.appendChild(view);   // over the screens already open
+      root.classList.add('delve-cablebox-program-open');
+      view.hidden = false;
+      render();
+      clearInterval(refreshTimer);
+      refreshTimer = setInterval(render, REFRESH_MS);
+    }
+    function close() {
+      if (!isOpen()) return;
+      clearInterval(refreshTimer);
+      shown = null;
+      root.classList.remove('delve-cablebox-program-open');
+      view.hidden = true;
+      closed();
+    }
+    // Closes, and returns what opens it again on the same button or row.
+    function closeForNow() {
+      const { channel, program, backLabel, goBack, lineup } = shown, button = selected;
+      close();
+      return () => open(channel, program, { backLabel, goBack, button, lineup });
+    }
+    function leave() {
+      const { goBack } = shown;
+      close();
+      if (goBack) goBack();
+    }
+    const isOpen = () => !!view && !view.hidden;
+    const showsMarathon = () => !!shown && !!shown.lineup;
 
-    // After that, each track is fetched from its own position: some files store the audio and video far apart.
-    const hasSamplesLeft = id => cursor[id] < trackById[id].samples.length;
-    const openTrackIds = () => trackIds.filter(id => hasSamplesLeft(id) && fedUntilSec[id] < video.currentTime + STREAM_BUFFER_AHEAD_SEC);
-    const fetchTrackChunk = () => {
-      const open = openTrackIds();
-      if (!open.length) { if (!trackIds.some(hasSamplesLeft)) finishWhenAppended(); return; }
-      const id = open.reduce((a, b) => fedUntilSec[a] <= fedUntilSec[b] ? a : b);
-      const sample = trackById[id].samples[cursor[id]];
-      const start = sample.offset, end = Math.min(fileSize - 1, Math.max(start + STREAM_CHUNK_BYTES, start + sample.size) - 1);
-      requestRange(start, end, data => {
-        mp4.appendBuffer(data);
-        dropConsumedChunks();
-        const before = cursor[id];
-        trackIds.forEach(trackId => {
-          const samples = trackById[trackId].samples;
-          while (hasSamplesLeft(trackId) && samples[cursor[trackId]].offset >= start && samples[cursor[trackId]].offset + samples[cursor[trackId]].size <= end + 1) cursor[trackId]++;
-          if (trackId === id && cursor[id] === before) cursor[id]++;   // never ask for the same bytes twice
-          const last = samples[cursor[trackId] - 1];
-          if (last) fedUntilSec[trackId] = Math.max(fedUntilSec[trackId], last.cts / last.timescale + trackOffsetSec(trackId));
-        });
-        setTimeout(fetchIfNeeded, 100);
-      });
-    };
+    // A key while a marathon's line-up is open; true when it was for the rows.
+    function lineupKey(name) {
+      const { channel, lineup } = shown;
+      if (name in lineup.moves) {
+        const wasInRows = lineup.isInRows();
+        lineup.moves[name]();
+        if (wasInRows && !lineup.isInRows()) selected = lineup.hasPages() ? 'nextPage' : 'back';
+        render();
+        return true;
+      }
+      if (!lineup.isInRows()) return false;
+      if (name === 'Enter') open(channel, lineup.selectedProgram(), { backLabel: 'Go back to the marathon', goBack: closeForNow() });
+      return name !== 'Escape';
+    }
+    // A key while the view is open.
+    function key(name) {
+      if (shown.lineup && lineupKey(name)) return;
+      if (name === 'Escape') leave();
+      else if (name === 'ArrowLeft' || name === 'ArrowRight') {
+        const names = buttonNames();
+        selected = names[names.indexOf(selected) + (name === 'ArrowRight' ? 1 : -1)] || selected;
+        render();
+      } else if (name === 'Enter') ACTIONS[selected].press();
+    }
+    return { open, close, isOpen, showsMarathon, key, render };
+  }
 
-    // Start each track's fetching at the sample for the playing position (after a seek, a sync change or the index).
-    let fedFromSec = 0;
-    const restartAtPlayhead = () => {
-      fedFromSec = video.currentTime;
-      mp4.seek(Math.max(0, video.currentTime - seekLeadSec()), true);
-      trackIds.forEach(id => { cursor[id] = trackById[id].nextSample; fedUntilSec[id] = video.currentTime; });
+  // The strip of action buttons under a program or a list, with the arrow for more rows.
+  function cableButtonStripCss() {
+    return `.delve-cablebox-program-more { position: absolute; left: max(50%, var(--u) * 80); top: calc(var(--u) * 6.15); transform: translate(-50%, -50%); }
+.delve-cablebox-program-actions {
+  position: relative; display: flex; flex-direction: column; gap: calc(var(--u) * 0.5); padding: calc(var(--u) * 1.9) calc(var(--u) * 2.4) 0 var(--cb-text-left);
+  background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); border-top: var(--cb-divider-width) solid var(--cb-divider);
+}
+.delve-cablebox-program-buttons { display: flex; gap: calc(var(--u) * 1.5); }
+.delve-cablebox-program-button {
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: calc(var(--u) * 9.5); height: calc(var(--u) * 8.5);
+  background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.3) rgb(0 0 0 / 0.55);
+}
+.delve-cablebox-program-button > svg { width: 80%; height: 80%; }
+.delve-cablebox-program-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
+`;
+  }
+  // The Back button's arrow, on a 24-unit square.
+  function cableBackPath() {
+    return 'M10.2 2.8 2.6 8.8l7.6 6v-3.6c5.6-.2 8.3 2.3 5.6 9.5C22.4 14.6 20.8 6.6 10.2 6.4z';
+  }
+  // The TV-MA rating badge: near-black letters on a rounded box in the text color.
+  function cableMatureIcon() {
+    const SVG = 'http://www.w3.org/2000/svg';
+    const letters = 'M40 29H150V50H111V109H79V50H40Z'
+      + 'M172 29H208L239 78L270 29H305L255 109H223Z'
+      + 'M34 244V139H70L104 192L138 139H174V244H143V186L115 230H93L65 186V244Z'
+      + 'M180 244L229 139H269L318 244H283L274 222H224L215 244ZM233 202H265L249 164Z';
+    const shape = (tag, attributes) => {
+      const element = document.createElementNS(SVG, tag);
+      for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+      return element;
     };
+    const svg = shape('svg', { class: 'delve-cablebox-badge', viewBox: '0 0 348 277', role: 'img', 'aria-label': 'TV-MA' });
+    svg.append(shape('rect', { width: 348, height: 277, rx: 48, fill: 'currentColor' }),
+      shape('path', { d: letters, fill: '#0b0d14', 'fill-rule': 'evenodd' }));
+    return svg;
+  }
+  // At least two digits, as on the site: "01".
+  function cableChannelNumber(channel) { return String(channel.dial).padStart(2, '0'); }
 
-    const fetchNextChunk = () => {
-      if (request) return;
-      if (ready) fetchTrackChunk(); else fetchIndexChunk();
-    };
-    const fetchIfNeeded = () => { if (ready && !flushing && openTrackIds().length) fetchNextChunk(); };
-    const bufferTimer = setInterval(fetchIfNeeded, 500);
-
-    // Where each track sits on the timeline: its own start delay, plus the sync setting for audio.
-    const trackOffsetSec = id => (trackStartDelaySec[id] || 0) + (audioTrackIds.includes(id) ? appliedSyncMs() / 1000 : 0);
-    const seekLeadSec = () => Math.max(0, ...Object.keys(sourceBuffers).map(trackOffsetSec));
-
-    // A seek just past the buffered end, into data already fetched, needs no restart. A restart keeps the queued
-    // segments: MP4Box doesn't make them again after mp4.seek, so dropping them leaves a hole in the video.
-    const onTheWay = () => {
-      const t = video.currentTime, fedTo = Math.min(...trackIds.map(id => (hasSamplesLeft(id) ? fedUntilSec[id] : Infinity)));
-      return t >= fedFromSec && t < fedTo - 0.5;
-    };
-    const onSeeking = () => {
-      if (!ready || flushing || bufferedAheadSec() > 1 || onTheWay()) return;
-      requestId++;
-      if (request && request.abort) request.abort();
-      request = null;
-      restartAtPlayhead();
-      fetchNextChunk();
-    };
-    video.addEventListener('seeking', onSeeking);
-    const onLoaded = () => { swapRetries = { url: '', count: 0 }; ensureAudioGraph(video); };   // graph not before: a swapped video that can't play must still fall back to the site's stream
-    const onVideoError = () => fail('browser could not play the stream (' + (video.error && video.error.message) + ')');
-    video.addEventListener('loadeddata', onLoaded, { once: true });
-    video.addEventListener('error', onVideoError);
-
-    mp4.onError = () => fail('stream is not a readable MP4');
-    mp4.onSegment = (id, user, buffer, sampleNumber) => {
-      queues[id].push(buffer);
-      appendNext(id);
-      mp4.releaseUsedSamples(id, sampleNumber);
-    };
-    mp4.onReady = info => {
-      const tracks = info.tracks.filter(track => track.type === 'video' || track.type === 'audio');
-      const mimeOf = track => (track.type === 'video' ? 'video/mp4' : 'audio/mp4') + '; codecs="' + track.codec + '"';
-      const unsupported = tracks.find(track => !MediaSource.isTypeSupported(mimeOf(track)));
-      if (unsupported) { fail('stream codec ' + unsupported.codec + ' is not supported'); return; }
-      ready = true;
-      mediaSource.duration = info.duration / info.timescale;
-      tracks.forEach(track => {
-        const buffer = mediaSource.addSourceBuffer(mimeOf(track));
-        sourceBuffers[track.id] = buffer;
-        queues[track.id] = [];
-        buffer.addEventListener('updateend', () => appendNext(track.id));
-        trackStartDelaySec[track.id] = takeStartDelaySec(mp4, track);
-        if (track.type === 'audio') audioTrackIds.push(track.id);
-        if (trackOffsetSec(track.id)) buffer.timestampOffset = trackOffsetSec(track.id);
-        dropUuidBoxes(mp4, track);
-        mp4.setSegmentOptions(track.id, buffer, { nbSamples: 60 });
-      });
-      mp4.initializeSegmentation().forEach(segment => { queues[segment.id].push(segment.buffer); appendNext(segment.id); });
-      tracks.forEach(track => { trackIds.push(track.id); trackById[track.id] = mp4.getTrackById(track.id); });
-      restartAtPlayhead();
-      mp4.start();
-      fetchNextChunk();
-    };
-
-    // Moving the audio needs everything buffered to be dropped and fetched again from the playing position.
-    const clearBuffer = buffer => new Promise(resolve => {
-      const clear = () => { buffer.addEventListener('updateend', resolve, { once: true }); try { buffer.remove(0, Infinity); } catch (e) { resolve(); } };
-      if (buffer.updating) buffer.addEventListener('updateend', clear, { once: true }); else clear();
+  // A channel's pixel icon from the lineup, drawn as the site draws it; null when the channel has none.
+  function cableChannelIcon(channel, className) {
+    const rows = channel.logomark && channel.logomark.type === 'pixel' && Array.isArray(channel.logomark.rows) ? channel.logomark.rows : null;
+    if (!rows || !rows.length || rows.some(line => typeof line !== 'string' || line.length !== rows.length)) return null;
+    const colors = cableIconColors(channel.color);
+    const SVG = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + rows.length + ' ' + rows.length);
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', className);
+    rows.forEach((line, y) => {
+      for (let x = 0; x < line.length;) {
+        let end = x + 1;
+        while (end < line.length && line[end] === line[x]) end++;
+        if (line[x] !== '.') {
+          const run = document.createElementNS(SVG, 'rect');
+          run.setAttribute('x', x); run.setAttribute('y', y); run.setAttribute('width', end - x); run.setAttribute('height', 1);
+          run.setAttribute('fill', colors[line[x]] || colors.p);
+          svg.appendChild(run);
+        }
+        x = end;
+      }
     });
-    const refetchWithNewSync = async () => {
-      flushing = true;
-      requestId++;
-      if (request && request.abort) request.abort();
-      request = null;
-      Object.keys(queues).forEach(id => { queues[id] = []; });
-      await Promise.all(Object.values(sourceBuffers).map(clearBuffer));
-      if (stopped) return;
-      audioTrackIds.forEach(id => { sourceBuffers[id].timestampOffset = trackOffsetSec(id); });
-      restartAtPlayhead();
-      flushing = false;
-      fetchNextChunk();
+    return svg;
+  }
+  // The site's icon colors by letter: fixed ones, plus the channel color (c), a shade (d) and a light (l) of it.
+  function cableIconColors(color) {
+    const base = /^#[0-9a-f]{6}$/i.test(color || '') ? color.toLowerCase() : '#666666';
+    const [red, green, blue] = [1, 3, 5].map(at => parseInt(base.slice(at, at + 2), 16) / 255);
+    const max = Math.max(red, green, blue), spread = max - Math.min(red, green, blue);
+    let sixth = 0;
+    if (spread) sixth = max === red ? (green - blue) / spread + (green < blue ? 6 : 0) : max === green ? (blue - red) / spread + 2 : (red - green) / spread + 4;
+    const hue = sixth * 60, saturation = max ? spread / max : 0;
+    const hex = (h, s, v) => '#' + [5, 3, 1].map(shift => {
+      const k = (shift + h / 60) % 6;
+      return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0');
+    }).join('');
+    const hueToward = (toward, step) => {
+      const turn = (toward - hue + 540) % 360 - 180;
+      return (hue + Math.sign(turn) * Math.min(step, Math.abs(turn)) + 360) % 360;
     };
-    resyncAudioStream = delayMs => {
-      clearTimeout(syncTimer);
-      if (ready) syncTimer = setTimeout(refetchWithNewSync, delayMs);
+    return {
+      k: '#0b0f26', n: '#2a3580', s: '#8899cc', p: '#e8eaf0', g: '#ffd740', o: '#d2500c', r: '#c8143c', h: '#1b7a3a', c: base,
+      d: hex(hueToward(255, 14), Math.min(1, saturation * 1.1), max * 0.6),
+      l: hex(hueToward(50, 10), saturation * 0.6, max + (1 - max) * 0.6),
     };
-
-    mediaSource.addEventListener('sourceopen', fetchNextChunk, { once: true });
-    video.src = objectUrl;
   }
-
-  function swapStreamIfNeeded(video) {
-    const url = video.src;
-    if (!url) { stopAudioStream(); return; }
-    if (url.startsWith('blob:') || url === audioSkippedUrl) return;
-    if (!settings.audioOn && !audioGraph) return;
-    startAudioStream(video, url);
-  }
-
-  function restoreSiteStream(video) {
-    if (!audioStreamUrl || audioGraph) return;
-    const url = audioStreamUrl;
-    stopAudioStream();
-    audioSkippedUrl = url;
-    video.src = url;
-  }
-
   // ---------------------------------------------------------------------------
-  // Audio tweaks on the page's <audio> elements: bumps and up-next stings (at your volume x 0.3), and channel sound such as
-  // music and the projector hum. With Audio tweaks on, they feed the same Web Audio graph as the video, so every AUDIO
-  // setting reaches them. Only bumps count for leveling; the other elements are routed but not measured.
-  // The files come from another host (audio.spelunkr.tv), and Web Audio plays silence from cross-origin audio unless it was
-  // loaded with CORS. So each element is reloaded once with crossOrigin set, and routed when its metadata is in; if that load
-  // fails, the flag is dropped and the bump plays as the site made it.
-  // An element's source can't be undone: once routed, a bump stays in the graph until reload (it passes unchanged with
-  // Audio tweaks off). Elements the page already routed (iOS) can't be routed twice and are left alone.
-  // Music from archive.org (channel overlay music, some bump tracks) refuses CORS, and the page treats the failed load as a
-  // bad track. So it is fetched whole through GM_xmlhttpRequest instead and swapped in as a same-origin blob: URL, keeping
-  // its position; until the copy is in, it plays as the site made it (silent if the element is already routed).
+  // Cable box quick menu (Tab): a strip across the bottom over any Cable box screen, with Main Menu, Guide, Search and
+  // Favorites buttons and the highlighted button's label.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  const BUMP_AUDIO_PATH = '/bumps/';
-  const BUMP_VOLUME_FACTOR = 0.3;
-  const routedBumps = new Map();   // <audio> -> its MediaElementSource
-  const bumpCorsRefused = new WeakSet();
-  let warnedBumpMixer = false;
+  function startCableQuickMenu({ openMainMenu, openGuide, openSearch, openFavorites }) {
+    const MENU_CSS = `
+.delve-cablebox-quick {
+  --u: var(--cb-u);
+  position: fixed; left: var(--cb-left); right: var(--cb-left); bottom: var(--cb-top); z-index: 2147483646; visibility: visible !important; background: var(--cb-divider);
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font);
+  display: grid; grid-template-rows: calc(var(--u) * 6.9) calc(var(--u) * 24.8); text-align: center;
+}
+.delve-cablebox-quick[hidden] { display: none; }
+.delve-cablebox-quick-title {
+  display: grid; place-items: center; background: linear-gradient(var(--cb-bar), color-mix(in srgb, var(--cb-bar), #000 32%) 62%, var(--cb-bar));
+  border-bottom: var(--cb-divider-width) solid var(--cb-divider);
+}
+.delve-cablebox-quick-body {
+  display: flex; flex-direction: column; align-items: center; padding-top: calc(var(--u) * 1.5);
+  background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
+}
+.delve-cablebox-quick-buttons { display: flex; gap: calc(var(--u) * 2); }
+.delve-cablebox-quick-button {
+  display: flex; align-items: center; justify-content: center; width: calc(var(--u) * 9); height: calc(var(--u) * 8);
+  background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.3) rgb(0 0 0 / 0.55);
+}
+.delve-cablebox-quick-button > svg { width: 78%; height: 78%; }
+.delve-cablebox-quick-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
+.delve-cablebox-quick-label-name { color: var(--cb-highlight); }
+`;
+    const SVG = 'http://www.w3.org/2000/svg';
+    // The word MENU over two columns of lines.
+    const MENU_WORD = 'M2 11.4V2h5v9.4M4.5 2v7M12.2 2H9.4v8.6h2.8M9.4 6.3h2.4M14.2 11.4V1.2M14.2 2h.9l1.9 8.6h.8M17.6 11.4V1.2M20 1.2v9.4h2.6V1.2';
+    const MENU_LINES = 'M2 13.6h9.3v2.2H2zM12.7 13.6H22v2.2h-9.3zM2 17.2h9.3v2.2H2zM12.7 17.2H22v2.2h-9.3zM2 20.8h9.3V23H2zM12.7 20.8H22V23h-9.3z';
+    const BUTTONS = [   // icon shapes as [tag, attributes] on a 24-unit square
+      { name: 'Main Menu', about: 'Go to the Main Menu.', press: () => openMainMenu(),
+        icon: [['path', { d: MENU_WORD, 'stroke-width': 1.6, 'stroke-linecap': 'butt', 'stroke-linejoin': 'miter' }],
+          ['path', { d: MENU_LINES, fill: 'currentColor', stroke: 'none' }]] },
+      { name: 'Guide', about: 'Go to the TV Guide.', press: () => openGuide(),
+        icon: [['path', { d: cableListingsClockPath(), fill: 'currentColor', stroke: 'none' }]] },
+      { name: 'Search', about: 'Search for programs.', press: () => openSearch(),
+        icon: [['path', { d: cableMagnifierPath(), fill: 'currentColor', stroke: 'none' }]] },
+      { name: 'Favorites', about: 'Go to your favorite channels.', press: () => openFavorites(),
+        icon: [['path', { d: cableHeartPath(), fill: 'currentColor' }]] },
+    ];
 
-  const isBumpAudio = element => element instanceof HTMLAudioElement && !!element.src
-    && new URL(element.src, location.href).pathname.includes(BUMP_AUDIO_PATH);
-  const isPageAudio = element => element instanceof HTMLAudioElement && !!element.src;
-  const isSameOriginAudio = element => new URL(element.src, location.href).origin === location.origin;
-  const isArchiveAudio = element => /(^|\.)archive\.org$/.test(new URL(element.src, location.href).hostname);
-  const ARCHIVE_AUDIO_CACHE_SIZE = 4;
-  const ARCHIVE_AUDIO_REVOKE_DELAY_MS = 60000;   // an evicted copy may still be playing
-  const archiveAudioCopies = new Map();   // archive.org URL -> Promise of a blob: URL
+    const node = (tag, className, text) => {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text != null) element.textContent = text;
+      return element;
+    };
+    function icon(shapes) {
+      const svg = document.createElementNS(SVG, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2.4');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      svg.setAttribute('aria-hidden', 'true');
+      for (const [tag, attributes] of shapes) {
+        const shape = document.createElementNS(SVG, tag);
+        for (const attribute in attributes) shape.setAttribute(attribute, attributes[attribute]);
+        svg.appendChild(shape);
+      }
+      return svg;
+    }
 
-  function fetchArchiveAudio(url) {
-    if (!archiveAudioCopies.has(url)) {
-      archiveAudioCopies.set(url, new Promise((resolve, reject) => GM_xmlhttpRequest({
-        method: 'GET', url, responseType: 'arraybuffer',
-        onload: response => (response.status >= 200 && response.status < 300 && response.response
-          ? resolve(URL.createObjectURL(new Blob([response.response]))) : reject(new Error('HTTP ' + response.status))),
-        onerror: () => reject(new Error('request failed')),
-      })));
-      if (archiveAudioCopies.size > ARCHIVE_AUDIO_CACHE_SIZE) {
-        const [oldestUrl, oldestCopy] = archiveAudioCopies.entries().next().value;
-        archiveAudioCopies.delete(oldestUrl);
-        oldestCopy.then(copy => setTimeout(() => URL.revokeObjectURL(copy), ARCHIVE_AUDIO_REVOKE_DELAY_MS), () => {});
+    let menu = null, buttons = null, label = null, selected = 0;
+    function ensureMenu() {
+      if (menu || !document.body) return menu;
+      const style = document.createElement('style');
+      style.textContent = MENU_CSS;
+      root.appendChild(style);
+      buttons = node('div', 'delve-cablebox-quick-buttons');
+      buttons.append(...BUTTONS.map((button, index) => {
+        const element = node('div', 'delve-cablebox-quick-button');
+        element.appendChild(icon(button.icon));
+        return cableMouseTarget(element, { point: () => { selected = index; render(); } });
+      }));
+      label = node('div', 'delve-cablebox-quick-label');
+      const body = node('div', 'delve-cablebox-quick-body');
+      body.append(buttons, label);
+      menu = node('div', 'delve-cablebox-quick');
+      menu.hidden = true;
+      menu.append(node('div', 'delve-cablebox-quick-title', 'Quick Menu'), body);
+      document.body.appendChild(menu);
+      return menu;
+    }
+    function render() {
+      [...buttons.children].forEach((element, index) => element.classList.toggle('delve-cablebox-quick-button--on', index === selected));
+      label.replaceChildren(node('span', 'delve-cablebox-quick-label-name', BUTTONS[selected].name), ' - ' + BUTTONS[selected].about);
+    }
+    function open() {
+      if (!ensureMenu()) return;
+      selected = 0;
+      menu.hidden = false;
+      render();
+    }
+    function close() {
+      if (menu) menu.hidden = true;
+    }
+    const isOpen = () => !!menu && !menu.hidden;
+
+    // A key while the menu is open.
+    function key(name) {
+      if (name === 'Escape') close();
+      else if (name === 'ArrowLeft' || name === 'ArrowRight') {
+        selected = Math.max(0, Math.min(BUTTONS.length - 1, selected + (name === 'ArrowRight' ? 1 : -1)));
+        render();
+      } else if (name === 'Enter' && BUTTONS[selected].press) {
+        close();
+        BUTTONS[selected].press();
       }
     }
-    return archiveAudioCopies.get(url);
-  }
-
-  function swapArchiveAudio(element) {
-    const url = element.src;
-    fetchArchiveAudio(url).then(copy => {
-      if (element.src === url) reloadBumpAudio(element, () => { element.src = copy; });
-    }, error => {
-      archiveAudioCopies.delete(url);
-      console.warn('[delve] archive.org music could not be fetched (' + error.message + '); Audio tweaks unavailable for it');
-    });
-  }
-
-  // A new load starts from zero and paused, so the start position and play are put back.
-  function reloadBumpAudio(element, change) {
-    const startAt = element.currentTime, wasPlaying = !element.paused;
-    change();
-    element.load();
-    element.currentTime = startAt;
-    if (wasPlaying) element.play().catch(() => {});
-  }
-
-  function requestBumpCors(element) {
-    if (!(settings.audioOn || audioGraph) || !isPageAudio(element) || element.dataset.level === 'mixer') return;
-    if (isArchiveAudio(element)) { swapArchiveAudio(element); return; }
-    if (isSameOriginAudio(element) || element.crossOrigin === 'anonymous' || bumpCorsRefused.has(element)) return;
-    reloadBumpAudio(element, () => { element.crossOrigin = 'anonymous'; });
-  }
-
-  function dropBumpCors(element) {
-    if (!isPageAudio(element) || element.crossOrigin !== 'anonymous' || routedBumps.has(element) || isSameOriginAudio(element)) return;
-    bumpCorsRefused.add(element);
-    reloadBumpAudio(element, () => element.removeAttribute('crossorigin'));
-  }
-
-  function routeBumpAudio(element) {
-    if (!audioGraph || routedBumps.has(element) || !isPageAudio(element) || element.readyState < 1) return;
-    if (element.dataset.level === 'mixer') {
-      if (!warnedBumpMixer) console.warn('[delve] bump audio already routed by the page; Audio tweaks on bumps unavailable');
-      warnedBumpMixer = true;
-      return;
-    }
-    if (!isSameOriginAudio(element) && element.crossOrigin !== 'anonymous') return;
-    const source = audioGraph.context.createMediaElementSource(element);
-    routedBumps.set(element, source);
-    connectAudioSource(source, audioGraph.route);
-    if (audioGraph.context.state === 'suspended') audioGraph.context.resume();
-  }
-
-  function routeBumpAudioElements() {
-    document.querySelectorAll('audio').forEach(routeBumpAudio);
-  }
-
-  function playingBumpAudio() {
-    for (const element of routedBumps.keys()) if (isBumpAudio(element) && !element.paused && !element.ended && !element.muted) return element;
-    return null;
-  }
-
-  document.addEventListener('loadstart', event => requestBumpCors(event.target), true);
-  document.addEventListener('error', event => dropBumpCors(event.target), true);
-  ['loadedmetadata', 'play'].forEach(type => document.addEventListener(type, event => routeBumpAudio(event.target), true));
-  let audioPanel = null;
-  const AUDIO_TABS = [['volume', 'Volume'], ['sound', 'Sound']];
-  const MONO_CHOICE_TIPS = {
-    off: 'Plays both sides as recorded',
-    auto: 'Listen for a silent or weak side, then turn Mono on with Left, Right or Mix',
-    left: 'Plays the left side in both ears',
-    mix: 'Plays both sides mixed together in both ears',
-    right: 'Plays the right side in both ears',
-  };
-  const AUDIO_TAB_TIPS = { volume: 'Boost, leveling and night mode', sound: 'Tape fixes, equalizer, mono, stereo and sync' };
-  let audioTab = 'volume';   // not saved: each page load opens on Volume
-  function setAudioTab(tab) {
-    audioTab = tab;
-    syncAudioPanel();
-    keepPanelInWindow(audioPanel);
-  }
-  function syncAudioPanel() {
-    if (!audioPanel) return;
-    audioPanel.querySelectorAll('[data-audio-tab]').forEach(button => {
-      const on = button.dataset.audioTab === audioTab;
-      button.setAttribute('aria-pressed', String(on));
-      button.classList.toggle('popup-toggle-btn--on', on);
-    });
-    audioPanel.querySelectorAll('[data-audio-section]').forEach(section => { section.hidden = section.dataset.audioSection !== audioTab; });
-    const slider = audioPanel.querySelector('input');
-    slider.value = settings.boost;
-    slider.style.setProperty('--volume-pct', (settings.boost - BOOST_RANGE.min) / (BOOST_RANGE.max - BOOST_RANGE.min) * 100 + '%');
-    audioPanel.querySelector('[data-audio-value]').textContent = settings.boost + '%';
-    const nightToggle = audioPanel.querySelector('[data-audio-night]');
-    nightToggle.textContent = settings.night ? 'On' : 'Off';
-    nightToggle.setAttribute('aria-pressed', String(settings.night));
-    nightToggle.classList.toggle('popup-toggle-btn--on', settings.night);
-    const hissToggle = audioPanel.querySelector('[data-audio-hiss]');
-    hissToggle.textContent = settings.hiss ? 'On' : 'Off';
-    hissToggle.setAttribute('aria-pressed', String(settings.hiss));
-    hissToggle.classList.toggle('popup-toggle-btn--on', settings.hiss);
-    const syncSlider = audioPanel.querySelector('input[data-sync]');
-    syncSlider.value = settings.syncMs;
-    syncSlider.style.setProperty('--volume-pct', (settings.syncMs - SYNC_RANGE.min) / (SYNC_RANGE.max - SYNC_RANGE.min) * 100 + '%');
-    audioPanel.querySelector('[data-sync-value]').textContent = (settings.syncMs > 0 ? '+' : '') + settings.syncMs + ' ms';
-    const levelToggle = audioPanel.querySelector('[data-audio-level]');
-    levelToggle.textContent = settings.level ? 'On' : 'Off';
-    levelToggle.setAttribute('aria-pressed', String(settings.level));
-    levelToggle.classList.toggle('popup-toggle-btn--on', settings.level);
-    const bumpToggle = audioPanel.querySelector('[data-audio-bump]');
-    bumpToggle.textContent = settings.bumpMatch ? 'On' : 'Off';
-    bumpToggle.setAttribute('aria-pressed', String(settings.bumpMatch));
-    bumpToggle.classList.toggle('popup-toggle-btn--on', settings.bumpMatch);
-    const levelSlider = audioPanel.querySelector('input[data-level-target]');
-    levelSlider.value = settings.levelTarget;
-    levelSlider.style.setProperty('--volume-pct', (settings.levelTarget - LEVEL_RANGE.min) / (LEVEL_RANGE.max - LEVEL_RANGE.min) * 100 + '%');
-    audioPanel.querySelector('[data-level-value]').textContent = settings.levelTarget + ' LUFS';
-    audioPanel.querySelectorAll('[data-mono-choice]').forEach(button => {
-      const choice = button.dataset.monoChoice;
-      const on = choice === 'auto' ? !!monoDetection : !monoDetection && (choice === 'off' ? !settings.mono : settings.mono && settings.monoSource === choice);
-      button.setAttribute('aria-pressed', String(on));
-      button.classList.toggle('popup-toggle-btn--on', on);
-    });
-    syncLevelHoldControls(audioPanel);
-    syncHumControls(audioPanel);
-    syncEqualizerControls(audioPanel);
-    syncStereoControls(audioPanel);
-  }
-  function buildAudioPanel() {
-    audioPanel = document.createElement('div');
-    audioPanel.className = 'cc-panel delve-audio-panel';
-    audioPanel.hidden = true;
-    const label = document.createElement('label');
-    label.className = 'cc-panel-head';
-    const value = document.createElement('span');
-    value.dataset.audioValue = '';
-    const slider = document.createElement('input');
-    slider.type = 'range'; slider.className = 'player-volume-slider delve-slider';
-    slider.min = BOOST_RANGE.min; slider.max = BOOST_RANGE.max; slider.step = BOOST_RANGE.step;
-    slider.addEventListener('input', () => setSettings({ boost: Number(slider.value) }));
-    label.append('Volume boost', value);
-    const monoHead = document.createElement('div');
-    monoHead.className = 'cc-panel-head';
-    monoHead.append('Mono');
-    const monoChoices = document.createElement('div');
-    monoChoices.className = 'delve-seg';
-    [['off', 'Off'], ['auto', 'Auto'], ...MONO_SOURCES].forEach(([key, name]) => {
-      const button = document.createElement('button');
-      button.type = 'button'; button.className = 'popup-toggle-btn'; button.dataset.monoChoice = key; button.textContent = name;
-      button.title = MONO_CHOICE_TIPS[key];
-      button.addEventListener('click', () => {
-        if (key === 'auto') { startMonoDetection(); return; }
-        monoDetection = null;
-        setSettings(key === 'off' ? { mono: false } : { mono: true, monoSource: key });
-      });
-      monoChoices.append(button);
-    });
-    const levelHead = document.createElement('div');
-    levelHead.className = 'cc-panel-head';
-    const levelToggle = document.createElement('button');
-    levelToggle.type = 'button'; levelToggle.className = 'popup-toggle-btn'; levelToggle.dataset.audioLevel = '';
-    levelToggle.addEventListener('click', () => setSettings({ level: !settings.level }));
-    levelHead.append('Leveling', levelToggle);
-    const targetLabel = document.createElement('label');
-    targetLabel.className = 'cc-panel-head';
-    const targetValue = document.createElement('span');
-    targetValue.dataset.levelValue = '';
-    const targetSlider = document.createElement('input');
-    targetSlider.type = 'range'; targetSlider.className = 'player-volume-slider delve-slider'; targetSlider.dataset.levelTarget = '';
-    targetSlider.min = LEVEL_RANGE.min; targetSlider.max = LEVEL_RANGE.max; targetSlider.step = LEVEL_RANGE.step;
-    targetSlider.addEventListener('input', () => setSettings({ levelTarget: Number(targetSlider.value) }));
-    targetLabel.append('Target loudness', targetValue);
-    const bumpHead = document.createElement('div');
-    bumpHead.className = 'cc-panel-head';
-    const bumpToggle = document.createElement('button');
-    bumpToggle.type = 'button'; bumpToggle.className = 'popup-toggle-btn'; bumpToggle.dataset.audioBump = '';
-    bumpToggle.addEventListener('click', () => setSettings({ bumpMatch: !settings.bumpMatch }));
-    bumpHead.append('Bumps match tape', bumpToggle);
-    const syncLabel = document.createElement('label');
-    syncLabel.className = 'cc-panel-head';
-    const syncValue = document.createElement('span');
-    syncValue.dataset.syncValue = '';
-    const syncSlider = document.createElement('input');
-    syncSlider.type = 'range'; syncSlider.className = 'player-volume-slider delve-slider'; syncSlider.dataset.sync = '';
-    syncSlider.min = SYNC_RANGE.min; syncSlider.max = SYNC_RANGE.max; syncSlider.step = SYNC_RANGE.step;
-    // Each refetch stalls the picture, so wait for the release (change) or a pause in the dragging.
-    syncSlider.addEventListener('input', () => { setSettings({ syncMs: Number(syncSlider.value) }); resyncAudioStream(SYNC_IDLE_MS); });
-    syncSlider.addEventListener('change', () => resyncAudioStream(0));
-    syncLabel.append('Audio sync', syncValue);
-    const nightHead = document.createElement('div');
-    nightHead.className = 'cc-panel-head';
-    const nightToggle = document.createElement('button');
-    nightToggle.type = 'button'; nightToggle.className = 'popup-toggle-btn'; nightToggle.dataset.audioNight = '';
-    nightToggle.addEventListener('click', () => setSettings({ night: !settings.night }));
-    nightHead.append('Night mode', nightToggle);
-    const hissHead = document.createElement('div');
-    hissHead.className = 'cc-panel-head';
-    const hissToggle = document.createElement('button');
-    hissToggle.type = 'button'; hissToggle.className = 'popup-toggle-btn'; hissToggle.dataset.audioHiss = '';
-    hissToggle.addEventListener('click', () => setSettings({ hiss: !settings.hiss }));
-    hissHead.append('Hiss reduction', hissToggle);
-    const describe = (text, ...elements) => elements.forEach(element => { element.title = text; });
-    describe('Louder or quieter than the player\'s own volume allows; 100% leaves it as it is', label, slider);
-    describe('Evens out loudness: quiet channels are lifted and loud ones turned down toward the target', levelHead);
-    describe('The loudness Leveling aims for; higher is louder', targetLabel, targetSlider);
-    describe('Leveling brings bumps to the same loudness as the show, not the site\'s 10.5 dB lower', bumpHead);
-    describe('Pulls loud moments down toward quiet ones, for listening at low volume', nightHead);
-    describe('Turns the highs above 6 kHz down to soften tape hiss', hissHead);
-    describe('Plays one side, or both mixed, in both ears, for tapes with sound on one side only', monoHead);
-    describe('Moves the sound earlier (-) or later (+) to match the picture', syncLabel, syncSlider);
-    const tabs = document.createElement('div');
-    tabs.className = 'delve-seg delve-audio-tabs';
-    AUDIO_TABS.forEach(([tab, text]) => {
-      const button = document.createElement('button');
-      button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = text; button.dataset.audioTab = tab; button.title = AUDIO_TAB_TIPS[tab];
-      button.addEventListener('click', () => setAudioTab(tab));
-      tabs.append(button);
-    });
-    const volumeSection = document.createElement('div');
-    volumeSection.dataset.audioSection = 'volume';
-    volumeSection.append(label, slider, levelHead, ...buildLevelHoldControls(), targetLabel, targetSlider, bumpHead, nightHead);
-    const soundSection = document.createElement('div');
-    soundSection.dataset.audioSection = 'sound';
-    soundSection.append(hissHead, ...buildHumControls(), ...buildEqualizerControls(), monoHead, monoChoices, ...buildStereoControls(), syncLabel, syncSlider);
-    audioPanel.append(tabs, volumeSection, soundSection);
-    syncAudioPanel();
-  }
-  function setAudioPanelOpen(open) {
-    if (!audioPanel) return;
-    audioPanel.hidden = !open;
-    if (open) keepPanelInWindow(audioPanel);
-    audioPanel.parentElement.classList.toggle('subtitle-ctl--open', open);
-    audioPanel.parentElement.querySelector('#delve-audio').setAttribute('aria-expanded', open);
-  }
-  document.addEventListener('mousedown', e => {
-    if (audioPanel && !audioPanel.hidden && !e.target.closest('.delve-audio-ctl')) setAudioPanelOpen(false);
-  }, true);
-  function ensureAudioButton() {
-    const stage = document.querySelector('.app--watch .stage--watch');
-    const bar = stage && stage.querySelector('.stage-volume-bar');
-    if (!settings.audioOn || !stage || !bar) {
-      if (settings.audioOn && stage) warnMissing('.stage-volume-bar', 'Audio tweaks');
-      setAudioPanelOpen(false);
-      document.querySelector('.delve-audio-ctl')?.remove();
-      return;
-    }
-    let ctl = document.querySelector('.delve-audio-ctl');
-    if (!ctl) {
-      ctl = document.createElement('span');
-      ctl.className = 'subtitle-ctl keys-more-item delve-audio-ctl';
-      const button = document.createElement('button');
-      button.id = 'delve-audio'; button.type = 'button'; button.className = 'popup-toggle-btn';;
-      setKeyIcon(button, 'audio', 'Audio', 'Audio tweaks');
-      button.setAttribute('aria-expanded', 'false');
-      if (!audioPanel) buildAudioPanel();
-      button.addEventListener('click', () => setAudioPanelOpen(audioPanel.hidden));
-      ctl.append(button, audioPanel);
-    }
-    const muteButton = bar.querySelector(':scope > .player-mute-btn');
-    if (ctl.parentElement !== bar || ctl.nextElementSibling !== muteButton) bar.insertBefore(ctl, muteButton);
-  }
-  function ensureAudio() {
-    ensureAudioButton();
-    const video = document.querySelector('video');
-    if (!video) return;
-    if (!settings.audioOn) { restoreSiteStream(video); return; }
-    if (typeof MP4Box === 'undefined') { warnMissing('MP4Box', 'Audio tweaks'); return; }
-    if (!audioWatchedVideos.has(video)) {
-      audioWatchedVideos.add(video);
-      new MutationObserver(() => { if (settings.audioOn || audioGraph) swapStreamIfNeeded(video); }).observe(video, { attributes: true, attributeFilter: ['src'] });
-    }
-    swapStreamIfNeeded(video);
+    return { open, close, isOpen, key };
   }
   // ---------------------------------------------------------------------------
-  // Audio: equalizer. Five filters between the volume boost and the hiss shelf; a band at 0 dB passes the sound unchanged,
-  // as do all bands with Audio tweaks off. Bands and saved values are in EQ_BANDS (settings).
+  // Cable box Main Menu (from the quick menu) and its Setup, Guide Setup, Guide Colors Setup, Cable Box Setup and Comments and Reactions pages, plus
+  // the Search Menu, which the quick menu also opens directly: the top bar, a panel naming the highlighted button with the
+  // picture over its right side, and a grid of pill buttons, 10 to a sheet. Placeholder buttons do nothing.
+  // Guide Setup, Cable Box Setup and Comments and Reactions list settings instead: Left and Right pick a value. A change applies and is saved at once.
+  // On Guide Colors Setup the highlighted palette is shown at once, Enter keeps it, and Esc puts back the kept one.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  const EQ_PEAKING_Q = 0.9;   // about an octave and a half wide
-  const EQ_PRESETS = [   // name, dB for each of EQ_BANDS in order, tooltip
-    ['Flat', [0, 0, 0, 0, 0], 'All bands at 0 dB: the sound as recorded'],
-    ['Voice', [-4, -2, 1, 5, 1], 'Clearer speech, less rumble'],
-    ['Warm', [4, 2, 0, -1, -3], 'Fuller lows, softer highs'],
-    ['Bright', [-1, -1, 0, 2, 5], 'Crisper highs'],
-    ['Bass', [6, 2, 0, 0, 0], 'More low end'],
-  ];
-  const EQ_BAND_TIPS = { eqBass: 'Deep low end', eqLow: 'Body and warmth', eqMid: 'The middle of most sounds', eqVoice: 'Speech clarity', eqTreble: 'Brightness and detail' };
+  function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
+    isClock24, changeClock24, sleepTimer, guideSettings, reminderSettings, commentSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
+    const REFRESH_MS = 15000;
+    const COLUMNS = 2;
+    const SHEET_SIZE = 10;
+    const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
+    const MENU_CSS = `
+.delve-cablebox-main {
+  --u: var(--cb-u);
+  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; display: grid; grid-template-rows: var(--cb-header-height) 1fr 7%;
+  background: var(--cb-bar); color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font);
+  text-align: left;
+}
+.delve-cablebox-main[hidden] { display: none; }
+.delve-cablebox-main-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; }
+.delve-cablebox-main-bar {
+  display: flex; align-items: last baseline; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
+  background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
+}
+.delve-cablebox-main-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
+.delve-cablebox-main-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
+.delve-cablebox-main-about {
+  display: grid; align-content: start; gap: var(--cb-info-gap); line-height: var(--cb-info-line-height);
+  padding: var(--cb-info-padding);
+  background: linear-gradient(var(--cb-info-dark), var(--cb-info-light)); color: var(--cb-info-text); min-height: 0; overflow: hidden;
+}
+.delve-cablebox-main-heading, .delve-cablebox-main-item { display: flex; align-items: center; gap: var(--cb-heading-icon-gap); }
+.delve-cablebox-main-heading { justify-content: center; margin-left: calc(var(--u) - var(--cb-text-left)); }   /* centered beside the picture */
+.delve-cablebox-main-item { color: var(--cb-highlight); }
+.delve-cablebox-main-heading > svg, .delve-cablebox-main-item > svg { flex: none; width: var(--cb-heading-icon-size); height: var(--cb-heading-icon-size); }
+.delve-cablebox-main-lower {
+  display: flex; flex-direction: column; gap: calc(var(--u) * 3.4); min-height: 0;
+  padding: calc(var(--u) * 1.7) calc(var(--cb-width) * 0.0725) 0; border-top: var(--cb-divider-width) solid var(--cb-divider);
+}
+.delve-cablebox-main-buttons { display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); gap: calc(var(--u) * 1.17) calc(var(--cb-width) * 0.0125);
+  align-content: start; min-height: calc(var(--u) * 35.4);   /* a full sheet, so More Choices stays put */
+}
+.delve-cablebox-main-more { display: flex; justify-content: center; align-items: center; gap: calc(var(--u) * 2.1); }
+.delve-cablebox-main-more-arrow { width: calc(var(--u) * 5.6); height: calc(var(--u) * 2.8); background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.delve-cablebox-main-more-arrow--up { transform: scaleY(-1); }
+.delve-cablebox-main-more[hidden] { display: none; }
+.delve-cablebox-main-button {
+  padding: calc(var(--u) * 0.28) 0; text-align: center; background: var(--cb-button);
+  border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px;
+}
+.delve-cablebox-main-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
+.delve-cablebox-main-setting { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 42% auto; align-items: center; gap: calc(var(--u) * 1); }
+.delve-cablebox-main-arrow--off { visibility: hidden; }
+.delve-cablebox-main-strip { background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
+`;
+    const SVG = 'http://www.w3.org/2000/svg';
+    const WRENCH = 'M14.5 3.5a5 5 0 0 0-5.6 6.7L3.4 15.7a2 2 0 0 0 2.9 2.9l5.5-5.5a5 5 0 0 0 6.7-5.6l-3 3-2.6-.6-.6-2.6z';
+    const LISTINGS_BY_CHANNEL = { name: 'TV Listings By Channel', about: 'View a list of TV shows by channel and time.',
+      icon: cableListByChannelPath(), press: () => openChannelList() };
+    // back is the page Esc returns to (none, or the menu opened on this page: Esc closes);
+    // highlight runs when a button is highlighted, leave when the page is left.
+    // A button with choices is a setting; chosen is the index of its value, change applies it.
+    // On a page of settings a button is drawn as one, with pressLabel in place of a value.
+    const PAGES = {
+      main: { heading: 'Main Menu', back: null, buttons: [
+        { name: 'Find Shows', about: 'Search for shows.', icon: cableMagnifierPath(), press: () => openSubpage('search') },
+        { name: 'TV Listings', about: 'View the TV listings grid.', icon: cableListingsClockPath(), press: () => openGuide() },
+        LISTINGS_BY_CHANNEL,
+        { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
+      ] },
+      setup: { heading: 'Setup', icon: WRENCH, back: 'main', buttons: [
+        { name: 'Guide Setup', about: 'Configure the general settings for your program guide.', press: () => openSubpage('guide') },
+        { name: 'Favorite Lists Setup', about: 'Add and remove your favorite channels.', press: () => openFavoritesSetup() },
+        { name: 'Guide Colors Setup', about: 'Choose the colors for your program guide.',
+          press: () => openSubpage('colors', palettes.findIndex(palette => palette.key === keptPalette())) },
+        { name: 'Cable Box Setup', about: 'Configure the general settings for your cable box.', press: () => openSubpage('cableBox') },
+        { name: 'Comments and Reactions', about: 'Choose what viewers add to the picture.', press: () => openSubpage('comments') },
+      ] },
+      search: { heading: 'Search Menu', icon: cableMagnifierPath(), back: 'main', buttons: [
+        { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableMagnifierPath(), press: () => openTitleSearch() },
+        LISTINGS_BY_CHANNEL,
+      ] },
+      guide: { heading: 'Guide Setup', icon: WRENCH, back: 'setup', buttons: guideSettings },
+      cableBox: { heading: 'Cable Box Setup', icon: WRENCH, back: 'setup', buttons: [
+        { name: 'Aspect Ratio', about: 'Choose the shape of your screen.', choices: aspects.map(aspect => aspect.name),
+          get chosen() { return aspects.findIndex(aspect => aspect.key === keptAspect()); }, change: index => changeAspect(aspects[index].key) },
+        { name: 'Clock', about: 'Choose 12-hour or 24-hour times.', choices: ['12-Hour', '24-Hour'],
+          get chosen() { return isClock24() ? 1 : 0; }, change: index => changeClock24(index === 1) },
+        { name: 'Sleep Timer', choices: sleepTimer.choices,
+          get about() {
+            const left = sleepTimer.minutesLeft();
+            return 'Turn off after a set time.' + (left ? ' ' + left + ' min left.' : '');
+          },
+          get chosen() { return sleepTimer.chosenIndex(); }, change: sleepTimer.choose },
+        { name: 'Keybindings', about: 'Change the keys of your cable box.', pressLabel: 'Change', press: () => openKeybindings() },
+        ...reminderSettings,
+      ] },
+      comments: { heading: 'Comments and Reactions', icon: WRENCH, back: 'setup', buttons: commentSettings },
+      colors: { heading: 'Guide Colors Setup', back: 'setup',
+        highlight: button => previewPalette(button.key), leave: () => previewPalette(keptPalette()),
+        buttons: palettes.map(({ key, name }) => ({ key, name, about: `Change your guide's color palette to ${name}.`, press: () => keepPalette(key) })) },
+    };
 
-  const presetValues = values => Object.fromEntries(EQ_BANDS.map(([key], i) => [key, values[i]]));
-  const activePresetName = () => (EQ_PRESETS.find(([, values]) => EQ_BANDS.every(([key], i) => settings[key] === values[i])) || [''])[0];
-  const bandFrequencyLabel = hz => (hz >= 1000 ? hz / 1000 + ' kHz' : hz + ' Hz');
-  const decibelLabel = db => (db > 0 ? '+' : '') + db + ' dB';
+    const node = (tag, className, text) => {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text != null) element.textContent = text;
+      return element;
+    };
+    function icon(path) {
+      const svg = document.createElementNS(SVG, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('aria-hidden', 'true');
+      const shape = document.createElementNS(SVG, 'path');
+      shape.setAttribute('d', path);
+      shape.setAttribute('fill', 'currentColor');
+      svg.appendChild(shape);
+      return svg;
+    }
 
-  function createEqualizer(context) {
-    const filters = EQ_BANDS.map(([, , hz, type]) => {
-      const filter = context.createBiquadFilter();
-      filter.type = type; filter.frequency.value = hz;
-      if (type === 'peaking') filter.Q.value = EQ_PEAKING_Q;
-      return filter;
-    });
-    for (let i = 1; i < filters.length; i++) filters[i - 1].connect(filters[i]);
-    return filters;
+    let menu = null, parts = null, page = 'main', selected = 0, refreshTimer = 0;
+    const backHighlights = [];
+    function ensureMenu() {
+      if (menu || !document.body) return menu;
+      const style = document.createElement('style');
+      style.textContent = MENU_CSS;
+      root.appendChild(style);
+      parts = {
+        clock: node('span', 'delve-cablebox-main-clock'),
+        heading: node('div', 'delve-cablebox-main-heading'),
+        item: node('div', 'delve-cablebox-main-item'),
+        about: node('div', 'delve-cablebox-main-text'),
+        buttons: node('div', 'delve-cablebox-main-buttons'),
+        more: node('div', 'delve-cablebox-main-more'),
+      };
+      const logo = node('img', 'delve-cablebox-main-logo');
+      logo.src = LOGO_URL;
+      logo.alt = '';
+      const bar = node('div', 'delve-cablebox-main-bar');
+      bar.append(node('span', 'delve-cablebox-main-name', 'Spelunkr'), parts.clock, logo);
+      const about = node('div', 'delve-cablebox-main-about');
+      about.append(parts.heading, parts.item, parts.about);
+      const panel = node('div', 'delve-cablebox-main-panel');
+      panel.append(bar, about);
+      menu = node('div', 'delve-cablebox-main');
+      menu.hidden = true;
+      const lower = node('div', 'delve-cablebox-main-lower');
+      lower.append(parts.buttons, parts.more);
+      menu.append(panel, lower, node('div', 'delve-cablebox-main-strip'));
+      document.body.appendChild(menu);
+      return menu;
+    }
+    const iconAndName = (path, name) => path ? [icon(path), node('span', '', name)] : [node('span', '', name)];
+    function showPage(name, highlight = 0) {
+      page = name;
+      selected = highlight;
+      shownSheet = -1;
+      parts.heading.replaceChildren(...iconAndName(PAGES[page].icon, PAGES[page].heading));
+      highlightChanged();
+    }
+    function openSubpage(name, highlight = 0) {
+      backHighlights.push(selected);
+      showPage(name, Math.max(0, highlight));
+    }
+    const isSettingsPage = () => PAGES[page].buttons.some(button => button.choices);
+    function point(index) {
+      if (selected === index) return;
+      selected = index;
+      highlightChanged();
+    }
+    // Another sheet, with the highlight in the same place or on its last button.
+    function turnPage(direction) {
+      const last = PAGES[page].buttons.length - 1, sheet = shownSheet + direction;
+      if (sheet >= 0 && sheet <= Math.floor(last / SHEET_SIZE)) point(Math.min(last, selected + direction * SHEET_SIZE));
+    }
+    function settingRow(setting, index) {
+      const { name, choices, chosen, pressLabel } = setting;
+      const arrow = (symbol, available, step) => cableMouseTarget(node('span', available ? '' : 'delve-cablebox-main-arrow--off', symbol),
+        { point: () => point(index), press: () => changeSetting(setting, step) });
+      const row = node('div', 'delve-cablebox-main-setting');
+      row.append(node('span', '', name + ':'), arrow('◀', !!choices && chosen > 0, -1),
+        node('div', 'delve-cablebox-main-button', choices ? choices[chosen] : pressLabel), arrow('▶', !!choices && chosen < choices.length - 1, 1));
+      return row;
+    }
+    // Buttons are drawn a sheet at a time; More Choices points to the other sheets.
+    let shownSheet = -1;
+    function drawSheet(sheet) {
+      const buttons = PAGES[page].buttons;
+      const lastSheet = Math.ceil(buttons.length / SHEET_SIZE) - 1;
+      shownSheet = sheet;
+      parts.buttons.replaceChildren(...buttons.slice(sheet * SHEET_SIZE, (sheet + 1) * SHEET_SIZE)
+        .map((button, offset) => {
+          const index = sheet * SHEET_SIZE + offset;
+          const element = isSettingsPage() ? settingRow(button, index) : node('div', 'delve-cablebox-main-button', button.name);
+          return cableMouseTarget(element, { point: () => point(index) });
+        }));
+      parts.more.hidden = lastSheet === 0;
+      cableMouseTarget(parts.more, { press: () => (sheet === lastSheet ? point(0) : turnPage(1)) });
+      const arrow = node('span', 'delve-cablebox-main-more-arrow');
+      arrow.classList.toggle('delve-cablebox-main-more-arrow--up', sheet === lastSheet);
+      parts.more.replaceChildren(node('span', '', 'More'), arrow, node('span', '', 'Choices'));
+    }
+    function highlightChanged() {
+      if (PAGES[page].highlight) PAGES[page].highlight(PAGES[page].buttons[selected]);
+      render();
+    }
+    function render() {
+      if (!isOpen()) return;
+      const button = PAGES[page].buttons[selected];
+      parts.clock.textContent = cableTimeNow();
+      parts.item.replaceChildren(...iconAndName(button.icon, button.name));
+      parts.about.textContent = button.about;
+      const sheet = Math.floor(selected / SHEET_SIZE);
+      if (sheet !== shownSheet || isSettingsPage()) drawSheet(sheet);   // a setting can change by itself
+      parts.buttons.querySelectorAll('.delve-cablebox-main-button').forEach((element, index) =>
+        element.classList.toggle('delve-cablebox-main-button--on', sheet * SHEET_SIZE + index === selected));
+    }
+    function open(options) {
+      if (!ensureMenu()) return;
+      root.classList.add('delve-cablebox-main-open');
+      menu.hidden = false;
+      backHighlights.length = 0;
+      showPage(options && options.page || 'main');
+      clearInterval(refreshTimer);
+      refreshTimer = setInterval(render, REFRESH_MS);
+    }
+    function close() {
+      if (isOpen() && PAGES[page].leave) PAGES[page].leave();
+      clearInterval(refreshTimer);
+      root.classList.remove('delve-cablebox-main-open');
+      if (menu) menu.hidden = true;
+    }
+    const isOpen = () => !!menu && !menu.hidden;
+
+    // A key while the menu is open: arrows move through the grid, Up and Down across sheets; Left and Right stay in the row.
+    const MOVES = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS, ArrowDown: COLUMNS };
+    function changeSetting(setting, step) {
+      const next = setting.chosen + step;
+      if (!setting.choices[next]) return;
+      setting.change(next);
+      render();
+    }
+    function key(name) {
+      const { back, buttons } = PAGES[page];
+      if (name === 'Escape') {
+        if (!back || !backHighlights.length) close();
+        else {
+          if (PAGES[page].leave) PAGES[page].leave();
+          showPage(back, backHighlights.pop());
+        }
+      } else if (buttons[selected].choices && (name === 'ArrowLeft' || name === 'ArrowRight')) {
+        changeSetting(buttons[selected], MOVES[name]);
+      } else if (isSettingsPage() && name in MOVES) {   // one setting to a row
+        if (name === 'ArrowLeft' || name === 'ArrowRight') return;
+        const next = selected + Math.sign(MOVES[name]);
+        if (buttons[next]) { selected = next; highlightChanged(); }
+      } else if (name in MOVES) {
+        const next = selected + MOVES[name];
+        const sameRow = Math.floor(next / COLUMNS) === Math.floor(selected / COLUMNS);
+        if (next >= 0 && next < buttons.length && (Math.abs(MOVES[name]) === COLUMNS || sameRow)) { selected = next; highlightChanged(); }
+      } else if (name === 'Enter' && buttons[selected].press) buttons[selected].press();
+    }
+    const hasButton = () => PAGES[page].buttons.some(button => button.press);
+    return { open, close, isOpen, isSettingsPage, hasButton, turnPage, key, render };
+  }
+  // Listing lines with a clock, on a 24-unit square.
+  function cableListingsClockPath() {
+    const lines = 'M1 4.8H20.1V7H8.3V5.9H7.3V7H1zM1 8.4H7.3V10.6H1zM8.3 8.4H13.4A6.9 6.9 0 0 0 11.2 10.6H8.3z'
+      + 'M1 12H7.3V14.2H1zM8.3 12H10.6A6.9 6.9 0 0 0 10.2 14.2H8.3zM1 15.5H7.3V17.7H1zM8.3 15.5H10.3A6.9 6.9 0 0 0 11.1 17.7H8.3z';
+    const clock = 'M17.1 8.6a5.6 5.6 0 1 0 0 11.2a5.6 5.6 0 1 0 0-11.2zM16.3 10h1.6v4.4l-2.9 2.9-1.1-1.1 2.4-2.4z';
+    return lines + clock;
   }
 
-  function applyEqualizer() {
-    const { context, equalizer } = audioGraph;
-    EQ_BANDS.forEach(([key], i) => equalizer[i].gain.setTargetAtTime(settings.audioOn ? settings[key] : 0, context.currentTime, 0.02));
-  }
-
-  // The popup's Equalizer part: a heading that folds it (closed on each page load), then presets and one slider per band.
-  let equalizerOpen = false;
-  function buildEqualizerControls() {
-    const heading = document.createElement('button');
-    heading.type = 'button'; heading.className = 'delve-group-head'; heading.dataset.eqHead = '';
-    heading.title = 'Shapes the tone band by band; click to show or hide';
-    const presetName = document.createElement('span');
-    presetName.className = 'delve-eq-preset-name';
-    heading.append('Equalizer', presetName);
-    heading.insertAdjacentHTML('beforeend', GROUP_ARROW);
-    heading.addEventListener('click', () => {
-      equalizerOpen = !equalizerOpen;
-      syncAudioPanel();
-      keepPanelInWindow(audioPanel);
-    });
-    const body = document.createElement('div');
-    body.className = 'delve-group-body'; body.dataset.eqBody = '';
-    const presets = document.createElement('div');
-    presets.className = 'delve-seg';
-    EQ_PRESETS.forEach(([name, values, tip]) => {
-      const button = document.createElement('button');
-      button.type = 'button'; button.className = 'popup-toggle-btn'; button.dataset.eqPreset = name; button.textContent = name; button.title = tip;
-      button.addEventListener('click', () => setSettings(presetValues(values)));
-      presets.append(button);
-    });
-    body.append(presets);
-    // Vertical sliders: the site's horizontal slider turned a quarter, so its fill and thumb follow every palette and skin.
-    const bands = document.createElement('div');
-    bands.className = 'delve-eq-bands';
-    EQ_BANDS.forEach(([key, label, hz]) => {
-      const band = document.createElement('label');
-      band.className = 'delve-eq-band'; band.title = EQ_BAND_TIPS[key];
-      const value = document.createElement('span');
-      value.dataset.eqValue = key;
-      const track = document.createElement('span');
-      track.className = 'delve-eq-track';
-      const slider = document.createElement('input');
-      slider.type = 'range'; slider.className = 'player-volume-slider delve-slider'; slider.dataset.eqBand = key;
-      slider.min = EQ_RANGE.min; slider.max = EQ_RANGE.max; slider.step = EQ_RANGE.step;
-      slider.addEventListener('input', () => setSettings({ [key]: Number(slider.value) }));
-      track.append(slider);
-      const name = document.createElement('span');
-      name.className = 'delve-eq-name';
-      const frequency = document.createElement('small');
-      frequency.textContent = bandFrequencyLabel(hz);
-      name.append(label, frequency);
-      band.append(value, track, name);
-      bands.append(band);
-    });
-    body.append(bands);
-    return [heading, body];
-  }
-
-  function syncEqualizerControls(panel) {
-    const preset = activePresetName();
-    panel.querySelector('[data-eq-head]').setAttribute('aria-expanded', String(equalizerOpen));
-    panel.querySelector('[data-eq-body]').hidden = !equalizerOpen;
-    panel.querySelector('.delve-eq-preset-name').textContent = preset || 'Custom';
-    panel.querySelectorAll('[data-eq-preset]').forEach(button => {
-      const on = button.dataset.eqPreset === preset;
-      button.setAttribute('aria-pressed', String(on));
-      button.classList.toggle('popup-toggle-btn--on', on);
-    });
-    EQ_BANDS.forEach(([key]) => {
-      const slider = panel.querySelector(`input[data-eq-band="${key}"]`);
-      slider.value = settings[key];
-      slider.style.setProperty('--volume-pct', (settings[key] - EQ_RANGE.min) / (EQ_RANGE.max - EQ_RANGE.min) * 100 + '%');
-      panel.querySelector(`[data-eq-value="${key}"]`).textContent = decibelLabel(settings[key]);
-    });
-  }
   // ---------------------------------------------------------------------------
-  // Audio: hum filter. Narrow notches on the mains frequency (50 or 60 Hz) and its overtones, switched in between the volume
-  // boost and the equalizer. Auto averages a fine spectrum of the video for a few seconds and compares the peaks at 50 Hz
-  // and its overtones with those at 60 Hz, each against the level just around it; it picks the stronger if it stands out.
+  // Cable box channel number input: typed digits tune a channel, or highlight it in the guide. They show in the channel
+  // banner while watching and in a box at the top center over the guide. Keys come from 14-cablebox.js.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  const HUM_HARMONICS = 5, HUM_NOTCH_Q = 25;
-  const HUM_METER_FFT = 32768;   // about 1.5 Hz per bin at 48 kHz
-  const HUM_LISTEN_TICKS = 60;   // ticks of playing video averaged before deciding
-  const HUM_SCORED_OVERTONES = 4, HUM_NEIGHBOR_HZ = 12, HUM_PEAK_HALF_WIDTH_HZ = 3;
-  const HUM_MIN_PROMINENCE_DB = 8;   // average peak height above its surroundings that counts as hum
-  const HUM_CHOICES = [['off', 'Off'], ['auto', 'Auto'], ...HUM_FREQUENCIES.map(hz => [String(hz), hz + ' Hz'])];
-  let humDetection = null;   // { spectrumSum, ticks } while listening, otherwise null
+  function startCableChannelInput({ maxDigits, channelNumbered, watch, banner, guide }) {
+    const ENTRY_MS = 2000;
+    const MESSAGE_MS = 3000;
+    const UNAVAILABLE = 'Channel not available';
+    const INPUT_CSS = `
+.delve-cablebox-input {
+  --u: var(--cb-u);
+  position: fixed; top: calc(var(--cb-top) + var(--u) * 4); left: 50%; transform: translateX(-50%); z-index: 2147483646; visibility: visible !important;
+  box-sizing: border-box; min-width: calc(var(--u) * 24); padding: calc(var(--u) * 1.6) calc(var(--u) * 3); white-space: nowrap; text-align: center;
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font);
+  background: linear-gradient(var(--cb-info-light), var(--cb-info-dark)); border: calc(var(--u) * 0.5) solid var(--cb-line);
+}
+.delve-cablebox-input[hidden] { display: none; }
+.delve-cablebox-input-number { font-size: var(--cb-size-name); line-height: 1; }
+`;
 
-  function createHumFilter(context, next) {
-    const notches = Array.from({ length: HUM_HARMONICS }, () => {
-      const notch = context.createBiquadFilter();
-      notch.type = 'notch'; notch.Q.value = HUM_NOTCH_Q;
-      return notch;
-    });
-    for (let i = 1; i < notches.length; i++) notches[i - 1].connect(notches[i]);
-    notches[notches.length - 1].connect(next);
-    return notches;
-  }
-
-  function createHumMeter(context) {
-    const meter = context.createAnalyser();
-    meter.fftSize = HUM_METER_FFT; meter.smoothingTimeConstant = 0;
-    return meter;
-  }
-
-  function applyHumFilter() {
-    const graph = audioGraph;
-    const hz = settings.audioOn ? settings.hum : 0;
-    if (hz) graph.humFilter.forEach((notch, i) => { notch.frequency.value = hz * (i + 1); });
-    if (!!hz === graph.humOn) return;
-    graph.humOn = !!hz;
-    graph.gain.disconnect(hz ? graph.equalizer[0] : graph.humFilter[0]);
-    graph.gain.connect(hz ? graph.humFilter[0] : graph.equalizer[0]);
-  }
-
-  function startHumDetection() {
-    humDetection = { spectrumSum: null, ticks: 0 };
-    syncAudioPanel();
-  }
-
-  // How far, on average, the peaks at the base frequency's first overtones rise above the median level around them (dB).
-  function humProminence(spectrum, binHz, baseHz) {
-    let total = 0;
-    for (let overtone = 1; overtone <= HUM_SCORED_OVERTONES; overtone++) {
-      const hz = baseHz * overtone, center = Math.round(hz / binHz);
-      const peak = Math.max(spectrum[center - 1], spectrum[center], spectrum[center + 1]);
-      const around = [];
-      for (let bin = Math.round((hz - HUM_NEIGHBOR_HZ) / binHz); bin <= Math.round((hz + HUM_NEIGHBOR_HZ) / binHz); bin++) {
-        if (Math.abs(bin * binHz - hz) >= HUM_PEAK_HALF_WIDTH_HZ) around.push(spectrum[bin]);
+    let box = null, numberText, messageText;
+    function showBox(number, message) {
+      if (!box) {
+        const style = document.createElement('style');
+        style.textContent = INPUT_CSS;
+        root.appendChild(style);
+        box = document.createElement('div');
+        box.className = 'delve-cablebox-input';
+        numberText = document.createElement('div');
+        numberText.className = 'delve-cablebox-input-number';
+        messageText = document.createElement('div');
+        box.append(numberText, messageText);
+        document.body.appendChild(box);
       }
-      around.sort((a, b) => a - b);
-      total += peak - around[Math.floor(around.length / 2)];
+      numberText.textContent = number;
+      messageText.textContent = message;
+      box.hidden = false;
     }
-    return total / HUM_SCORED_OVERTONES;
+
+    let digits = '', showing = false, timer = 0;
+    function show(number, message) {
+      showing = true;
+      if (guide.isOpen()) showBox(number, message);
+      else banner.showInput(number, message);
+    }
+    function cancel() {
+      if (!showing) return;
+      clearTimeout(timer);
+      digits = '';
+      showing = false;
+      if (box) box.hidden = true;
+      banner.hide();
+    }
+    function addDigit(digit) {
+      clearTimeout(timer);
+      digits += digit;
+      show(digits.padEnd(maxDigits, '-'), '');
+      if (digits.length === maxDigits) finish();
+      else timer = setTimeout(finish, ENTRY_MS);
+    }
+    function finish() {
+      const number = digits, channel = channelNumbered(Number(number));
+      cancel();
+      if (!channel) {
+        show(number, UNAVAILABLE);
+        timer = setTimeout(cancel, MESSAGE_MS);
+      } else if (guide.isOpen()) guide.highlight(channel);
+      else watch(channel);
+    }
+
+    // True when the key was used. Any other key drops the number and does its usual job.
+    function key(name) {
+      if (/^\d$/.test(name)) {
+        addDigit(name);
+        return true;
+      }
+      if (name === 'Enter' && digits) {
+        finish();
+        return true;
+      }
+      const cancelled = name === 'Escape' && showing;
+      cancel();
+      return cancelled;
+    }
+    return { key, cancel };
   }
 
-  function humTick() {
-    if (!humDetection || !audioGraph || !settings.audioOn || playingBumpAudio()) return;
-    const { video, context, humMeter } = audioGraph;
-    if (context.state !== 'running' || video.paused || video.muted || video.ended) return;
-    const spectrum = new Float32Array(humMeter.frequencyBinCount);
-    humMeter.getFloatFrequencyData(spectrum);
-    if (!Number.isFinite(spectrum[10])) return;   // silence reads as -Infinity
-    if (!humDetection.spectrumSum) humDetection.spectrumSum = new Float32Array(spectrum.length);
-    for (let i = 0; i < spectrum.length; i++) humDetection.spectrumSum[i] += spectrum[i];
-    if (++humDetection.ticks < HUM_LISTEN_TICKS) return;
-    const average = humDetection.spectrumSum.map(sum => sum / humDetection.ticks);
-    const binHz = context.sampleRate / humMeter.fftSize;
-    const scores = HUM_FREQUENCIES.map(hz => [hz, humProminence(average, binHz, hz)]);
-    const [bestHz, bestScore] = scores.reduce((best, score) => (score[1] > best[1] ? score : best));
-    humDetection = null;
-    if (bestScore >= HUM_MIN_PROMINENCE_DB) setSettings({ hum: bestHz });
-    else syncAudioPanel();
-  }
-
-  // The popup's Hum filter row: Off, Auto and one button per mains frequency.
-  function buildHumControls() {
-    const head = document.createElement('div');
-    head.className = 'cc-panel-head';
-    head.append('Hum filter');
-    head.title = 'Cuts mains hum (a low, steady buzz) and its overtones';
-    const choices = document.createElement('div');
-    choices.className = 'delve-seg';
-    HUM_CHOICES.forEach(([key, name]) => {
-      const button = document.createElement('button');
-      button.type = 'button'; button.className = 'popup-toggle-btn'; button.dataset.humChoice = key; button.textContent = name;
-      button.title = key === 'off' ? 'No hum filter' : key === 'auto' ? 'Listen for mains hum, then pick 50 or 60 Hz' : 'Cuts hum at ' + name + ' and its overtones';
-      button.addEventListener('click', () => {
-        if (key === 'auto') { startHumDetection(); return; }
-        humDetection = null;
-        setSettings({ hum: key === 'off' ? 0 : Number(key) });
-      });
-      choices.append(button);
-    });
-    return [head, choices];
-  }
-
-  function syncHumControls(panel) {
-    panel.querySelectorAll('[data-hum-choice]').forEach(button => {
-      const choice = button.dataset.humChoice;
-      const on = choice === 'auto' ? !!humDetection : !humDetection && choice === (settings.hum ? String(settings.hum) : 'off');
-      button.setAttribute('aria-pressed', String(on));
-      button.classList.toggle('popup-toggle-btn--on', on);
-    });
-  }
   // ---------------------------------------------------------------------------
-  // Audio: stereo width and pseudo-stereo, between the hiss shelf and night mode. The sound is split into mid (L+R)/2 and
-  // side (L-R)/2; side is scaled by the width, then L = mid + side and R = mid - side. Pseudo-stereo adds a delayed,
-  // band-limited copy of mid to side, so it lands in one speaker and is taken from the other: a mono tape spreads across
-  // both, and the two still add up to the original when played in mono.
+  // Cable box guide rows: the time row and the channel rows by three half-hours, with the highlighted program or
+  // channel and the moves between them. The guide (06) and the mini-guide (12) each
+  // make their own set.
+  // 14-cablebox.js returns before this file runs; the guides call this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  const PSEUDO_STEREO_AMOUNT = 0.45, PSEUDO_STEREO_DELAY_SEC = 0.013, PSEUDO_STEREO_LOW_HZ = 250, PSEUDO_STEREO_HIGH_HZ = 5000;
-  const PSEUDO_STEREO_MIN_WIDTH = 0.5;   // pseudo-stereo keeps some spread even with the width turned down
+  function createCableGuideRows({ doubleRowCount, guideSetup, schedule, visibleChannels, currentChannelId, favorites, hasReminder, onDetails }) {
+    const COLUMNS = 3;
+    const COLUMN_MS = 30 * 60 * 1000;
+    const WINDOW_MS = COLUMNS * COLUMN_MS;
+    const CHANNEL_COLUMN = 20.5, END_COLUMN = 7.6;   // % of the guide width
+    const END_SHARE = END_COLUMN / (100 - CHANNEL_COLUMN - END_COLUMN);   // the end column, as a share of the listings
+    const AHEAD_MS = 24 * 3600 * 1000;
+    const ROWS_CSS = `
+.delve-cablebox-guide-times, .delve-cablebox-guide-row { display: grid; grid-template-columns: ${CHANNEL_COLUMN}% 1fr ${END_COLUMN}%; }
+.delve-cablebox-guide-times { align-items: center; background: var(--cb-bar); border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: 1; min-height: 0; }
+.delve-cablebox-guide-day { text-align: center; }
+.delve-cablebox-guide-labels { display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); text-align: center; }
+.delve-cablebox-guide-labels > span, .delve-cablebox-guide-arrow {
+  position: relative; left: calc((var(--cb-tick-width) + var(--cb-line-width)) / -2);   /* centered on the program lines */
+  border-left: var(--cb-tick-width) solid; line-height: calc(var(--u) * 4.2);
+}
+.delve-cablebox-guide-arrow { height: calc(var(--u) * 4.2); }
+.delve-cablebox-guide-arrow::before {
+  content: ''; position: absolute; left: calc(var(--u) * 1.1); top: calc(var(--u) * 0.95); width: calc(var(--u) * 1.25); height: calc(var(--u) * 2.3);
+  background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.delve-cablebox-guide-rows {
+  display: grid; gap: var(--cb-line-width) 0; padding: var(--cb-line-width) 0; line-height: 1.02; min-height: 0;
+  background: linear-gradient(to right, var(--cb-bar) ${CHANNEL_COLUMN}%, var(--cb-line) 0);   /* the lines between rows */
+}
+.delve-cablebox-guide-row { min-height: 0; }
+.delve-cablebox-guide-channel-icon { flex: none; width: calc(var(--u) * 6.4); height: calc(var(--u) * 6.4); }
+.delve-cablebox-guide-channel-text { flex: 1; min-width: 0; }
+.delve-cablebox-guide-channel-text {
+  white-space: nowrap; overflow: hidden; padding: 0.1em 0; -webkit-text-stroke: 0.03em currentColor;   /* between regular and bold */
+  --8s-ls: 0.015em; letter-spacing: var(--8s-ls);   /* the site's theme sets every element's spacing from --8s-ls */
+}
+.delve-cablebox-guide-channel-name { display: inline-block; }
+.delve-cablebox-guide-channel {
+  display: flex; align-items: center; gap: calc(var(--u) * 0.8); text-align: center; line-height: 1.02;
+  background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
+  padding: 0 calc(var(--cb-edge-width) + var(--u) * 0.8) 0 var(--cb-edge-width); overflow: hidden;
+  border-right: var(--cb-edge-width) solid var(--cb-bar); box-shadow: inset calc(var(--cb-edge-width) * -1) 0 var(--cb-channel-edge);
+}
+.delve-cablebox-guide-channel--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
+.delve-cablebox-guide-cells { position: relative; background: var(--cb-line); }
+.delve-cablebox-guide-cell {
+  position: absolute; top: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; padding: 0 var(--cb-cell-indent);
+  background: var(--cb-program); border-right: var(--cb-line-width) solid var(--cb-line); overflow: hidden;
+}
+.delve-cablebox-guide-cell > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-overflow: ellipsis; padding: 0.1em 0; }   /* room for the tails of letters */
+.delve-cablebox-guide-cell--past-end { border-right: 0; }
+.delve-cablebox-guide-break { position: absolute; top: 0; bottom: 0; background: var(--cb-divider); }
+.delve-cablebox-guide-rows--single .delve-cablebox-guide-cell > span { -webkit-line-clamp: 1; padding: 0; }
+.delve-cablebox-guide-rows--single .delve-cablebox-guide-channel-icon { width: calc(var(--u) * 3.8); height: calc(var(--u) * 3.8); }
+.delve-cablebox-guide-rows--single .delve-cablebox-guide-channel-text { display: flex; gap: 0.4em; padding: 0; text-align: left; }
+.delve-cablebox-guide-rows--single .delve-cablebox-guide-channel-name-space { flex: 1; min-width: 0; overflow: hidden; }
+.delve-cablebox-guide-cell { container-type: inline-size; }
+@container (max-width: 4ch) {
+  .delve-cablebox-guide-cell > span { font-size: 0; margin-left: calc(-1 * var(--cb-cell-indent)); overflow: visible; }   /* a dash from the cell line replaces the title */
+  .delve-cablebox-guide-cell > span::before {
+    content: ''; display: block; width: calc(var(--u) * 2.65); height: var(--cb-line-width);
+    background: var(--cb-line); transform: translateY(var(--u));
+  }
+  .delve-cablebox-guide-cell--on > span::before { background: currentColor; }
+}
+.delve-cablebox-guide-cell--movie { background: var(--cb-movie); }
+.delve-cablebox-guide-cell--marathon { background: var(--cb-marathon); }
+.delve-cablebox-guide-cell--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
+.delve-cablebox-guide-bell { width: 0.8em; height: 0.9em; margin-right: 0.3em; vertical-align: -0.1em; }
+.delve-cablebox-guide-heart { width: 0.75em; height: 0.75em; margin-left: 0.3em; }
+.delve-cablebox-guide-blank { background: var(--cb-bar); margin-bottom: calc(var(--cb-line-width) * -1); }   /* below the last of fewer channels than rows, over the bottom line */
+.delve-cablebox-guide-end { background: var(--cb-program); }
+`;
 
-  function createStereoStage(context) {
-    const input = context.createGain();
-    input.channelCount = 2; input.channelCountMode = 'explicit'; input.channelInterpretation = 'speakers';   // mono arrives as L = R
-    const splitter = context.createChannelSplitter(2);
-    const mid = context.createGain(), side = context.createGain(), rightInverted = context.createGain();
-    mid.gain.value = 0.5; side.gain.value = 0.5; rightInverted.gain.value = -1;
-    input.connect(splitter);
-    splitter.connect(mid, 0); splitter.connect(mid, 1);
-    splitter.connect(side, 0); splitter.connect(rightInverted, 1); rightInverted.connect(side);
-    const width = context.createGain(), sideSum = context.createGain(), sideInverted = context.createGain();
-    sideInverted.gain.value = -1;
-    side.connect(width); width.connect(sideSum);
-    const pseudoHighpass = context.createBiquadFilter(), pseudoLowpass = context.createBiquadFilter();
-    pseudoHighpass.type = 'highpass'; pseudoHighpass.frequency.value = PSEUDO_STEREO_LOW_HZ;
-    pseudoLowpass.type = 'lowpass'; pseudoLowpass.frequency.value = PSEUDO_STEREO_HIGH_HZ;
-    const pseudoDelay = context.createDelay(0.1), pseudo = context.createGain();
-    pseudoDelay.delayTime.value = PSEUDO_STEREO_DELAY_SEC; pseudo.gain.value = 0;
-    mid.connect(pseudoHighpass); pseudoHighpass.connect(pseudoLowpass); pseudoLowpass.connect(pseudoDelay); pseudoDelay.connect(pseudo); pseudo.connect(sideSum);
-    sideSum.connect(sideInverted);
-    const merger = context.createChannelMerger(2), output = context.createGain();
-    mid.connect(merger, 0, 0); sideSum.connect(merger, 0, 0);
-    mid.connect(merger, 0, 1); sideInverted.connect(merger, 0, 1);
-    merger.connect(output);
-    return { input, output, width, pseudo };
+    const clockTime = cableClockTime;
+    const halfHourFloor = ms => Math.floor(ms / COLUMN_MS) * COLUMN_MS;
+    const node = (tag, className, text) => {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text != null) element.textContent = text;
+      return element;
+    };
+
+    const parts = {
+      day: node('span', 'delve-cablebox-guide-day'),
+      labels: node('div', 'delve-cablebox-guide-labels'),
+      rows: node('div', 'delve-cablebox-guide-rows'),
+    };
+    const times = node('div', 'delve-cablebox-guide-times');
+    times.append(parts.day, parts.labels, cableMouseTarget(node('span', 'delve-cablebox-guide-arrow'), { press: scrollLater }));
+    function addStyle() {
+      if (root.querySelector('.delve-cablebox-guide-rows-style')) return;
+      const style = document.createElement('style');
+      style.className = 'delve-cablebox-guide-rows-style';
+      style.textContent = ROWS_CSS;
+      root.appendChild(style);
+    }
+
+    // channels: the visible channels when the guide opened; top: the first row's index; row: the highlighted one;
+    // windowStart: the first column's time; focus: a time inside the highlighted program;
+    // onChannel: the channel cell is highlighted instead.
+    let channels = [], top = 0, row = 0, windowStart = 0, focus = 0, onChannel = false;
+    const rowCount = () => doubleRowCount * (guideSetup.isSingleHeight() ? 2 : 1);
+    const firstColumn = () => halfHourFloor(Date.now());
+    const lastStart = () => firstColumn() + AHEAD_MS;
+    const lastTop = () => Math.max(0, channels.length - rowCount());   // the list ends on a full screen
+    const selectedChannel = () => channels[top + row] || null;
+    function openAt(index) {
+      top = Math.min(index, lastTop());
+      row = index - top;
+    }
+    function scrollTo(index) {
+      if (index < top) top = index;
+      else if (index >= top + rowCount()) top = index - rowCount() + 1;
+      row = index - top;
+    }
+    const listedPrograms = (channel, from, to) => schedule.programs(channel.id, from, to, { groupMarathons: guideSetup.groupsMarathons() });
+    function programAt(channel, time) {
+      const list = listedPrograms(channel, time, time + 1);
+      return list.find(program => program.start <= time) || null;
+    }
+    const selectedProgram = () => (selectedChannel() && !onChannel ? programAt(selectedChannel(), focus) : null);
+    // A program lasts until the next one starts, or with breaks shown until its own end. A break on now is not shown.
+    function shownEnd(program) {
+      const isOnBreak = program.airEnd <= Date.now() && program.end > Date.now();
+      return guideSetup.showsBreaks() && !isOnBreak ? program.airEnd : program.end;
+    }
+    function programToOpen() {
+      const program = selectedProgram();
+      return program && { ...program, end: shownEnd(program) };
+    }
+
+    const isLoading = () => !channels.length || !schedule.isReady();
+    let comparison = guideSetup.channelComparison();   // renewed when the guide opens, so the order holds while it is open
+    function startAtCurrentChannel() {
+      channels = visibleChannels().slice().sort(comparison);
+      openAt(Math.max(0, channels.findIndex(channel => channel.id === currentChannelId())));
+    }
+    function startNow() {
+      comparison = guideSetup.channelComparison();
+      startAtCurrentChannel();
+      windowStart = firstColumn();
+      focus = Date.now();
+      onChannel = false;
+    }
+    // The row's programs. The site's schedule may leave out one that just finished: an untitled block stands in for it.
+    function rowPrograms(channel, windowEnd) {
+      const programs = listedPrograms(channel, windowStart, windowEnd);
+      const first = programs[0];
+      if (first && first.start > windowStart && first.start <= Date.now()) programs.unshift({ title: '', start: windowStart, end: first.start, airEnd: first.start });
+      return programs;
+    }
+    // Places a block of the row; true when it runs on into the end column.
+    function place(block, from, until) {
+      const windowEnd = windowStart + WINDOW_MS;
+      const start = Math.max(from, windowStart), pastEnd = !(until <= windowEnd);
+      block.style.left = (start - windowStart) / WINDOW_MS * 100 + '%';
+      block.style.width = (((pastEnd ? windowEnd : until) - start) / WINDOW_MS + (pastEnd ? END_SHARE : 0)) * 100 + '%';
+      return pastEnd;
+    }
+    let drawnRowCount = 0;
+    function fitRowCount() {
+      if (drawnRowCount === rowCount()) return;
+      drawnRowCount = rowCount();
+      parts.rows.style.gridTemplateRows = 'repeat(' + drawnRowCount + ', minmax(0, 1fr))';
+      parts.rows.classList.toggle('delve-cablebox-guide-rows--single', guideSetup.isSingleHeight());
+      const index = top + row;
+      top = Math.min(top, lastTop());
+      scrollTo(index);
+    }
+    function render() {
+      if (!channels.length) startAtCurrentChannel();   // opened before the lineup arrived
+      fitRowCount();
+      const now = new Date();
+      if (windowStart < firstColumn()) windowStart = firstColumn();
+      if (focus < Date.now()) focus = Date.now();
+      const windowEnd = windowStart + WINDOW_MS;
+      const startDay = new Date(windowStart).toDateString();
+      parts.day.textContent = startDay === now.toDateString() ? 'Today' : 'Tomorrow';
+      parts.labels.replaceChildren(...Array.from({ length: COLUMNS }, (_, column) => node('span', '', clockTime(new Date(windowStart + column * COLUMN_MS)))));
+
+      if (isLoading()) { parts.rows.replaceChildren(); return; }
+
+      const program = selectedProgram();
+      const rows = [];
+      for (let offset = 0; offset < Math.min(drawnRowCount, channels.length); offset++) {
+        const rowChannel = channels[top + offset];
+        const line = node('div', 'delve-cablebox-guide-row');
+        const name = node('div', 'delve-cablebox-guide-channel');
+        name.classList.toggle('delve-cablebox-guide-channel--on', offset === row && onChannel);
+        cableMouseTarget(name, { point: () => { row = offset; onChannel = true; onDetails(); } });
+        const icon = cableChannelIcon(rowChannel, 'delve-cablebox-guide-channel-icon');
+        if (icon) name.appendChild(icon);
+        const text = node('div', 'delve-cablebox-guide-channel-text');
+        const number = node('div', '', cableChannelNumber(rowChannel));
+        if (favorites.has(rowChannel.id)) number.appendChild(cableHeartMark('delve-cablebox-guide-heart'));
+        const nameSpace = node('div', 'delve-cablebox-guide-channel-name-space');
+        nameSpace.append(node('span', 'delve-cablebox-guide-channel-name', rowChannel.name));
+        text.append(number, nameSpace);
+        name.appendChild(text);
+        const cells = node('div', 'delve-cablebox-guide-cells');
+        for (const shown of rowPrograms(rowChannel, windowEnd)) {
+          const programEnd = shownEnd(shown);
+          if (programEnd < shown.end && programEnd < windowEnd) {
+            const gap = node('div', 'delve-cablebox-guide-break');
+            place(gap, programEnd, shown.end);
+            cells.appendChild(gap);
+          }
+          if (programEnd <= windowStart) continue;
+          const cell = node('div', 'delve-cablebox-guide-cell');
+          cell.classList.toggle('delve-cablebox-guide-cell--past-end', place(cell, shown.start, programEnd));   // no line at the edge
+          const finished = shown.end <= now;
+          if (!finished) {
+            cell.classList.toggle('delve-cablebox-guide-cell--movie', schedule.isMovieTitle(rowChannel, shown.title, onDetails));
+            cell.classList.toggle('delve-cablebox-guide-cell--marathon', !!shown.shows);
+            const title = node('span', '', shown.title);
+            if (hasReminder(rowChannel, shown)) title.prepend(cableBellMark('delve-cablebox-guide-bell'));
+            cell.appendChild(title);
+            cableMouseTarget(cell, { point: () => pointAt(offset, shown) });
+          }
+          if (offset === row && program && shown.start === program.start) cell.classList.add('delve-cablebox-guide-cell--on');
+          cells.appendChild(cell);
+        }
+        line.append(name, cells, node('div', 'delve-cablebox-guide-end'));
+        rows.push(line);
+      }
+      if (rows.length < drawnRowCount) {
+        const blank = node('div', 'delve-cablebox-guide-blank');
+        blank.style.gridRow = rows.length + 1 + ' / -1';
+        rows.push(blank);
+      }
+      parts.rows.replaceChildren(...rows);
+      parts.rows.querySelectorAll('.delve-cablebox-guide-channel-name').forEach(scrollLongCableName);
+    }
+
+    function pointAt(offset, program) {
+      row = offset;
+      onChannel = false;
+      focus = Math.max(program.start, windowStart, Date.now());
+      onDetails();
+    }
+    // The arrow after the times: half an hour later.
+    function scrollLater() {
+      if (isLoading() || windowStart + WINDOW_MS >= lastStart()) return;
+      windowStart += COLUMN_MS;
+      focus = Math.max(focus, windowStart);
+      onDetails();
+    }
+
+    // Left / Right: the program before or after the highlighted one, scrolling the half-hours at the edges.
+    // Left of the program on now is the channel cell.
+    function moveAcross(direction) {
+      const channel = selectedChannel();
+      if (!channel) return;
+      if (onChannel) {
+        onChannel = direction < 0;
+        return;
+      }
+      const program = selectedProgram();
+      let target;
+      if (direction > 0) {
+        const next = program && Number.isFinite(program.end) ? programAt(channel, program.end) : null;
+        target = next ? next.start : (program && Number.isFinite(program.end) ? program.end : focus + COLUMN_MS);
+        if (target >= lastStart()) return;
+      } else {
+        if ((program ? program.start : focus) <= Date.now()) {
+          onChannel = true;
+          return;
+        }
+        const previous = program ? programAt(channel, program.start - 1) : null;
+        target = previous ? Math.max(previous.start, Date.now()) : Math.max(focus - COLUMN_MS, Date.now());
+        if (program && target >= program.start) return;
+      }
+      focus = target;
+      while (focus >= windowStart + WINDOW_MS) windowStart += COLUMN_MS;
+      while (focus < windowStart && windowStart > firstColumn()) windowStart -= COLUMN_MS;
+    }
+    // Down from the last channel goes to the first, and Up from the first to the last.
+    function moveDown(step) {
+      if (channels.length) scrollTo((top + row + step + channels.length) % channels.length);
+    }
+    function turnPage(direction) {
+      const end = direction > 0 ? lastTop() : 0;
+      if (top === end) top = lastTop() - end;   // the other end
+      else top = Math.max(0, Math.min(top + direction * rowCount(), lastTop()));
+    }
+
+    // A typed channel number: that channel becomes the top row, or as near it as the end of the list allows, at the same time of day.
+    function highlight(channel) {
+      const index = channels.findIndex(candidate => candidate.id === channel.id);
+      if (index === -1) startAtCurrentChannel();
+      else openAt(index);
+    }
+
+    // Reads the channels again; when the highlighted one is gone, the next one takes its place, or the last.
+    function refreshChannels() {
+      const fromHighlighted = channels.slice(top + row);
+      channels = visibleChannels().slice().sort(comparison);
+      const next = channels.indexOf(fromHighlighted.find(channel => channels.includes(channel)));
+      top = Math.min(top, lastTop());
+      scrollTo(next === -1 ? Math.max(0, channels.length - 1) : next);
+    }
+
+    // After switching to another list: the highlighted channel stays, or the next one in the list takes its place.
+    function changeList() {
+      const fromHighlighted = [...channels.slice(top + row), ...channels.slice(0, top + row)];
+      startAtCurrentChannel();
+      const index = channels.indexOf(fromHighlighted.find(channel => channels.includes(channel)));
+      if (index !== -1) openAt(index);
+    }
+
+    // True when the key moved the highlight.
+    function move(name) {
+      if (name === 'ArrowUp') moveDown(-1);
+      else if (name === 'ArrowDown') moveDown(1);
+      else if (name === 'PageUp') turnPage(-1);
+      else if (name === 'PageDown') turnPage(1);
+      else if (name === 'ArrowLeft') moveAcross(-1);
+      else if (name === 'ArrowRight') moveAcross(1);
+      else return false;
+      return true;
+    }
+    return { times, list: parts.rows, addStyle, startNow, isLoading, render, highlight, refreshChannels, changeList, move, selectedChannel, selectedProgram: programToOpen, isOnChannel: () => onChannel };
   }
 
-  function applyStereo() {
-    const { context, stereo } = audioGraph;
-    const width = settings.audioOn ? settings.stereoWidth / 100 : 1;
-    const pseudo = settings.audioOn && settings.pseudoStereo ? PSEUDO_STEREO_AMOUNT * Math.max(width, PSEUDO_STEREO_MIN_WIDTH) : 0;
-    stereo.width.gain.setTargetAtTime(width, context.currentTime, 0.02);
-    stereo.pseudo.gain.setTargetAtTime(pseudo, context.currentTime, 0.02);
+  // A name wider than its space slides to its end and back, with the timing of the site's own guide.
+  function scrollLongCableName(name) {
+    const NAME_SCROLL_MS = 4000;
+    const space = name.parentElement;
+    let overflow = 0, scrolling = null;
+    function fit() {
+      const newOverflow = Math.max(0, name.offsetWidth - space.clientWidth);
+      if (newOverflow === overflow) return;
+      overflow = newOverflow;
+      if (scrolling) scrolling.cancel();
+      scrolling = null;
+      if (!overflow) return;
+      const start = 'translateX(0)', end = 'translateX(' + -overflow + 'px)';
+      scrolling = name.animate([
+        { transform: start, offset: 0 }, { transform: start, offset: 0.2 }, { transform: end, offset: 0.45 },
+        { transform: end, offset: 0.55 }, { transform: start, offset: 0.8 }, { transform: start, offset: 1 },
+      ], { duration: NAME_SCROLL_MS, iterations: Infinity });
+      scrolling.startTime = 0;   // one shared clock, so redrawing the rows doesn't restart it
+    }
+    fit();
+    const sizeObserver = new ResizeObserver(fit);
+    sizeObserver.observe(name);
+    sizeObserver.observe(space);
   }
 
-  // The popup's Stereo width slider and Pseudo-stereo toggle.
-  function buildStereoControls() {
-    const widthLabel = document.createElement('label');
-    widthLabel.className = 'cc-panel-head';
-    const widthValue = document.createElement('span');
-    widthValue.dataset.stereoWidthValue = '';
-    widthLabel.append('Stereo width', widthValue);
-    widthLabel.title = 'How far the sound spreads between the speakers: 0% is mono, 100% as recorded';
-    const widthSlider = document.createElement('input');
-    widthSlider.type = 'range'; widthSlider.className = 'player-volume-slider delve-slider'; widthSlider.dataset.stereoWidth = ''; widthSlider.title = widthLabel.title;
-    widthSlider.min = STEREO_WIDTH_RANGE.min; widthSlider.max = STEREO_WIDTH_RANGE.max; widthSlider.step = STEREO_WIDTH_RANGE.step;
-    widthSlider.addEventListener('input', () => setSettings({ stereoWidth: Number(widthSlider.value) }));
-    const pseudoHead = document.createElement('div');
-    pseudoHead.className = 'cc-panel-head';
-    const pseudoToggle = document.createElement('button');
-    pseudoToggle.type = 'button'; pseudoToggle.className = 'popup-toggle-btn'; pseudoToggle.dataset.pseudoStereo = '';
-    pseudoToggle.addEventListener('click', () => setSettings({ pseudoStereo: !settings.pseudoStereo }));
-    pseudoHead.append('Pseudo-stereo', pseudoToggle);
-    pseudoHead.title = 'Spreads a mono tape across both speakers; it still sounds the same in mono';
-    return [widthLabel, widthSlider, pseudoHead];
-  }
-
-  function syncStereoControls(panel) {
-    const slider = panel.querySelector('input[data-stereo-width]');
-    slider.value = settings.stereoWidth;
-    slider.style.setProperty('--volume-pct', (settings.stereoWidth - STEREO_WIDTH_RANGE.min) / (STEREO_WIDTH_RANGE.max - STEREO_WIDTH_RANGE.min) * 100 + '%');
-    panel.querySelector('[data-stereo-width-value]').textContent = settings.stereoWidth + '%';
-    const toggle = panel.querySelector('[data-pseudo-stereo]');
-    toggle.textContent = settings.pseudoStereo ? 'On' : 'Off';
-    toggle.setAttribute('aria-pressed', String(settings.pseudoStereo));
-    toggle.classList.toggle('popup-toggle-btn--on', settings.pseudoStereo);
-  }
   // ---------------------------------------------------------------------------
-  // Audio: Hold level. Freezes Leveling's gain for the show playing now, until the stream changes or Leveling goes off.
-  // Bumps keep leveling. Not saved: a reload releases it.
+  // Cable box mini-guide: the guide's time row and two channel rows (four at single height) along the bottom while the
+  // channel keeps playing. It closes after 10 seconds without a key. Keys come from 14-cablebox.js.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  let levelHold = null;   // { url } of the stream it was set on, otherwise null
+  function startCableMiniGuide({ schedule, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, watch, showInfo, isCovered }) {
+    const ROWS = 2;
+    const IDLE_MS = 10000;
+    const TICK_MS = 1000;
+    const MINI_CSS = `
+.delve-cablebox-mini {
+  --u: var(--cb-u);
+  position: fixed; left: var(--cb-left); right: var(--cb-left); bottom: var(--cb-top); z-index: 2147483646; visibility: visible !important;
+  display: grid; grid-template-rows: calc(var(--u) * 5.7) calc(var(--u) * 17.93);
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
+}
+.delve-cablebox-mini[hidden], html:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) .delve-cablebox-mini { display: none; }
+`;
 
-  const levelHoldKeeps = nextStreamUrl => !!levelHold && !!audioGraph && audioGraph.leveling && levelHold.url === nextStreamUrl;
-  const formatGainDb = db => (db > 0 ? '+' : '') + db.toFixed(1) + ' dB';
+    const rows = createCableGuideRows({ doubleRowCount: ROWS, guideSetup, schedule, visibleChannels, currentChannelId, favorites, hasReminder, onDetails: render });
+    let strip = null, idleSince = 0, tickTimer = 0;
+    function ensureStrip() {
+      if (strip || !document.body) return strip;
+      const style = document.createElement('style');
+      style.textContent = MINI_CSS;
+      root.appendChild(style);
+      rows.addStyle();
+      strip = document.createElement('div');
+      strip.className = 'delve-cablebox-mini';
+      strip.hidden = true;
+      strip.append(rows.times, rows.list);
+      document.body.appendChild(strip);
+      return strip;
+    }
 
-  function releaseLevelHold() {
-    if (!levelHold) return;
-    levelHold = null;
-    syncAudioPanel();
+    const isOpen = () => !!strip && !strip.hidden;
+    const keepOpen = () => { idleSince = Date.now(); };
+    function render() {
+      if (isOpen()) rows.render();
+    }
+    function tick() {
+      if (isCovered()) keepOpen();
+      else if (Date.now() - idleSince >= IDLE_MS) close();
+      else render();
+    }
+    // Does nothing until the channels and listings are in.
+    function open() {
+      if (!ensureStrip()) return false;
+      rows.startNow();
+      if (rows.isLoading()) return false;
+      strip.hidden = false;
+      render();
+      keepOpen();
+      clearInterval(tickTimer);
+      tickTimer = setInterval(tick, TICK_MS);
+      schedule.load().then(render);
+      return true;
+    }
+    function close() {
+      clearInterval(tickTimer);
+      if (strip) strip.hidden = true;
+    }
+    function highlight(channel) {
+      rows.highlight(channel);
+      render();
+    }
+
+    // True when the mini-guide used the key.
+    function key(name) {
+      const channel = rows.selectedChannel();
+      if (name === 'Escape') close();
+      else if (name === 'Enter') { close(); watch(channel); }
+      else if (name === 'Info') showInfo(channel, rows.selectedProgram());
+      else if (rows.move(name)) render();
+      else return false;
+      return true;
+    }
+    schedule.onUpdate(render);
+    return { open, close, isOpen, keepOpen, highlight, key, render };
   }
 
-  function toggleLevelHold() {
-    if (levelHold) { releaseLevelHold(); return; }
-    if (!audioGraph || !audioGraph.leveling || !audioStreamUrl) return;
-    levelHold = { url: audioStreamUrl };
-    syncAudioPanel();
+  // ---------------------------------------------------------------------------
+  // Cable box volume: + and - change it in 20 steps, M mutes. Shown over everything on every Cable box screen, like an old
+  // television set: green text and bars at the bottom center, and a speaker with an X at the top right while muted
+  // or while the browser blocks the sound, then with a message beside it.
+  // It moves the site's own (hidden) volume slider; keys come from 14-cablebox.js.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function startCableVolume({ keptVolume, keepVolume, turnSoundOn }) {
+    const STEPS = 20;
+    const SHOW_MS = 3000;
+    const VOLUME_CSS = `
+.delve-cablebox-volume {
+  --u: var(--cb-u);
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--cb-top) + var(--u) * 10); z-index: 2147483647;
+  visibility: visible !important; pointer-events: none; color: #2f3; font: var(--cb-weight) calc(var(--u) * 5) / 1.2 var(--cb-font); text-align: center;
+}
+.delve-cablebox-volume--muted { inset: calc(var(--cb-top) + var(--u) * 3) calc(var(--cb-left) + var(--u) * 3) auto auto; transform: none; display: flex; align-items: center; gap: calc(var(--u) * 2); }
+.delve-cablebox-volume[hidden] { display: none; }
+.delve-cablebox-mute-icon { display: none; width: calc(var(--u) * 11.4); height: calc(var(--u) * 9.2); }
+.delve-cablebox-volume--muted .delve-cablebox-mute-icon { display: block; }
+.delve-cablebox-volume--muted > :is(.delve-cablebox-volume-title, .delve-cablebox-volume-line) { display: none; }
+.delve-cablebox-sound-message { display: none; font-size: var(--cb-size-text); }
+.delve-cablebox-volume--blocked .delve-cablebox-sound-message { display: block; }
+.delve-cablebox-volume-line { display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
+.delve-cablebox-volume-bar { width: calc(var(--u) * 1.4); height: calc(var(--u) * 0.7); background: currentColor; }
+.delve-cablebox-volume-bar--on { height: calc(var(--u) * 5); }
+.delve-cablebox-volume-number { padding-left: calc(var(--u) * 1.2); }
+`;
+    function muteIcon() {
+      const SVG = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(SVG, 'svg');
+      svg.setAttribute('class', 'delve-cablebox-mute-icon');
+      svg.setAttribute('viewBox', '4 7 42 34');
+      const draw = (path, attributes) => {
+        const shape = document.createElementNS(SVG, 'path');
+        shape.setAttribute('d', path);
+        Object.keys(attributes).forEach(name => shape.setAttribute(name, attributes[name]));
+        svg.appendChild(shape);
+      };
+      draw('M4 17h9l12-10v34L13 31H4z', { fill: 'currentColor' });
+      draw('M31 17l13 14M44 17L31 31', { stroke: 'currentColor', 'stroke-width': 4 });
+      return svg;
+    }
+    const siteSlider = () => document.querySelector('.player-volume-slider');
+
+    let level = Math.round(keptVolume() * STEPS), muted = false;
+    let volumeShowing = false;
+    let display = null, line, number, hideTimer = 0, warned = false;
+    function ensureDisplay() {
+      if (display) return;
+      const style = document.createElement('style');
+      style.textContent = VOLUME_CSS;
+      root.appendChild(style);
+      const node = (tag, className) => {
+        const element = document.createElement(tag);
+        element.className = className;
+        return element;
+      };
+      const title = node('div', 'delve-cablebox-volume-title');
+      title.textContent = 'VOLUME';
+      line = node('div', 'delve-cablebox-volume-line');
+      number = node('span', 'delve-cablebox-volume-number');
+      line.append(...Array.from({ length: STEPS }, () => node('span', 'delve-cablebox-volume-bar')), number);
+      display = node('div', 'delve-cablebox-volume');
+      const message = node('div', 'delve-cablebox-sound-message');
+      message.textContent = 'PRESS ANY KEY FOR SOUND';
+      display.append(title, line, message, muteIcon());
+      document.body.appendChild(display);
+    }
+    const soundBlocked = () => !!document.querySelector('.stage-sound-prompt');
+    // The volume for a few seconds; the mute icon until the sound is on.
+    function refresh() {
+      const silent = muted || soundBlocked();
+      if (!volumeShowing && !silent) {
+        if (display) display.hidden = true;
+        return;
+      }
+      ensureDisplay();
+      display.classList.toggle('delve-cablebox-volume--muted', !volumeShowing);
+      display.classList.toggle('delve-cablebox-volume--blocked', !volumeShowing && soundBlocked());
+      display.hidden = false;
+    }
+    function show() {
+      ensureDisplay();
+      clearTimeout(hideTimer);
+      volumeShowing = !muted;
+      number.textContent = level;
+      line.querySelectorAll('.delve-cablebox-volume-bar').forEach((bar, index) => bar.classList.toggle('delve-cablebox-volume-bar--on', index < level));
+      refresh();
+      if (volumeShowing) hideTimer = setTimeout(() => { volumeShowing = false; refresh(); }, SHOW_MS);
+    }
+
+    // Moving the site's slider also unmutes.
+    function setVolume(volume) {
+      const slider = siteSlider(), video = document.querySelector('.stage-video');
+      if (video) video.volume = volume;
+      if (!slider) {
+        if (!warned) console.warn('[delve] .player-volume-slider not found; Cable box volume may not last past this program');
+        warned = true;
+        if (video) video.muted = volume === 0;
+        return;
+      }
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(slider, String(volume));
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    function change(step) {
+      turnSoundOn();
+      muted = false;
+      level = Math.max(0, Math.min(STEPS, level + step));
+      setVolume(level / STEPS);
+      if (level) keepVolume(level / STEPS);   // the normal site keeps no silent volume either
+      show();
+    }
+    function toggleMute() {
+      const wasBlocked = soundBlocked();
+      if (wasBlocked) turnSoundOn();
+      muted = !muted && !wasBlocked;
+      if (muted) setMuted(true);
+      else setVolume(level / STEPS);
+      show();
+    }
+
+    // The kept volume applies once the video has sound: unmuting it sooner makes the browser pause it.
+    let applied = false;
+    function videoChanged(event) {
+      const video = event.target;
+      if (!video.matches || !video.matches('.stage-video') || video.muted) return;
+      if (!applied && siteSlider()) {
+        applied = true;
+        setVolume(keptVolume());
+      }
+      if (muted) {   // the site turned the sound back on
+        muted = false;
+        refresh();
+      }
+    }
+    ['playing', 'volumechange'].forEach(type => document.addEventListener(type, videoChanged, true));
+
+    // True when the action was one of these.
+    function key(action, once) {
+      if (action === 'volumeUp') change(1);
+      else if (action === 'volumeDown') change(-1);
+      else if (action === 'mute') { if (once) toggleMute(); }
+      else return false;
+      return true;
+    }
+    return { key, refresh };
   }
 
-  // The popup's Hold level row, under Leveling. Its label shows the held gain.
-  function buildLevelHoldControls() {
-    const head = document.createElement('div');
-    head.className = 'cc-panel-head';
-    const label = document.createElement('span');
-    label.dataset.levelHoldLabel = '';
-    const toggle = document.createElement('button');
-    toggle.type = 'button'; toggle.className = 'popup-toggle-btn'; toggle.dataset.levelHold = '';
-    toggle.addEventListener('click', toggleLevelHold);
-    head.append(label, toggle);
-    head.title = 'Keeps the show at the level it has now, until the next show (bumps still level)';
-    return [head];
-  }
-
-  function syncLevelHoldControls(panel) {
-    const held = !!levelHold;
-    panel.querySelector('[data-level-hold-label]').textContent = held ? 'Hold level · ' + formatGainDb(levelers.tape.gainDb) : 'Hold level';
-    const toggle = panel.querySelector('[data-level-hold]');
-    toggle.textContent = held ? 'On' : 'Off';
-    toggle.disabled = !held && !(audioGraph && audioGraph.leveling && audioStreamUrl);
-    toggle.setAttribute('aria-pressed', String(held));
-    toggle.classList.toggle('popup-toggle-btn--on', held);
-  }
   // ---------------------------------------------------------------------------
   // Auto spelunk: an AUTO button beside the site's SPELUNK button; its popup picks an interval, and the site's button is clicked on that timer.
   // ---------------------------------------------------------------------------
@@ -11521,10 +11522,10 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   // ---------------------------------------------------------------------------
   // Cable box favorites: the site's own list, which Delve's stars also use. The program screen's heart button changes it, the
   // guides mark its channels, and the quick menu opens the guide on them alone.
-  // 03-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function createCableFavorites() {
-    // Repeated from 13-settings.js, which never runs here.
+    // Repeated from 03-settings.js, which never runs here.
     const STORAGE_KEY = 'spelunkr-favourites';
     const SITE_CHANGE_EVENT = 'spelunkr:this-tv';
 
@@ -11566,7 +11567,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   // ---------------------------------------------------------------------------
   // Cable box Title Search (from the Search Menu): letters type while the text box is selected; below it, letters or special
   // characters to pick with the menu keys, and on the right the matching program titles of the next 24 hours. Select on a title opens its program screen.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableTitleSearch({ schedule, visibleChannels, showInfo }) {
     const REFRESH_MS = 15000;
@@ -11912,7 +11913,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
   // Cable box List by Channel (TV Listings By Channel on the Main Menu): one channel's programs for the next 24 hours, a row
   // each, under the guide's program panel and picture. It opens over the Main Menu, or from a
   // channel's own screen.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableChannelList({ schedule, visibleChannels, currentChannelId, showInfo }) {
     const REFRESH_MS = 15000;
@@ -12167,7 +12168,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
   // Cable box Sleep Timer (Cable Box Setup): the site's own sleep timer, set by pressing the buttons in its settings panel.
   // When it runs out, the site's fade and GOODNIGHT screen cover the Cable box, and any key or click wakes it.
   // The same goes for the site's STILL WATCHING? screen, which comes up after four hours without a key.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableSleepTimer({ onChange }) {
     const CHOICES = [0, 15, 30, 45, 60];   // the site's minutes; 0 is off
@@ -12285,7 +12286,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
   }
   // ---------------------------------------------------------------------------
   // Cable box clock: every time on its screens, 12-hour or 24-hour (Clock in Cable Box Setup, shared with Delve's 24-hour clock).
-  // 03-cablebox.js returns before this file runs; its screens call this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; its screens call this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function cableClockIs24Hour() { return root.classList.contains('delve-cablebox-clock24'); }
   function cableHalfOfDay(date) { return date.getHours() < 12 ? 'a' : 'p'; }
@@ -12329,7 +12330,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
   // ---------------------------------------------------------------------------
   // Cable box Other Airtimes (the clock button on the program view): every showing of exactly the same title in the next
   // 24 hours, on any channel, four to a page, and a strip of buttons. It opens from the program view (07) and uses its styles.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableAirtimes({ schedule, visibleChannels, showInfo }) {
     const REFRESH_MS = 15000;
@@ -12572,7 +12573,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
   // ---------------------------------------------------------------------------
   // Cable box channel facts, beside the channel's number: how many are watching (top of the guide), from the site's own
   // (hidden) guide, and the line-up version on the air (the channel's own screen), from the lineup.
-  // 03-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableWatcherCounter(channel) {
     const row = [...document.querySelectorAll('.grid-row[data-channel]')].find(siteRow => siteRow.dataset.channel === channel.id);
@@ -12621,7 +12622,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
   }
   // ---------------------------------------------------------------------------
   // Cable box Guide Setup (a page of the Setup menu): cell height, grouped marathons, breaks and channel order, for the guide and mini-guide.
-  // 03-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableCellHeights() {
     return [{ key: 'double', name: 'Double' }, { key: 'single', name: 'Single' }];
@@ -12658,7 +12659,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
   }
   // ---------------------------------------------------------------------------
   // Cable box marathon line-up: the programs of a grouped marathon, on its program screen (07) and at the top of the guide (06).
-  // 03-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // "What to Do on a Date, Date Etiquette, ..."
   function cableMarathonTitles(marathon) {
@@ -12719,7 +12720,7 @@ ${cableListRowCss()}`;
   // ---------------------------------------------------------------------------
   // Cable box Favorite Lists Setup (a button on the Setup page): every channel, four at a time; Enter adds the highlighted one
   // to the favorites or removes it, and Left and Right change the order. It opens over the Main Menu.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableFavoritesSetup({ visibleChannels, favorites, comparisonBy }) {
     const REFRESH_MS = 15000;
@@ -12889,7 +12890,7 @@ ${cableButtonStripCss()}
   // ---------------------------------------------------------------------------
   // Cable box paged rows: the highlight in a list shown a page at a time, with a strip of buttons under it (a marathon's
   // line-up and Favorite Lists Setup).
-  // 03-cablebox.js returns before this file runs; its screens call this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; its screens call this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function createCablePagedRows({ rowsPerPage, count, selected = 0 }) {
     let inRows = true;
@@ -12924,7 +12925,7 @@ ${cableButtonStripCss()}
   }
   // ---------------------------------------------------------------------------
   // Cable box channel sorting: the orders Guide Setup and Favorite Lists Setup offer.
-  // 03-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableChannelSorts() {
     return [{ key: 'number', name: 'Number' }, { key: 'name', name: 'Name' }, { key: 'watchers', name: 'Watchers' }, { key: 'favorites', name: 'Favorites' }];
@@ -12955,7 +12956,7 @@ ${cableButtonStripCss()}
   }
   // ---------------------------------------------------------------------------
   // Cable box program icons: NEW (not in the channel's previous line-up), CC (the site has subtitles), the picture's definition and TV-MA.
-  // 03-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function createCableProgramMarks(getJSON, dataBase, subtitlesPath) {
     const files = new Map(), warned = new Set();
@@ -13056,7 +13057,7 @@ ${cableButtonStripCss()}
   }
   // ---------------------------------------------------------------------------
   // Cable box tape heights: how many lines a program's video file has, from archive.org. Every answer is saved, so a tape is asked about once.
-  // 03-cablebox.js returns before this file runs; its schedule calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; its schedule calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function createCableTapeHeights(getJSON) {
     const SAVED_AS = 'cableBoxTapeHeights';   // { 'archive id/file name': lines, 0 when archive.org has none }
@@ -13105,7 +13106,7 @@ ${cableButtonStripCss()}
   // Cable box video controls while watching: pause, skip 15 seconds back or forward (and keep skipping while the key is
   // held), go to the program's start, go to live. A scrub bar shows the program, what has aired (green) and the
   // play head, with a tab centered under it. It presses the site's own (hidden) controls.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableVideoControls({ hideBanner }) {
     const SHOW_MS = 3000, REFRESH_MS = 250, ICON_MS = 1000;
@@ -13328,7 +13329,7 @@ ${cableButtonStripCss()}
   // ---------------------------------------------------------------------------
   // Cable box keys: what each key does while watching and in the guides, menus and lists. Every action has a primary and a
   // secondary key, changed on the Keybindings page (79) and kept in Delve's settings.
-  // 03-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // `as` is the name the screens' key functions know a menu action by. A `required` action always keeps a key.
   function cableKeyActions() {
@@ -13431,7 +13432,7 @@ ${cableButtonStripCss()}
   // ---------------------------------------------------------------------------
   // Cable box Keybindings (from Cable Box Setup): every action with its primary and secondary key, four at a time. Select waits
   // for the new key, Delete clears one, and a key already in use is refused. It opens over the Main Menu.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableKeybindings({ keys }) {
     const REFRESH_MS = 15000;
@@ -13605,7 +13606,7 @@ ${cableButtonStripCss()}
   }
   // ---------------------------------------------------------------------------
   // Cable box key list: a box over any screen that lists the keys that work there, as they are set now.
-  // 03-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // Each screen's lines: what a key does, then a key action's id (78) or, for a key that never changes, { always: its label }.
   function cableScreenKeys() {
@@ -13692,7 +13693,7 @@ ${cableButtonStripCss()}
   // ---------------------------------------------------------------------------
   // Cable box mouse: pointing highlights, a click selects, a right-click goes back, a middle-click in the guides opens
   // information, and the wheel turns pages or changes the channel. The screens mark what can be clicked with cableMouseTarget.
-  // 03-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // point highlights the element (left out when it has no highlight); press is a menu key or a function.
   function cableMouseTarget(element, { point = null, press = 'Enter' }) {
@@ -13810,7 +13811,7 @@ ${cableButtonStripCss()}
   // ---------------------------------------------------------------------------
   // Cable box reminders: set from a program's screen, each one either shows a notice or also changes the channel when the
   // program starts. They run only while the Cable box is open. Also Cable Box Setup's Reminder Time and Push Notifications.
-  // 03-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // How many minutes before a program its notice shows.
   function cableReminderTimes() {
@@ -14053,7 +14054,7 @@ ${cableButtonStripCss()}
   }
   // ---------------------------------------------------------------------------
   // Cable box Last Channel: a key that goes back to the channel on before this one; pressed again, it returns.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function createCableLastChannel({ visibleChannels, currentChannelId }) {
     const LAST_CHANNEL_KEY = 'delve-cablebox-last-channel';   // sessionStorage: kept through a reload, for this tab only
@@ -14072,7 +14073,7 @@ ${cableButtonStripCss()}
   // Cable box Comments and Reactions (a page of the Setup menu): the site's own comment pop-ups, drawn as Cable box panels, and its
   // floating reactions, over the full picture. They sit above the banner, mini-guide or scrub bar.
   // Turning one on also shows it on the site, if it was hidden there.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableCommentsAndReactions({ keptKey, keepSetting }) {
     const REFRESH_MS = 250;

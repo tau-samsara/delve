@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box schedule: the next 24 hours of every channel, read from the site's own /schedule grid in an unseen frame
   // (every program's card is opened: a marathon's card lists its programs), plus program details from data.spelunkr.tv.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableSchedule(getJSON, subtitlesPath) {
     const DATA_BASE = 'https://data.spelunkr.tv/';

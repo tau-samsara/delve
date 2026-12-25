@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box Title Search (from the Search Menu): letters type while the text box is selected; below it, letters or special
   // characters to pick with the menu keys, and on the right the matching program titles of the next 24 hours. Select on a title opens its program screen.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableTitleSearch({ schedule, visibleChannels, showInfo }) {
     const REFRESH_MS = 15000;

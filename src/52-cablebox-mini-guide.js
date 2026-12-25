@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box mini-guide: the guide's time row and two channel rows (four at single height) along the bottom while the
-  // channel keeps playing. It closes after 10 seconds without a key. Keys come from 03-cablebox.js.
-  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // channel keeps playing. It closes after 10 seconds without a key. Keys come from 14-cablebox.js.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMiniGuide({ schedule, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, watch, showInfo, isCovered }) {
     const ROWS = 2;

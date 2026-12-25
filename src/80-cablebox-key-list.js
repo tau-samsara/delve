@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box key list: a box over any screen that lists the keys that work there, as they are set now.
-  // 03-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // Each screen's lines: what a key does, then a key action's id (78) or, for a key that never changes, { always: its label }.
   function cableScreenKeys() {
