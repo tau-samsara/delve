@@ -72,8 +72,6 @@
       const node = scope.querySelector(selector);
       return node ? node.textContent.trim() : '';
     };
-    // "30:52" or "1:02:03" -> seconds
-    const clockSeconds = text => (/^\d+(:\d{1,2}){1,2}$/.test(text) ? text.split(':').reduce((total, part) => total * 60 + Number(part), 0) : null);
     // The site's "3:05 PM" or "15:05", on the day of `after` or the next.
     function siteTime(text, after) {
       const match = /^(\d{1,2}):(\d{2})\s*([AP]M)?$/i.exec(text);
@@ -95,8 +93,8 @@
       if (!title) return null;
       const year = (textOf(info, '.film-credits').match(/\b(1[89]\d\d|20\d\d)\b/) || [])[1] || '';
       const now = new Date();
-      const elapsed = clockSeconds(textOf(info, '.vcr-elapsed'));
-      const remaining = clockSeconds(textOf(info, '.vcr-remaining'));
+      const elapsed = cableClockSeconds(textOf(info, '.vcr-elapsed'));
+      const remaining = cableClockSeconds(textOf(info, '.vcr-remaining'));
       const start = elapsed === null ? null : new Date(now - elapsed * 1000);
       const end = siteTime(textOf(info, '.player-upcoming-time'), now) || (remaining === null ? null : new Date(+now + remaining * 1000));
       const slot = start && end ? cableTimeSlot(start, end) : '';

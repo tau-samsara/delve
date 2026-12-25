@@ -4,6 +4,14 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.73] - 2026-12-24
+
+### Added
+
+- Cable box: video controls while you watch. Space pauses and plays, A or Left goes back 15 seconds, D or Right goes forward 15 seconds, Home goes to the program's start and End goes back to live.
+- Cable box: holding A, D, Left or Right keeps skipping until you let go.
+- Cable box: a scrub bar shows the program's title and length, how much has aired, where you are and whether you are live. It hides after 3 seconds and stays up while paused.
+
 ## [0.44.72] - 2026-12-24
 
 ### Added

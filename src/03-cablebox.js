@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
-  // Cable box (?cablebox): the site's video fills the window and Page Up / Page Down change the channel. Every other key
-  // and every click does nothing. Nothing else of Delve runs here.
+  // Cable box (?cablebox): the site's video fills the window and Page Up / Page Down change the channel. Keys no
+  // Cable box screen uses and every click do nothing. Nothing else of Delve runs here.
   // ---------------------------------------------------------------------------
   function startCableBox() {
     const LINEUP_URL = 'https://data.spelunkr.tv/lineup.json';
@@ -110,6 +110,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     let subtitlesPath = '';
     const schedule = startCableSchedule(getJSON, () => subtitlesPath);
     const banner = startCableBanner(schedule);
+    const videoControls = startCableVideoControls({ hideBanner: () => banner.hide() });
     let dialOrder = null;   // [{ id, dial, name, versions, description, color, logomark, family }] in dial order
     const visibleChannels = () => (dialOrder ? dialOrder.filter(channel => hiddenChannelIds().indexOf(channel.id) === -1) : []);
     const favorites = createCableFavorites();
@@ -314,6 +315,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     // Capture on window runs before any of the site's listeners; the site sees only the digits Delve types.
     const BROWSER_NAVIGATION_KEYS = ['BrowserBack', 'BrowserForward'];
     function blockKey(event) {
+      if (event.isTrusted) videoControls.watchHeldKey(event);
       if (!event.isTrusted || sleepTimer.takesInput(event)) return;
       event.stopImmediatePropagation();
       sleepTimer.countAsActivity(event);
@@ -369,6 +371,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         if (once || event.key.startsWith('Arrow') || event.key.startsWith('Page')) miniGuide.key(event.key);
         return;
       }
+      if (videoControls.key(event.key, once)) return;
       if (event.key === 'Enter') {
         if (once && miniGuide.open()) banner.hide();
         return;

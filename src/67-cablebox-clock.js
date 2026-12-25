@@ -31,3 +31,13 @@
     return withoutZeroMinutes(from) + '-' + withoutZeroMinutes(to) + cableTimeSuffix(to);
   }
 
+  // "30:52" or "1:02:03" -> seconds
+  function cableClockSeconds(text) {
+    return /^\d+(:\d{1,2}){1,2}$/.test(text) ? text.split(':').reduce((total, part) => total * 60 + Number(part), 0) : null;
+  }
+  // Seconds -> "30:52" or "1:02:03"
+  function cableDuration(seconds) {
+    const whole = Math.floor(seconds), hours = Math.floor(whole / 3600), minutes = Math.floor(whole / 60) % 60;
+    const twoDigits = number => String(number).padStart(2, '0');
+    return (hours ? hours + ':' + twoDigits(minutes) : minutes) + ':' + twoDigits(whole % 60);
+  }
