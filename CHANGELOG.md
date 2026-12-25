@@ -4,6 +4,16 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.83] - 2026-12-25
+
+### Added
+
+- Cable box: eight new guide colors in Guide Colors Setup: Copper, Cherry Red, Harvest Gold, Dusty Rose, Hot Pink, Tangerine, Slime Green and Electric Violet.
+
+### Changed
+
+- Cable box: in menus with several pages, moving down from the right column reaches a next page that has only one button.
+
 ## [0.44.82] - 2026-12-25
 
 ### Added

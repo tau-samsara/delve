@@ -503,7 +503,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
   function cableBoxAspects() {
     return [{ key: 'auto', name: 'Auto', ratio: null }, { key: '16:9', name: '16:9', ratio: 16 / 9 }, { key: '4:3', name: '4:3', ratio: 4 / 3 }];
   }
-  // The 13 guide color palettes, sampled from an Explorer guide's Guide Colors Setup; the first is the default.
+  // The guide color palettes: 13 sampled from an Explorer guide's Guide Colors Setup, then Delve's own; the first is the default.
   // Each sets the theme's palette colors; the guide's channel cells and grid lines take the menu's button border.
   // Program cells keep one blue in every palette.
   function cableBoxPalettes() {
@@ -521,6 +521,14 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       ['arctic-silver', 'Arctic Silver', '#495d98', '#202b2f', '#5a70a7', '#6476a8', '#8c9dc2', '#5c70a5', '#343e50', '#d7e4f6'],
       ['evergreen', 'Evergreen', '#0a514a', '#041d15', '#064b40', '#08584f', '#83b8b4', '#064a40', '#072a22', '#c8eae6'],
       ['sage', 'Sage', '#416030', '#151f0f', '#375626', '#5a7640', '#93ab85', '#3a5627', '#1e2e13', '#e2ebd1'],
+      ['copper', 'Copper', '#5a341f', '#1c120c', '#7a4b2e', '#7d4d30', '#c9a288', '#744729', '#33200f', '#f5e3d4'],
+      ['cherry-red', 'Cherry Red', '#661c22', '#1d0b0c', '#842b31', '#8a3036', '#cf9a9a', '#7c282e', '#360f12', '#f7dedd'],
+      ['harvest-gold', 'Harvest Gold', '#57471a', '#1a160a', '#746026', '#766127', '#c8b782', '#6e5a22', '#2f270f', '#f4ecce'],
+      ['dusty-rose', 'Dusty Rose', '#6b3550', '#1d1017', '#874868', '#8a4b6b', '#d0a4ba', '#7f4361', '#381b2a', '#f7dfeb'],
+      ['hot-pink', 'Hot Pink', '#a80f63', '#2b0419', '#b81a70', '#c2207a', '#ff9ccf', '#b81a70', '#4d0a2e', '#ffe6f3'],
+      ['tangerine', 'Tangerine', '#9c3f06', '#2a1002', '#a8470a', '#b3500f', '#ffb57a', '#a8470a', '#471c03', '#fff0e2'],
+      ['slime-green', 'Slime Green', '#2c6a0c', '#0c1f04', '#317210', '#3a7d14', '#a6e86a', '#317210', '#143305', '#efffdc'],
+      ['electric-violet', 'Electric Violet', '#4d1fa8', '#12052e', '#5c2cc0', '#6636cc', '#bfa3ff', '#5c2cc0', '#220d50', '#efe6ff'],
     ].map(([key, name, bar, panelTop, panelBottom, button, border, stripTop, stripBottom, text]) => ({ key, name, colors: {
       bar, 'info-dark': panelTop, 'info-light': panelBottom, button, channel: border,
       line: border, 'hints-top': stripTop, 'hints-bottom': stripBottom, text,

@@ -264,7 +264,9 @@
         const next = selected + Math.sign(MOVES[name]);
         if (buttons[next]) { selected = next; highlightChanged(); }
       } else if (name in MOVES) {
-        const next = selected + MOVES[name];
+        let next = selected + MOVES[name];
+        const last = buttons.length - 1;
+        if (next > last && Math.floor(last / sheetSize()) > shownSheet) next = last;   // a lone button on the next sheet
         const sameRow = Math.floor(next / COLUMNS) === Math.floor(selected / COLUMNS);
         if (next >= 0 && next < buttons.length && (Math.abs(MOVES[name]) === COLUMNS || sameRow)) { selected = next; highlightChanged(); }
       } else if (name === 'Enter' && buttons[selected].press) buttons[selected].press();
