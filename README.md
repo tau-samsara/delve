@@ -324,8 +324,8 @@ Reminders only work while the Cable box is open in a tab. If it is closed when a
 
 Other viewers' comments can pop up over the picture, and their reactions can float up it. Both are off by default; turn on either one in the Main Menu under Setup, **Comments and Reactions**.
 
-- A comment shows for about 6 seconds when the program reaches the moment it was written for, at most two at a time.
-- They show only over the full picture, and move up above the banner, mini-guide and scrub bar.
+- A comment shows for about 6 seconds when the program reaches the moment it was written for, at most two at a time. They stack, the newest at the bottom.
+- They show only over the full picture, and move up above the banner, mini-guide, scrub bar and quick menu.
 - Turning one on also turns it on in the site's own settings, if you had hidden it there. Turning it off leaves the site alone.
 
 ### Cable box audio

@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box Comments and Reactions (a page of the Setup menu): the site's own comment pop-ups, drawn as Cable box panels, and its
-  // floating reactions, over the full picture. They sit above the banner, mini-guide or scrub bar.
+  // floating reactions, over the full picture. They sit above the banner, mini-guide, scrub bar or quick menu; comments stack, newest at the bottom.
   // Turning one on also shows it on the site, if it was hidden there.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
@@ -13,14 +13,18 @@ html.delve-cablebox-reactions:not(.delve-cablebox-guide-open, .delve-cablebox-ma
   visibility: visible !important;
 }
 html.delve-cablebox .reaction-animator { bottom: var(--cb-bars-height, 0px); }
-html.delve-cablebox .popup-bubble {
+html.delve-cablebox .popup-comments {
   --u: var(--cb-u);
-  bottom: calc(var(--cb-bars-height, 0px) + var(--u) * 5) !important; box-sizing: border-box; max-width: 42.5%; padding: calc(var(--u) * 1.2) calc(var(--u) * 2.2) calc(var(--u) * 1.4);
+  display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--u) * 1.5);
+  box-sizing: border-box; padding: 0 var(--cb-text-left) calc(var(--cb-bars-height, 0px) + var(--u) * 5);
+}
+html.delve-cablebox .popup-bubble {
+  position: static; flex-shrink: 0; box-sizing: border-box; max-width: 42.5%; padding: calc(var(--u) * 1.2) calc(var(--u) * 2.2) calc(var(--u) * 1.4);
   background: linear-gradient(var(--cb-info-light), var(--cb-info-dark)); border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 0; box-shadow: none;
   text-align: left; text-shadow: var(--cb-text-shadow); animation: none;
 }
-html.delve-cablebox .popup-bubble--left { left: var(--cb-text-left); }
-html.delve-cablebox .popup-bubble--right { right: var(--cb-text-left); }
+html.delve-cablebox .popup-bubble--left { align-self: flex-start; }
+html.delve-cablebox .popup-bubble--right { align-self: flex-end; }
 html.delve-cablebox .popup-bubble-header { margin: 0; }
 html.delve-cablebox :is(.popup-bubble-blip, .popup-bubble-time, .popup-bubble-foot) { display: none; }
 html.delve-cablebox :is(.popup-bubble-user, .popup-bubble-text) { color: var(--cb-info-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font); letter-spacing: normal; }
@@ -60,7 +64,7 @@ html.delve-cablebox .popup-bubble-user { color: var(--cb-highlight); }
     function liftAboveBars() {
       const wrap = document.querySelector('.popup-comments, .reaction-animator') && document.querySelector('.stage-video-wrap');
       if (!wrap) return;
-      root.style.setProperty('--cb-bars-height', cableCoveredHeight(wrap, '.delve-cablebox-banner, .delve-cablebox-mini, .delve-cablebox-scrub') + 'px');
+      root.style.setProperty('--cb-bars-height', cableCoveredHeight(wrap, '.delve-cablebox-banner, .delve-cablebox-mini, .delve-cablebox-scrub, .delve-cablebox-quick') + 'px');
     }
 
     const offOrOn = [{ key: false }, { key: true }];
