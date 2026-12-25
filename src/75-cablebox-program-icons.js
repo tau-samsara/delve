@@ -81,16 +81,14 @@
     return svg;
   }
 
-  // A cassette: a shell with two reels.
+  // The site's own tape, from its REWIND tag.
   function cableTapeIcon() {
     const SVG = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(SVG, 'svg');
-    for (const [name, value] of Object.entries({ class: 'delve-cablebox-badge', viewBox: '0 0 22 18', role: 'img', 'aria-label': 'Recorded off TV' })) svg.setAttribute(name, value);
+    for (const [name, value] of Object.entries({ class: 'delve-cablebox-badge', viewBox: '1 3 22 18', role: 'img', 'aria-label': 'Recorded off TV' })) svg.setAttribute(name, value);
     const shape = document.createElementNS(SVG, 'path');
-    shape.setAttribute('d', 'M1.5 0h19A1.5 1.5 0 0 1 22 1.5v15a1.5 1.5 0 0 1-1.5 1.5h-19A1.5 1.5 0 0 1 0 16.5v-15A1.5 1.5 0 0 1 1.5 0z'
-      + 'M3.5 7.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0zM12.5 7.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0zM6 13.5h10l1.2 2.5H4.8z');
+    shape.setAttribute('d', 'M1 3v18h22V3zm17 4H6L4.5 5h15zm-8 6.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0m9 0a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0');
     shape.setAttribute('fill', 'currentColor');
-    shape.setAttribute('fill-rule', 'evenodd');
     svg.append(shape);
     return svg;
   }
