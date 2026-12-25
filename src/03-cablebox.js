@@ -235,8 +235,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       })
       .catch(() => console.warn('[delve] data.spelunkr.tv lineup.json not loaded; Cable box channel keys unavailable'));
 
+    const lastChannel = createCableLastChannel({ visibleChannels, currentChannelId });
     // The site's own direct dial: typed digits tune that channel.
     function tune(dial) {
+      lastChannel.remember();
       for (const key of String(dial).padStart(SITE_DIAL_DIGITS, '0')) {
         document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
       }
@@ -271,6 +273,12 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       const current = visibleChannels().find(channel => channel.id === currentChannelId());
       if (favorite) watchChannel(favorite);
       else if (current) banner.showMessage(current, 'No favorite channels');
+    }
+
+    function goToLastChannel() {
+      const last = lastChannel.channel(), current = visibleChannels().find(channel => channel.id === currentChannelId());
+      if (last) watchChannel(last);
+      else if (current) banner.showMessage(current, 'No last channel');
     }
 
     const keyList = startCableKeyList({ keys, currentScreen });
@@ -348,6 +356,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       guide: () => { banner.hide(); guide.open(); },
       banner: showInfo,
       nextFavorite,
+      lastChannel: goToLastChannel,
     };
     function openQuickMenu() {
       channelInput.cancel();

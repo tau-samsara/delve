@@ -14,7 +14,7 @@
       ['Jump to a channel', DIGITS], ['Watch', 'select'], ['Information', 'info']];
     return {
       watching: { name: 'Watching', lines: [['Channel up', 'channelUp'], ['Channel down', 'channelDown'], ['Type a channel', DIGITS], ['Mini-guide', 'miniGuide'],
-        ['Guide', 'guide'], ['Banner', 'banner'], ['Next favorite', 'nextFavorite'], ['Pause / play', 'pause'], ['Back 15 seconds', 'rewind'],
+        ['Guide', 'guide'], ['Banner', 'banner'], ['Next favorite', 'nextFavorite'], ['Last channel', 'lastChannel'], ['Pause / play', 'pause'], ['Back 15 seconds', 'rewind'],
         ['Forward 15 seconds', 'forward'], ['Go to start', 'start'], ['Go to live', 'live'], QUICK_MENU, ...VOLUME] },
       guide: { name: 'Guide', lines: [...guideKeys, ['Favorites / all', 'favorites'], ['Close', ESC], QUICK_MENU, ...VOLUME] },
       miniGuide: { name: 'Mini-Guide', lines: [...guideKeys, ['Full guide', 'guide'], ['Close', ESC], QUICK_MENU, ...VOLUME] },

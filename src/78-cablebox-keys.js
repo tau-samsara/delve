@@ -18,6 +18,7 @@
       { id: 'guide', group: WATCHING, name: 'Guide', keys: ['G', null] },
       { id: 'banner', group: WATCHING, name: 'Banner', keys: ['I', null] },
       { id: 'nextFavorite', group: WATCHING, name: 'Next Favorite', keys: ['F', null] },
+      { id: 'lastChannel', group: WATCHING, name: 'Last Channel', keys: ['Backspace', null] },
       { id: 'pause', group: WATCHING, name: 'Pause / Play', keys: ['P', ' '] },
       { id: 'rewind', group: WATCHING, name: 'Rewind', keys: [';', 'ArrowLeft'] },
       { id: 'forward', group: WATCHING, name: 'Fast Forward', keys: ['\'', 'ArrowRight'] },
@@ -39,14 +40,15 @@
     if (!/^\p{L}$/u.test(key) || key.toUpperCase().length !== 1) return key;
     return (shiftKey ? 'Shift+' : '') + key.toUpperCase();
   }
-  function cableKeyIsFixed(key) { return /^\d$/.test(key) || ['Escape', 'Backspace', 'Delete'].includes(key); }
+  // Backspace erases in Title Search, so only a watching action can take it.
+  function cableKeyIsFixed(key, group) { return /^\d$/.test(key) || ['Escape', 'Delete'].includes(key) || (key === 'Backspace' && group !== 'Watching'); }
   // The valid part of the saved keys: { action id: [primary, secondary] }, only for changed actions.
   function cableChangedKeys(saved) {
-    const isKey = key => key === null || (typeof key === 'string' && key.length > 0 && key.length <= 30 && !cableKeyIsFixed(key));
+    const isKey = (key, group) => key === null || (typeof key === 'string' && key.length > 0 && key.length <= 30 && !cableKeyIsFixed(key, group));
     const changed = {};
-    for (const { id, required } of cableKeyActions()) {
+    for (const { id, group, required } of cableKeyActions()) {
       const keys = saved && typeof saved === 'object' ? saved[id] : null;
-      if (Array.isArray(keys) && keys.length === 2 && keys.every(isKey) && (!required || keys.some(Boolean))) changed[id] = keys.slice();
+      if (Array.isArray(keys) && keys.length === 2 && keys.every(key => isKey(key, group)) && (!required || keys.some(Boolean))) changed[id] = keys.slice();
     }
     return changed;
   }
@@ -79,7 +81,7 @@
     }
     // Both return why the change was refused, or ''.
     function assign(id, slot, key) {
-      if (cableKeyIsFixed(key)) return cableKeyLabel(key) + ' can\'t be used.';
+      if (cableKeyIsFixed(key, actionWithId(id).group)) return cableKeyLabel(key) + ' can\'t be used.';
       if (keysOf(id)[slot] === key) return '';
       const user = userOf(key, actionWithId(id));
       if (user) return cableKeyLabel(key) + ' is already used for ' + user.name + '.';

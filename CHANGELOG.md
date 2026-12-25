@@ -4,6 +4,16 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.79] - 2026-12-24
+
+### Added
+
+- Cable box: Backspace while watching goes back to the channel that was on before, and pressing it again returns. The key can be changed on the Keybindings page as Last Channel.
+
+### Changed
+
+- Keybindings page: Backspace can now be used for watching actions.
+
 ## [0.44.78] - 2026-12-24
 
 ### Changed

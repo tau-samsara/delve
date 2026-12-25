@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.78
+// @version      0.44.79
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -294,8 +294,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       })
       .catch(() => console.warn('[delve] data.spelunkr.tv lineup.json not loaded; Cable box channel keys unavailable'));
 
+    const lastChannel = createCableLastChannel({ visibleChannels, currentChannelId });
     // The site's own direct dial: typed digits tune that channel.
     function tune(dial) {
+      lastChannel.remember();
       for (const key of String(dial).padStart(SITE_DIAL_DIGITS, '0')) {
         document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
       }
@@ -330,6 +332,12 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       const current = visibleChannels().find(channel => channel.id === currentChannelId());
       if (favorite) watchChannel(favorite);
       else if (current) banner.showMessage(current, 'No favorite channels');
+    }
+
+    function goToLastChannel() {
+      const last = lastChannel.channel(), current = visibleChannels().find(channel => channel.id === currentChannelId());
+      if (last) watchChannel(last);
+      else if (current) banner.showMessage(current, 'No last channel');
     }
 
     const keyList = startCableKeyList({ keys, currentScreen });
@@ -407,6 +415,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       guide: () => { banner.hide(); guide.open(); },
       banner: showInfo,
       nextFavorite,
+      lastChannel: goToLastChannel,
     };
     function openQuickMenu() {
       channelInput.cancel();
@@ -13330,6 +13339,7 @@ ${cableButtonStripCss()}
       { id: 'guide', group: WATCHING, name: 'Guide', keys: ['G', null] },
       { id: 'banner', group: WATCHING, name: 'Banner', keys: ['I', null] },
       { id: 'nextFavorite', group: WATCHING, name: 'Next Favorite', keys: ['F', null] },
+      { id: 'lastChannel', group: WATCHING, name: 'Last Channel', keys: ['Backspace', null] },
       { id: 'pause', group: WATCHING, name: 'Pause / Play', keys: ['P', ' '] },
       { id: 'rewind', group: WATCHING, name: 'Rewind', keys: [';', 'ArrowLeft'] },
       { id: 'forward', group: WATCHING, name: 'Fast Forward', keys: ['\'', 'ArrowRight'] },
@@ -13351,14 +13361,15 @@ ${cableButtonStripCss()}
     if (!/^\p{L}$/u.test(key) || key.toUpperCase().length !== 1) return key;
     return (shiftKey ? 'Shift+' : '') + key.toUpperCase();
   }
-  function cableKeyIsFixed(key) { return /^\d$/.test(key) || ['Escape', 'Backspace', 'Delete'].includes(key); }
+  // Backspace erases in Title Search, so only a watching action can take it.
+  function cableKeyIsFixed(key, group) { return /^\d$/.test(key) || ['Escape', 'Delete'].includes(key) || (key === 'Backspace' && group !== 'Watching'); }
   // The valid part of the saved keys: { action id: [primary, secondary] }, only for changed actions.
   function cableChangedKeys(saved) {
-    const isKey = key => key === null || (typeof key === 'string' && key.length > 0 && key.length <= 30 && !cableKeyIsFixed(key));
+    const isKey = (key, group) => key === null || (typeof key === 'string' && key.length > 0 && key.length <= 30 && !cableKeyIsFixed(key, group));
     const changed = {};
-    for (const { id, required } of cableKeyActions()) {
+    for (const { id, group, required } of cableKeyActions()) {
       const keys = saved && typeof saved === 'object' ? saved[id] : null;
-      if (Array.isArray(keys) && keys.length === 2 && keys.every(isKey) && (!required || keys.some(Boolean))) changed[id] = keys.slice();
+      if (Array.isArray(keys) && keys.length === 2 && keys.every(key => isKey(key, group)) && (!required || keys.some(Boolean))) changed[id] = keys.slice();
     }
     return changed;
   }
@@ -13391,7 +13402,7 @@ ${cableButtonStripCss()}
     }
     // Both return why the change was refused, or ''.
     function assign(id, slot, key) {
-      if (cableKeyIsFixed(key)) return cableKeyLabel(key) + ' can\'t be used.';
+      if (cableKeyIsFixed(key, actionWithId(id).group)) return cableKeyLabel(key) + ' can\'t be used.';
       if (keysOf(id)[slot] === key) return '';
       const user = userOf(key, actionWithId(id));
       if (user) return cableKeyLabel(key) + ' is already used for ' + user.name + '.';
@@ -13602,7 +13613,7 @@ ${cableButtonStripCss()}
       ['Jump to a channel', DIGITS], ['Watch', 'select'], ['Information', 'info']];
     return {
       watching: { name: 'Watching', lines: [['Channel up', 'channelUp'], ['Channel down', 'channelDown'], ['Type a channel', DIGITS], ['Mini-guide', 'miniGuide'],
-        ['Guide', 'guide'], ['Banner', 'banner'], ['Next favorite', 'nextFavorite'], ['Pause / play', 'pause'], ['Back 15 seconds', 'rewind'],
+        ['Guide', 'guide'], ['Banner', 'banner'], ['Next favorite', 'nextFavorite'], ['Last channel', 'lastChannel'], ['Pause / play', 'pause'], ['Back 15 seconds', 'rewind'],
         ['Forward 15 seconds', 'forward'], ['Go to start', 'start'], ['Go to live', 'live'], QUICK_MENU, ...VOLUME] },
       guide: { name: 'Guide', lines: [...guideKeys, ['Favorites / all', 'favorites'], ['Close', ESC], QUICK_MENU, ...VOLUME] },
       miniGuide: { name: 'Mini-Guide', lines: [...guideKeys, ['Full guide', 'guide'], ['Close', ESC], QUICK_MENU, ...VOLUME] },
@@ -14033,5 +14044,22 @@ ${cableButtonStripCss()}
     path.setAttribute('fill', 'currentColor');
     svg.appendChild(path);
     return svg;
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box Last Channel: a key that goes back to the channel on before this one; pressed again, it returns.
+  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function createCableLastChannel({ visibleChannels, currentChannelId }) {
+    const LAST_CHANNEL_KEY = 'delve-cablebox-last-channel';   // sessionStorage: kept through a reload, for this tab only
+    let lastId = '';
+    try { lastId = sessionStorage.getItem(LAST_CHANNEL_KEY) || ''; } catch (e) { /* storage blocked: known until a reload */ }
+
+    // Called just before a channel change.
+    function remember() {
+      lastId = currentChannelId();
+      try { sessionStorage.setItem(LAST_CHANNEL_KEY, lastId); } catch (e) { /* storage blocked */ }
+    }
+    const channel = () => visibleChannels().find(({ id }) => id === lastId && id !== currentChannelId()) || null;
+    return { remember, channel };
   }
 })();
