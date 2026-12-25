@@ -30,6 +30,7 @@
   const STREAM_BUFFER_AHEAD_SEC = 15;
   const STREAM_RETRIES = 2;            // failed range requests retried before the site's own stream takes over
   const STREAM_RETRY_DELAY_MS = 800;
+  const STREAM_TIMEOUT_MS = 20000;
   const STREAM_SWAP_RETRIES = 3, STREAM_SWAP_RETRY_DELAY_MS = 3000;   // whole swap tried again after the requests kept failing, once the audio graph exists
   const STREAM_FULL_RETRY_MS = 1000;   // wait before appending again to a full buffer
   let audioGraph = null;          // { context, gain }

@@ -4,6 +4,19 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.85] - 2026-12-25
+
+### Changed
+
+- Audio tweaks: updated the MP4Box library to 0.5.3.
+
+### Fixed
+
+- Audio tweaks: parts of a tape were often downloaded twice, which could make playback stop to buffer on a slow connection.
+- Audio tweaks: a download that archive.org never answers is tried again after 20 seconds. Before, playback stopped for good.
+- Audio tweaks: a tape could fail to start with Audio sync set above 0.
+- Audio tweaks: tapes start with less work and one download fewer.
+
 ## [0.44.84] - 2026-12-25
 
 ### Added

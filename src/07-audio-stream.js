@@ -55,7 +55,7 @@
     const mp4 = MP4Box.createFile();
     const sourceBuffers = {}, queues = {}, trackStartDelaySec = {}, audioTrackIds = [];
     const trackIds = [], trackById = {}, cursor = {}, fedUntilSec = {};   // per track: MP4Box track, next sample to fetch, seconds fetched up to
-    let fileSize = 0, nextOffset = 0, skippedMdat = 0, flushing = false, syncTimer = 0, ready = false, stopped = false, request = null, requestId = 0, finishTimer = 0, failedRequests = 0;
+    let fileSize = 0, nextOffset = 0, skippedMdat = 0, flushing = false, syncTimer = 0, ready = false, started = false, stopped = false, request = null, requestId = 0, finishTimer = 0, failedRequests = 0;
 
     const stop = () => {
       stopped = true;
@@ -64,6 +64,7 @@
       request = null;
       clearInterval(bufferTimer); clearInterval(finishTimer); clearTimeout(syncTimer);
       video.removeEventListener('seeking', onSeeking);
+      video.removeEventListener('loadedmetadata', onMetadata);
       video.removeEventListener('loadeddata', onLoaded);
       video.removeEventListener('error', onVideoError);
       URL.revokeObjectURL(objectUrl);
@@ -127,7 +128,7 @@
     const requestRange = (start, end, onData) => {
       const id = ++requestId;
       request = GM_xmlhttpRequest({
-        method: 'GET', url, headers: { Range: 'bytes=' + start + '-' + end }, responseType: 'arraybuffer',
+        method: 'GET', url, headers: { Range: 'bytes=' + start + '-' + end }, responseType: 'arraybuffer', timeout: STREAM_TIMEOUT_MS,
         onload: response => {
           if (id !== requestId) return;
           request = null;
@@ -141,6 +142,7 @@
           onData(data);
         },
         onerror: () => { if (id !== requestId) return; request = null; retryChunk('stream request failed'); },
+        ontimeout: () => { if (id !== requestId) return; request = null; retryChunk('stream request timed out'); },
       });
     };
 
@@ -168,10 +170,17 @@
     // After that, each track is fetched from its own position: some files store the audio and video far apart.
     const hasSamplesLeft = id => cursor[id] < trackById[id].samples.length;
     const openTrackIds = () => trackIds.filter(id => hasSamplesLeft(id) && fedUntilSec[id] < video.currentTime + STREAM_BUFFER_AHEAD_SEC);
+    const nextOffsetOf = id => trackById[id].samples[cursor[id]].offset;
+    // Tracks stored close together share a request, which starts at the earliest byte either still needs.
+    const trackToFetch = open => {
+      const behind = open.reduce((a, b) => fedUntilSec[a] <= fedUntilSec[b] ? a : b);
+      const earliest = trackIds.filter(hasSamplesLeft).reduce((a, b) => nextOffsetOf(a) <= nextOffsetOf(b) ? a : b);
+      return nextOffsetOf(behind) - nextOffsetOf(earliest) < STREAM_CHUNK_BYTES ? earliest : behind;
+    };
     const fetchTrackChunk = () => {
       const open = openTrackIds();
       if (!open.length) { if (!trackIds.some(hasSamplesLeft)) finishWhenAppended(); return; }
-      const id = open.reduce((a, b) => fedUntilSec[a] <= fedUntilSec[b] ? a : b);
+      const id = trackToFetch(open);
       const sample = trackById[id].samples[cursor[id]];
       const start = sample.offset, end = Math.min(fileSize - 1, Math.max(start + STREAM_CHUNK_BYTES, start + sample.size) - 1);
       requestRange(start, end, data => {
@@ -201,12 +210,17 @@
       if (request) return;
       if (ready) fetchTrackChunk(); else fetchIndexChunk();
     };
-    const fetchIfNeeded = () => { if (ready && !flushing && openTrackIds().length) fetchNextChunk(); };
+    const fetchFromPlayhead = () => {
+      restartAtPlayhead();
+      if (!started) { started = true; mp4.start(); }
+      fetchNextChunk();
+    };
+    const fetchIfNeeded = () => { if (started && !flushing && openTrackIds().length) fetchNextChunk(); };
     const bufferTimer = setInterval(fetchIfNeeded, 500);
 
     // Where each track sits on the timeline: its own start delay, plus the sync setting for audio.
     const trackOffsetSec = id => (trackStartDelaySec[id] || 0) + (audioTrackIds.includes(id) ? appliedSyncMs() / 1000 : 0);
-    const seekLeadSec = () => Math.max(0, ...Object.keys(sourceBuffers).map(trackOffsetSec));
+    const seekLeadSec = () => Math.max(0, ...trackIds.map(trackOffsetSec));
 
     // A seek just past the buffered end, into data already fetched, needs no restart. A restart keeps the queued
     // segments: MP4Box doesn't make them again after mp4.seek, so dropping them leaves a hole in the video.
@@ -215,14 +229,16 @@
       return t >= fedFromSec && t < fedTo - 0.5;
     };
     const onSeeking = () => {
-      if (!ready || flushing || bufferedAheadSec() > 1 || onTheWay()) return;
+      if (!ready || flushing || (started && (bufferedAheadSec() > 1 || onTheWay()))) return;
       requestId++;
       if (request && request.abort) request.abort();
       request = null;
-      restartAtPlayhead();
-      fetchNextChunk();
+      fetchFromPlayhead();
     };
     video.addEventListener('seeking', onSeeking);
+    // The site jumps to the live position on loadedmetadata, and onSeeking starts the fetching there. Without a jump it starts here.
+    const onMetadata = () => setTimeout(() => { if (ready && !started && !stopped && !flushing && !video.seeking) fetchFromPlayhead(); }, 0);
+    video.addEventListener('loadedmetadata', onMetadata);
     const onLoaded = () => { swapRetries = { url: '', count: 0 }; ensureAudioGraph(video); };   // graph not before: a swapped video that can't play must still fall back to the site's stream
     const onVideoError = () => fail('browser could not play the stream (' + (video.error && video.error.message) + ')');
     video.addEventListener('loadeddata', onLoaded, { once: true });
@@ -254,9 +270,6 @@
       });
       mp4.initializeSegmentation().forEach(segment => { queues[segment.id].push(segment.buffer); appendNext(segment.id); });
       tracks.forEach(track => { trackIds.push(track.id); trackById[track.id] = mp4.getTrackById(track.id); });
-      restartAtPlayhead();
-      mp4.start();
-      fetchNextChunk();
     };
 
     // Moving the audio needs everything buffered to be dropped and fetched again from the playing position.
@@ -273,9 +286,8 @@
       await Promise.all(Object.values(sourceBuffers).map(clearBuffer));
       if (stopped) return;
       audioTrackIds.forEach(id => { sourceBuffers[id].timestampOffset = trackOffsetSec(id); });
-      restartAtPlayhead();
       flushing = false;
-      fetchNextChunk();
+      fetchFromPlayhead();
     };
     resyncAudioStream = delayMs => {
       clearTimeout(syncTimer);
