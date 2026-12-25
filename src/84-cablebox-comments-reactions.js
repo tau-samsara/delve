@@ -17,7 +17,7 @@ html.delve-cablebox .popup-bubble {
   --u: var(--cb-u);
   bottom: calc(var(--cb-bars-height, 0px) + var(--u) * 5) !important; box-sizing: border-box; max-width: 42.5%; padding: calc(var(--u) * 1.2) calc(var(--u) * 2.2) calc(var(--u) * 1.4);
   background: linear-gradient(var(--cb-info-light), var(--cb-info-dark)); border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 0; box-shadow: none;
-  text-align: left; text-shadow: var(--cb-text-shadow);
+  text-align: left; text-shadow: var(--cb-text-shadow); animation: none;
 }
 html.delve-cablebox .popup-bubble--left { left: var(--cb-text-left); }
 html.delve-cablebox .popup-bubble--right { right: var(--cb-text-left); }

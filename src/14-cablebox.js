@@ -115,11 +115,11 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     let subtitlesPath = '';
     const schedule = startCableSchedule(getJSON, () => subtitlesPath);
     const keys = createCableKeys({ savedKeys: savedSetting('cableBoxKeys'), keep: changed => keepSetting('cableBoxKeys', changed) });
-    const banner = startCableBanner(schedule, keys);
+    const favorites = createCableFavorites();
+    const banner = startCableBanner(schedule, keys, favorites);
     const videoControls = startCableVideoControls({ hideBanner: () => banner.hide() });
     let dialOrder = null;   // [{ id, dial, name, versions, description, color, logomark, family }] in dial order
     const visibleChannels = () => (dialOrder ? dialOrder.filter(channel => hiddenChannelIds().indexOf(channel.id) === -1) : []);
-    const favorites = createCableFavorites();
     const comparisonBy = createCableChannelSorter(favorites);
     const guideSetup = createCableGuideSetup({ keptKey, keepSetting, comparisonBy });
     const hasReminder = (channel, program) => [program, ...(program.shows || [])].some(each => reminders.find(channel, each));
@@ -192,6 +192,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       openMainMenu: () => switchTo(mainMenu), openGuide: () => switchTo(guide),
       openSearch: () => switchTo(mainMenu, { page: 'search' }),
       openFavorites: () => switchTo(guide, { favoritesOnly: true }),
+      openAudioSetup: () => switchTo(mainMenu, { page: 'audio' }),
     });
     const closeMenus = () => [programView, airtimes, titleSearch, channelList, favoritesSetup, keybindings, guide, mainMenu].forEach(screen => screen.close());
     function switchTo(screen, options) {
@@ -464,6 +465,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         if (once && !used && action === 'guide') { miniGuide.close(); guide.open(); }
         return;
       }
+      if (once && name === 'Escape') banner.hide();
       if (videoControls.key(action, event.key, once)) return;
       if (action === 'channelUp' || action === 'channelDown') changeChannel(action === 'channelUp' ? 1 : -1);
       else if (once && WATCHING_ACTIONS[action]) WATCHING_ACTIONS[action]();

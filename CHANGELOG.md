@@ -4,6 +4,18 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.89] - 2026-12-25
+
+### Added
+
+- Cable box: Audio Setup button in the quick menu.
+- Cable box: a cassette icon marks programs recorded off real TV.
+- Cable box: the channel banner shows a heart on favorite channels, and Esc closes it.
+
+### Changed
+
+- Cable box: comments appear and disappear without an animation.
+
 ## [0.44.88] - 2026-12-25
 
 ### Added

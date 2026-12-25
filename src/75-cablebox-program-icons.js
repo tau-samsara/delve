@@ -1,5 +1,6 @@
   // ---------------------------------------------------------------------------
-  // Cable box program icons: NEW (not in the channel's previous line-up), CC (the site has subtitles), the picture's definition and TV-MA.
+  // Cable box program icons: NEW (not in the channel's previous line-up), CC (the site has subtitles), the picture's definition,
+  // a tape (recorded off real TV, the site's REWIND) and TV-MA.
   // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function createCableProgramMarks(getJSON, dataBase, subtitlesPath) {
@@ -80,6 +81,20 @@
     return svg;
   }
 
+  // A cassette: a shell with two reels.
+  function cableTapeIcon() {
+    const SVG = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(SVG, 'svg');
+    for (const [name, value] of Object.entries({ class: 'delve-cablebox-badge', viewBox: '0 0 22 18', role: 'img', 'aria-label': 'Recorded off TV' })) svg.setAttribute(name, value);
+    const shape = document.createElementNS(SVG, 'path');
+    shape.setAttribute('d', 'M1.5 0h19A1.5 1.5 0 0 1 22 1.5v15a1.5 1.5 0 0 1-1.5 1.5h-19A1.5 1.5 0 0 1 0 16.5v-15A1.5 1.5 0 0 1 1.5 0z'
+      + 'M3.5 7.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0zM12.5 7.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0zM6 13.5h10l1.2 2.5H4.8z');
+    shape.setAttribute('fill', 'currentColor');
+    shape.setAttribute('fill-rule', 'evenodd');
+    svg.append(shape);
+    return svg;
+  }
+
   // A program's icons in one box; show() takes schedule.programDetails()'s answer, or null.
   function createCableProgramIcons(className) {
     const element = document.createElement('span');
@@ -87,15 +102,16 @@
     element.hidden = true;
     const isNew = cableBadge('NEW', { width: 454, fontSize: 208 }), subtitled = cableBadge('CC', { width: 348, fontSize: 268, boxed: true });
     const definitions = cableDefinitions().map(({ name, width }) => ({ name, icon: cableBadge(name, { width, fontSize: 254 }) }));
-    const mature = cableMatureIcon();
-    element.append(isNew, subtitled, ...definitions.map(({ icon }) => icon), mature);
+    const offTv = cableTapeIcon(), mature = cableMatureIcon();
+    element.append(isNew, subtitled, ...definitions.map(({ icon }) => icon), offTv, mature);
     function show(details) {
       const shown = details || {};
       isNew.toggleAttribute('hidden', !shown.isNew);   // an svg has no .hidden property
       subtitled.toggleAttribute('hidden', !shown.subtitled);
       definitions.forEach(({ name, icon }) => icon.toggleAttribute('hidden', shown.definition !== name));
+      offTv.toggleAttribute('hidden', !shown.offTv);
       mature.toggleAttribute('hidden', !shown.mature);
-      element.hidden = !(shown.isNew || shown.subtitled || shown.definition || shown.mature);
+      element.hidden = !(shown.isNew || shown.subtitled || shown.definition || shown.offTv || shown.mature);
     }
     show(null);
     return { element, show };

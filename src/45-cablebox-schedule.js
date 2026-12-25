@@ -40,7 +40,7 @@
       waitingByProgram.delete(key);
     }
 
-    // { item, year, description, director, stars, mature, isNew, subtitled, definition, movie } from the channel's data.spelunkr.tv details, or null until found.
+    // { item, year, description, director, stars, mature, offTv, isNew, subtitled, definition, movie } from the channel's data.spelunkr.tv details, or null until found.
     // definition is a cableDefinitions() name or '' (unknown), and null while archive.org is asked.
     const detailsByProgram = new Map(), itemByProgram = new Map(), versionFiles = new Map();
     let warnedDetails = false;
@@ -84,7 +84,7 @@
             description: typeof detail.description === 'string' ? detail.description : '',
             director: typeof detail.director === 'string' ? detail.director : '',
             stars: Array.isArray(detail.stars) ? detail.stars.filter(star => typeof star === 'string') : [],
-            mature: item.mature === true, ...marksOf(item), definition: height instanceof Promise ? null : definitionOf(height),
+            mature: item.mature === true, offTv: item.offAir === true, ...marksOf(item), definition: height instanceof Promise ? null : definitionOf(height),
             movie: isMovie(channel, item, detail),
           };
           detailsByProgram.set(key, program);
