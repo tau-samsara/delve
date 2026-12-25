@@ -29,6 +29,9 @@
     cableBoxGroupMarathons: true,
     cableBoxShowBreaks: false,
     cableBoxKeys: {},   // the Cable box's changed keys, see cableChangedKeys()
+    cableBoxReminders: [],   // programs with a Cable box reminder, see cableValidReminders()
+    cableBoxReminderTime: 1,   // minutes before the program, a cableReminderTimes() key
+    cableBoxReminderPush: false,   // reminders also as browser notifications
     cableBoxChannelSort: 'number',   // the Cable box guide's order, a cableChannelSorts() key
     // Feature switches in the drawer; all off by default
     programInfo: false,   // click-for-info card and IMDb / Archive links
@@ -273,6 +276,9 @@
         if (typeof parsed.cableBoxGroupMarathons === 'boolean') out.cableBoxGroupMarathons = parsed.cableBoxGroupMarathons;
         if (typeof parsed.cableBoxShowBreaks === 'boolean') out.cableBoxShowBreaks = parsed.cableBoxShowBreaks;
         if (cableChannelSorts().some(sort => sort.key === parsed.cableBoxChannelSort)) out.cableBoxChannelSort = parsed.cableBoxChannelSort;
+        out.cableBoxReminders = cableValidReminders(parsed.cableBoxReminders);
+        if (cableReminderTimes().some(time => time.key === parsed.cableBoxReminderTime)) out.cableBoxReminderTime = parsed.cableBoxReminderTime;
+        if (typeof parsed.cableBoxReminderPush === 'boolean') out.cableBoxReminderPush = parsed.cableBoxReminderPush;
         out.cableBoxKeys = cableChangedKeys(parsed.cableBoxKeys);
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;

@@ -4,7 +4,7 @@
   // make their own set.
   // 03-cablebox.js returns before this file runs; the guides call this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function createCableGuideRows({ doubleRowCount, guideSetup, schedule, visibleChannels, currentChannelId, favorites, onDetails }) {
+  function createCableGuideRows({ doubleRowCount, guideSetup, schedule, visibleChannels, currentChannelId, favorites, hasReminder, onDetails }) {
     const COLUMNS = 3;
     const COLUMN_MS = 30 * 60 * 1000;
     const WINDOW_MS = COLUMNS * COLUMN_MS;
@@ -67,6 +67,7 @@
 }
 .delve-cablebox-guide-cell--movie { background: var(--cb-movie); }
 .delve-cablebox-guide-cell--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
+.delve-cablebox-guide-bell { width: 0.8em; height: 0.9em; margin-right: 0.3em; vertical-align: -0.1em; }
 .delve-cablebox-guide-heart { width: 0.75em; height: 0.75em; margin-left: 0.3em; }
 .delve-cablebox-guide-blank { background: var(--cb-bar); margin-bottom: calc(var(--cb-line-width) * -1); }   /* below the last of fewer channels than rows, over the bottom line */
 .delve-cablebox-guide-end { background: var(--cb-program); }
@@ -212,7 +213,9 @@
           const finished = shown.end <= now;
           if (!finished) {
             cell.classList.toggle('delve-cablebox-guide-cell--movie', schedule.isMovieTitle(rowChannel, shown.title, onDetails));
-            cell.appendChild(node('span', '', shown.title));
+            const title = node('span', '', shown.title);
+            if (hasReminder(rowChannel, shown)) title.prepend(cableBellMark('delve-cablebox-guide-bell'));
+            cell.appendChild(title);
             cableMouseTarget(cell, { point: () => pointAt(offset, shown) });
           }
           if (offset === row && program && shown.start === program.start) cell.classList.add('delve-cablebox-guide-cell--on');

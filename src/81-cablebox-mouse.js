@@ -9,8 +9,9 @@
     return element;
   }
   function startCableMouse({ sleepTimer, turnSoundOn, currentScreen, pressKey, openQuickMenu, changeChannel, cancelChannelInput, miniGuide, keybindings, titleSearch, turnPage }) {
-    // Screens that leave others in view around them: a click outside closes them.
-    const BOXES = { keyList: '.delve-cablebox-key-list', quickMenu: '.delve-cablebox-quick', miniGuide: '.delve-cablebox-mini' };
+    // Screens that leave others in view around them: a click outside closes them, except a reminder's notice.
+    const BOXES = { keyList: '.delve-cablebox-key-list', quickMenu: '.delve-cablebox-quick', miniGuide: '.delve-cablebox-mini',
+      reminderChoice: '.delve-cablebox-reminder', reminderNotice: '.delve-cablebox-reminder' };
     const HIGHLIGHTED = '[class*="--on"]';
     const NOTCH = 50, NOTCH_GAP_MS = 300, CHANNEL_WAIT_MS = 300;
     const PIXELS_PER_UNIT = [1, 33, 500];   // the wheel counts in pixels, lines or pages
@@ -47,7 +48,7 @@
         if (point) point();
         if (typeof action === 'function') action();
         else pressKey(action);
-      } else if (BOXES[screen] && !event.target.closest(BOXES[screen])) pressKey('Escape');
+      } else if (BOXES[screen] && screen !== 'reminderNotice' && !event.target.closest(BOXES[screen])) pressKey('Escape');
     }
     // Middle-click: the information of a program or channel in the guides.
     function openInfo(event) {
@@ -79,7 +80,7 @@
     function moveBy(direction, isSideways) {
       const screen = currentScreen();
       const isGuide = screen === 'guide' || screen === 'miniGuide';
-      if (screen === 'keyList' || screen === 'quickMenu' || (isSideways && !isGuide)) return;
+      if (['keyList', 'quickMenu', 'reminderChoice', 'reminderNotice'].includes(screen) || (isSideways && !isGuide)) return;
       if (miniGuide.isOpen()) miniGuide.keepOpen();
       if (screen === 'watching') {
         if (Date.now() - channelChangedAt < CHANNEL_WAIT_MS) return;

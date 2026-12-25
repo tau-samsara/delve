@@ -130,6 +130,16 @@
       return listing;
     }
 
+    // Upcoming listings an earlier read found and this one did not, up to the last one it saw on each channel.
+    function dropMissing(readListings) {
+      for (const listings of byChannel.values()) {
+        const lastRead = Math.max(0, ...[...listings.values()].filter(listing => readListings.has(listing)).map(listing => listing.start));
+        for (const [minute, listing] of listings) {
+          if (!readListings.has(listing) && listing.start > Date.now() && listing.start <= lastRead) listings.delete(minute);
+        }
+      }
+    }
+
     const gridPosition = doc => {
       const track = doc.querySelector('.sgrid-row--head .sgrid-track'), tick = doc.querySelector('.sgrid-row--head .sgrid-tick');
       return (track ? track.style.left : '') + ' ' + (tick ? tick.textContent : '');
@@ -173,6 +183,7 @@
         for (const each of found) await openCard(each);
       }
 
+      const readListings = new Set();
       let tickReference = Date.now();
       const until = Date.now() + AHEAD_MS;
       for (let presses = 0; presses <= MAX_LATER_PRESSES; presses++) {
@@ -193,7 +204,10 @@
             if (start === null) continue;
             latest = Math.max(latest, start);
             const title = cell.getAttribute('title');
-            if (title) found.push({ cell, listing: addListing(channelId, title, start, end) });
+            if (!title) continue;
+            const listing = addListing(channelId, title, start, end);
+            readListings.add(listing);
+            found.push({ cell, listing });
           }
         }
         found.sort((a, b) => a.listing.start - b.listing.start);
@@ -212,6 +226,7 @@
         later.click();
         await waitFor(() => gridPosition(doc) !== before, 2000);
       }
+      dropMissing(readListings);
       loadedAt = Date.now();
       listeners.forEach(listener => listener());
     }
@@ -247,8 +262,20 @@
         return { ...program, end, airEnd: program.airEnd < end ? program.airEnd : end };
       }).filter(program => program.start < to && (program.end > from || Number.isNaN(program.end)));
     }
+    // The upcoming airing of a title nearest to a time: null when there is none, undefined while that can't be told.
+    function upcomingAiring(channelId, title, near) {
+      const listings = [...(byChannel.get(channelId) || new Map()).values()];
+      if (!loadedAt || !listings.length) return undefined;
+      const now = Date.now();
+      const [nearest] = [false, true].flatMap(groupMarathons => programs(channelId, now, Infinity, { groupMarathons }))
+        .filter(program => program.title === title && program.start > now)
+        .sort((a, b) => Math.abs(a.start - near) - Math.abs(b.start - near));
+      if (nearest) return nearest;
+      const isInUnreadListing = listings.some(({ start, end, shows }) => !shows && start <= near && end > near);
+      return isInUnreadListing ? undefined : null;
+    }
     // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;
-    return { load, isReady, programs, programDetails, isMovieTitle, onUpdate: listener => listeners.push(listener) };
+    return { load, isReady, programs, upcomingAiring, programDetails, isMovieTitle, onUpdate: listener => listeners.push(listener) };
   }
 

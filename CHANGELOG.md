@@ -4,6 +4,18 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.77] - 2026-12-24
+
+### Added
+
+- Cable box: a bell button on the information page of a program that has not started sets a reminder. Remind Me shows a notice, and Auto Tune also changes the channel when the program starts.
+- Cable box: a bell in the guide and mini-guide marks programs with a reminder.
+- Cable Box Setup: Reminder Time sets how early the notice shows, and Push Notifications also sends reminders as browser notifications. Push Notifications is off by default.
+
+### Fixed
+
+- Cable box: upcoming programs that are no longer in the schedule are removed from the guide when the listings are read again.
+
 ## [0.44.76] - 2026-12-24
 
 ### Changed

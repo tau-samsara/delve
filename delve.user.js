@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.76
+// @version      0.44.77
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -169,7 +169,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     }
     let subtitlesPath = '';
     const schedule = startCableSchedule(getJSON, () => subtitlesPath);
-    const keys = createCableKeys({ savedKeys: savedCableKeys(), keep: changed => keepSetting('cableBoxKeys', changed) });
+    const keys = createCableKeys({ savedKeys: savedSetting('cableBoxKeys'), keep: changed => keepSetting('cableBoxKeys', changed) });
     const banner = startCableBanner(schedule, keys);
     const videoControls = startCableVideoControls({ hideBanner: () => banner.hide() });
     let dialOrder = null;   // [{ id, dial, name, versions, description, color, logomark, family }] in dial order
@@ -177,8 +177,9 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const favorites = createCableFavorites();
     const comparisonBy = createCableChannelSorter(favorites);
     const guideSetup = createCableGuideSetup({ keptKey, keepSetting, comparisonBy });
+    const hasReminder = (channel, program) => [program, ...(program.shows || [])].some(each => reminders.find(channel, each));
     const guide = startCableGuide({
-      schedule, guideSetup, visibleChannels, currentChannelId, favorites, keys, watch: watchChannel,
+      schedule, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, keys, watch: watchChannel,
       showInfo: (channel, program) => programView.open(channel, program),
     });
     // Guide colors: the kept palette is saved in Delve's settings; Guide Colors Setup previews others on the way.
@@ -190,11 +191,11 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       } catch (e) { /* unreadable settings: the default */ }
       return defaultKey;
     }
-    function savedCableKeys() {
+    function savedSetting(name) {
       try {
         const raw = GM_getValue('settings', null);
         const saved = typeof raw === 'string' ? JSON.parse(raw) : raw;
-        return saved && saved.cableBoxKeys;
+        return saved && saved[name];
       } catch (e) { return null; }   // unreadable settings: the defaults
     }
     const keptPaletteKey = () => keptKey('cableBoxPalette', cableBoxPalettes());
@@ -221,6 +222,12 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const showClock24 = on => root.classList.toggle('delve-cablebox-clock24', on);
     showClock24(keptKey('clock24', [{ key: false }, { key: true }]));
     const sleepTimer = startCableSleepTimer({ onChange: () => mainMenu.render() });
+    const reminders = startCableReminders({
+      schedule, savedReminders: () => savedSetting('cableBoxReminders'), keptKey, keepSetting, visibleChannels, currentChannelId, isAsleep: sleepTimer.isAsleep,
+      beforeNotice: () => { if (keybindings.isCapturing()) keybindings.capture({ key: 'Escape' }); },
+      closeScreens: () => { channelInput.cancel(); closeMenus(); [keyList, quickMenu, miniGuide].forEach(screen => screen.close()); },
+      watch: watchChannel, changed: () => [guide, miniGuide, programView, mainMenu].forEach(screen => screen.render()),
+    });
     const mainMenu = startCableMainMenu({
       palettes: cableBoxPalettes(), keptPalette: keptPaletteKey, previewPalette: showPalette,
       keepPalette: key => keepSetting('cableBoxPalette', key),
@@ -228,7 +235,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       changeAspect: key => { aspectKey = key; showAspect(key); keepSetting('cableBoxAspect', key); },
       isClock24: () => root.classList.contains('delve-cablebox-clock24'),
       changeClock24: on => { showClock24(on); keepSetting('clock24', on); },
-      sleepTimer, guideSettings: guideSetup.settings,
+      sleepTimer, guideSettings: guideSetup.settings, reminderSettings: reminders.settings,
       openTitleSearch: () => titleSearch.open(), openGuide: () => switchTo(guide), openChannelList: () => channelList.open(),
       openFavoritesSetup: () => favoritesSetup.open(), openKeybindings: () => keybindings.open(),
     });
@@ -237,12 +244,13 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       openSearch: () => switchTo(mainMenu, { page: 'search' }),
       openFavorites: () => switchTo(guide, { favoritesOnly: true }),
     });
+    const closeMenus = () => [programView, airtimes, titleSearch, channelList, favoritesSetup, keybindings, guide, mainMenu].forEach(screen => screen.close());
     function switchTo(screen, options) {
-      [programView, airtimes, titleSearch, channelList, favoritesSetup, keybindings, guide, mainMenu].forEach(openScreen => openScreen.close());
+      closeMenus();
       screen.open(options);
     }
     const programView = startCableProgramView({
-      schedule, favorites, openAirtimes: (airing, goBack) => airtimes.open(airing, goBack),
+      schedule, favorites, reminders, openAirtimes: (airing, goBack) => airtimes.open(airing, goBack),
       openListings: (channel, goBack) => channelList.open({ channel, goBack }), closed: () => guide.refreshChannels(),
       watch: channel => {
         [guide, miniGuide, titleSearch, channelList, mainMenu].forEach(screen => screen.close());
@@ -256,7 +264,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const keybindings = startCableKeybindings({ keys });
     const airtimes = startCableAirtimes({ schedule, visibleChannels, showInfo: showInfoFromMenu });
     const miniGuide = startCableMiniGuide({
-      schedule, guideSetup, visibleChannels, currentChannelId, favorites, watch: watchChannel,
+      schedule, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, watch: watchChannel,
       showInfo: (channel, program) => programView.open(channel, program),
       isCovered: () => [programView, airtimes, channelList, keyList].some(screen => screen.isOpen()),
     });
@@ -418,14 +426,20 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       event.preventDefault();
       if (event.type !== 'keydown') return;
       const once = !event.repeat;
+      const searching = titleSearch.isOpen() && ![programView, airtimes, quickMenu].some(screen => screen.isOpen());
+      const typesCharacter = searching && titleSearch.isTyping() && event.key.length === 1;
+      if (reminders.isOpen()) {
+        if (typesCharacter || volume.key(keys.actionFor('Everywhere', event), once)) return;
+        turnSoundOn();
+        if (once) reminders.key(keys.menuKey(event));
+        return;
+      }
       if (keybindings.isCapturing()) {
         if (once) keybindings.capture(event);
         return;
       }
       if (miniGuide.isOpen()) miniGuide.keepOpen();
       const name = keys.menuKey(event);
-      const searching = titleSearch.isOpen() && ![programView, airtimes, quickMenu].some(screen => screen.isOpen());
-      const typesCharacter = searching && titleSearch.isTyping() && event.key.length === 1;
       const everywhereAction = typesCharacter ? '' : keys.actionFor('Everywhere', event);
       if (!searching && volume.key(everywhereAction, once)) return;
       turnSoundOn();
@@ -493,6 +507,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 
     // The mouse presses a menu key on the current screen.
     function pressKey(name) {
+      if (reminders.isOpen()) {
+        reminders.key(name);
+        return;
+      }
       if (keyList.isOpen()) {
         if (name === 'Escape') keyList.close();
         return;
@@ -513,7 +531,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     }
     startCableMouse({
       sleepTimer, turnSoundOn, pressKey, openQuickMenu, changeChannel, miniGuide, keybindings, titleSearch, turnPage,
-      currentScreen: () => (keyList.isOpen() ? 'keyList' : currentScreen()),
+      currentScreen: () => (reminders.isOpen() ? (reminders.isNotice() ? 'reminderNotice' : 'reminderChoice') : keyList.isOpen() ? 'keyList' : currentScreen()),
       cancelChannelInput: channelInput.cancel,
     });
 
@@ -895,6 +913,16 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       return listing;
     }
 
+    // Upcoming listings an earlier read found and this one did not, up to the last one it saw on each channel.
+    function dropMissing(readListings) {
+      for (const listings of byChannel.values()) {
+        const lastRead = Math.max(0, ...[...listings.values()].filter(listing => readListings.has(listing)).map(listing => listing.start));
+        for (const [minute, listing] of listings) {
+          if (!readListings.has(listing) && listing.start > Date.now() && listing.start <= lastRead) listings.delete(minute);
+        }
+      }
+    }
+
     const gridPosition = doc => {
       const track = doc.querySelector('.sgrid-row--head .sgrid-track'), tick = doc.querySelector('.sgrid-row--head .sgrid-tick');
       return (track ? track.style.left : '') + ' ' + (tick ? tick.textContent : '');
@@ -938,6 +966,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         for (const each of found) await openCard(each);
       }
 
+      const readListings = new Set();
       let tickReference = Date.now();
       const until = Date.now() + AHEAD_MS;
       for (let presses = 0; presses <= MAX_LATER_PRESSES; presses++) {
@@ -958,7 +987,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
             if (start === null) continue;
             latest = Math.max(latest, start);
             const title = cell.getAttribute('title');
-            if (title) found.push({ cell, listing: addListing(channelId, title, start, end) });
+            if (!title) continue;
+            const listing = addListing(channelId, title, start, end);
+            readListings.add(listing);
+            found.push({ cell, listing });
           }
         }
         found.sort((a, b) => a.listing.start - b.listing.start);
@@ -977,6 +1009,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         later.click();
         await waitFor(() => gridPosition(doc) !== before, 2000);
       }
+      dropMissing(readListings);
       loadedAt = Date.now();
       listeners.forEach(listener => listener());
     }
@@ -1012,9 +1045,21 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return { ...program, end, airEnd: program.airEnd < end ? program.airEnd : end };
       }).filter(program => program.start < to && (program.end > from || Number.isNaN(program.end)));
     }
+    // The upcoming airing of a title nearest to a time: null when there is none, undefined while that can't be told.
+    function upcomingAiring(channelId, title, near) {
+      const listings = [...(byChannel.get(channelId) || new Map()).values()];
+      if (!loadedAt || !listings.length) return undefined;
+      const now = Date.now();
+      const [nearest] = [false, true].flatMap(groupMarathons => programs(channelId, now, Infinity, { groupMarathons }))
+        .filter(program => program.title === title && program.start > now)
+        .sort((a, b) => Math.abs(a.start - near) - Math.abs(b.start - near));
+      if (nearest) return nearest;
+      const isInUnreadListing = listings.some(({ start, end, shows }) => !shows && start <= near && end > near);
+      return isInUnreadListing ? undefined : null;
+    }
     // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;
-    return { load, isReady, programs, programDetails, isMovieTitle, onUpdate: listener => listeners.push(listener) };
+    return { load, isReady, programs, upcomingAiring, programDetails, isMovieTitle, onUpdate: listener => listeners.push(listener) };
   }
 
   // ---------------------------------------------------------------------------
@@ -1022,7 +1067,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
   // and a line of key hints. Opened from Favorites, or after the Favorites key, it lists only favorite channels. Listings come from startCableSchedule; keys come from 03-cablebox.js.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableGuide({ schedule, guideSetup, visibleChannels, currentChannelId, favorites, keys, watch, showInfo }) {
+  function startCableGuide({ schedule, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, keys, watch, showInfo }) {
     const ROWS = 5;
     const noFavoritesText = () => 'You have no favorite channels. To add one, open a program\'s information in the guide' + (keys.label('info') ? ' (' + keys.label('info') + ')' : '') + ', then choose the heart.';
     const REFRESH_MS = 15000;
@@ -1089,7 +1134,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     let favoritesOnly = false;
     const listedChannels = () => (favoritesOnly ? visibleChannels().filter(channel => favorites.has(channel.id)) : visibleChannels());
     const noFavorites = () => favoritesOnly && visibleChannels().length > 0 && !listedChannels().length;
-    const rows = createCableGuideRows({ doubleRowCount: ROWS, guideSetup, schedule, visibleChannels: listedChannels, currentChannelId, favorites, onDetails: render });
+    const rows = createCableGuideRows({ doubleRowCount: ROWS, guideSetup, schedule, visibleChannels: listedChannels, currentChannelId, favorites, hasReminder, onDetails: render });
     const isLoading = () => rows.isLoading() && !noFavorites();
     const { selectedChannel, selectedProgram } = rows;
     let guide = null, parts = null, refreshTimer = 0;
@@ -1223,12 +1268,12 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 
   // ---------------------------------------------------------------------------
   // Cable box program view (I in the guide): the guide's top bar and picture, the highlighted program's title, time
-  // slot, channel and rating, its whole description, and a strip of action buttons (Back, Other Airtimes, Watch while it airs, and Favorite).
+  // slot, channel and rating, its whole description, and a strip of action buttons (Back, Other Airtimes, Watch while it airs or Reminder before, and Favorite).
   // Opened without a program it is the channel's own screen, with the channel's whole description,
   // its line-up version and a button to its listings. A marathon's screen has its programs to pick from instead of a description.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableProgramView({ schedule, favorites, watch, openAirtimes, openListings, closed }) {
+  function startCableProgramView({ schedule, favorites, reminders, watch, openAirtimes, openListings, closed }) {
     const REFRESH_MS = 15000;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const VIEW_CSS = `
@@ -1274,6 +1319,7 @@ ${cableButtonStripCss()}`;
       airtimes: [['path', { d: cableClockPath(), fill: 'currentColor', stroke: 'none' }]],
       listings: [['path', { d: cableListByChannelPath(), fill: 'currentColor', stroke: 'none' }]],
       watch: [['path', { d: 'M1 12C4.8 7.9 8.3 6.2 12 6.2S19.2 7.9 23 12c-3.8 4.1-7.3 5.8-11 5.8S4.8 16.1 1 12zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z', fill: 'currentColor', 'fill-rule': 'evenodd', stroke: 'none' }]],
+      reminder: [['path', { d: cableBellPath(), fill: 'currentColor', stroke: 'none' }]],
       favorite: [['path', { d: cableHeartPath(), fill: 'currentColor' }]],
     };
     const ACTIONS = {
@@ -1289,6 +1335,13 @@ ${cableButtonStripCss()}`;
         press: () => { const { channel } = shown; openListings(channel, closeForNow()); },
       },
       watch: { label: 'Watch this channel', press: () => { const channel = shown.channel; close(); watch(channel); } },
+      reminder: {
+        get label() {
+          const reminder = reminders.find(shown.channel, shown.program);
+          return reminder ? (reminder.autoTune ? 'Auto Tune' : 'Reminder') + ' is on. Select to remove it' : 'Set a reminder for this program';
+        },
+        press: () => reminders.toggle(shown.channel, shown.program),
+      },
       favorite: {
         get label() {
           const { id, name } = shown.channel, channelName = name || 'channel ' + cableChannelNumber(shown.channel);
@@ -1357,7 +1410,8 @@ ${cableButtonStripCss()}`;
       return view;
     }
     const airing = program => !!program && program.start <= Date.now() && !(program.end <= Date.now());
-    const buttonNames = () => ['back', ...(shown.lineup && shown.lineup.hasPages() ? ['nextPage', 'previousPage'] : []), shown.program ? 'airtimes' : 'listings', (!shown.program || airing(shown.program)) && 'watch', 'favorite'].filter(Boolean);
+    const isLater = program => !!program && program.start > Date.now();
+    const buttonNames = () => ['back', ...(shown.lineup && shown.lineup.hasPages() ? ['nextPage', 'previousPage'] : []), shown.program ? 'airtimes' : 'listings', (!shown.program || airing(shown.program)) && 'watch', isLater(shown.program) && 'reminder', 'favorite'].filter(Boolean);
     // The description, then the year, director and stars in brackets.
     function description(details) {
       const extras = [];
@@ -1459,7 +1513,7 @@ ${cableButtonStripCss()}`;
         render();
       } else if (name === 'Enter') ACTIONS[selected].press();
     }
-    return { open, close, isOpen, showsMarathon, key };
+    return { open, close, isOpen, showsMarathon, key, render };
   }
 
   // The strip of action buttons under a program or a list, with the arrow for more rows.
@@ -1678,7 +1732,7 @@ ${cableButtonStripCss()}`;
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, reminderSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10;
@@ -1766,6 +1820,7 @@ ${cableButtonStripCss()}`;
           },
           get chosen() { return sleepTimer.chosenIndex(); }, change: sleepTimer.choose },
         { name: 'Keybindings', about: 'Change the keys of your cable box.', pressLabel: 'Change', press: () => openKeybindings() },
+        ...reminderSettings,
       ] },
       colors: { heading: 'Guide Colors Setup', back: 'setup',
         highlight: button => previewPalette(button.key), leave: () => previewPalette(keptPalette()),
@@ -2036,7 +2091,7 @@ ${cableButtonStripCss()}`;
   // make their own set.
   // 03-cablebox.js returns before this file runs; the guides call this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function createCableGuideRows({ doubleRowCount, guideSetup, schedule, visibleChannels, currentChannelId, favorites, onDetails }) {
+  function createCableGuideRows({ doubleRowCount, guideSetup, schedule, visibleChannels, currentChannelId, favorites, hasReminder, onDetails }) {
     const COLUMNS = 3;
     const COLUMN_MS = 30 * 60 * 1000;
     const WINDOW_MS = COLUMNS * COLUMN_MS;
@@ -2099,6 +2154,7 @@ ${cableButtonStripCss()}`;
 }
 .delve-cablebox-guide-cell--movie { background: var(--cb-movie); }
 .delve-cablebox-guide-cell--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
+.delve-cablebox-guide-bell { width: 0.8em; height: 0.9em; margin-right: 0.3em; vertical-align: -0.1em; }
 .delve-cablebox-guide-heart { width: 0.75em; height: 0.75em; margin-left: 0.3em; }
 .delve-cablebox-guide-blank { background: var(--cb-bar); margin-bottom: calc(var(--cb-line-width) * -1); }   /* below the last of fewer channels than rows, over the bottom line */
 .delve-cablebox-guide-end { background: var(--cb-program); }
@@ -2244,7 +2300,9 @@ ${cableButtonStripCss()}`;
           const finished = shown.end <= now;
           if (!finished) {
             cell.classList.toggle('delve-cablebox-guide-cell--movie', schedule.isMovieTitle(rowChannel, shown.title, onDetails));
-            cell.appendChild(node('span', '', shown.title));
+            const title = node('span', '', shown.title);
+            if (hasReminder(rowChannel, shown)) title.prepend(cableBellMark('delve-cablebox-guide-bell'));
+            cell.appendChild(title);
             cableMouseTarget(cell, { point: () => pointAt(offset, shown) });
           }
           if (offset === row && program && shown.start === program.start) cell.classList.add('delve-cablebox-guide-cell--on');
@@ -2382,7 +2440,7 @@ ${cableButtonStripCss()}`;
   // channel keeps playing. It closes after 10 seconds without a key. Keys come from 03-cablebox.js.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableMiniGuide({ schedule, guideSetup, visibleChannels, currentChannelId, favorites, watch, showInfo, isCovered }) {
+  function startCableMiniGuide({ schedule, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, watch, showInfo, isCovered }) {
     const ROWS = 2;
     const IDLE_MS = 10000;
     const TICK_MS = 1000;
@@ -2396,7 +2454,7 @@ ${cableButtonStripCss()}`;
 .delve-cablebox-mini[hidden], html:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) .delve-cablebox-mini { display: none; }
 `;
 
-    const rows = createCableGuideRows({ doubleRowCount: ROWS, guideSetup, schedule, visibleChannels, currentChannelId, favorites, onDetails: render });
+    const rows = createCableGuideRows({ doubleRowCount: ROWS, guideSetup, schedule, visibleChannels, currentChannelId, favorites, hasReminder, onDetails: render });
     let strip = null, idleSince = 0, tickTimer = 0;
     function ensureStrip() {
       if (strip || !document.body) return strip;
@@ -2455,7 +2513,7 @@ ${cableButtonStripCss()}`;
       return true;
     }
     schedule.onUpdate(render);
-    return { open, close, isOpen, keepOpen, highlight, key };
+    return { open, close, isOpen, keepOpen, highlight, key, render };
   }
 
   // ---------------------------------------------------------------------------
@@ -2489,6 +2547,9 @@ ${cableButtonStripCss()}`;
     cableBoxGroupMarathons: true,
     cableBoxShowBreaks: false,
     cableBoxKeys: {},   // the Cable box's changed keys, see cableChangedKeys()
+    cableBoxReminders: [],   // programs with a Cable box reminder, see cableValidReminders()
+    cableBoxReminderTime: 1,   // minutes before the program, a cableReminderTimes() key
+    cableBoxReminderPush: false,   // reminders also as browser notifications
     cableBoxChannelSort: 'number',   // the Cable box guide's order, a cableChannelSorts() key
     // Feature switches in the drawer; all off by default
     programInfo: false,   // click-for-info card and IMDb / Archive links
@@ -2733,6 +2794,9 @@ ${cableButtonStripCss()}`;
         if (typeof parsed.cableBoxGroupMarathons === 'boolean') out.cableBoxGroupMarathons = parsed.cableBoxGroupMarathons;
         if (typeof parsed.cableBoxShowBreaks === 'boolean') out.cableBoxShowBreaks = parsed.cableBoxShowBreaks;
         if (cableChannelSorts().some(sort => sort.key === parsed.cableBoxChannelSort)) out.cableBoxChannelSort = parsed.cableBoxChannelSort;
+        out.cableBoxReminders = cableValidReminders(parsed.cableBoxReminders);
+        if (cableReminderTimes().some(time => time.key === parsed.cableBoxReminderTime)) out.cableBoxReminderTime = parsed.cableBoxReminderTime;
+        if (typeof parsed.cableBoxReminderPush === 'boolean') out.cableBoxReminderPush = parsed.cableBoxReminderPush;
         out.cableBoxKeys = cableChangedKeys(parsed.cableBoxKeys);
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;
@@ -12175,8 +12239,9 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
 
     // The site wakes on the next key or click, so those go to it, along with the release of the waking key.
     let wakingKeyIsDown = false;
+    const isAsleep = () => isFading() || !!document.querySelector('.sign-off, .still-watching');
     function takesInput(event) {
-      if (isFading() || document.querySelector('.sign-off, .still-watching')) {
+      if (isAsleep()) {
         if (event.type === 'keydown') wakingKeyIsDown = true;
         return true;
       }
@@ -12195,6 +12260,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       chosenIndex: () => CHOICES.indexOf(chosen),
       choose: index => { chosen = CHOICES[index]; setSiteTimer(); },
       minutesLeft: () => (running && running === chosen ? Math.max(1, Math.ceil((endsAt - Date.now()) / 60000)) : 0),
+      isAsleep,
       takesInput,
       countAsActivity,
     };
@@ -13615,8 +13681,9 @@ ${cableButtonStripCss()}
     return element;
   }
   function startCableMouse({ sleepTimer, turnSoundOn, currentScreen, pressKey, openQuickMenu, changeChannel, cancelChannelInput, miniGuide, keybindings, titleSearch, turnPage }) {
-    // Screens that leave others in view around them: a click outside closes them.
-    const BOXES = { keyList: '.delve-cablebox-key-list', quickMenu: '.delve-cablebox-quick', miniGuide: '.delve-cablebox-mini' };
+    // Screens that leave others in view around them: a click outside closes them, except a reminder's notice.
+    const BOXES = { keyList: '.delve-cablebox-key-list', quickMenu: '.delve-cablebox-quick', miniGuide: '.delve-cablebox-mini',
+      reminderChoice: '.delve-cablebox-reminder', reminderNotice: '.delve-cablebox-reminder' };
     const HIGHLIGHTED = '[class*="--on"]';
     const NOTCH = 50, NOTCH_GAP_MS = 300, CHANNEL_WAIT_MS = 300;
     const PIXELS_PER_UNIT = [1, 33, 500];   // the wheel counts in pixels, lines or pages
@@ -13653,7 +13720,7 @@ ${cableButtonStripCss()}
         if (point) point();
         if (typeof action === 'function') action();
         else pressKey(action);
-      } else if (BOXES[screen] && !event.target.closest(BOXES[screen])) pressKey('Escape');
+      } else if (BOXES[screen] && screen !== 'reminderNotice' && !event.target.closest(BOXES[screen])) pressKey('Escape');
     }
     // Middle-click: the information of a program or channel in the guides.
     function openInfo(event) {
@@ -13685,7 +13752,7 @@ ${cableButtonStripCss()}
     function moveBy(direction, isSideways) {
       const screen = currentScreen();
       const isGuide = screen === 'guide' || screen === 'miniGuide';
-      if (screen === 'keyList' || screen === 'quickMenu' || (isSideways && !isGuide)) return;
+      if (['keyList', 'quickMenu', 'reminderChoice', 'reminderNotice'].includes(screen) || (isSideways && !isGuide)) return;
       if (miniGuide.isOpen()) miniGuide.keepOpen();
       if (screen === 'watching') {
         if (Date.now() - channelChangedAt < CHANNEL_WAIT_MS) return;
@@ -13720,5 +13787,249 @@ ${cableButtonStripCss()}
     }
     ['click', 'dblclick', 'auxclick', 'contextmenu', 'mousedown', 'mouseup', 'mousemove', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel']
       .forEach(type => window.addEventListener(type, takeEvent, true));
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box reminders: set from a program's screen, each one either shows a notice or also changes the channel when the
+  // program starts. They run only while the Cable box is open. Also Cable Box Setup's Reminder Time and Push Notifications.
+  // 03-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // ---------------------------------------------------------------------------
+  // How many minutes before a program its notice shows.
+  function cableReminderTimes() {
+    return [0, 1, 5, 10, 15].map(minutes => ({ key: minutes, name: minutes ? minutes + (minutes === 1 ? ' Minute' : ' Minutes') + ' Before' : 'At Start' }));
+  }
+  function cableDefaultReminderTime() { return 1; }
+  function cableValidReminders(saved) {
+    if (!Array.isArray(saved)) return [];
+    return saved.filter(reminder => reminder && typeof reminder.channel === 'string' && typeof reminder.title === 'string'
+      && typeof reminder.autoTune === 'boolean' && [reminder.start, reminder.end, reminder.setAt].every(Number.isFinite))
+      .map(({ channel, title, start, end, autoTune, setAt }) => ({ channel, title, start, end, autoTune, setAt }));
+  }
+
+  function startCableReminders({ schedule, savedReminders, keptKey, keepSetting, visibleChannels, currentChannelId, isAsleep, beforeNotice, closeScreens, watch, changed }) {
+    const TICK_MS = 1000;
+    const MINUTE = 60 * 1000;
+    const UNKNOWN_LENGTH_MS = 30 * MINUTE;
+    const REMINDER_CSS = `
+.delve-cablebox-reminder {
+  --u: var(--cb-u);
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 2147483647; visibility: visible !important;
+  box-sizing: border-box; width: min(var(--cb-width) - var(--u) * 6, var(--u) * 84); padding: calc(var(--u) * 3);
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font); text-align: center; text-wrap: balance;
+  background: linear-gradient(var(--cb-info-light), var(--cb-info-dark)); border: calc(var(--u) * 0.5) solid var(--cb-line);
+}
+.delve-cablebox-reminder[hidden] { display: none; }
+.delve-cablebox-reminder-title { color: var(--cb-highlight); }
+.delve-cablebox-reminder-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 2); margin-top: calc(var(--u) * 2.4); }
+.delve-cablebox-reminder-button {
+  padding: calc(var(--u) * 0.28) 0; background: var(--cb-button); border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px;
+}
+.delve-cablebox-reminder-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
+`;
+    const minuteOf = ms => Math.floor(ms / MINUTE);
+    const isFor = (channelId, title, start) => reminder =>
+      reminder.channel === channelId && reminder.title === title && minuteOf(reminder.start) === minuteOf(start);
+    const channelOf = reminder => visibleChannels().find(channel => channel.id === reminder.channel);
+    const channelText = reminder => cableChannelNumber(channelOf(reminder)) + ' ' + channelOf(reminder).name;
+
+    let reminders = [];   // in the order they were set
+    function keepReminders(list) {
+      reminders = list;
+      keepSetting('cableBoxReminders', reminders);
+      changed();
+    }
+    const find = (channel, program) => reminders.find(isFor(channel.id, program.title, program.start));
+    const remove = reminder => keepReminders(reminders.filter(other => other !== reminder));
+    function add(channel, program, autoTune) {
+      const end = Number.isFinite(program.end) ? program.end : program.start + UNKNOWN_LENGTH_MS;
+      const others = reminders.filter(reminder => reminder !== find(channel, program));
+      keepReminders([...others, { channel: channel.id, title: program.title, start: program.start, end, autoTune, setAt: Date.now() }]);
+    }
+
+    // The box: the choice when a reminder is set, or the notice of a due one.
+    let box = null, lineText = null, buttons = [], selected = 0, shownNotice = null;
+    const isOpen = () => !!box && !box.hidden;
+    const isNotice = () => isOpen() && !!shownNotice;
+    const node = (className, ...content) => {
+      const element = document.createElement('div');
+      element.className = className;
+      element.append(...content);
+      return element;
+    };
+    function markSelected() {
+      box.querySelectorAll('.delve-cablebox-reminder-button').forEach((button, index) =>
+        button.classList.toggle('delve-cablebox-reminder-button--on', index === selected));
+    }
+    function showBox({ above = '', title, below = '', choices }) {
+      if (!box) {
+        const style = document.createElement('style');
+        style.textContent = REMINDER_CSS;
+        root.appendChild(style);
+        box = node('delve-cablebox-reminder');
+      }
+      buttons = choices;
+      selected = 0;
+      lineText = node('delve-cablebox-reminder-line', below);
+      box.replaceChildren(node('', above), node('delve-cablebox-reminder-title', title), lineText,
+        node('delve-cablebox-reminder-buttons', ...choices.map(({ label }, index) =>
+          cableMouseTarget(node('delve-cablebox-reminder-button', label), { point: () => { selected = index; markSelected(); } }))));
+      markSelected();
+      box.hidden = false;
+      document.body.appendChild(box);   // over the screens already open
+    }
+    function closeBox() {
+      if (box) box.hidden = true;
+      shownNotice = null;
+    }
+    // The program screen's Reminder button: asks which kind, or removes the one already set.
+    function toggle(channel, program) {
+      const known = find(channel, program);
+      if (known) { remove(known); return; }
+      shownNotice = null;
+      showBox({ above: 'Set a reminder for', title: program.title, choices: [
+        { label: 'Remind Me', press: () => add(channel, program, false) },
+        { label: 'Auto Tune', press: () => add(channel, program, true) },
+      ] });
+    }
+    function key(name) {
+      if (name === 'ArrowLeft' || name === 'ArrowRight') {
+        selected = name === 'ArrowRight' ? 1 : 0;
+        markSelected();
+      } else if (name === 'Enter' || name === 'Escape') {
+        const notice = shownNotice, { press } = buttons[selected];
+        closeBox();
+        if (name === 'Enter') press();
+        else if (notice) remove(notice);
+        tick();
+      }
+    }
+
+    const times = cableReminderTimes();
+    let minutesBefore = keptKey('cableBoxReminderTime', times, cableDefaultReminderTime());
+    // A reminder set later than its notice was due gets the next shorter time.
+    function noticeTime({ start, setAt }) {
+      const minutes = times.map(time => time.key).filter(before => before <= minutesBefore && start - before * MINUTE > setAt);
+      return start - Math.max(0, ...minutes) * MINUTE;
+    }
+    // Auto Tune goes first; of two for the same minute, the one set last.
+    const dueReminders = now => reminders
+      .filter(reminder => noticeTime(reminder) <= now && reminder.channel !== currentChannelId() && channelOf(reminder))
+      .sort((a, b) => b.autoTune - a.autoTune || minuteOf(a.start) - minuteOf(b.start) || reminders.indexOf(b) - reminders.indexOf(a));
+    function startsText(reminder) {
+      const minutes = Math.ceil((reminder.start - Date.now()) / MINUTE);
+      const when = minutes > 0 ? 'starts in ' + minutes + (minutes === 1 ? ' minute' : ' minutes') : 'is on now';
+      return when + ' on ' + channelText(reminder);
+    }
+    function noticeText(reminder) {
+      if (!reminder.autoTune) return startsText(reminder);
+      const seconds = Math.max(0, Math.ceil((reminder.start - Date.now()) / 1000));
+      return 'Changing to ' + channelText(reminder) + ' in ' + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    }
+    function goTo(reminder, dropped = [reminder]) {
+      const channel = channelOf(reminder);
+      keepReminders(reminders.filter(other => !dropped.includes(other)));
+      closeBox();
+      closeScreens();
+      watch(channel);
+    }
+    function showNotice(reminder) {
+      beforeNotice();
+      showBox({ title: reminder.title, below: noticeText(reminder), choices: [
+        { label: reminder.autoTune ? 'Watch Now' : 'Watch', press: () => goTo(reminder) },
+        { label: reminder.autoTune ? 'Cancel' : 'Dismiss', press: () => remove(reminder) },
+      ] });
+      shownNotice = reminder;
+    }
+    function tick() {
+      if (!reminders.length) return;
+      const now = Date.now(), asleep = isAsleep();
+      const isWaiting = ({ start, end, channel }) => start > now || (!asleep && end > now && channel !== currentChannelId());
+      if (!reminders.every(isWaiting)) keepReminders(reminders.filter(isWaiting));
+      if (asleep) return;
+      const due = dueReminders(now), next = due[0];
+      due.forEach(sendPush);
+      if (isNotice() && shownNotice !== next) closeBox();
+      if (!next) return;
+      if (next.autoTune && next.start <= now) {
+        goTo(next, reminders.filter(other => other.autoTune && minuteOf(other.start) === minuteOf(next.start)));
+      } else if (isNotice()) lineText.textContent = noticeText(next);
+      else if (!isOpen()) showNotice(next);
+    }
+
+    // Listings can change: a reminder follows its program to a new time, and goes when the program does.
+    function followListings() {
+      const now = Date.now();
+      const followed = [];
+      for (const reminder of reminders) {
+        const airing = reminder.start > now ? schedule.upcomingAiring(reminder.channel, reminder.title, reminder.start) : undefined;
+        if (airing === null) continue;
+        if (airing) {
+          if (minuteOf(airing.start) !== minuteOf(reminder.start)) pushed.delete(reminder);
+          reminder.start = airing.start;
+          if (Number.isFinite(airing.end)) reminder.end = airing.end;
+        }
+        if (!followed.some(isFor(reminder.channel, reminder.title, reminder.start))) followed.push(reminder);
+      }
+      if (reminders.length) keepReminders(followed);
+      tick();
+    }
+
+    // Push notifications need the browser's permission, asked for when the setting is turned on.
+    const pushed = new WeakSet();
+    const canPush = () => typeof Notification === 'function' && Notification.permission === 'granted';
+    let wantsPush = keptKey('cableBoxReminderPush', [{ key: false }, { key: true }]), pushRefused = false;
+    function changePush(on) {
+      wantsPush = on;
+      pushRefused = false;
+      keepSetting('cableBoxReminderPush', on);
+      if (!on || canPush()) return;
+      const asked = typeof Notification === 'function' ? Notification.requestPermission() : Promise.reject(new Error('no notifications'));
+      asked.catch(() => {}).then(() => {
+        pushRefused = !canPush();
+        changed();
+      });
+    }
+    function sendPush(reminder) {
+      if (!wantsPush || !canPush() || pushed.has(reminder)) return;
+      pushed.add(reminder);
+      try {
+        const notification = new Notification(reminder.title, { body: startsText(reminder) });
+        notification.onclick = () => { window.focus(); notification.close(); };
+      } catch (e) { console.warn('[delve] browser notification not shown; Cable box push notifications unavailable', e); }
+    }
+
+    const settings = [
+      { name: 'Reminder Time', about: 'Choose how long before a program its reminder shows.', choices: times.map(time => time.name),
+        get chosen() { return times.findIndex(time => time.key === minutesBefore); },
+        change: index => { minutesBefore = times[index].key; keepSetting('cableBoxReminderTime', minutesBefore); } },
+      { name: 'Push Notifications', choices: ['Off', 'On'],
+        get about() { return pushRefused ? 'Your browser blocks notifications from this site.' : 'Also send reminders as browser notifications.'; },
+        get chosen() { return wantsPush && canPush() ? 1 : 0; }, change: index => changePush(index === 1) },
+    ];
+
+    const saved = cableValidReminders(savedReminders());
+    reminders = saved.filter(reminder => reminder.start > Date.now());   // the box was closed when the others began
+    if (reminders.length !== saved.length) keepSetting('cableBoxReminders', reminders);
+    schedule.onUpdate(followListings);
+    setInterval(tick, TICK_MS);
+    return { find, toggle, key, isOpen, isNotice, settings };
+  }
+
+  // A bell, on a 24-unit square.
+  function cableBellPath() {
+    return 'M12 2.2a1.7 1.7 0 0 0-1.7 1.9C7.4 4.9 5.7 7.2 5.7 10v4.9L3.6 17.6V19H20.4V17.6L18.3 14.9V10c0-2.8-1.7-5.1-4.6-5.9A1.7 1.7 0 0 0 12 2.2zM9.3 20.2a2.7 2.7 0 0 0 5.4 0z';
+  }
+  // The bell on a program with a reminder in the guides.
+  function cableBellMark(className) {
+    const SVG = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('class', className);
+    svg.setAttribute('viewBox', '3 2 18 21');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Reminder set');
+    const path = document.createElementNS(SVG, 'path');
+    path.setAttribute('d', cableBellPath());
+    path.setAttribute('fill', 'currentColor');
+    svg.appendChild(path);
+    return svg;
   }
 })();

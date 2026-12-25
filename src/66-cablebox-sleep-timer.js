@@ -92,8 +92,9 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
 
     // The site wakes on the next key or click, so those go to it, along with the release of the waking key.
     let wakingKeyIsDown = false;
+    const isAsleep = () => isFading() || !!document.querySelector('.sign-off, .still-watching');
     function takesInput(event) {
-      if (isFading() || document.querySelector('.sign-off, .still-watching')) {
+      if (isAsleep()) {
         if (event.type === 'keydown') wakingKeyIsDown = true;
         return true;
       }
@@ -112,6 +113,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       chosenIndex: () => CHOICES.indexOf(chosen),
       choose: index => { chosen = CHOICES[index]; setSiteTimer(); },
       minutesLeft: () => (running && running === chosen ? Math.max(1, Math.ceil((endsAt - Date.now()) / 60000)) : 0),
+      isAsleep,
       takesInput,
       countAsActivity,
     };
