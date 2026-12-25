@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box video controls while watching: pause, skip 15 seconds back or forward (and keep skipping while the key is
-  // held), go to the program's start, go to live. A scrub bar shows the program, what has aired (green) and the
-  // play head, with a tab centered under it. It presses the site's own (hidden) controls.
+  // held), go to the program's start, go to live. A scrub bar shows the program, what has aired (green), what is
+  // loaded (lighter) and the play head, with a tab centered under it. It presses the site's own (hidden) controls.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableVideoControls({ hideBanner }) {
@@ -29,6 +29,7 @@
 .delve-cablebox-scrub-line > span { flex: none; min-width: calc(var(--u) * 16); box-sizing: border-box; padding: 0 calc(var(--u) * 1.5); text-align: center; }
 .delve-cablebox-scrub-track { position: relative; flex: 1; height: calc(var(--u) * 4.4); background: color-mix(in srgb, var(--cb-bar), #000 50%); }
 .delve-cablebox-scrub-aired { position: absolute; inset: 0 auto 0 0; background: #04602f; }
+.delve-cablebox-scrub-loaded { position: absolute; inset: 0 auto; background: rgb(255 255 255 / 0.34); }
 .delve-cablebox-scrub-head { position: absolute; top: calc((100% - var(--row)) / 2); height: var(--row); width: 0; }
 .delve-cablebox-scrub-head::before { content: ''; position: absolute; inset: 0 auto 0 calc(var(--u) * -0.35); width: calc(var(--u) * 0.7); background: #fff; }
 .delve-cablebox-scrub-tab {
@@ -67,6 +68,16 @@
     let lastPress = 0;
     const position = () => Math.max(0, Math.min(program.length, siteVideo().currentTime - program.start));
     const livePosition = () => Math.max(position(), Math.min(program.length, live ? live.seconds + (Date.now() - live.at) / 1000 : 0));
+    // The loaded stretches of the program, in its own seconds.
+    function loadedStretches() {
+      const { buffered } = siteVideo(), stretches = [];
+      const inProgram = seconds => Math.max(0, Math.min(program.length, seconds - program.start));
+      for (let i = 0; i < buffered.length; i++) {
+        const from = inProgram(buffered.start(i)), to = inProgram(buffered.end(i));
+        if (to > from) stretches.push({ from, to });
+      }
+      return stretches;
+    }
     // False when the site isn't playing a program.
     function readProgram() {
       if (!isPlayingProgram()) return false;
@@ -108,10 +119,10 @@
       const icon = document.createElementNS(SVG, 'svg');
       icon.setAttribute('viewBox', '0 0 20 10');
       const shape = icon.appendChild(document.createElementNS(SVG, 'path'));
-      parts = { title: node('span', 'title'), live: node('span', 'live', node('span', 'light'), 'Live'), length: node('span'), aired: node('div', 'aired'), time: node('span', 'time'), shape };
+      parts = { title: node('span', 'title'), live: node('span', 'live', node('span', 'light'), 'Live'), length: node('span'), aired: node('div', 'aired'), loaded: node('div'), time: node('span', 'time'), shape };
       parts.head = node('div', 'head', node('div', 'tab', parts.time, node('span', 'state', icon)));
       bar = node('div', '', node('div', 'top', parts.title, parts.live),
-        node('div', 'line', node('span', '', '0:00'), node('div', 'track', parts.aired, parts.head), parts.length));
+        node('div', 'line', node('span', '', '0:00'), node('div', 'track', parts.aired, parts.loaded, parts.head), parts.length));
       bar.className = 'delve-cablebox-scrub';
       bar.hidden = true;
       document.body.appendChild(bar);
@@ -123,6 +134,13 @@
       parts.live.hidden = !siteStatus('live');
       parts.length.textContent = cableDuration(program.length);
       parts.aired.style.width = percent(livePosition());
+      parts.loaded.replaceChildren(...loadedStretches().map(({ from, to }) => {
+        const band = document.createElement('div');
+        band.className = 'delve-cablebox-scrub-loaded';
+        band.style.left = percent(from);
+        band.style.width = percent(to - from);
+        return band;
+      }));
       parts.head.style.left = percent(position());
       parts.time.textContent = cableDuration(position());
       parts.shape.setAttribute('d', ICONS[skipIcon || (siteVideo().paused ? 'pause' : 'play')]);
