@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.77
+// @version      0.44.78
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -79,7 +79,7 @@ html.delve-cablebox {
   --cb-font: Verdana, Geneva, sans-serif; --cb-weight: normal;
   --cb-text: #cfe9f6;
   --cb-bar: #094071; --cb-divider: #03060c; --cb-info-dark: #16272f; --cb-info-light: #376594; --cb-info-text: #e6e8ea;
-  --cb-program: #033e6e; --cb-movie: #3a2050; --cb-button: #385c95; --cb-channel: #89aad1; --cb-channel-text: #040e28;
+  --cb-program: #033e6e; --cb-movie: #3a2050; --cb-marathon: #17503a; --cb-button: #385c95; --cb-channel: #89aad1; --cb-channel-text: #040e28;
   --cb-channel-edge: color-mix(in srgb, var(--cb-channel), #fff 80%);
   --cb-text-shadow: calc(var(--cb-u) * 0.12) calc(var(--cb-u) * 0.25) calc(var(--cb-u) * 0.25) rgb(0 0 0 / 0.75);   /* light text only */
   --cb-line: #89aad1; --cb-highlight: #f5f6b6; --cb-highlight-text: #060801;
@@ -2153,6 +2153,7 @@ ${cableButtonStripCss()}`;
   .delve-cablebox-guide-cell--on > span::before { background: currentColor; }
 }
 .delve-cablebox-guide-cell--movie { background: var(--cb-movie); }
+.delve-cablebox-guide-cell--marathon { background: var(--cb-marathon); }
 .delve-cablebox-guide-cell--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 .delve-cablebox-guide-bell { width: 0.8em; height: 0.9em; margin-right: 0.3em; vertical-align: -0.1em; }
 .delve-cablebox-guide-heart { width: 0.75em; height: 0.75em; margin-left: 0.3em; }
@@ -2300,6 +2301,7 @@ ${cableButtonStripCss()}`;
           const finished = shown.end <= now;
           if (!finished) {
             cell.classList.toggle('delve-cablebox-guide-cell--movie', schedule.isMovieTitle(rowChannel, shown.title, onDetails));
+            cell.classList.toggle('delve-cablebox-guide-cell--marathon', !!shown.shows);
             const title = node('span', '', shown.title);
             if (hasReminder(rowChannel, shown)) title.prepend(cableBellMark('delve-cablebox-guide-bell'));
             cell.appendChild(title);
