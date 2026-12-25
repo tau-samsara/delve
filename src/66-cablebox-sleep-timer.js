@@ -8,7 +8,6 @@
     const CHOICES = [0, 15, 30, 45, 60];   // the site's minutes; 0 is off
     const RETRY_MS = 1000;
     const TRIES_BEFORE_WARNING = 10;
-    const PANEL_WAIT_MS = 1000;
     const SLEEP_CSS = `
 /* the site's fade, drawn last so that it covers every Cable box screen */
 html.delve-cablebox.sleep-fading body::after {
@@ -40,23 +39,16 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
     root.appendChild(style);
 
     const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-    async function appears(selector) {
-      for (const start = Date.now(); Date.now() - start < PANEL_WAIT_MS; await wait(20)) {
-        const element = document.querySelector(selector);
-        if (element) return element;
-      }
-      return null;
-    }
 
     // Settings, then SLEEP, then the minutes, which closes the panel.
     async function pressSiteButtons(minutes) {
       const settingsButton = document.querySelector('#stage-key-cog');
       if (!settingsButton) return false;
       if (!document.querySelector('#stage-key-cog-panel')) settingsButton.click();
-      const sleepRow = await appears('#stage-key-sleep');
+      const sleepRow = await cableElementAppears('#stage-key-sleep');
       if (!sleepRow) return false;
       if (!document.querySelector('#stage-key-sleep-panel')) sleepRow.click();
-      const choice = await appears(`#stage-key-sleep-panel [data-minutes="${minutes}"]`);
+      const choice = await cableElementAppears(`#stage-key-sleep-panel [data-minutes="${minutes}"]`);
       if (!choice) return false;
       choice.click();
       return true;
@@ -118,4 +110,11 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       countAsActivity,
     };
   }
-
+  // An element of the site's settings panel, once it is drawn; null after a second.
+  async function cableElementAppears(selector) {
+    for (const start = Date.now(); Date.now() - start < 1000; await new Promise(resolve => setTimeout(resolve, 20))) {
+      const element = document.querySelector(selector);
+      if (element) return element;
+    }
+    return null;
+  }

@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.79
+// @version      0.44.80
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -222,6 +222,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const showClock24 = on => root.classList.toggle('delve-cablebox-clock24', on);
     showClock24(keptKey('clock24', [{ key: false }, { key: true }]));
     const sleepTimer = startCableSleepTimer({ onChange: () => mainMenu.render() });
+    const commentsAndReactions = startCableCommentsAndReactions({ keptKey, keepSetting });
     const reminders = startCableReminders({
       schedule, savedReminders: () => savedSetting('cableBoxReminders'), keptKey, keepSetting, visibleChannels, currentChannelId, isAsleep: sleepTimer.isAsleep,
       beforeNotice: () => { if (keybindings.isCapturing()) keybindings.capture({ key: 'Escape' }); },
@@ -235,7 +236,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       changeAspect: key => { aspectKey = key; showAspect(key); keepSetting('cableBoxAspect', key); },
       isClock24: () => root.classList.contains('delve-cablebox-clock24'),
       changeClock24: on => { showClock24(on); keepSetting('clock24', on); },
-      sleepTimer, guideSettings: guideSetup.settings, reminderSettings: reminders.settings,
+      sleepTimer, guideSettings: guideSetup.settings, reminderSettings: reminders.settings, commentSettings: commentsAndReactions.settings,
       openTitleSearch: () => titleSearch.open(), openGuide: () => switchTo(guide), openChannelList: () => channelList.open(),
       openFavoritesSetup: () => favoritesSetup.open(), openKeybindings: () => keybindings.open(),
     });
@@ -1733,15 +1734,15 @@ ${cableButtonStripCss()}`;
     return { open, close, isOpen, key };
   }
   // ---------------------------------------------------------------------------
-  // Cable box Main Menu (from the quick menu) and its Setup, Guide Setup, Guide Colors Setup and Cable Box Setup pages, plus
+  // Cable box Main Menu (from the quick menu) and its Setup, Guide Setup, Guide Colors Setup, Cable Box Setup and Comments and Reactions pages, plus
   // the Search Menu, which the quick menu also opens directly: the top bar, a panel naming the highlighted button with the
   // picture over its right side, and a grid of pill buttons, 10 to a sheet. Placeholder buttons do nothing.
-  // Guide Setup and Cable Box Setup list settings instead: Left and Right pick a value. A change applies and is saved at once.
+  // Guide Setup, Cable Box Setup and Comments and Reactions list settings instead: Left and Right pick a value. A change applies and is saved at once.
   // On Guide Colors Setup the highlighted palette is shown at once, Enter keeps it, and Esc puts back the kept one.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, reminderSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, reminderSettings, commentSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10;
@@ -1811,6 +1812,7 @@ ${cableButtonStripCss()}`;
         { name: 'Guide Colors Setup', about: 'Choose the colors for your program guide.',
           press: () => openSubpage('colors', palettes.findIndex(palette => palette.key === keptPalette())) },
         { name: 'Cable Box Setup', about: 'Configure the general settings for your cable box.', press: () => openSubpage('cableBox') },
+        { name: 'Comments and Reactions', about: 'Choose what viewers add to the picture.', press: () => openSubpage('comments') },
       ] },
       search: { heading: 'Search Menu', icon: cableMagnifierPath(), back: 'main', buttons: [
         { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableMagnifierPath(), press: () => openTitleSearch() },
@@ -1831,6 +1833,7 @@ ${cableButtonStripCss()}`;
         { name: 'Keybindings', about: 'Change the keys of your cable box.', pressLabel: 'Change', press: () => openKeybindings() },
         ...reminderSettings,
       ] },
+      comments: { heading: 'Comments and Reactions', icon: WRENCH, back: 'setup', buttons: commentSettings },
       colors: { heading: 'Guide Colors Setup', back: 'setup',
         highlight: button => previewPalette(button.key), leave: () => previewPalette(keptPalette()),
         buttons: palettes.map(({ key, name }) => ({ key, name, about: `Change your guide's color palette to ${name}.`, press: () => keepPalette(key) })) },
@@ -2561,6 +2564,8 @@ ${cableButtonStripCss()}`;
     cableBoxReminders: [],   // programs with a Cable box reminder, see cableValidReminders()
     cableBoxReminderTime: 1,   // minutes before the program, a cableReminderTimes() key
     cableBoxReminderPush: false,   // reminders also as browser notifications
+    cableBoxComments: false,   // viewers' comments over the Cable box's picture
+    cableBoxReactions: false,
     cableBoxChannelSort: 'number',   // the Cable box guide's order, a cableChannelSorts() key
     // Feature switches in the drawer; all off by default
     programInfo: false,   // click-for-info card and IMDb / Archive links
@@ -2808,6 +2813,8 @@ ${cableButtonStripCss()}`;
         out.cableBoxReminders = cableValidReminders(parsed.cableBoxReminders);
         if (cableReminderTimes().some(time => time.key === parsed.cableBoxReminderTime)) out.cableBoxReminderTime = parsed.cableBoxReminderTime;
         if (typeof parsed.cableBoxReminderPush === 'boolean') out.cableBoxReminderPush = parsed.cableBoxReminderPush;
+        if (typeof parsed.cableBoxComments === 'boolean') out.cableBoxComments = parsed.cableBoxComments;
+        if (typeof parsed.cableBoxReactions === 'boolean') out.cableBoxReactions = parsed.cableBoxReactions;
         out.cableBoxKeys = cableChangedKeys(parsed.cableBoxKeys);
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;
@@ -12166,7 +12173,6 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
     const CHOICES = [0, 15, 30, 45, 60];   // the site's minutes; 0 is off
     const RETRY_MS = 1000;
     const TRIES_BEFORE_WARNING = 10;
-    const PANEL_WAIT_MS = 1000;
     const SLEEP_CSS = `
 /* the site's fade, drawn last so that it covers every Cable box screen */
 html.delve-cablebox.sleep-fading body::after {
@@ -12198,23 +12204,16 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
     root.appendChild(style);
 
     const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-    async function appears(selector) {
-      for (const start = Date.now(); Date.now() - start < PANEL_WAIT_MS; await wait(20)) {
-        const element = document.querySelector(selector);
-        if (element) return element;
-      }
-      return null;
-    }
 
     // Settings, then SLEEP, then the minutes, which closes the panel.
     async function pressSiteButtons(minutes) {
       const settingsButton = document.querySelector('#stage-key-cog');
       if (!settingsButton) return false;
       if (!document.querySelector('#stage-key-cog-panel')) settingsButton.click();
-      const sleepRow = await appears('#stage-key-sleep');
+      const sleepRow = await cableElementAppears('#stage-key-sleep');
       if (!sleepRow) return false;
       if (!document.querySelector('#stage-key-sleep-panel')) sleepRow.click();
-      const choice = await appears(`#stage-key-sleep-panel [data-minutes="${minutes}"]`);
+      const choice = await cableElementAppears(`#stage-key-sleep-panel [data-minutes="${minutes}"]`);
       if (!choice) return false;
       choice.click();
       return true;
@@ -12276,7 +12275,14 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       countAsActivity,
     };
   }
-
+  // An element of the site's settings panel, once it is drawn; null after a second.
+  async function cableElementAppears(selector) {
+    for (const start = Date.now(); Date.now() - start < 1000; await new Promise(resolve => setTimeout(resolve, 20))) {
+      const element = document.querySelector(selector);
+      if (element) return element;
+    }
+    return null;
+  }
   // ---------------------------------------------------------------------------
   // Cable box clock: every time on its screens, 12-hour or 24-hour (Clock in Cable Box Setup, shared with Delve's 24-hour clock).
   // 03-cablebox.js returns before this file runs; its screens call this hoisted function, so nothing here may sit outside it.
@@ -14061,5 +14067,102 @@ ${cableButtonStripCss()}
     }
     const channel = () => visibleChannels().find(({ id }) => id === lastId && id !== currentChannelId()) || null;
     return { remember, channel };
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box Comments and Reactions (a page of the Setup menu): the site's own comment pop-ups, drawn as Cable box panels, and its
+  // floating reactions, over the full picture. They sit above the banner, mini-guide or scrub bar.
+  // Turning one on also shows it on the site, if it was hidden there.
+  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function startCableCommentsAndReactions({ keptKey, keepSetting }) {
+    const REFRESH_MS = 250;
+    const HIDDEN_PARTS_KEY = 'spelunkr-hide-parts', POPUPS_KEY = 'spelunkr-popup-comments';   // the site's
+    const PARTS_CSS = `
+html.delve-cablebox-comments:not(.delve-cablebox-guide-open, .delve-cablebox-main-open, .delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) .stage-video-wrap > .popup-comments,
+html.delve-cablebox-reactions:not(.delve-cablebox-guide-open, .delve-cablebox-main-open, .delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) .stage-video-wrap > .reaction-animator {
+  visibility: visible !important;
+}
+html.delve-cablebox .reaction-animator { bottom: var(--cb-bars-height, 0px); }
+html.delve-cablebox .popup-bubble {
+  --u: var(--cb-u);
+  bottom: calc(var(--cb-bars-height, 0px) + var(--u) * 5) !important; box-sizing: border-box; max-width: 42.5%; padding: calc(var(--u) * 1.2) calc(var(--u) * 2.2) calc(var(--u) * 1.4);
+  background: linear-gradient(var(--cb-info-light), var(--cb-info-dark)); border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 0; box-shadow: none;
+  text-align: left; text-shadow: var(--cb-text-shadow);
+}
+html.delve-cablebox .popup-bubble--left { left: var(--cb-text-left); }
+html.delve-cablebox .popup-bubble--right { right: var(--cb-text-left); }
+html.delve-cablebox .popup-bubble-header { margin: 0; }
+html.delve-cablebox :is(.popup-bubble-blip, .popup-bubble-time, .popup-bubble-foot) { display: none; }
+html.delve-cablebox :is(.popup-bubble-user, .popup-bubble-text) { color: var(--cb-info-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font); letter-spacing: normal; }
+html.delve-cablebox .popup-bubble-user { color: var(--cb-highlight); }
+`;
+    const style = document.createElement('style');
+    style.textContent = PARTS_CSS;
+    root.appendChild(style);
+
+    // The site keeps "comments", "reactions", both or "none", and "off" in the second key when both are hidden.
+    function hiddenOnSite() {
+      try {
+        if (localStorage.getItem(POPUPS_KEY) === 'off') return ['reactions', 'comments'];
+        return (localStorage.getItem(HIDDEN_PARTS_KEY) || '').split(',').filter(part => part === 'reactions' || part === 'comments');
+      } catch (e) { return []; }
+    }
+    // The site reads its choice once, when it starts.
+    function showFromSiteStart(part) {
+      const hidden = hiddenOnSite();
+      if (!hidden.includes(part)) return;
+      localStorage.setItem(HIDDEN_PARTS_KEY, hidden.filter(other => other !== part).join(',') || 'none');
+      localStorage.setItem(POPUPS_KEY, 'on');
+    }
+    // While it runs: Settings, then the COMMENTS or REACTIONS tick.
+    async function pressSiteTick(part) {
+      const settingsButton = document.querySelector('#stage-key-cog');
+      if (settingsButton && !document.querySelector('#stage-key-cog-panel')) settingsButton.click();
+      const tick = settingsButton && await cableElementAppears('#stage-hide-' + part);
+      if (tick && tick.getAttribute('aria-checked') === 'false') tick.click();
+      if (document.querySelector('#stage-key-cog-panel')) settingsButton.click();
+      if (tick) return;
+      console.warn('[delve] #stage-hide-' + part + ' not found; Cable box ' + part + ' show after a reload');
+      showFromSiteStart(part);
+    }
+    let lastPress = Promise.resolve();   // one at a time: they share the site's panel
+
+    // The height of whatever covers the bottom of the picture.
+    function liftAboveBars() {
+      const wrap = document.querySelector('.popup-comments, .reaction-animator') && document.querySelector('.stage-video-wrap');
+      if (!wrap) return;
+      const pictureBottom = wrap.getBoundingClientRect().bottom;
+      const heights = [...document.querySelectorAll('body > :is(.delve-cablebox-banner, .delve-cablebox-mini, .delve-cablebox-scrub)')]
+        .map(bar => bar.getBoundingClientRect()).filter(box => box.height > 0).map(box => pictureBottom - box.top);
+      root.style.setProperty('--cb-bars-height', Math.max(0, ...heights) + 'px');
+    }
+
+    const offOrOn = [{ key: false }, { key: true }];
+    const isOn = { comments: keptKey('cableBoxComments', offOrOn), reactions: keptKey('cableBoxReactions', offOrOn) };
+    let liftTimer = 0;
+    function apply() {
+      for (const part in isOn) root.classList.toggle('delve-cablebox-' + part, isOn[part]);
+      clearInterval(liftTimer);
+      if (isOn.comments || isOn.reactions) liftTimer = setInterval(liftAboveBars, REFRESH_MS);
+    }
+    apply();
+    for (const part in isOn) if (isOn[part]) showFromSiteStart(part);
+
+    const setting = (name, about, part, savedAs) => ({
+      name, about, choices: ['Off', 'On'],
+      get chosen() { return isOn[part] ? 1 : 0; },
+      change: index => {
+        isOn[part] = index === 1;
+        keepSetting(savedAs, isOn[part]);
+        apply();
+        if (isOn[part] && hiddenOnSite().includes(part)) lastPress = lastPress.then(() => pressSiteTick(part));
+      },
+    });
+    return {
+      settings: [
+        setting('Comments', 'Show viewers\' comments over the picture.', 'comments', 'cableBoxComments'),
+        setting('Reactions', 'Show viewers\' reactions over the picture.', 'reactions', 'cableBoxReactions'),
+      ],
+    };
   }
 })();

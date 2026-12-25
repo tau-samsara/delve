@@ -1,0 +1,97 @@
+  // ---------------------------------------------------------------------------
+  // Cable box Comments and Reactions (a page of the Setup menu): the site's own comment pop-ups, drawn as Cable box panels, and its
+  // floating reactions, over the full picture. They sit above the banner, mini-guide or scrub bar.
+  // Turning one on also shows it on the site, if it was hidden there.
+  // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function startCableCommentsAndReactions({ keptKey, keepSetting }) {
+    const REFRESH_MS = 250;
+    const HIDDEN_PARTS_KEY = 'spelunkr-hide-parts', POPUPS_KEY = 'spelunkr-popup-comments';   // the site's
+    const PARTS_CSS = `
+html.delve-cablebox-comments:not(.delve-cablebox-guide-open, .delve-cablebox-main-open, .delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) .stage-video-wrap > .popup-comments,
+html.delve-cablebox-reactions:not(.delve-cablebox-guide-open, .delve-cablebox-main-open, .delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) .stage-video-wrap > .reaction-animator {
+  visibility: visible !important;
+}
+html.delve-cablebox .reaction-animator { bottom: var(--cb-bars-height, 0px); }
+html.delve-cablebox .popup-bubble {
+  --u: var(--cb-u);
+  bottom: calc(var(--cb-bars-height, 0px) + var(--u) * 5) !important; box-sizing: border-box; max-width: 42.5%; padding: calc(var(--u) * 1.2) calc(var(--u) * 2.2) calc(var(--u) * 1.4);
+  background: linear-gradient(var(--cb-info-light), var(--cb-info-dark)); border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 0; box-shadow: none;
+  text-align: left; text-shadow: var(--cb-text-shadow);
+}
+html.delve-cablebox .popup-bubble--left { left: var(--cb-text-left); }
+html.delve-cablebox .popup-bubble--right { right: var(--cb-text-left); }
+html.delve-cablebox .popup-bubble-header { margin: 0; }
+html.delve-cablebox :is(.popup-bubble-blip, .popup-bubble-time, .popup-bubble-foot) { display: none; }
+html.delve-cablebox :is(.popup-bubble-user, .popup-bubble-text) { color: var(--cb-info-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font); letter-spacing: normal; }
+html.delve-cablebox .popup-bubble-user { color: var(--cb-highlight); }
+`;
+    const style = document.createElement('style');
+    style.textContent = PARTS_CSS;
+    root.appendChild(style);
+
+    // The site keeps "comments", "reactions", both or "none", and "off" in the second key when both are hidden.
+    function hiddenOnSite() {
+      try {
+        if (localStorage.getItem(POPUPS_KEY) === 'off') return ['reactions', 'comments'];
+        return (localStorage.getItem(HIDDEN_PARTS_KEY) || '').split(',').filter(part => part === 'reactions' || part === 'comments');
+      } catch (e) { return []; }
+    }
+    // The site reads its choice once, when it starts.
+    function showFromSiteStart(part) {
+      const hidden = hiddenOnSite();
+      if (!hidden.includes(part)) return;
+      localStorage.setItem(HIDDEN_PARTS_KEY, hidden.filter(other => other !== part).join(',') || 'none');
+      localStorage.setItem(POPUPS_KEY, 'on');
+    }
+    // While it runs: Settings, then the COMMENTS or REACTIONS tick.
+    async function pressSiteTick(part) {
+      const settingsButton = document.querySelector('#stage-key-cog');
+      if (settingsButton && !document.querySelector('#stage-key-cog-panel')) settingsButton.click();
+      const tick = settingsButton && await cableElementAppears('#stage-hide-' + part);
+      if (tick && tick.getAttribute('aria-checked') === 'false') tick.click();
+      if (document.querySelector('#stage-key-cog-panel')) settingsButton.click();
+      if (tick) return;
+      console.warn('[delve] #stage-hide-' + part + ' not found; Cable box ' + part + ' show after a reload');
+      showFromSiteStart(part);
+    }
+    let lastPress = Promise.resolve();   // one at a time: they share the site's panel
+
+    // The height of whatever covers the bottom of the picture.
+    function liftAboveBars() {
+      const wrap = document.querySelector('.popup-comments, .reaction-animator') && document.querySelector('.stage-video-wrap');
+      if (!wrap) return;
+      const pictureBottom = wrap.getBoundingClientRect().bottom;
+      const heights = [...document.querySelectorAll('body > :is(.delve-cablebox-banner, .delve-cablebox-mini, .delve-cablebox-scrub)')]
+        .map(bar => bar.getBoundingClientRect()).filter(box => box.height > 0).map(box => pictureBottom - box.top);
+      root.style.setProperty('--cb-bars-height', Math.max(0, ...heights) + 'px');
+    }
+
+    const offOrOn = [{ key: false }, { key: true }];
+    const isOn = { comments: keptKey('cableBoxComments', offOrOn), reactions: keptKey('cableBoxReactions', offOrOn) };
+    let liftTimer = 0;
+    function apply() {
+      for (const part in isOn) root.classList.toggle('delve-cablebox-' + part, isOn[part]);
+      clearInterval(liftTimer);
+      if (isOn.comments || isOn.reactions) liftTimer = setInterval(liftAboveBars, REFRESH_MS);
+    }
+    apply();
+    for (const part in isOn) if (isOn[part]) showFromSiteStart(part);
+
+    const setting = (name, about, part, savedAs) => ({
+      name, about, choices: ['Off', 'On'],
+      get chosen() { return isOn[part] ? 1 : 0; },
+      change: index => {
+        isOn[part] = index === 1;
+        keepSetting(savedAs, isOn[part]);
+        apply();
+        if (isOn[part] && hiddenOnSite().includes(part)) lastPress = lastPress.then(() => pressSiteTick(part));
+      },
+    });
+    return {
+      settings: [
+        setting('Comments', 'Show viewers\' comments over the picture.', 'comments', 'cableBoxComments'),
+        setting('Reactions', 'Show viewers\' reactions over the picture.', 'reactions', 'cableBoxReactions'),
+      ],
+    };
+  }

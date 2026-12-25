@@ -163,6 +163,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const showClock24 = on => root.classList.toggle('delve-cablebox-clock24', on);
     showClock24(keptKey('clock24', [{ key: false }, { key: true }]));
     const sleepTimer = startCableSleepTimer({ onChange: () => mainMenu.render() });
+    const commentsAndReactions = startCableCommentsAndReactions({ keptKey, keepSetting });
     const reminders = startCableReminders({
       schedule, savedReminders: () => savedSetting('cableBoxReminders'), keptKey, keepSetting, visibleChannels, currentChannelId, isAsleep: sleepTimer.isAsleep,
       beforeNotice: () => { if (keybindings.isCapturing()) keybindings.capture({ key: 'Escape' }); },
@@ -176,7 +177,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       changeAspect: key => { aspectKey = key; showAspect(key); keepSetting('cableBoxAspect', key); },
       isClock24: () => root.classList.contains('delve-cablebox-clock24'),
       changeClock24: on => { showClock24(on); keepSetting('clock24', on); },
-      sleepTimer, guideSettings: guideSetup.settings, reminderSettings: reminders.settings,
+      sleepTimer, guideSettings: guideSetup.settings, reminderSettings: reminders.settings, commentSettings: commentsAndReactions.settings,
       openTitleSearch: () => titleSearch.open(), openGuide: () => switchTo(guide), openChannelList: () => channelList.open(),
       openFavoritesSetup: () => favoritesSetup.open(), openKeybindings: () => keybindings.open(),
     });

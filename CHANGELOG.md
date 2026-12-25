@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.80] - 2026-12-24
+
+### Added
+
+- Cable box: other viewers' comments can pop up over the picture, and their reactions can float up it. Both are off by default.
+- Cable box: a Comments and Reactions page in Setup turns each one on or off. Turning one on also turns it on in the site's own settings.
+
 ## [0.44.79] - 2026-12-24
 
 ### Added
