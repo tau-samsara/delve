@@ -34,6 +34,8 @@
     cableBoxReminderPush: false,   // reminders also as browser notifications
     cableBoxComments: false,   // viewers' comments over the Cable box's picture
     cableBoxReactions: false,
+    cableBoxMouse: false,   // the mouse controls the Cable box
+    cableBoxStartupChannel: '',   // the channel id the Cable box opens on, '' for the last one
     cableBoxChannelSort: 'number',   // the Cable box guide's order, a cableChannelSorts() key
     // Feature switches in the drawer; all off by default
     programInfo: false,   // click-for-info card and IMDb / Archive links
@@ -283,6 +285,8 @@
         if (typeof parsed.cableBoxReminderPush === 'boolean') out.cableBoxReminderPush = parsed.cableBoxReminderPush;
         if (typeof parsed.cableBoxComments === 'boolean') out.cableBoxComments = parsed.cableBoxComments;
         if (typeof parsed.cableBoxReactions === 'boolean') out.cableBoxReactions = parsed.cableBoxReactions;
+        if (typeof parsed.cableBoxMouse === 'boolean') out.cableBoxMouse = parsed.cableBoxMouse;
+        if (typeof parsed.cableBoxStartupChannel === 'string') out.cableBoxStartupChannel = parsed.cableBoxStartupChannel;
         out.cableBoxKeys = cableChangedKeys(parsed.cableBoxKeys);
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;

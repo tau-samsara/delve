@@ -86,11 +86,14 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       } catch (e) { return []; }
     }
 
-    // Start on the site's Watch screen for its last channel; replacing the address adds no history entry, so Back leaves.
+    // Start on the site's Watch screen for the Startup Channel or the site's last one; replacing the address adds no history entry, so Back leaves.
     let siteLastChannel = null;
     try { siteLastChannel = localStorage.getItem(SITE_LAST_CHANNEL_KEY); } catch (e) { /* storage blocked */ }
-    if (!currentChannelId() && siteLastChannel) {
-      history.replaceState(history.state, '', '/' + encodeURIComponent(siteLastChannel) + location.search + location.hash);
+    const startupChannel = createCableStartupChannel({ savedSetting, keepSetting, hiddenChannelIds, visibleChannels: () => visibleChannels() });
+    const startedOn = currentChannelId() ? '' : startupChannel.id();
+    const firstChannelId = startedOn || siteLastChannel;
+    if (!currentChannelId() && firstChannelId) {
+      history.replaceState(history.state, '', '/' + encodeURIComponent(firstChannelId) + location.search + location.hash);
     }
 
     function getJSON(url) {
@@ -181,7 +184,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       changeAspect: key => { aspectKey = key; showAspect(key); keepSetting('cableBoxAspect', key); },
       isClock24: () => root.classList.contains('delve-cablebox-clock24'),
       changeClock24: on => { showClock24(on); keepSetting('clock24', on); },
-      sleepTimer, guideSettings: guideSetup.settings, reminderSettings: reminders.settings, commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, mouseSettings: mouseInput.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings,
+      sleepTimer, guideSettings: guideSetup.settings, reminderSettings: reminders.settings, commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, mouseSettings: mouseInput.settings, startupSettings: startupChannel.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings,
       openTitleSearch: () => titleSearch.open(), openGuide: () => switchTo(guide), openChannelList: () => channelList.open(),
       openFavoritesSetup: () => favoritesSetup.open(), openKeybindings: () => keybindings.open(),
     });
@@ -229,8 +232,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         guide.render();
         setTimeout(() => schedule.load(), SCHEDULE_DELAY_MS);
         if (!dialOrder.length) throw new Error('no channels');
-        if (!currentChannelId()) {
-          const first = dialOrder.find(channel => hiddenChannelIds().indexOf(channel.id) === -1);
+        const startupIsGone = !!startedOn && currentChannelId() === startedOn && !dialOrder.some(channel => channel.id === startedOn);
+        if (!currentChannelId() || startupIsGone) {
+          const last = startupIsGone && dialOrder.find(channel => channel.id === siteLastChannel);
+          const first = last || dialOrder.find(channel => hiddenChannelIds().indexOf(channel.id) === -1);
           if (first) location.replace('/' + encodeURIComponent(first.id) + location.search + location.hash);
           return;
         }

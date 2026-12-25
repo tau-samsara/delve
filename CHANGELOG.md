@@ -4,6 +4,16 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.88] - 2026-12-25
+
+### Added
+
+- Cable box: Startup Channel in Cable Box Setup chooses the channel the Cable box opens on. The default is the last channel, as before.
+
+### Fixed
+
+- Cable box: changing a Delve setting on the normal site no longer turns Mouse Input off.
+
 ## [0.44.87] - 2026-12-25
 
 ### Added

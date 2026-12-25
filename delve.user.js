@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.87
+// @version      0.44.88
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -96,6 +96,8 @@
     cableBoxReminderPush: false,   // reminders also as browser notifications
     cableBoxComments: false,   // viewers' comments over the Cable box's picture
     cableBoxReactions: false,
+    cableBoxMouse: false,   // the mouse controls the Cable box
+    cableBoxStartupChannel: '',   // the channel id the Cable box opens on, '' for the last one
     cableBoxChannelSort: 'number',   // the Cable box guide's order, a cableChannelSorts() key
     // Feature switches in the drawer; all off by default
     programInfo: false,   // click-for-info card and IMDb / Archive links
@@ -345,6 +347,8 @@
         if (typeof parsed.cableBoxReminderPush === 'boolean') out.cableBoxReminderPush = parsed.cableBoxReminderPush;
         if (typeof parsed.cableBoxComments === 'boolean') out.cableBoxComments = parsed.cableBoxComments;
         if (typeof parsed.cableBoxReactions === 'boolean') out.cableBoxReactions = parsed.cableBoxReactions;
+        if (typeof parsed.cableBoxMouse === 'boolean') out.cableBoxMouse = parsed.cableBoxMouse;
+        if (typeof parsed.cableBoxStartupChannel === 'string') out.cableBoxStartupChannel = parsed.cableBoxStartupChannel;
         out.cableBoxKeys = cableChangedKeys(parsed.cableBoxKeys);
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;
@@ -1782,11 +1786,14 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       } catch (e) { return []; }
     }
 
-    // Start on the site's Watch screen for its last channel; replacing the address adds no history entry, so Back leaves.
+    // Start on the site's Watch screen for the Startup Channel or the site's last one; replacing the address adds no history entry, so Back leaves.
     let siteLastChannel = null;
     try { siteLastChannel = localStorage.getItem(SITE_LAST_CHANNEL_KEY); } catch (e) { /* storage blocked */ }
-    if (!currentChannelId() && siteLastChannel) {
-      history.replaceState(history.state, '', '/' + encodeURIComponent(siteLastChannel) + location.search + location.hash);
+    const startupChannel = createCableStartupChannel({ savedSetting, keepSetting, hiddenChannelIds, visibleChannels: () => visibleChannels() });
+    const startedOn = currentChannelId() ? '' : startupChannel.id();
+    const firstChannelId = startedOn || siteLastChannel;
+    if (!currentChannelId() && firstChannelId) {
+      history.replaceState(history.state, '', '/' + encodeURIComponent(firstChannelId) + location.search + location.hash);
     }
 
     function getJSON(url) {
@@ -1877,7 +1884,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       changeAspect: key => { aspectKey = key; showAspect(key); keepSetting('cableBoxAspect', key); },
       isClock24: () => root.classList.contains('delve-cablebox-clock24'),
       changeClock24: on => { showClock24(on); keepSetting('clock24', on); },
-      sleepTimer, guideSettings: guideSetup.settings, reminderSettings: reminders.settings, commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, mouseSettings: mouseInput.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings,
+      sleepTimer, guideSettings: guideSetup.settings, reminderSettings: reminders.settings, commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, mouseSettings: mouseInput.settings, startupSettings: startupChannel.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings,
       openTitleSearch: () => titleSearch.open(), openGuide: () => switchTo(guide), openChannelList: () => channelList.open(),
       openFavoritesSetup: () => favoritesSetup.open(), openKeybindings: () => keybindings.open(),
     });
@@ -1925,8 +1932,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         guide.render();
         setTimeout(() => schedule.load(), SCHEDULE_DELAY_MS);
         if (!dialOrder.length) throw new Error('no channels');
-        if (!currentChannelId()) {
-          const first = dialOrder.find(channel => hiddenChannelIds().indexOf(channel.id) === -1);
+        const startupIsGone = !!startedOn && currentChannelId() === startedOn && !dialOrder.some(channel => channel.id === startedOn);
+        if (!currentChannelId() || startupIsGone) {
+          const last = startupIsGone && dialOrder.find(channel => channel.id === siteLastChannel);
+          const first = last || dialOrder.find(channel => hiddenChannelIds().indexOf(channel.id) === -1);
           if (first) location.replace('/' + encodeURIComponent(first.id) + location.search + location.hash);
           return;
         }
@@ -8525,7 +8534,7 @@ ${cableButtonStripCss()}`;
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, reminderSettings, commentSettings, subtitleSettings, mouseSettings, audioSettings, advancedAudioSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, reminderSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
@@ -8618,6 +8627,7 @@ ${cableButtonStripCss()}`;
           get chosen() { return sleepTimer.chosenIndex(); }, change: sleepTimer.choose },
         { name: 'Keybindings', about: 'Change the keys of your cable box.', pressLabel: 'Change', press: () => openKeybindings() },
         ...mouseSettings,
+        ...startupSettings,
         ...reminderSettings,
         ...subtitleSettings,
       ] },
@@ -14586,6 +14596,28 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
       const key = cableTapeKey(item);
       if (!codeByKey.has(key)) findCode(key);
       return offlineCodes.has(codeByKey.get(key));
+    };
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box Startup Channel (a line in Cable Box Setup): the channel /?cablebox opens on, the site's last one unless chosen.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function createCableStartupChannel({ savedSetting, keepSetting, hiddenChannelIds, visibleChannels }) {
+    const LAST_CHANNEL = '';
+    const saved = savedSetting('cableBoxStartupChannel');
+    let chosenId = typeof saved === 'string' ? saved : LAST_CHANNEL;
+    return {
+      // '' for the last channel, also when the chosen one is hidden.
+      id: () => (hiddenChannelIds().includes(chosenId) ? LAST_CHANNEL : chosenId),
+      settings: [{
+        name: 'Startup Channel', about: 'Choose the channel your cable box opens on.', repeats: true,
+        get choices() { return ['Last Channel', ...visibleChannels().map(channel => cableChannelNumber(channel) + ' ' + channel.name)]; },
+        get chosen() { return visibleChannels().findIndex(channel => channel.id === chosenId) + 1; },
+        change: index => {
+          chosenId = index ? visibleChannels()[index - 1].id : LAST_CHANNEL;
+          keepSetting('cableBoxStartupChannel', chosenId);
+        },
+      }],
     };
   }
 })();
