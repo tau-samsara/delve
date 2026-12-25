@@ -1,6 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box mouse: pointing highlights, a click selects, a right-click goes back, a middle-click in the guides opens
   // information, and the wheel turns pages or changes the channel. The screens mark what can be clicked with cableMouseTarget.
+  // With Mouse Input off (the default) none of that happens and the browser's own mouse works: links, selecting text, its right-click menu.
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // point highlights the element (left out when it has no highlight); press is a menu key or a function.
@@ -8,7 +9,18 @@
     element.delveMouse = { point, press };
     return element;
   }
-  function startCableMouse({ sleepTimer, turnSoundOn, currentScreen, pressKey, openQuickMenu, changeChannel, cancelChannelInput, miniGuide, keybindings, titleSearch, turnPage }) {
+  function startCableMouseInput({ keptKey, keepSetting }) {
+    let isOn = keptKey('cableBoxMouse', [{ key: false }, { key: true }]);
+    return {
+      isOn: () => isOn,
+      settings: [{
+        name: 'Mouse Input', about: 'Control your cable box with the mouse.', choices: ['Off', 'On'],
+        get chosen() { return isOn ? 1 : 0; },
+        change: index => { isOn = index === 1; keepSetting('cableBoxMouse', isOn); },
+      }],
+    };
+  }
+  function startCableMouse({ mouseInput, sleepTimer, turnSoundOn, currentScreen, pressKey, openQuickMenu, changeChannel, cancelChannelInput, miniGuide, keybindings, titleSearch, turnPage }) {
     // Screens that leave others in view around them: a click outside closes them, except a reminder's notice.
     const BOXES = { keyList: '.delve-cablebox-key-list', quickMenu: '.delve-cablebox-quick', miniGuide: '.delve-cablebox-mini',
       reminderChoice: '.delve-cablebox-reminder', reminderNotice: '.delve-cablebox-reminder' };
@@ -100,9 +112,10 @@
       const wakes = sleepTimer.takesInput(event);
       if (event.type === 'pointerdown') isWakingClick = wakes;
       if (wakes) return;
-      if (event.type === 'mousemove') { pointAt(event); return; }
+      if (event.type === 'mousemove') { if (mouseInput.isOn()) pointAt(event); return; }
       event.stopImmediatePropagation();
       sleepTimer.countAsActivity(event);
+      if (!mouseInput.isOn()) { if (event.type === 'click' && !isWakingClick) turnSoundOn(); return; }
       if (event.type === 'contextmenu') event.preventDefault();
       if (event.type === 'mousedown' && event.button <= 2) event.preventDefault();   // no text selection or autoscroll
       if (event.type === 'wheel') turnWheel(event);

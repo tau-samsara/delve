@@ -299,9 +299,15 @@ A TV mode modeled on an old cable box, built one piece at a time. Open it with t
 
 ### Cable box mouse
 
+**Mouse Input** in Cable Box Setup is off by default: the keyboard controls the Cable box, and the mouse works as on any page, so links can be clicked, text can be selected and a right-click opens the browser's own menu. Turned on, the mouse controls the Cable box:
+
 - While you watch, a click opens the quick menu and the wheel changes the channel.
 - In the guides, menus and lists, pointing at something highlights it and a click selects it. Arrows can be clicked too.
 - In the guides, a middle-click opens the program's or channel's information, like **Q**.
+- The wheel turns the page in the guides, lists and menus, and does nothing where there is only one page. In the guides, a sideways wheel (or **Shift** and the wheel) moves earlier and later.
+- A right-click goes back, like **Esc**. The browser's own right-click menu does not open.
+- A click outside the quick menu, the mini-guide or the key list closes it.
+- In Title Search, pointing highlights nothing while the text box is selected, so you can keep typing.
 
 ### Cable box reminders
 
@@ -313,10 +319,6 @@ The information page of a program that has not started has a bell button that se
 Cable Box Setup has two settings for them. **Reminder Time** sets how early the notice shows: at the start, or 1 (the default), 5, 10 or 15 minutes before. **Push Notifications** (off by default) also sends each reminder as a browser notification; your browser asks you to allow it first.
 
 Reminders only work while the Cable box is open in a tab. If it is closed when a program starts, that reminder is removed. The site's own Discord reminders are separate.
-- The wheel turns the page in the guides, lists and menus, and does nothing where there is only one page. In the guides, a sideways wheel (or **Shift** and the wheel) moves earlier and later.
-- A right-click goes back, like **Esc**. The browser's own right-click menu does not open in the Cable box.
-- A click outside the quick menu, the mini-guide or the key list closes it.
-- In Title Search, pointing highlights nothing while the text box is selected, so you can keep typing.
 
 ### Cable box comments and reactions
 

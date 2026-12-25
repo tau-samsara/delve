@@ -67,6 +67,7 @@ html.delve-cablebox .stage-video-wrap > .stage-video {
 }
 html.delve-cablebox .stage-video-wrap.switching > .stage-video { visibility: hidden !important; }
 html.delve-cablebox, html.delve-cablebox * { cursor: default !important; }
+html.delve-cablebox:not(.delve-cablebox-idle) a[href] { cursor: pointer !important; }
 html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle * { cursor: none !important; }
 `;
 
@@ -172,6 +173,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     });
     const audioSetup = startCableAudioSetup({ keepSetting, onChange: () => mainMenu.render(), openAdvanced: () => mainMenu.openSubpage('advancedAudio') });
     const subtitles = startCableSubtitles({ showStatus: audioSetup.showStatus });
+    const mouseInput = startCableMouseInput({ keptKey, keepSetting });
     const mainMenu = startCableMainMenu({
       palettes: cableBoxPalettes(), keptPalette: keptPaletteKey, previewPalette: showPalette,
       keepPalette: key => keepSetting('cableBoxPalette', key),
@@ -179,7 +181,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       changeAspect: key => { aspectKey = key; showAspect(key); keepSetting('cableBoxAspect', key); },
       isClock24: () => root.classList.contains('delve-cablebox-clock24'),
       changeClock24: on => { showClock24(on); keepSetting('clock24', on); },
-      sleepTimer, guideSettings: guideSetup.settings, reminderSettings: reminders.settings, commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings,
+      sleepTimer, guideSettings: guideSetup.settings, reminderSettings: reminders.settings, commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, mouseSettings: mouseInput.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings,
       openTitleSearch: () => titleSearch.open(), openGuide: () => switchTo(guide), openChannelList: () => channelList.open(),
       openFavoritesSetup: () => favoritesSetup.open(), openKeybindings: () => keybindings.open(),
     });
@@ -488,7 +490,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       else pressKey(direction > 0 ? 'PageDown' : 'PageUp');
     }
     startCableMouse({
-      sleepTimer, turnSoundOn, pressKey, openQuickMenu, changeChannel, miniGuide, keybindings, titleSearch, turnPage,
+      mouseInput, sleepTimer, turnSoundOn, pressKey, openQuickMenu, changeChannel, miniGuide, keybindings, titleSearch, turnPage,
       currentScreen: () => (reminders.isOpen() ? (reminders.isNotice() ? 'reminderNotice' : 'reminderChoice') : keyList.isOpen() ? 'keyList' : currentScreen()),
       cancelChannelInput: channelInput.cancel,
     });

@@ -4,6 +4,17 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.86] - 2026-12-25
+
+### Added
+
+- Cable Box Setup: Mouse Input, off by default. Off, the mouse works as on any page: links can be clicked, text can be selected and a right-click opens the browser's own menu. On, the mouse controls the Cable box.
+
+### Changed
+
+- Cable box: the mouse no longer controls the Cable box until Mouse Input is turned on.
+- Cable Box Setup now has two pages.
+
 ## [0.44.85] - 2026-12-25
 
 ### Changed

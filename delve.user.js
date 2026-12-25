@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.85
+// @version      0.44.86
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -1763,6 +1763,7 @@ html.delve-cablebox .stage-video-wrap > .stage-video {
 }
 html.delve-cablebox .stage-video-wrap.switching > .stage-video { visibility: hidden !important; }
 html.delve-cablebox, html.delve-cablebox * { cursor: default !important; }
+html.delve-cablebox:not(.delve-cablebox-idle) a[href] { cursor: pointer !important; }
 html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle * { cursor: none !important; }
 `;
 
@@ -1868,6 +1869,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     });
     const audioSetup = startCableAudioSetup({ keepSetting, onChange: () => mainMenu.render(), openAdvanced: () => mainMenu.openSubpage('advancedAudio') });
     const subtitles = startCableSubtitles({ showStatus: audioSetup.showStatus });
+    const mouseInput = startCableMouseInput({ keptKey, keepSetting });
     const mainMenu = startCableMainMenu({
       palettes: cableBoxPalettes(), keptPalette: keptPaletteKey, previewPalette: showPalette,
       keepPalette: key => keepSetting('cableBoxPalette', key),
@@ -1875,7 +1877,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       changeAspect: key => { aspectKey = key; showAspect(key); keepSetting('cableBoxAspect', key); },
       isClock24: () => root.classList.contains('delve-cablebox-clock24'),
       changeClock24: on => { showClock24(on); keepSetting('clock24', on); },
-      sleepTimer, guideSettings: guideSetup.settings, reminderSettings: reminders.settings, commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings,
+      sleepTimer, guideSettings: guideSetup.settings, reminderSettings: reminders.settings, commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, mouseSettings: mouseInput.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings,
       openTitleSearch: () => titleSearch.open(), openGuide: () => switchTo(guide), openChannelList: () => channelList.open(),
       openFavoritesSetup: () => favoritesSetup.open(), openKeybindings: () => keybindings.open(),
     });
@@ -2184,7 +2186,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       else pressKey(direction > 0 ? 'PageDown' : 'PageUp');
     }
     startCableMouse({
-      sleepTimer, turnSoundOn, pressKey, openQuickMenu, changeChannel, miniGuide, keybindings, titleSearch, turnPage,
+      mouseInput, sleepTimer, turnSoundOn, pressKey, openQuickMenu, changeChannel, miniGuide, keybindings, titleSearch, turnPage,
       currentScreen: () => (reminders.isOpen() ? (reminders.isNotice() ? 'reminderNotice' : 'reminderChoice') : keyList.isOpen() ? 'keyList' : currentScreen()),
       cancelChannelInput: channelInput.cancel,
     });
@@ -8493,7 +8495,7 @@ ${cableButtonStripCss()}`;
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, reminderSettings, commentSettings, subtitleSettings, audioSettings, advancedAudioSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, reminderSettings, commentSettings, subtitleSettings, mouseSettings, audioSettings, advancedAudioSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
@@ -8585,6 +8587,7 @@ ${cableButtonStripCss()}`;
           },
           get chosen() { return sleepTimer.chosenIndex(); }, change: sleepTimer.choose },
         { name: 'Keybindings', about: 'Change the keys of your cable box.', pressLabel: 'Change', press: () => openKeybindings() },
+        ...mouseSettings,
         ...reminderSettings,
         ...subtitleSettings,
       ] },
@@ -13739,6 +13742,7 @@ ${cableButtonStripCss()}
   // ---------------------------------------------------------------------------
   // Cable box mouse: pointing highlights, a click selects, a right-click goes back, a middle-click in the guides opens
   // information, and the wheel turns pages or changes the channel. The screens mark what can be clicked with cableMouseTarget.
+  // With Mouse Input off (the default) none of that happens and the browser's own mouse works: links, selecting text, its right-click menu.
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // point highlights the element (left out when it has no highlight); press is a menu key or a function.
@@ -13746,7 +13750,18 @@ ${cableButtonStripCss()}
     element.delveMouse = { point, press };
     return element;
   }
-  function startCableMouse({ sleepTimer, turnSoundOn, currentScreen, pressKey, openQuickMenu, changeChannel, cancelChannelInput, miniGuide, keybindings, titleSearch, turnPage }) {
+  function startCableMouseInput({ keptKey, keepSetting }) {
+    let isOn = keptKey('cableBoxMouse', [{ key: false }, { key: true }]);
+    return {
+      isOn: () => isOn,
+      settings: [{
+        name: 'Mouse Input', about: 'Control your cable box with the mouse.', choices: ['Off', 'On'],
+        get chosen() { return isOn ? 1 : 0; },
+        change: index => { isOn = index === 1; keepSetting('cableBoxMouse', isOn); },
+      }],
+    };
+  }
+  function startCableMouse({ mouseInput, sleepTimer, turnSoundOn, currentScreen, pressKey, openQuickMenu, changeChannel, cancelChannelInput, miniGuide, keybindings, titleSearch, turnPage }) {
     // Screens that leave others in view around them: a click outside closes them, except a reminder's notice.
     const BOXES = { keyList: '.delve-cablebox-key-list', quickMenu: '.delve-cablebox-quick', miniGuide: '.delve-cablebox-mini',
       reminderChoice: '.delve-cablebox-reminder', reminderNotice: '.delve-cablebox-reminder' };
@@ -13838,9 +13853,10 @@ ${cableButtonStripCss()}
       const wakes = sleepTimer.takesInput(event);
       if (event.type === 'pointerdown') isWakingClick = wakes;
       if (wakes) return;
-      if (event.type === 'mousemove') { pointAt(event); return; }
+      if (event.type === 'mousemove') { if (mouseInput.isOn()) pointAt(event); return; }
       event.stopImmediatePropagation();
       sleepTimer.countAsActivity(event);
+      if (!mouseInput.isOn()) { if (event.type === 'click' && !isWakingClick) turnSoundOn(); return; }
       if (event.type === 'contextmenu') event.preventDefault();
       if (event.type === 'mousedown' && event.button <= 2) event.preventDefault();   // no text selection or autoscroll
       if (event.type === 'wheel') turnWheel(event);
