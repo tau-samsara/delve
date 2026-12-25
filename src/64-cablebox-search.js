@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
-  // Cable box Title Search (from the Search Menu): letters or special characters on the left, picked with the arrows or typed on the keyboard, and
-  // the matching program titles of the next 24 hours on the right. Enter on a title opens its program screen.
+  // Cable box Title Search (from the Search Menu): letters type while the text box is selected; below it, letters or special
+  // characters to pick with the menu keys, and on the right the matching program titles of the next 24 hours. Select on a title opens its program screen.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableTitleSearch({ schedule, visibleChannels, showInfo }) {
@@ -54,10 +54,14 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
   border: solid var(--cb-line); border-width: 0 var(--cb-tick-width);
 }
 .delve-cablebox-search-text {
-  display: flex; align-items: center; padding: 0 calc(var(--u) * 0.7); background: var(--cb-button); white-space: pre; overflow: hidden;
+  display: flex; align-items: center; padding: 0 calc(var(--u) * 1.4); background: var(--cb-button); white-space: pre; overflow: hidden;
   border-bottom: calc(var(--u) * 0.7) solid var(--cb-line);
 }
+.delve-cablebox-search-text--on { box-shadow: inset 0 0 0 calc(var(--u) * 0.7) var(--cb-highlight); }
 .delve-cablebox-search-text > span { flex: none; }
+.delve-cablebox-search-cursor { animation: delve-cablebox-search-blink 1s steps(1) infinite; }
+@keyframes delve-cablebox-search-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .delve-cablebox-search-cursor { animation: none; } }
 .delve-cablebox-search-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 0.5); background: var(--cb-line); border-bottom: calc(var(--u) * 0.7) solid var(--cb-line); }
 .delve-cablebox-search-keys > .delve-cablebox-search-key { background: var(--cb-program); }
 .delve-cablebox-search-letters { display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); grid-auto-rows: minmax(0, 1fr); min-height: 0; padding: calc(var(--u) * 0.9) calc(var(--u) * 0.6); }
@@ -164,8 +168,8 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     }
 
     let text = '', titles = [], results = [];
-    let onResults = false, resultIndex = 0, firstShown = 0, keyPage = LETTER_PAGE, keyRow = 1, keyColumn = 0;
-    let justTyped = false;   // on the keyboard: Enter then goes to the results
+    let focus = 'text';   // or 'letters' or 'results'
+    let resultIndex = 0, firstShown = 0, keyPage = LETTER_PAGE, keyRow = 1, keyColumn = 0;
     function findResults() {
       const hasSymbol = /[^\p{L}\p{N} ]/u.test(text);
       const wanted = (hasSymbol ? exactWords : plainWords)(text).trimStart();
@@ -173,7 +177,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     }
     function setText(changed) {
       text = changed.slice(0, MAX_LENGTH);
-      onResults = false;
+      if (focus === 'results') focus = 'letters';
       resultIndex = firstShown = 0;
       findResults();
     }
@@ -185,7 +189,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       findResults();
       const index = highlighted ? results.findIndex(entry => entry.title === highlighted.title) : 0;
       highlightResult(index === -1 ? resultIndex : index);
-      if (!results.length) onResults = false;
+      if (!results.length && focus === 'results') focus = 'letters';
       render();
     }
     function highlightResult(index) {
@@ -194,13 +198,13 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     }
 
     function renderInfo() {
-      const entry = onResults ? results[resultIndex] : null;
+      const entry = focus === 'results' ? results[resultIndex] : null;
       const details = entry && schedule.programDetails(entry.channel, entry.title, render);
       parts.icons.show(details);
       if (!entry) {
         parts.title.textContent = 'Title: ' + text;
         parts.channel.textContent = '';
-        parts.slot.textContent = results.length ? 'Select any listing to see program information.' : '';
+        parts.slot.textContent = results.length ? 'Select any listing to see program information.' : focus === 'text' ? 'Type a title.' : 'Select a letter.';
         parts.desc.textContent = results.length ? 'You may change your title entry at any time.' : '';
         return;
       }
@@ -214,7 +218,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       const shown = results.slice(firstShown, firstShown + RESULT_ROWS).map((entry, offset) => {
         const row = node('div', 'delve-cablebox-search-result');
         row.classList.toggle('delve-cablebox-search-result--movie', schedule.isMovieTitle(entry.channel, entry.title, render));
-        row.classList.toggle('delve-cablebox-search-result--on', onResults && firstShown + offset === resultIndex);
+        row.classList.toggle('delve-cablebox-search-result--on', focus === 'results' && firstShown + offset === resultIndex);
         row.appendChild(node('span', '', entry.title));
         return row;
       });
@@ -225,12 +229,14 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     function render() {
       if (!isOpen()) return;
       parts.clock.textContent = cableTimeNow();
-      parts.text.replaceChildren(node('span', '', text + '_'));
+      const typing = focus === 'text';
+      parts.text.classList.toggle('delve-cablebox-search-text--on', typing);
+      parts.text.replaceChildren(node('span', '', text), ...(typing ? [node('span', 'delve-cablebox-search-cursor', '_')] : []));
       parts.text.scrollLeft = parts.text.scrollWidth;   // a long entry shows its end
       parts.letters.hidden = keyPage !== LETTER_PAGE;
       parts.symbols.hidden = keyPage !== SYMBOL_PAGE;
       parts.switchPage.textContent = keyPage === LETTER_PAGE ? '?!&' : 'ABC';
-      const highlightedKey = onResults ? null : keyPage[keyRow][keyColumn];
+      const highlightedKey = focus === 'letters' ? keyPage[keyRow][keyColumn] : null;
       screen.querySelectorAll('.delve-cablebox-search-key').forEach(element =>
         element.classList.toggle('delve-cablebox-search-key--on', element.dataset.key === highlightedKey));
       renderInfo();
@@ -244,7 +250,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       keyPage = LETTER_PAGE;
       keyRow = 1;
       keyColumn = 0;
-      justTyped = false;
+      focus = 'text';
       titles = readTitles();
       setText('');
       render();
@@ -258,6 +264,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       if (screen) screen.hidden = true;
     }
     const isOpen = () => !!screen && !screen.hidden;
+    const isTyping = () => focus === 'text';
 
     const otherPage = () => (keyPage === LETTER_PAGE ? SYMBOL_PAGE : LETTER_PAGE);
     function press(name) {
@@ -265,21 +272,17 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       else setText(name === BACKSPACE ? text.slice(0, -1) : text + name);
     }
     const isOnPage = (page, name) => page.some(row => row.includes(name));
-    function typeOnKeyboard(name) {
-      press(name);
-      if (!isOnPage(keyPage, name)) keyPage = otherPage();
-      keyRow = keyPage.findIndex(row => row.includes(name));
-      keyColumn = keyPage[keyRow].indexOf(name);
-      justTyped = true;
+    function type(character) {
+      const plain = character.normalize('NFD')[0].toUpperCase();
+      if (isOnPage(LETTER_PAGE, plain) || isOnPage(SYMBOL_PAGE, plain)) setText(text + plain);
     }
     function goToResults() {
-      if (!results.length) return;
-      onResults = true;
-      justTyped = false;
+      if (results.length) focus = 'results';
     }
     function moveOnLetters(name) {
       const step = keyRow === 0 ? WIDE_KEY_COLUMNS : 1;
-      if (name === 'ArrowUp') keyRow = Math.max(0, keyRow - 1);
+      if (name === 'ArrowUp' && keyRow === 0) focus = 'text';
+      else if (name === 'ArrowUp') keyRow--;
       else if (name === 'ArrowDown') keyRow = Math.min(keyPage.length - 1, keyRow + 1);
       else if (name === 'ArrowLeft') keyColumn = Math.max(0, keyColumn - step);
       else if (name === 'ArrowRight' && keyColumn + step < keyPage[keyRow].length) keyColumn += step;
@@ -288,24 +291,26 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     }
     const RESULT_MOVES = { ArrowUp: -1, ArrowDown: 1, PageUp: -RESULT_ROWS, PageDown: RESULT_ROWS };
 
-    // A key while the search is open.
-    function key(name) {
-      const character = name.length === 1 ? name.normalize('NFD')[0].toUpperCase() : name;
-      if (name === 'Escape') { close(); return; }
-      if (isOnPage(LETTER_PAGE, character) || isOnPage(SYMBOL_PAGE, character)) typeOnKeyboard(character);
-      else if (name === 'Enter' && onResults) showInfo(results[resultIndex].channel, results[resultIndex].program);
-      else if (name === 'Enter' && justTyped) goToResults();
+    // In the text box the keyboard types, so Enter and Down keep their own meaning there whatever the menu keys are.
+    function keyInText(name, pressedKey) {
+      if (pressedKey.length === 1) type(pressedKey);
+      else if (pressedKey === 'Enter') goToResults();
+      else if (pressedKey === 'ArrowDown' || name === 'ArrowDown' || name === 'Escape') focus = 'letters';
+    }
+    // A key while the search is open: its menu name and the key itself.
+    function key(name, pressedKey) {
+      if (pressedKey === 'Backspace') setText(text.slice(0, -1));
+      else if (focus === 'text') keyInText(name, pressedKey);
+      else if (name === 'Escape') { close(); return; }
+      else if (name === 'Enter' && focus === 'results') showInfo(results[resultIndex].channel, results[resultIndex].program);
       else if (name === 'Enter') press(keyPage[keyRow][keyColumn]);
-      else if (onResults && name === 'ArrowLeft') onResults = false;
-      else if (onResults && name in RESULT_MOVES) highlightResult(resultIndex + RESULT_MOVES[name]);
-      else if (!onResults && name.startsWith('Arrow')) {
-        justTyped = false;
-        moveOnLetters(name);
-      }
+      else if (focus === 'results' && name === 'ArrowLeft') focus = 'letters';
+      else if (focus === 'results' && name in RESULT_MOVES) highlightResult(resultIndex + RESULT_MOVES[name]);
+      else if (focus === 'letters' && name.startsWith('Arrow')) moveOnLetters(name);
       render();
     }
     schedule.onUpdate(refresh);
-    return { open, close, isOpen, key };
+    return { open, close, isOpen, isTyping, key };
   }
   // A filled magnifying glass, on a 24-unit square.
   function cableMagnifierPath() {

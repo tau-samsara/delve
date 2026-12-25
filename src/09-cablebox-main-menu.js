@@ -7,7 +7,7 @@
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, openFavoritesSetup, openTitleSearch, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10;
@@ -63,6 +63,7 @@
     // back is the page Esc returns to (none, or the menu opened on this page: Esc closes);
     // highlight runs when a button is highlighted, leave when the page is left.
     // A button with choices is a setting; chosen is the index of its value, change applies it.
+    // On a page of settings a button is drawn as one, with pressLabel in place of a value.
     const PAGES = {
       main: { heading: 'Main Menu', back: null, buttons: [
         { name: 'Find Shows', about: 'Search for shows.', icon: cableMagnifierPath(), press: () => openSubpage('search') },
@@ -93,6 +94,7 @@
             return 'Turn off after a set time.' + (left ? ' ' + left + ' min left.' : '');
           },
           get chosen() { return sleepTimer.chosenIndex(); }, change: sleepTimer.choose },
+        { name: 'Keybindings', about: 'Change the keys of your cable box.', pressLabel: 'Change', press: () => openKeybindings() },
       ] },
       colors: { heading: 'Guide Colors Setup', back: 'setup',
         highlight: button => previewPalette(button.key), leave: () => previewPalette(keptPalette()),
@@ -160,11 +162,12 @@
       backHighlights.push(selected);
       showPage(name, Math.max(0, highlight));
     }
-    function settingRow({ name, choices, chosen }) {
+    const isSettingsPage = () => PAGES[page].buttons.some(button => button.choices);
+    function settingRow({ name, choices, chosen, pressLabel }) {
       const arrow = (symbol, available) => node('span', available ? '' : 'delve-cablebox-main-arrow--off', symbol);
       const row = node('div', 'delve-cablebox-main-setting');
-      row.append(node('span', '', name + ':'), arrow('◀', chosen > 0),
-        node('div', 'delve-cablebox-main-button', choices[chosen]), arrow('▶', chosen < choices.length - 1));
+      row.append(node('span', '', name + ':'), arrow('◀', !!choices && chosen > 0),
+        node('div', 'delve-cablebox-main-button', choices ? choices[chosen] : pressLabel), arrow('▶', !!choices && chosen < choices.length - 1));
       return row;
     }
     // Buttons are drawn a sheet at a time; More Choices points to the other sheets.
@@ -174,7 +177,7 @@
       const lastSheet = Math.ceil(buttons.length / SHEET_SIZE) - 1;
       shownSheet = sheet;
       parts.buttons.replaceChildren(...buttons.slice(sheet * SHEET_SIZE, (sheet + 1) * SHEET_SIZE)
-        .map(button => button.choices ? settingRow(button) : node('div', 'delve-cablebox-main-button', button.name)));
+        .map(button => isSettingsPage() ? settingRow(button) : node('div', 'delve-cablebox-main-button', button.name)));
       parts.more.hidden = lastSheet === 0;
       const arrow = node('span', 'delve-cablebox-main-more-arrow');
       arrow.classList.toggle('delve-cablebox-main-more-arrow--up', sheet === lastSheet);
@@ -191,7 +194,7 @@
       parts.item.replaceChildren(...iconAndName(button.icon, button.name));
       parts.about.textContent = button.about;
       const sheet = Math.floor(selected / SHEET_SIZE);
-      if (sheet !== shownSheet || button.choices) drawSheet(sheet);   // a setting can change by itself
+      if (sheet !== shownSheet || isSettingsPage()) drawSheet(sheet);   // a setting can change by itself
       parts.buttons.querySelectorAll('.delve-cablebox-main-button').forEach((element, index) =>
         element.classList.toggle('delve-cablebox-main-button--on', sheet * SHEET_SIZE + index === selected));
     }
@@ -230,7 +233,8 @@
         }
       } else if (buttons[selected].choices && (name === 'ArrowLeft' || name === 'ArrowRight')) {
         changeSetting(buttons[selected], MOVES[name]);
-      } else if (buttons[selected].choices && name in MOVES) {   // one setting to a row
+      } else if (isSettingsPage() && name in MOVES) {   // one setting to a row
+        if (name === 'ArrowLeft' || name === 'ArrowRight') return;
         const next = selected + Math.sign(MOVES[name]);
         if (buttons[next]) { selected = next; highlightChanged(); }
       } else if (name in MOVES) {
@@ -239,7 +243,8 @@
         if (next >= 0 && next < buttons.length && (Math.abs(MOVES[name]) === COLUMNS || sameRow)) { selected = next; highlightChanged(); }
       } else if (name === 'Enter' && buttons[selected].press) buttons[selected].press();
     }
-    return { open, close, isOpen, key, render };
+    const hasButton = () => PAGES[page].buttons.some(button => button.press);
+    return { open, close, isOpen, isSettingsPage, hasButton, key, render };
   }
   // Listing lines with a clock, on a 24-unit square.
   function cableListingsClockPath() {

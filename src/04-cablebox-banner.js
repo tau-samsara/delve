@@ -4,7 +4,7 @@
   // it shows the next program, whose description is looked up on data.spelunkr.tv, as the icons are for either.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableBanner(schedule) {
+  function startCableBanner(schedule, keys) {
     const BANNER_MS = 5000;
     const REFRESH_MS = 250;   // the clock ticks, late program info fills in, and the tape is watched for
     const BANNER_CSS = `
@@ -118,6 +118,7 @@
       };
     }
 
+    const keyHint = action => (keys.label('banner') ? keys.label('banner') + ' - ' + action : '');
     let shownChannel = null, hideTimer = 0, refreshTimer = 0;
     // The 5 seconds count from when the tape plays; after a channel change, the new channel's tape.
     let waitingForTape = false, waitingForNewTape = false, srcAtShow = null;
@@ -156,14 +157,14 @@
       clearTimeout(hideTimer);
       waitingForTape = false;
       banner.classList.add('delve-cablebox-banner-expanded');
-      keysText.textContent = 'I - Close Banner';
+      keysText.textContent = keyHint('Close Banner');
     }
     function show(channel, channelChanged) {
       if (!ensureBanner()) return;
       shownChannel = channel;
       fill();
       banner.classList.remove('delve-cablebox-banner-expanded');
-      keysText.textContent = 'I - Expand Banner';
+      keysText.textContent = keyHint('Expand Banner');
       banner.hidden = false;
       clearTimeout(hideTimer);
       clearInterval(refreshTimer);

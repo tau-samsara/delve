@@ -136,11 +136,11 @@
     }
     ['playing', 'volumechange'].forEach(type => document.addEventListener(type, videoChanged, true));
 
-    // True when the key was used. = and _ are + and - with the other Shift.
-    function key(name, once) {
-      if (name === '+' || name === '=') change(1);
-      else if (name === '-' || name === '_') change(-1);
-      else if (name === 'm' || name === 'M') { if (once) toggleMute(); }
+    // True when the action was one of these.
+    function key(action, once) {
+      if (action === 'volumeUp') change(1);
+      else if (action === 'volumeDown') change(-1);
+      else if (action === 'mute') { if (once) toggleMute(); }
       else return false;
       return true;
     }

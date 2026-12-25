@@ -206,6 +206,7 @@ ${cableButtonStripCss()}`;
       if (goBack) goBack();
     }
     const isOpen = () => !!view && !view.hidden;
+    const showsMarathon = () => !!shown && !!shown.lineup;
 
     // A key while a marathon's line-up is open; true when it was for the rows.
     function lineupKey(name) {
@@ -219,19 +220,19 @@ ${cableButtonStripCss()}`;
       }
       if (!lineup.isInRows()) return false;
       if (name === 'Enter') open(channel, lineup.selectedProgram(), { backLabel: 'Go back to the marathon', goBack: closeForNow() });
-      return name !== 'Escape' && name !== 'i' && name !== 'I';
+      return name !== 'Escape';
     }
     // A key while the view is open.
     function key(name) {
       if (shown.lineup && lineupKey(name)) return;
-      if (name === 'i' || name === 'I' || name === 'Escape') leave();
+      if (name === 'Escape') leave();
       else if (name === 'ArrowLeft' || name === 'ArrowRight') {
         const names = buttonNames();
         selected = names[names.indexOf(selected) + (name === 'ArrowRight' ? 1 : -1)] || selected;
         render();
       } else if (name === 'Enter') ACTIONS[selected].press();
     }
-    return { open, close, isOpen, key };
+    return { open, close, isOpen, showsMarathon, key };
   }
 
   // The strip of action buttons under a program or a list, with the arrow for more rows.

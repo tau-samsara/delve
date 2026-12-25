@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
-  // Cable box video controls while watching: Space pauses, A / Left and D / Right skip 15 seconds and keep skipping while
-  // held, Home goes to the program's start and End to live. A scrub bar shows the program, what has aired (green) and the
+  // Cable box video controls while watching: pause, skip 15 seconds back or forward (and keep skipping while the key is
+  // held), go to the program's start, go to live. A scrub bar shows the program, what has aired (green) and the
   // play head, with a tab centered under it. It presses the site's own (hidden) controls.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
@@ -206,17 +206,16 @@
     window.addEventListener('blur', release);
     document.addEventListener('visibilitychange', release);
 
-    const SKIP_KEYS = { a: 'rewind', arrowleft: 'rewind', d: 'forward', arrowright: 'forward' };
-    const OTHER_KEYS = { ' ': () => press('dvr-pause-btn'), home: goToStart, end: goLive };
-    // True when the key is one of these.
-    function key(pressedKey, once) {
-      const name = pressedKey.toLowerCase();
-      if (!SKIP_KEYS[name] && !OTHER_KEYS[name]) return false;
+    const SKIPS = ['rewind', 'forward'];
+    const OTHER_ACTIONS = { pause: () => press('dvr-pause-btn'), start: goToStart, live: goLive };
+    // True when the action is one of these.
+    function key(action, pressedKey, once) {
+      if (!SKIPS.includes(action) && !OTHER_ACTIONS[action]) return false;
       if (!once || !readProgram()) return true;
-      if (SKIP_KEYS[name]) {
-        if (skip(SKIP_KEYS[name])) hold(name, SKIP_KEYS[name]);
+      if (SKIPS.includes(action)) {
+        if (skip(action)) hold(pressedKey.toLowerCase(), action);
       } else {
-        OTHER_KEYS[name]();
+        OTHER_ACTIONS[action]();
         show();
       }
       return true;

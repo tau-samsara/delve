@@ -4,6 +4,21 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.74] - 2026-12-24
+
+### Added
+
+- Cable box: a Keybindings page in Cable Box Setup to change the primary and secondary key of every action, clear a key or reset them all. A key that is already in use is refused.
+- Cable box: / opens a list of the keys that work on the current screen.
+
+### Changed
+
+- Cable box: in every guide, menu and list, W, A, S and D move, E selects, and Shift+W and Shift+S turn pages. The arrows, Enter, Page Up and Page Down still work.
+- Cable box: Q opens information from the guides, in place of I.
+- Cable box: only Esc closes a screen or goes back. G no longer closes the guide, Tab no longer closes the quick menu, and I no longer closes the information screens.
+- Cable box: while watching, W and S change the channel, E opens the mini-guide, P pauses and plays, ; and ' go back and forward 15 seconds, [ goes to the program's start and ] goes to live. A and D no longer skip; the other earlier keys still work.
+- Cable box: TV Title Search has a text box, and the keyboard types only while it is selected. Outside it, the menu keys move and select.
+
 ## [0.44.73] - 2026-12-24
 
 ### Added

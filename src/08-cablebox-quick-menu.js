@@ -106,7 +106,7 @@
 
     // A key while the menu is open.
     function key(name) {
-      if (name === 'Tab' || name === 'Escape') close();
+      if (name === 'Escape') close();
       else if (name === 'ArrowLeft' || name === 'ArrowRight') {
         selected = Math.max(0, Math.min(BUTTONS.length - 1, selected + (name === 'ArrowRight' ? 1 : -1)));
         render();

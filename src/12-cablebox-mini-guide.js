@@ -1,9 +1,9 @@
   // ---------------------------------------------------------------------------
-  // Cable box mini-guide (Enter while watching): the guide's time row and two channel rows (four at single height) along the bottom while the
+  // Cable box mini-guide: the guide's time row and two channel rows (four at single height) along the bottom while the
   // channel keeps playing. It closes after 10 seconds without a key. Keys come from 03-cablebox.js.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableMiniGuide({ schedule, guideSetup, visibleChannels, currentChannelId, favorites, watch, showInfo, openGuide, isCovered }) {
+  function startCableMiniGuide({ schedule, guideSetup, visibleChannels, currentChannelId, favorites, watch, showInfo, isCovered }) {
     const ROWS = 2;
     const IDLE_MS = 10000;
     const TICK_MS = 1000;
@@ -65,13 +65,15 @@
       render();
     }
 
+    // True when the mini-guide used the key.
     function key(name) {
       const channel = rows.selectedChannel();
       if (name === 'Escape') close();
-      else if (name === 'g' || name === 'G') { close(); openGuide(); }
       else if (name === 'Enter') { close(); watch(channel); }
-      else if (name === 'i' || name === 'I') showInfo(channel, rows.selectedProgram());
+      else if (name === 'Info') showInfo(channel, rows.selectedProgram());
       else if (rows.move(name)) render();
+      else return false;
+      return true;
     }
     schedule.onUpdate(render);
     return { open, close, isOpen, keepOpen, highlight, key };
