@@ -75,10 +75,10 @@
       style.textContent = MENU_CSS;
       root.appendChild(style);
       buttons = node('div', 'delve-cablebox-quick-buttons');
-      buttons.append(...BUTTONS.map(button => {
+      buttons.append(...BUTTONS.map((button, index) => {
         const element = node('div', 'delve-cablebox-quick-button');
         element.appendChild(icon(button.icon));
-        return element;
+        return cableMouseTarget(element, { point: () => { selected = index; render(); } });
       }));
       label = node('div', 'delve-cablebox-quick-label');
       const body = node('div', 'delve-cablebox-quick-body');

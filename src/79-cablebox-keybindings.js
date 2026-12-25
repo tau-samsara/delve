@@ -89,11 +89,18 @@ ${cableButtonStripCss()}
     let rows = null, slot = 0, button = 'back', capturing = false, message = '';
     const selectedAction = () => keys.actions[rows.selected()];
 
-    function actionRow(action, isHighlighted) {
+    function point(index, slotIndex) {
+      rows.select(index);
+      slot = slotIndex;
+      message = '';
+      render();
+    }
+    function actionRow(action, rowIndex, isHighlighted) {
       const cells = keys.keysOf(action.id).map((key, index) => {
         const isOn = isHighlighted && index === slot;
-        return node('span', 'delve-cablebox-keybindings-key' + (isOn ? ' delve-cablebox-keybindings-key--on' : ''),
+        const cell = node('span', 'delve-cablebox-keybindings-key' + (isOn ? ' delve-cablebox-keybindings-key--on' : ''),
           isOn && capturing ? 'Press a key' : key ? cableKeyLabel(key) : 'None');
+        return cableMouseTarget(cell, { point: () => point(rowIndex, index) });
       });
       return node('div', 'delve-cablebox-keybindings-row', node('span', '', action.name), ...cells);
     }
@@ -110,9 +117,10 @@ ${cableButtonStripCss()}
       parts.text.textContent = helpText();
       parts.group.textContent = selectedAction().group;
       parts.rows.replaceChildren(...keys.actions.slice(start, start + ROWS)
-        .map((action, offset) => actionRow(action, inRows && start + offset === rows.selected())));
-      parts.buttons.replaceChildren(...buttonNames.map(name => node('div',
-        'delve-cablebox-program-button' + (!inRows && name === button ? ' delve-cablebox-program-button--on' : ''), cablePathIcon(BUTTONS[name].icon))));
+        .map((action, offset) => actionRow(action, start + offset, inRows && start + offset === rows.selected())));
+      parts.buttons.replaceChildren(...buttonNames.map(name => cableMouseTarget(node('div',
+        'delve-cablebox-program-button' + (!inRows && name === button ? ' delve-cablebox-program-button--on' : ''), cablePathIcon(BUTTONS[name].icon)),
+        { point: () => { rows.leaveRows(); button = name; render(); } })));
       parts.label.textContent = inRows ? '' : BUTTONS[button].label;
       parts.more.replaceChildren(...(rows.hasMore() ? [cableMoreIcon()] : []));
     }

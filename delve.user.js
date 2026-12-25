@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.74
+// @version      0.44.75
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -59,7 +59,7 @@
 
   // ---------------------------------------------------------------------------
   // Cable box (?cablebox): the site's video fills the window. 78-cablebox-keys.js says what each key does;
-  // the rest, and every click, do nothing. Nothing else of Delve runs here.
+  // the rest do nothing. The mouse is in 81-cablebox-mouse.js. Nothing else of Delve runs here.
   // ---------------------------------------------------------------------------
   function startCableBox() {
     const LINEUP_URL = 'https://data.spelunkr.tv/lineup.json';
@@ -125,6 +125,7 @@ html.delve-cablebox .stage-video-wrap > .stage-video {
   object-fit: contain !important; background: #000 !important;
 }
 html.delve-cablebox .stage-video-wrap.switching > .stage-video { visibility: hidden !important; }
+html.delve-cablebox, html.delve-cablebox * { cursor: default !important; }
 html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle * { cursor: none !important; }
 `;
 
@@ -399,6 +400,12 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       banner: showInfo,
       nextFavorite,
     };
+    function openQuickMenu() {
+      channelInput.cancel();
+      banner.hide();
+      miniGuide.close();
+      quickMenu.open();
+    }
     const BROWSER_NAVIGATION_KEYS = ['BrowserBack', 'BrowserForward'];
     function blockKey(event) {
       if (event.isTrusted) videoControls.watchHeldKey(event);
@@ -436,7 +443,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return;
       }
       if (everywhereAction === 'quickMenu') {
-        if (once) { channelInput.cancel(); banner.hide(); miniGuide.close(); quickMenu.open(); }
+        if (once) openQuickMenu();
         return;
       }
       if (programView.isOpen()) {
@@ -484,14 +491,24 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     }
     ['keydown', 'keypress', 'keyup'].forEach(type => window.addEventListener(type, blockKey, true));
 
-    function blockPointer(event) {
-      if (!event.isTrusted || sleepTimer.takesInput(event)) return;
-      event.stopImmediatePropagation();
-      sleepTimer.countAsActivity(event);
-      if (event.type === 'click') turnSoundOn();
+    // The mouse presses a menu key on the current screen.
+    function pressKey(name) {
+      if (keyList.isOpen()) {
+        if (name === 'Escape') keyList.close();
+        return;
+      }
+      const LISTINGS = { favoritesSetup, channelList, guide, miniGuide };
+      const SCREENS = { ...LISTINGS, quickMenu, airtimes, titleSearch, keybindings,
+        program: programView, marathon: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
+      const current = currentScreen();
+      if (name === 'Escape' && LISTINGS[current] && canTypeChannel() && channelInput.key(name)) return;
+      if (SCREENS[current]) SCREENS[current].key(name, name);
     }
-    ['click', 'dblclick', 'auxclick', 'contextmenu', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel']
-      .forEach(type => window.addEventListener(type, blockPointer, true));
+    startCableMouse({
+      sleepTimer, turnSoundOn, pressKey, openQuickMenu, changeChannel, miniGuide, keybindings, titleSearch,
+      currentScreen: () => (keyList.isOpen() ? 'keyList' : currentScreen()),
+      cancelChannelInput: channelInput.cancel,
+    });
 
     let cursorTimer = 0;
     function showCursor() {
@@ -1361,7 +1378,7 @@ ${cableButtonStripCss()}`;
       parts.info.classList.toggle('delve-cablebox-program-info--marathon', !!lineup);
       parts.desc.classList.toggle('delve-cablebox-marathon', !!lineup);
       parts.more.replaceChildren(...(lineup && lineup.hasMore() ? [cableMoreIcon()] : []));
-      if (lineup) parts.desc.replaceChildren(...lineup.draw());
+      if (lineup) parts.desc.replaceChildren(...lineup.draw(render));
       else parts.desc.textContent = program ? description(details) : channel.description;
       const names = buttonNames();
       if (!names.includes(selected)) selected = 'back';   // Watch goes when the program ends
@@ -1369,7 +1386,11 @@ ${cableButtonStripCss()}`;
       parts.buttons.replaceChildren(...names.map(name => {
         const button = node('div', 'delve-cablebox-program-button' + (onButtons && name === selected ? ' delve-cablebox-program-button--on' : ''));
         button.appendChild(icon(name));
-        return button;
+        return cableMouseTarget(button, { point: () => {
+          if (lineup) lineup.leaveRows();
+          selected = name;
+          render();
+        } });
       }));
       parts.label.textContent = onButtons ? ACTIONS[selected].label : '';
     }
@@ -1599,10 +1620,10 @@ ${cableButtonStripCss()}`;
       style.textContent = MENU_CSS;
       root.appendChild(style);
       buttons = node('div', 'delve-cablebox-quick-buttons');
-      buttons.append(...BUTTONS.map(button => {
+      buttons.append(...BUTTONS.map((button, index) => {
         const element = node('div', 'delve-cablebox-quick-button');
         element.appendChild(icon(button.icon));
-        return element;
+        return cableMouseTarget(element, { point: () => { selected = index; render(); } });
       }));
       label = node('div', 'delve-cablebox-quick-label');
       const body = node('div', 'delve-cablebox-quick-body');
@@ -1806,11 +1827,18 @@ ${cableButtonStripCss()}`;
       showPage(name, Math.max(0, highlight));
     }
     const isSettingsPage = () => PAGES[page].buttons.some(button => button.choices);
-    function settingRow({ name, choices, chosen, pressLabel }) {
-      const arrow = (symbol, available) => node('span', available ? '' : 'delve-cablebox-main-arrow--off', symbol);
+    function point(index) {
+      if (selected === index) return;
+      selected = index;
+      highlightChanged();
+    }
+    function settingRow(setting, index) {
+      const { name, choices, chosen, pressLabel } = setting;
+      const arrow = (symbol, available, step) => cableMouseTarget(node('span', available ? '' : 'delve-cablebox-main-arrow--off', symbol),
+        { point: () => point(index), press: () => changeSetting(setting, step) });
       const row = node('div', 'delve-cablebox-main-setting');
-      row.append(node('span', '', name + ':'), arrow('◀', !!choices && chosen > 0),
-        node('div', 'delve-cablebox-main-button', choices ? choices[chosen] : pressLabel), arrow('▶', !!choices && chosen < choices.length - 1));
+      row.append(node('span', '', name + ':'), arrow('◀', !!choices && chosen > 0, -1),
+        node('div', 'delve-cablebox-main-button', choices ? choices[chosen] : pressLabel), arrow('▶', !!choices && chosen < choices.length - 1, 1));
       return row;
     }
     // Buttons are drawn a sheet at a time; More Choices points to the other sheets.
@@ -1820,8 +1848,13 @@ ${cableButtonStripCss()}`;
       const lastSheet = Math.ceil(buttons.length / SHEET_SIZE) - 1;
       shownSheet = sheet;
       parts.buttons.replaceChildren(...buttons.slice(sheet * SHEET_SIZE, (sheet + 1) * SHEET_SIZE)
-        .map(button => isSettingsPage() ? settingRow(button) : node('div', 'delve-cablebox-main-button', button.name)));
+        .map((button, offset) => {
+          const index = sheet * SHEET_SIZE + offset;
+          const element = isSettingsPage() ? settingRow(button, index) : node('div', 'delve-cablebox-main-button', button.name);
+          return cableMouseTarget(element, { point: () => point(index) });
+        }));
       parts.more.hidden = lastSheet === 0;
+      cableMouseTarget(parts.more, { press: () => point(sheet === lastSheet ? 0 : (sheet + 1) * SHEET_SIZE) });
       const arrow = node('span', 'delve-cablebox-main-more-arrow');
       arrow.classList.toggle('delve-cablebox-main-more-arrow--up', sheet === lastSheet);
       parts.more.replaceChildren(node('span', '', 'More'), arrow, node('span', '', 'Choices'));
@@ -2074,7 +2107,7 @@ ${cableButtonStripCss()}`;
       rows: node('div', 'delve-cablebox-guide-rows'),
     };
     const times = node('div', 'delve-cablebox-guide-times');
-    times.append(parts.day, parts.labels, node('span', 'delve-cablebox-guide-arrow'));
+    times.append(parts.day, parts.labels, cableMouseTarget(node('span', 'delve-cablebox-guide-arrow'), { press: scrollLater }));
     function addStyle() {
       if (root.querySelector('.delve-cablebox-guide-rows-style')) return;
       const style = document.createElement('style');
@@ -2175,6 +2208,7 @@ ${cableButtonStripCss()}`;
         const line = node('div', 'delve-cablebox-guide-row');
         const name = node('div', 'delve-cablebox-guide-channel');
         name.classList.toggle('delve-cablebox-guide-channel--on', offset === row && onChannel);
+        cableMouseTarget(name, { point: () => { row = offset; onChannel = true; onDetails(); } });
         const icon = cableChannelIcon(rowChannel, 'delve-cablebox-guide-channel-icon');
         if (icon) name.appendChild(icon);
         const text = node('div', 'delve-cablebox-guide-channel-text');
@@ -2199,6 +2233,7 @@ ${cableButtonStripCss()}`;
           if (!finished) {
             cell.classList.toggle('delve-cablebox-guide-cell--movie', schedule.isMovieTitle(rowChannel, shown.title, onDetails));
             cell.appendChild(node('span', '', shown.title));
+            cableMouseTarget(cell, { point: () => pointAt(offset, shown) });
           }
           if (offset === row && program && shown.start === program.start) cell.classList.add('delve-cablebox-guide-cell--on');
           cells.appendChild(cell);
@@ -2213,6 +2248,20 @@ ${cableButtonStripCss()}`;
       }
       parts.rows.replaceChildren(...rows);
       parts.rows.querySelectorAll('.delve-cablebox-guide-channel-name').forEach(scrollLongCableName);
+    }
+
+    function pointAt(offset, program) {
+      row = offset;
+      onChannel = false;
+      focus = Math.max(program.start, windowStart, Date.now());
+      onDetails();
+    }
+    // The arrow after the times: half an hour later.
+    function scrollLater() {
+      if (isLoading() || windowStart + WINDOW_MS >= lastStart()) return;
+      windowStart += COLUMN_MS;
+      focus = Math.max(focus, windowStart);
+      onDetails();
     }
 
     // Left / Right: the program before or after the highlighted one, scrolling the half-hours at the edges.
@@ -11545,8 +11594,9 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
         const element = node('div', 'delve-cablebox-search-key', name === SPACE ? 'Sp' : name);
         if (name === BACKSPACE) element.replaceChildren(cablePathIcon('M18 0v24L6 12z'));
         element.dataset.key = name;
-        return element;
+        return cableMouseTarget(element, { point: () => pointAtKey(name) });
       };
+      cableMouseTarget(parts.text, { press: () => { focus = 'text'; render(); } });
       const wideKeys = node('div', 'delve-cablebox-search-keys');
       parts.switchPage = keyElement(SWITCH_PAGE);
       wideKeys.append(keyElement(BACKSPACE), keyElement(SPACE), parts.switchPage);
@@ -11642,12 +11692,17 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
         row.classList.toggle('delve-cablebox-search-result--movie', schedule.isMovieTitle(entry.channel, entry.title, render));
         row.classList.toggle('delve-cablebox-search-result--on', focus === 'results' && firstShown + offset === resultIndex);
         row.appendChild(node('span', '', entry.title));
-        return row;
+        return cableMouseTarget(row, { point: () => { focus = 'results'; highlightResult(firstShown + offset); render(); } });
       });
       if (!results.length && text.trim() && schedule.isReady()) shown.push(node('div', 'delve-cablebox-search-none', 'No titles found'));
       parts.results.replaceChildren(...shown);
-      parts.more.replaceChildren(...(firstShown + RESULT_ROWS < results.length ? [cableMoreIcon('M0 0h22.7L11.35 10.7z')] : []));
+      parts.more.replaceChildren(...(firstShown + RESULT_ROWS < results.length ? [moreArrow()] : []));
     }
+    const moreArrow = () => cableMouseTarget(cableMoreIcon('M0 0h22.7L11.35 10.7z'), { press: () => {
+      goToResults();
+      highlightResult(resultIndex + RESULT_ROWS);
+      render();
+    } });
     function render() {
       if (!isOpen()) return;
       parts.clock.textContent = cableTimeNow();
@@ -11701,6 +11756,18 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     function goToResults() {
       if (results.length) focus = 'results';
     }
+    function pointAtKey(name) {
+      focus = 'letters';
+      keyRow = keyPage.findIndex(row => row.includes(name));
+      keyColumn = keyPage[keyRow].indexOf(name);
+      render();
+    }
+    // The wheel: from the letters or the text box it goes to the results first.
+    function moveInResults(step) {
+      if (focus === 'results') highlightResult(resultIndex + step);
+      else goToResults();
+      render();
+    }
     function moveOnLetters(name) {
       const step = keyRow === 0 ? WIDE_KEY_COLUMNS : 1;
       if (name === 'ArrowUp' && keyRow === 0) focus = 'text';
@@ -11732,7 +11799,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       render();
     }
     schedule.onUpdate(refresh);
-    return { open, close, isOpen, isTyping, key };
+    return { open, close, isOpen, isTyping, moveInResults, key };
   }
   // A filled magnifying glass, on a 24-unit square.
   function cableMagnifierPath() {
@@ -11804,11 +11871,11 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
 .delve-cablebox-list-channel-icon { flex: none; width: calc(var(--u) * 5); height: calc(var(--u) * 5); }
 .delve-cablebox-list-channel-space { min-width: 0; overflow: hidden; }
 .delve-cablebox-list-channel-name { display: inline-block; }
-.delve-cablebox-list-arrow {
-  position: absolute; top: 50%; width: calc(var(--u) * 1.3); height: calc(var(--u) * 2.8); transform: translateY(-50%); background: var(--cb-text);
-}
-.delve-cablebox-list-arrow--left { right: calc(100% + var(--u) * 0.8); clip-path: polygon(100% 0, 100% 100%, 0 50%); }
-.delve-cablebox-list-arrow--right { left: calc(100% + var(--u) * 0.8); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+/* Larger than the arrow drawn in it, for the mouse. */
+.delve-cablebox-list-arrow { position: absolute; top: 0; bottom: 0; display: grid; align-items: center; width: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 2) 0 calc(var(--u) * 0.8); }
+.delve-cablebox-list-arrow::before { content: ''; height: calc(var(--u) * 2.8); background: var(--cb-text); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.delve-cablebox-list-arrow--left { right: 100%; transform: scaleX(-1); }
+.delve-cablebox-list-arrow--right { left: 100%; }
 .delve-cablebox-list-rows { display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); min-height: 0; }
 ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: start center; padding-top: calc(var(--u) * 0.7); border-top: var(--cb-divider-width) solid var(--cb-divider); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
 `;
@@ -11849,8 +11916,8 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
       const heading = node('span', 'delve-cablebox-list-heading');
       heading.append(cablePathIcon(cableListByChannelPath()), 'List by Channel');
       const channel = node('div', 'delve-cablebox-list-channel');
-      channel.append(node('span', 'delve-cablebox-list-arrow delve-cablebox-list-arrow--left'), parts.channel,
-        node('span', 'delve-cablebox-list-arrow delve-cablebox-list-arrow--right'));
+      channel.append(cableMouseTarget(node('span', 'delve-cablebox-list-arrow delve-cablebox-list-arrow--left'), { press: 'ArrowLeft' }), parts.channel,
+        cableMouseTarget(node('span', 'delve-cablebox-list-arrow delve-cablebox-list-arrow--right'), { press: 'ArrowRight' }));
       const head = node('div', 'delve-cablebox-list-head');
       head.append(heading, channel);
       screen = node('div', 'delve-cablebox-list');
@@ -11910,7 +11977,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
         const row = cableListRow(listed.start, listed.title);
         row.classList.toggle('delve-cablebox-list-row--movie', schedule.isMovieTitle(channel, listed.title, render));
         row.classList.toggle('delve-cablebox-list-row--on', firstShown + offset === selected);
-        return row;
+        return cableMouseTarget(row, { point: () => { select(firstShown + offset); render(); } });
       }));
       parts.foot.replaceChildren(...(firstShown + ROWS < programs.length ? [cableMoreIcon()] : []));
     }
@@ -12330,13 +12397,13 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
         const row = node('div', 'delve-cablebox-airtimes-row');
         row.classList.toggle('delve-cablebox-airtimes-row--on', start + offset === selected && focus === 'rows');
         row.append(channelCell(airing.channel), node('div', 'delve-cablebox-airtimes-time', slotText(airing.program)));
-        return row;
+        return cableMouseTarget(row, { point: () => { focus = 'rows'; select(start + offset); render(); } });
       }));
       parts.rows.querySelectorAll('.delve-cablebox-airtimes-channel-name').forEach(scrollLongCableName);
       parts.buttons.replaceChildren(...Object.keys(BUTTONS).map(name => {
         const button = node('div', 'delve-cablebox-program-button' + (name === focus ? ' delve-cablebox-program-button--on' : ''));
         button.appendChild(cablePathIcon(BUTTONS[name].icon));
-        return button;
+        return cableMouseTarget(button, { point: () => { focus = name; render(); } });
       }));
     }
 
@@ -12393,7 +12460,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
   function cableMoreIcon(shape = 'M0 2h24L12 22z') {
     const icon = cablePathIcon(shape);
     icon.setAttribute('class', 'delve-cablebox-more-icon');
-    return icon;
+    return cableMouseTarget(icon, { press: 'PageDown' });
   }
   // A filled clock with its hands cut out, and a table with a narrow first column, on a 24-unit square.
   function cableClockPath() {
@@ -12532,7 +12599,7 @@ ${cableListRowCss()}`;
     });
     const onNow = programs.findIndex(program => program.start <= Date.now() && program.end > Date.now());
     const rows = createCablePagedRows({ rowsPerPage: ROWS, count: () => programs.length, selected: Math.max(0, onNow) });
-    function draw() {
+    function draw(onPoint) {
       const cell = (className, text) => {
         const element = document.createElement('span');
         element.className = className;
@@ -12545,7 +12612,7 @@ ${cableListRowCss()}`;
       return [head, ...programs.slice(rows.pageStart(), rows.pageStart() + ROWS).map((program, offset) => {
         const row = cableListRow(program.start, program.title);
         row.classList.toggle('delve-cablebox-list-row--on', rows.isInRows() && rows.pageStart() + offset === rows.selected());
-        return row;
+        return cableMouseTarget(row, { point: () => { rows.select(rows.pageStart() + offset); onPoint(); } });
       })];
     }
     return { ...rows, draw, selectedProgram: () => programs[rows.selected()] };
@@ -12590,7 +12657,9 @@ ${cableListRowCss()}`;
   display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 1.2); align-self: stretch; box-sizing: border-box; width: calc(var(--u) * 48);
   padding: 0 calc(var(--u) * 2.5); background: var(--cb-program); border: solid var(--cb-text); border-width: 0 var(--cb-edge-width);
 }
-.delve-cablebox-favorites-arrow { width: calc(var(--u) * 1.3); height: calc(var(--u) * 2.8); background: var(--cb-text); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+/* Larger than the arrow drawn in it, for the mouse. */
+.delve-cablebox-favorites-arrow { display: grid; align-items: center; align-self: stretch; width: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 2); margin: 0 calc(var(--u) * -2); }
+.delve-cablebox-favorites-arrow::before { content: ''; height: calc(var(--u) * 2.8); background: var(--cb-text); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .delve-cablebox-favorites-arrow--left { transform: scaleX(-1); }
 .delve-cablebox-favorites-rows { display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); min-height: 0; }
 ${cableListRowCss()}
@@ -12615,6 +12684,7 @@ ${cableButtonStripCss()}
       return element;
     };
 
+    const sortArrow = (side, direction) => cableMouseTarget(node('span', 'delve-cablebox-favorites-arrow' + side), { press: () => { changeSort(direction); render(); } });
     let screen = null, parts = null, refreshTimer = 0;
     function ensureScreen() {
       if (screen || !document.body) return screen;
@@ -12640,8 +12710,7 @@ ${cableButtonStripCss()}
         node('div', 'delve-cablebox-favorites-text', 'Select a channel to add or remove it.'));
       const head = node('div', 'delve-cablebox-favorites-head',
         node('span', 'delve-cablebox-favorites-heading', cablePathIcon(cableHeartPath()), 'Channel Selector'),
-        node('div', 'delve-cablebox-favorites-sort', node('span', 'delve-cablebox-favorites-arrow delve-cablebox-favorites-arrow--left'), parts.sort,
-          node('span', 'delve-cablebox-favorites-arrow')));
+        node('div', 'delve-cablebox-favorites-sort', sortArrow(' delve-cablebox-favorites-arrow--left', -1), parts.sort, sortArrow('', 1)));
       screen = node('div', 'delve-cablebox-favorites', node('div', 'delve-cablebox-favorites-panel', bar, info), head, parts.rows,
         node('div', 'delve-cablebox-program-actions', parts.buttons, parts.label, parts.more));
       screen.hidden = true;
@@ -12674,9 +12743,11 @@ ${cableButtonStripCss()}
       parts.sort.textContent = 'Sort by ' + sort.name;
       const start = rows.pageStart();
       parts.rows.replaceChildren(...channels.slice(start, start + ROWS)
-        .map((channel, offset) => channelRow(channel, rows.isInRows() && start + offset === rows.selected())));
-      parts.buttons.replaceChildren(...buttonNames().map(name => node('div',
-        'delve-cablebox-program-button' + (!rows.isInRows() && name === button ? ' delve-cablebox-program-button--on' : ''), cablePathIcon(BUTTONS[name].icon))));
+        .map((channel, offset) => cableMouseTarget(channelRow(channel, rows.isInRows() && start + offset === rows.selected()),
+          { point: () => { rows.select(start + offset); render(); } })));
+      parts.buttons.replaceChildren(...buttonNames().map(name => cableMouseTarget(node('div',
+        'delve-cablebox-program-button' + (!rows.isInRows() && name === button ? ' delve-cablebox-program-button--on' : ''), cablePathIcon(BUTTONS[name].icon)),
+        { point: () => { rows.leaveRows(); button = name; render(); } })));
       parts.label.textContent = rows.isInRows() ? '' : BUTTONS[button].label;
       parts.more.replaceChildren(...(rows.hasMore() ? [cableMoreIcon()] : []));
     }
@@ -12745,6 +12816,7 @@ ${cableButtonStripCss()}
     };
     return {
       moves, turnPage, select, pageStart,
+      leaveRows: () => { inRows = false; },
       selected: () => selected,
       isInRows: () => inRows,
       hasPages: () => count() > rowsPerPage,
@@ -13346,11 +13418,18 @@ ${cableButtonStripCss()}
     let rows = null, slot = 0, button = 'back', capturing = false, message = '';
     const selectedAction = () => keys.actions[rows.selected()];
 
-    function actionRow(action, isHighlighted) {
+    function point(index, slotIndex) {
+      rows.select(index);
+      slot = slotIndex;
+      message = '';
+      render();
+    }
+    function actionRow(action, rowIndex, isHighlighted) {
       const cells = keys.keysOf(action.id).map((key, index) => {
         const isOn = isHighlighted && index === slot;
-        return node('span', 'delve-cablebox-keybindings-key' + (isOn ? ' delve-cablebox-keybindings-key--on' : ''),
+        const cell = node('span', 'delve-cablebox-keybindings-key' + (isOn ? ' delve-cablebox-keybindings-key--on' : ''),
           isOn && capturing ? 'Press a key' : key ? cableKeyLabel(key) : 'None');
+        return cableMouseTarget(cell, { point: () => point(rowIndex, index) });
       });
       return node('div', 'delve-cablebox-keybindings-row', node('span', '', action.name), ...cells);
     }
@@ -13367,9 +13446,10 @@ ${cableButtonStripCss()}
       parts.text.textContent = helpText();
       parts.group.textContent = selectedAction().group;
       parts.rows.replaceChildren(...keys.actions.slice(start, start + ROWS)
-        .map((action, offset) => actionRow(action, inRows && start + offset === rows.selected())));
-      parts.buttons.replaceChildren(...buttonNames.map(name => node('div',
-        'delve-cablebox-program-button' + (!inRows && name === button ? ' delve-cablebox-program-button--on' : ''), cablePathIcon(BUTTONS[name].icon))));
+        .map((action, offset) => actionRow(action, start + offset, inRows && start + offset === rows.selected())));
+      parts.buttons.replaceChildren(...buttonNames.map(name => cableMouseTarget(node('div',
+        'delve-cablebox-program-button' + (!inRows && name === button ? ' delve-cablebox-program-button--on' : ''), cablePathIcon(BUTTONS[name].icon)),
+        { point: () => { rows.leaveRows(); button = name; render(); } })));
       parts.label.textContent = inRows ? '' : BUTTONS[button].label;
       parts.more.replaceChildren(...(rows.hasMore() ? [cableMoreIcon()] : []));
     }
@@ -13507,5 +13587,125 @@ ${cableButtonStripCss()}
       if (box) box.hidden = true;
     }
     return { open, close, isOpen };
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box mouse: pointing highlights, a click selects, a right-click goes back, a middle-click in the guides opens
+  // information, and the wheel moves through lists or changes the channel. The screens mark what can be clicked with cableMouseTarget.
+  // 03-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // ---------------------------------------------------------------------------
+  // point highlights the element (left out when it has no highlight); press is a menu key or a function.
+  function cableMouseTarget(element, { point = null, press = 'Enter' }) {
+    element.delveMouse = { point, press };
+    return element;
+  }
+  function startCableMouse({ sleepTimer, turnSoundOn, currentScreen, pressKey, openQuickMenu, changeChannel, cancelChannelInput, miniGuide, keybindings, titleSearch }) {
+    // Screens that leave others in view around them: a click outside closes them.
+    const BOXES = { keyList: '.delve-cablebox-key-list', quickMenu: '.delve-cablebox-quick', miniGuide: '.delve-cablebox-mini' };
+    const PAGED_SCREENS = ['marathon', 'airtimes', 'keybindings', 'favoritesSetup'];
+    const HIGHLIGHTED = '[class*="--on"]';
+    const NOTCH = 50, NOTCH_GAP_MS = 300, CHANNEL_WAIT_MS = 300;
+    const PIXELS_PER_UNIT = [1, 33, 500];   // the wheel counts in pixels, lines or pages
+
+    function targetAt(event) {
+      const box = BOXES[currentScreen()];
+      let element = event.target;
+      while (element && !element.delveMouse) element = element.parentElement;
+      return element && (!box || element.closest(box)) ? element : null;
+    }
+    const isHighlighted = element => element.matches(HIGHLIGHTED) || !!element.querySelector(HIGHLIGHTED);
+
+    // Browsers also send mousemove when the page changes under a still mouse.
+    let lastX = null, lastY = null;
+    function pointAt(event) {
+      if (event.clientX === lastX && event.clientY === lastY) return;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      if (miniGuide.isOpen()) miniGuide.keepOpen();
+      const isTypingTitle = currentScreen() === 'titleSearch' && titleSearch.isTyping();
+      if (isTypingTitle || keybindings.isCapturing()) return;
+      const element = targetAt(event);
+      if (element && element.delveMouse.point && !isHighlighted(element)) element.delveMouse.point();
+    }
+
+    function press(event) {
+      if (document.querySelector('.stage-sound-prompt')) { turnSoundOn(); return; }
+      if (keybindings.isCapturing()) return;
+      cancelChannelInput();
+      const screen = currentScreen(), element = targetAt(event);
+      if (screen === 'watching') openQuickMenu();
+      else if (element) {
+        const { point, press: action } = element.delveMouse;
+        if (point) point();
+        if (typeof action === 'function') action();
+        else pressKey(action);
+      } else if (BOXES[screen] && !event.target.closest(BOXES[screen])) pressKey('Escape');
+    }
+    // Middle-click: the information of a program or channel in the guides.
+    function openInfo(event) {
+      const screen = currentScreen(), element = targetAt(event);
+      if ((screen !== 'guide' && screen !== 'miniGuide') || !element || !element.delveMouse.point) return;
+      cancelChannelInput();
+      element.delveMouse.point();
+      pressKey('Info');
+    }
+    function goBack() {
+      if (keybindings.isCapturing()) keybindings.capture({ key: 'Escape' });
+      else if (currentScreen() !== 'watching') pressKey('Escape');
+    }
+
+    let turned = 0, turnedAt = 0, wasSideways = false, channelChangedAt = 0;
+    function turnWheel(event) {
+      if (event.ctrlKey || event.altKey || event.metaKey || keybindings.isCapturing()) return;
+      const now = Date.now(), isSideways = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+      const distance = (isSideways ? event.deltaX : event.deltaY) * (PIXELS_PER_UNIT[event.deltaMode] || 1);
+      if (now - turnedAt > NOTCH_GAP_MS || isSideways !== wasSideways || distance * turned < 0) turned = 0;
+      turned += distance;
+      turnedAt = now;
+      wasSideways = isSideways;
+      if (Math.abs(turned) < NOTCH) return;
+      const direction = Math.sign(turned);
+      turned = 0;
+      moveBy(direction, isSideways);
+    }
+    function moveBy(direction, isSideways) {
+      const screen = currentScreen();
+      const isGuide = screen === 'guide' || screen === 'miniGuide';
+      if (screen === 'keyList' || screen === 'quickMenu' || (isSideways && !isGuide)) return;
+      if (miniGuide.isOpen()) miniGuide.keepOpen();
+      if (screen === 'watching') {
+        if (Date.now() - channelChangedAt < CHANNEL_WAIT_MS) return;
+        channelChangedAt = Date.now();
+        cancelChannelInput();
+        changeChannel(-direction);
+        return;
+      }
+      cancelChannelInput();
+      if (isSideways) pressKey(direction > 0 ? 'ArrowRight' : 'ArrowLeft');
+      else if (screen === 'titleSearch') titleSearch.moveInResults(direction);
+      else if (PAGED_SCREENS.includes(screen)) pressKey(direction > 0 ? 'PageDown' : 'PageUp');
+      else pressKey(direction > 0 ? 'ArrowDown' : 'ArrowUp');
+    }
+
+    let isWakingClick = false;   // the rest of a click that woke the box is not a press
+    function takeEvent(event) {
+      if (!event.isTrusted) return;
+      const wakes = sleepTimer.takesInput(event);
+      if (event.type === 'pointerdown') isWakingClick = wakes;
+      if (wakes) return;
+      if (event.type === 'mousemove') { pointAt(event); return; }
+      event.stopImmediatePropagation();
+      sleepTimer.countAsActivity(event);
+      if (event.type === 'contextmenu') event.preventDefault();
+      if (event.type === 'mousedown' && event.button <= 2) event.preventDefault();   // no text selection or autoscroll
+      if (event.type === 'wheel') turnWheel(event);
+      if (isWakingClick) return;
+      if (event.type === 'click') turnSoundOn();
+      // Not on click: a redraw between press and release would lose it.
+      if (event.type === 'mousedown' && event.button === 0) press(event);
+      if (event.type === 'mousedown' && event.button === 1) openInfo(event);
+      if (event.type === 'contextmenu') goBack();
+    }
+    ['click', 'dblclick', 'auxclick', 'contextmenu', 'mousedown', 'mouseup', 'mousemove', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel']
+      .forEach(type => window.addEventListener(type, takeEvent, true));
   }
 })();

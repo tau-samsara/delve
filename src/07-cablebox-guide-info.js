@@ -162,7 +162,7 @@ ${cableButtonStripCss()}`;
       parts.info.classList.toggle('delve-cablebox-program-info--marathon', !!lineup);
       parts.desc.classList.toggle('delve-cablebox-marathon', !!lineup);
       parts.more.replaceChildren(...(lineup && lineup.hasMore() ? [cableMoreIcon()] : []));
-      if (lineup) parts.desc.replaceChildren(...lineup.draw());
+      if (lineup) parts.desc.replaceChildren(...lineup.draw(render));
       else parts.desc.textContent = program ? description(details) : channel.description;
       const names = buttonNames();
       if (!names.includes(selected)) selected = 'back';   // Watch goes when the program ends
@@ -170,7 +170,11 @@ ${cableButtonStripCss()}`;
       parts.buttons.replaceChildren(...names.map(name => {
         const button = node('div', 'delve-cablebox-program-button' + (onButtons && name === selected ? ' delve-cablebox-program-button--on' : ''));
         button.appendChild(icon(name));
-        return button;
+        return cableMouseTarget(button, { point: () => {
+          if (lineup) lineup.leaveRows();
+          selected = name;
+          render();
+        } });
       }));
       parts.label.textContent = onButtons ? ACTIONS[selected].label : '';
     }

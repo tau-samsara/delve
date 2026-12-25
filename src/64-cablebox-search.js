@@ -123,8 +123,9 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
         const element = node('div', 'delve-cablebox-search-key', name === SPACE ? 'Sp' : name);
         if (name === BACKSPACE) element.replaceChildren(cablePathIcon('M18 0v24L6 12z'));
         element.dataset.key = name;
-        return element;
+        return cableMouseTarget(element, { point: () => pointAtKey(name) });
       };
+      cableMouseTarget(parts.text, { press: () => { focus = 'text'; render(); } });
       const wideKeys = node('div', 'delve-cablebox-search-keys');
       parts.switchPage = keyElement(SWITCH_PAGE);
       wideKeys.append(keyElement(BACKSPACE), keyElement(SPACE), parts.switchPage);
@@ -220,12 +221,17 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
         row.classList.toggle('delve-cablebox-search-result--movie', schedule.isMovieTitle(entry.channel, entry.title, render));
         row.classList.toggle('delve-cablebox-search-result--on', focus === 'results' && firstShown + offset === resultIndex);
         row.appendChild(node('span', '', entry.title));
-        return row;
+        return cableMouseTarget(row, { point: () => { focus = 'results'; highlightResult(firstShown + offset); render(); } });
       });
       if (!results.length && text.trim() && schedule.isReady()) shown.push(node('div', 'delve-cablebox-search-none', 'No titles found'));
       parts.results.replaceChildren(...shown);
-      parts.more.replaceChildren(...(firstShown + RESULT_ROWS < results.length ? [cableMoreIcon('M0 0h22.7L11.35 10.7z')] : []));
+      parts.more.replaceChildren(...(firstShown + RESULT_ROWS < results.length ? [moreArrow()] : []));
     }
+    const moreArrow = () => cableMouseTarget(cableMoreIcon('M0 0h22.7L11.35 10.7z'), { press: () => {
+      goToResults();
+      highlightResult(resultIndex + RESULT_ROWS);
+      render();
+    } });
     function render() {
       if (!isOpen()) return;
       parts.clock.textContent = cableTimeNow();
@@ -279,6 +285,18 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     function goToResults() {
       if (results.length) focus = 'results';
     }
+    function pointAtKey(name) {
+      focus = 'letters';
+      keyRow = keyPage.findIndex(row => row.includes(name));
+      keyColumn = keyPage[keyRow].indexOf(name);
+      render();
+    }
+    // The wheel: from the letters or the text box it goes to the results first.
+    function moveInResults(step) {
+      if (focus === 'results') highlightResult(resultIndex + step);
+      else goToResults();
+      render();
+    }
     function moveOnLetters(name) {
       const step = keyRow === 0 ? WIDE_KEY_COLUMNS : 1;
       if (name === 'ArrowUp' && keyRow === 0) focus = 'text';
@@ -310,7 +328,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       render();
     }
     schedule.onUpdate(refresh);
-    return { open, close, isOpen, isTyping, key };
+    return { open, close, isOpen, isTyping, moveInResults, key };
   }
   // A filled magnifying glass, on a 24-unit square.
   function cableMagnifierPath() {

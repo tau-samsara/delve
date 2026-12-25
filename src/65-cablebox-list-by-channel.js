@@ -52,11 +52,11 @@
 .delve-cablebox-list-channel-icon { flex: none; width: calc(var(--u) * 5); height: calc(var(--u) * 5); }
 .delve-cablebox-list-channel-space { min-width: 0; overflow: hidden; }
 .delve-cablebox-list-channel-name { display: inline-block; }
-.delve-cablebox-list-arrow {
-  position: absolute; top: 50%; width: calc(var(--u) * 1.3); height: calc(var(--u) * 2.8); transform: translateY(-50%); background: var(--cb-text);
-}
-.delve-cablebox-list-arrow--left { right: calc(100% + var(--u) * 0.8); clip-path: polygon(100% 0, 100% 100%, 0 50%); }
-.delve-cablebox-list-arrow--right { left: calc(100% + var(--u) * 0.8); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+/* Larger than the arrow drawn in it, for the mouse. */
+.delve-cablebox-list-arrow { position: absolute; top: 0; bottom: 0; display: grid; align-items: center; width: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 2) 0 calc(var(--u) * 0.8); }
+.delve-cablebox-list-arrow::before { content: ''; height: calc(var(--u) * 2.8); background: var(--cb-text); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.delve-cablebox-list-arrow--left { right: 100%; transform: scaleX(-1); }
+.delve-cablebox-list-arrow--right { left: 100%; }
 .delve-cablebox-list-rows { display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); min-height: 0; }
 ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: start center; padding-top: calc(var(--u) * 0.7); border-top: var(--cb-divider-width) solid var(--cb-divider); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
 `;
@@ -97,8 +97,8 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
       const heading = node('span', 'delve-cablebox-list-heading');
       heading.append(cablePathIcon(cableListByChannelPath()), 'List by Channel');
       const channel = node('div', 'delve-cablebox-list-channel');
-      channel.append(node('span', 'delve-cablebox-list-arrow delve-cablebox-list-arrow--left'), parts.channel,
-        node('span', 'delve-cablebox-list-arrow delve-cablebox-list-arrow--right'));
+      channel.append(cableMouseTarget(node('span', 'delve-cablebox-list-arrow delve-cablebox-list-arrow--left'), { press: 'ArrowLeft' }), parts.channel,
+        cableMouseTarget(node('span', 'delve-cablebox-list-arrow delve-cablebox-list-arrow--right'), { press: 'ArrowRight' }));
       const head = node('div', 'delve-cablebox-list-head');
       head.append(heading, channel);
       screen = node('div', 'delve-cablebox-list');
@@ -158,7 +158,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
         const row = cableListRow(listed.start, listed.title);
         row.classList.toggle('delve-cablebox-list-row--movie', schedule.isMovieTitle(channel, listed.title, render));
         row.classList.toggle('delve-cablebox-list-row--on', firstShown + offset === selected);
-        return row;
+        return cableMouseTarget(row, { point: () => { select(firstShown + offset); render(); } });
       }));
       parts.foot.replaceChildren(...(firstShown + ROWS < programs.length ? [cableMoreIcon()] : []));
     }

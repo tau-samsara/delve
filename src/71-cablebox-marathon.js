@@ -40,7 +40,7 @@ ${cableListRowCss()}`;
     });
     const onNow = programs.findIndex(program => program.start <= Date.now() && program.end > Date.now());
     const rows = createCablePagedRows({ rowsPerPage: ROWS, count: () => programs.length, selected: Math.max(0, onNow) });
-    function draw() {
+    function draw(onPoint) {
       const cell = (className, text) => {
         const element = document.createElement('span');
         element.className = className;
@@ -53,7 +53,7 @@ ${cableListRowCss()}`;
       return [head, ...programs.slice(rows.pageStart(), rows.pageStart() + ROWS).map((program, offset) => {
         const row = cableListRow(program.start, program.title);
         row.classList.toggle('delve-cablebox-list-row--on', rows.isInRows() && rows.pageStart() + offset === rows.selected());
-        return row;
+        return cableMouseTarget(row, { point: () => { rows.select(rows.pageStart() + offset); onPoint(); } });
       })];
     }
     return { ...rows, draw, selectedProgram: () => programs[rows.selected()] };

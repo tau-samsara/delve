@@ -168,13 +168,13 @@
         const row = node('div', 'delve-cablebox-airtimes-row');
         row.classList.toggle('delve-cablebox-airtimes-row--on', start + offset === selected && focus === 'rows');
         row.append(channelCell(airing.channel), node('div', 'delve-cablebox-airtimes-time', slotText(airing.program)));
-        return row;
+        return cableMouseTarget(row, { point: () => { focus = 'rows'; select(start + offset); render(); } });
       }));
       parts.rows.querySelectorAll('.delve-cablebox-airtimes-channel-name').forEach(scrollLongCableName);
       parts.buttons.replaceChildren(...Object.keys(BUTTONS).map(name => {
         const button = node('div', 'delve-cablebox-program-button' + (name === focus ? ' delve-cablebox-program-button--on' : ''));
         button.appendChild(cablePathIcon(BUTTONS[name].icon));
-        return button;
+        return cableMouseTarget(button, { point: () => { focus = name; render(); } });
       }));
     }
 
@@ -231,7 +231,7 @@
   function cableMoreIcon(shape = 'M0 2h24L12 22z') {
     const icon = cablePathIcon(shape);
     icon.setAttribute('class', 'delve-cablebox-more-icon');
-    return icon;
+    return cableMouseTarget(icon, { press: 'PageDown' });
   }
   // A filled clock with its hands cut out, and a table with a narrow first column, on a 24-unit square.
   function cableClockPath() {

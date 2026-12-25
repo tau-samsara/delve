@@ -4,6 +4,21 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.75] - 2026-12-24
+
+### Added
+
+- Cable box: the mouse works on every screen. Pointing highlights, a click selects, a right-click goes back, and the arrows on screen can be clicked.
+- Cable box: while watching, a click opens the quick menu and the wheel changes the channel.
+- Cable box: the wheel moves through the guides and menus and turns the page in lists that have pages. In the guides, a sideways wheel moves earlier and later.
+- Cable box: a middle-click in the guide or mini-guide opens the program's or channel's information.
+- Cable box: a click outside the quick menu, the mini-guide or the key list closes it.
+
+### Changed
+
+- Cable box: the browser's right-click menu no longer opens.
+- Cable box: when the browser blocks sound, the first click turns the sound on and does nothing else.
+
 ## [0.44.74] - 2026-12-24
 
 ### Added

@@ -163,11 +163,18 @@
       showPage(name, Math.max(0, highlight));
     }
     const isSettingsPage = () => PAGES[page].buttons.some(button => button.choices);
-    function settingRow({ name, choices, chosen, pressLabel }) {
-      const arrow = (symbol, available) => node('span', available ? '' : 'delve-cablebox-main-arrow--off', symbol);
+    function point(index) {
+      if (selected === index) return;
+      selected = index;
+      highlightChanged();
+    }
+    function settingRow(setting, index) {
+      const { name, choices, chosen, pressLabel } = setting;
+      const arrow = (symbol, available, step) => cableMouseTarget(node('span', available ? '' : 'delve-cablebox-main-arrow--off', symbol),
+        { point: () => point(index), press: () => changeSetting(setting, step) });
       const row = node('div', 'delve-cablebox-main-setting');
-      row.append(node('span', '', name + ':'), arrow('◀', !!choices && chosen > 0),
-        node('div', 'delve-cablebox-main-button', choices ? choices[chosen] : pressLabel), arrow('▶', !!choices && chosen < choices.length - 1));
+      row.append(node('span', '', name + ':'), arrow('◀', !!choices && chosen > 0, -1),
+        node('div', 'delve-cablebox-main-button', choices ? choices[chosen] : pressLabel), arrow('▶', !!choices && chosen < choices.length - 1, 1));
       return row;
     }
     // Buttons are drawn a sheet at a time; More Choices points to the other sheets.
@@ -177,8 +184,13 @@
       const lastSheet = Math.ceil(buttons.length / SHEET_SIZE) - 1;
       shownSheet = sheet;
       parts.buttons.replaceChildren(...buttons.slice(sheet * SHEET_SIZE, (sheet + 1) * SHEET_SIZE)
-        .map(button => isSettingsPage() ? settingRow(button) : node('div', 'delve-cablebox-main-button', button.name)));
+        .map((button, offset) => {
+          const index = sheet * SHEET_SIZE + offset;
+          const element = isSettingsPage() ? settingRow(button, index) : node('div', 'delve-cablebox-main-button', button.name);
+          return cableMouseTarget(element, { point: () => point(index) });
+        }));
       parts.more.hidden = lastSheet === 0;
+      cableMouseTarget(parts.more, { press: () => point(sheet === lastSheet ? 0 : (sheet + 1) * SHEET_SIZE) });
       const arrow = node('span', 'delve-cablebox-main-more-arrow');
       arrow.classList.toggle('delve-cablebox-main-more-arrow--up', sheet === lastSheet);
       parts.more.replaceChildren(node('span', '', 'More'), arrow, node('span', '', 'Choices'));

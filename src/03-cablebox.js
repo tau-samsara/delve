@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box (?cablebox): the site's video fills the window. 78-cablebox-keys.js says what each key does;
-  // the rest, and every click, do nothing. Nothing else of Delve runs here.
+  // the rest do nothing. The mouse is in 81-cablebox-mouse.js. Nothing else of Delve runs here.
   // ---------------------------------------------------------------------------
   function startCableBox() {
     const LINEUP_URL = 'https://data.spelunkr.tv/lineup.json';
@@ -66,6 +66,7 @@ html.delve-cablebox .stage-video-wrap > .stage-video {
   object-fit: contain !important; background: #000 !important;
 }
 html.delve-cablebox .stage-video-wrap.switching > .stage-video { visibility: hidden !important; }
+html.delve-cablebox, html.delve-cablebox * { cursor: default !important; }
 html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle * { cursor: none !important; }
 `;
 
@@ -340,6 +341,12 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       banner: showInfo,
       nextFavorite,
     };
+    function openQuickMenu() {
+      channelInput.cancel();
+      banner.hide();
+      miniGuide.close();
+      quickMenu.open();
+    }
     const BROWSER_NAVIGATION_KEYS = ['BrowserBack', 'BrowserForward'];
     function blockKey(event) {
       if (event.isTrusted) videoControls.watchHeldKey(event);
@@ -377,7 +384,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return;
       }
       if (everywhereAction === 'quickMenu') {
-        if (once) { channelInput.cancel(); banner.hide(); miniGuide.close(); quickMenu.open(); }
+        if (once) openQuickMenu();
         return;
       }
       if (programView.isOpen()) {
@@ -425,14 +432,24 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     }
     ['keydown', 'keypress', 'keyup'].forEach(type => window.addEventListener(type, blockKey, true));
 
-    function blockPointer(event) {
-      if (!event.isTrusted || sleepTimer.takesInput(event)) return;
-      event.stopImmediatePropagation();
-      sleepTimer.countAsActivity(event);
-      if (event.type === 'click') turnSoundOn();
+    // The mouse presses a menu key on the current screen.
+    function pressKey(name) {
+      if (keyList.isOpen()) {
+        if (name === 'Escape') keyList.close();
+        return;
+      }
+      const LISTINGS = { favoritesSetup, channelList, guide, miniGuide };
+      const SCREENS = { ...LISTINGS, quickMenu, airtimes, titleSearch, keybindings,
+        program: programView, marathon: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
+      const current = currentScreen();
+      if (name === 'Escape' && LISTINGS[current] && canTypeChannel() && channelInput.key(name)) return;
+      if (SCREENS[current]) SCREENS[current].key(name, name);
     }
-    ['click', 'dblclick', 'auxclick', 'contextmenu', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel']
-      .forEach(type => window.addEventListener(type, blockPointer, true));
+    startCableMouse({
+      sleepTimer, turnSoundOn, pressKey, openQuickMenu, changeChannel, miniGuide, keybindings, titleSearch,
+      currentScreen: () => (keyList.isOpen() ? 'keyList' : currentScreen()),
+      cancelChannelInput: channelInput.cancel,
+    });
 
     let cursorTimer = 0;
     function showCursor() {

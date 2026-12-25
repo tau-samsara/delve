@@ -87,7 +87,7 @@
       rows: node('div', 'delve-cablebox-guide-rows'),
     };
     const times = node('div', 'delve-cablebox-guide-times');
-    times.append(parts.day, parts.labels, node('span', 'delve-cablebox-guide-arrow'));
+    times.append(parts.day, parts.labels, cableMouseTarget(node('span', 'delve-cablebox-guide-arrow'), { press: scrollLater }));
     function addStyle() {
       if (root.querySelector('.delve-cablebox-guide-rows-style')) return;
       const style = document.createElement('style');
@@ -188,6 +188,7 @@
         const line = node('div', 'delve-cablebox-guide-row');
         const name = node('div', 'delve-cablebox-guide-channel');
         name.classList.toggle('delve-cablebox-guide-channel--on', offset === row && onChannel);
+        cableMouseTarget(name, { point: () => { row = offset; onChannel = true; onDetails(); } });
         const icon = cableChannelIcon(rowChannel, 'delve-cablebox-guide-channel-icon');
         if (icon) name.appendChild(icon);
         const text = node('div', 'delve-cablebox-guide-channel-text');
@@ -212,6 +213,7 @@
           if (!finished) {
             cell.classList.toggle('delve-cablebox-guide-cell--movie', schedule.isMovieTitle(rowChannel, shown.title, onDetails));
             cell.appendChild(node('span', '', shown.title));
+            cableMouseTarget(cell, { point: () => pointAt(offset, shown) });
           }
           if (offset === row && program && shown.start === program.start) cell.classList.add('delve-cablebox-guide-cell--on');
           cells.appendChild(cell);
@@ -226,6 +228,20 @@
       }
       parts.rows.replaceChildren(...rows);
       parts.rows.querySelectorAll('.delve-cablebox-guide-channel-name').forEach(scrollLongCableName);
+    }
+
+    function pointAt(offset, program) {
+      row = offset;
+      onChannel = false;
+      focus = Math.max(program.start, windowStart, Date.now());
+      onDetails();
+    }
+    // The arrow after the times: half an hour later.
+    function scrollLater() {
+      if (isLoading() || windowStart + WINDOW_MS >= lastStart()) return;
+      windowStart += COLUMN_MS;
+      focus = Math.max(focus, windowStart);
+      onDetails();
     }
 
     // Left / Right: the program before or after the highlighted one, scrolling the half-hours at the edges.

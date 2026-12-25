@@ -27,6 +27,7 @@
     };
     return {
       moves, turnPage, select, pageStart,
+      leaveRows: () => { inRows = false; },
       selected: () => selected,
       isInRows: () => inRows,
       hasPages: () => count() > rowsPerPage,

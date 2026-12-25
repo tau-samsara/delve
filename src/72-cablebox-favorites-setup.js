@@ -38,7 +38,9 @@
   display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 1.2); align-self: stretch; box-sizing: border-box; width: calc(var(--u) * 48);
   padding: 0 calc(var(--u) * 2.5); background: var(--cb-program); border: solid var(--cb-text); border-width: 0 var(--cb-edge-width);
 }
-.delve-cablebox-favorites-arrow { width: calc(var(--u) * 1.3); height: calc(var(--u) * 2.8); background: var(--cb-text); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+/* Larger than the arrow drawn in it, for the mouse. */
+.delve-cablebox-favorites-arrow { display: grid; align-items: center; align-self: stretch; width: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 2); margin: 0 calc(var(--u) * -2); }
+.delve-cablebox-favorites-arrow::before { content: ''; height: calc(var(--u) * 2.8); background: var(--cb-text); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .delve-cablebox-favorites-arrow--left { transform: scaleX(-1); }
 .delve-cablebox-favorites-rows { display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); min-height: 0; }
 ${cableListRowCss()}
@@ -63,6 +65,7 @@ ${cableButtonStripCss()}
       return element;
     };
 
+    const sortArrow = (side, direction) => cableMouseTarget(node('span', 'delve-cablebox-favorites-arrow' + side), { press: () => { changeSort(direction); render(); } });
     let screen = null, parts = null, refreshTimer = 0;
     function ensureScreen() {
       if (screen || !document.body) return screen;
@@ -88,8 +91,7 @@ ${cableButtonStripCss()}
         node('div', 'delve-cablebox-favorites-text', 'Select a channel to add or remove it.'));
       const head = node('div', 'delve-cablebox-favorites-head',
         node('span', 'delve-cablebox-favorites-heading', cablePathIcon(cableHeartPath()), 'Channel Selector'),
-        node('div', 'delve-cablebox-favorites-sort', node('span', 'delve-cablebox-favorites-arrow delve-cablebox-favorites-arrow--left'), parts.sort,
-          node('span', 'delve-cablebox-favorites-arrow')));
+        node('div', 'delve-cablebox-favorites-sort', sortArrow(' delve-cablebox-favorites-arrow--left', -1), parts.sort, sortArrow('', 1)));
       screen = node('div', 'delve-cablebox-favorites', node('div', 'delve-cablebox-favorites-panel', bar, info), head, parts.rows,
         node('div', 'delve-cablebox-program-actions', parts.buttons, parts.label, parts.more));
       screen.hidden = true;
@@ -122,9 +124,11 @@ ${cableButtonStripCss()}
       parts.sort.textContent = 'Sort by ' + sort.name;
       const start = rows.pageStart();
       parts.rows.replaceChildren(...channels.slice(start, start + ROWS)
-        .map((channel, offset) => channelRow(channel, rows.isInRows() && start + offset === rows.selected())));
-      parts.buttons.replaceChildren(...buttonNames().map(name => node('div',
-        'delve-cablebox-program-button' + (!rows.isInRows() && name === button ? ' delve-cablebox-program-button--on' : ''), cablePathIcon(BUTTONS[name].icon))));
+        .map((channel, offset) => cableMouseTarget(channelRow(channel, rows.isInRows() && start + offset === rows.selected()),
+          { point: () => { rows.select(start + offset); render(); } })));
+      parts.buttons.replaceChildren(...buttonNames().map(name => cableMouseTarget(node('div',
+        'delve-cablebox-program-button' + (!rows.isInRows() && name === button ? ' delve-cablebox-program-button--on' : ''), cablePathIcon(BUTTONS[name].icon)),
+        { point: () => { rows.leaveRows(); button = name; render(); } })));
       parts.label.textContent = rows.isInRows() ? '' : BUTTONS[button].label;
       parts.more.replaceChildren(...(rows.hasMore() ? [cableMoreIcon()] : []));
     }
