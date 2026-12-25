@@ -83,6 +83,7 @@
             year: year ? String(year) : '',
             description: typeof detail.description === 'string' ? detail.description : '',
             director: typeof detail.director === 'string' ? detail.director : '',
+            imdbId: /^tt\d+$/.test(detail.imdbId) ? detail.imdbId : '',
             stars: Array.isArray(detail.stars) ? detail.stars.filter(star => typeof star === 'string') : [],
             mature: item.mature === true, offTv: item.offAir === true, ...marksOf(item), definition: height instanceof Promise ? null : definitionOf(height),
             movie: isMovie(channel, item, detail),

@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box program view (I in the guide): the guide's top bar and picture, the highlighted program's title, time
-  // slot, channel and rating, its whole description, and a strip of action buttons (Back, Other Airtimes, Watch while it airs or Reminder before, and Favorite).
+  // slot, channel and rating, its whole description, and a strip of action buttons (Back, Other Airtimes, Watch while it airs or Reminder before, Favorite, and its links).
   // Opened without a program it is the channel's own screen, with the channel's whole description,
   // its line-up version and a button to its listings. A marathon's screen has its programs to pick from instead of a description.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
@@ -53,7 +53,9 @@ ${cableButtonStripCss()}`;
       watch: [['path', { d: 'M1 12C4.8 7.9 8.3 6.2 12 6.2S19.2 7.9 23 12c-3.8 4.1-7.3 5.8-11 5.8S4.8 16.1 1 12zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z', fill: 'currentColor', 'fill-rule': 'evenodd', stroke: 'none' }]],
       reminder: [['path', { d: cableBellPath(), fill: 'currentColor', stroke: 'none' }]],
       favorite: [['path', { d: cableHeartPath(), fill: 'currentColor' }]],
+      ...cableLinkIcons(),
     };
+    let links = {};   // the shown program's
     const ACTIONS = {
       back: { get label() { return shown.backLabel; }, press: () => leave() },
       nextPage: { label: 'Next page', press: () => { shown.lineup.turnPage(1); render(); } },
@@ -81,6 +83,7 @@ ${cableButtonStripCss()}`;
         },
         press: () => { favorites.toggle(shown.channel.id); render(); },
       },
+      ...cableLinkActions(() => links),
     };
 
     const node = (tag, className, text) => {
@@ -143,7 +146,7 @@ ${cableButtonStripCss()}`;
     }
     const airing = program => !!program && program.start <= Date.now() && !(program.end <= Date.now());
     const isLater = program => !!program && program.start > Date.now();
-    const buttonNames = () => ['back', ...(shown.lineup && shown.lineup.hasPages() ? ['nextPage', 'previousPage'] : []), shown.program ? 'airtimes' : 'listings', (!shown.program || airing(shown.program)) && 'watch', isLater(shown.program) && 'reminder', 'favorite'].filter(Boolean);
+    const buttonNames = () => ['back', ...(shown.lineup && shown.lineup.hasPages() ? ['nextPage', 'previousPage'] : []), shown.program ? 'airtimes' : 'listings', (!shown.program || airing(shown.program)) && 'watch', isLater(shown.program) && 'reminder', 'favorite', ...Object.keys(links)].filter(Boolean);
     // The description, then the year, director and stars in brackets.
     function description(details) {
       const extras = [];
@@ -157,6 +160,7 @@ ${cableButtonStripCss()}`;
       const { channel, program, lineup } = shown;
       const described = lineup ? lineup.selectedProgram() : program;
       const details = (described && schedule.programDetails(channel, described.title, render)) || {};
+      links = program && !lineup ? cableProgramLinks(details) : {};
       parts.clock.textContent = cableTimeNow();
       parts.title.textContent = described ? described.title : '';
       parts.slot.textContent = described ? cableTimeSlot(described.start, described.end) : '';

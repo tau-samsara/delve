@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.92
+// @version      0.44.93
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -7642,6 +7642,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
             year: year ? String(year) : '',
             description: typeof detail.description === 'string' ? detail.description : '',
             director: typeof detail.director === 'string' ? detail.director : '',
+            imdbId: /^tt\d+$/.test(detail.imdbId) ? detail.imdbId : '',
             stars: Array.isArray(detail.stars) ? detail.stars.filter(star => typeof star === 'string') : [],
             mature: item.mature === true, offTv: item.offAir === true, ...marksOf(item), definition: height instanceof Promise ? null : definitionOf(height),
             movie: isMovie(channel, item, detail),
@@ -8074,7 +8075,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
 
   // ---------------------------------------------------------------------------
   // Cable box program view (I in the guide): the guide's top bar and picture, the highlighted program's title, time
-  // slot, channel and rating, its whole description, and a strip of action buttons (Back, Other Airtimes, Watch while it airs or Reminder before, and Favorite).
+  // slot, channel and rating, its whole description, and a strip of action buttons (Back, Other Airtimes, Watch while it airs or Reminder before, Favorite, and its links).
   // Opened without a program it is the channel's own screen, with the channel's whole description,
   // its line-up version and a button to its listings. A marathon's screen has its programs to pick from instead of a description.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
@@ -8127,7 +8128,9 @@ ${cableButtonStripCss()}`;
       watch: [['path', { d: 'M1 12C4.8 7.9 8.3 6.2 12 6.2S19.2 7.9 23 12c-3.8 4.1-7.3 5.8-11 5.8S4.8 16.1 1 12zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z', fill: 'currentColor', 'fill-rule': 'evenodd', stroke: 'none' }]],
       reminder: [['path', { d: cableBellPath(), fill: 'currentColor', stroke: 'none' }]],
       favorite: [['path', { d: cableHeartPath(), fill: 'currentColor' }]],
+      ...cableLinkIcons(),
     };
+    let links = {};   // the shown program's
     const ACTIONS = {
       back: { get label() { return shown.backLabel; }, press: () => leave() },
       nextPage: { label: 'Next page', press: () => { shown.lineup.turnPage(1); render(); } },
@@ -8155,6 +8158,7 @@ ${cableButtonStripCss()}`;
         },
         press: () => { favorites.toggle(shown.channel.id); render(); },
       },
+      ...cableLinkActions(() => links),
     };
 
     const node = (tag, className, text) => {
@@ -8217,7 +8221,7 @@ ${cableButtonStripCss()}`;
     }
     const airing = program => !!program && program.start <= Date.now() && !(program.end <= Date.now());
     const isLater = program => !!program && program.start > Date.now();
-    const buttonNames = () => ['back', ...(shown.lineup && shown.lineup.hasPages() ? ['nextPage', 'previousPage'] : []), shown.program ? 'airtimes' : 'listings', (!shown.program || airing(shown.program)) && 'watch', isLater(shown.program) && 'reminder', 'favorite'].filter(Boolean);
+    const buttonNames = () => ['back', ...(shown.lineup && shown.lineup.hasPages() ? ['nextPage', 'previousPage'] : []), shown.program ? 'airtimes' : 'listings', (!shown.program || airing(shown.program)) && 'watch', isLater(shown.program) && 'reminder', 'favorite', ...Object.keys(links)].filter(Boolean);
     // The description, then the year, director and stars in brackets.
     function description(details) {
       const extras = [];
@@ -8231,6 +8235,7 @@ ${cableButtonStripCss()}`;
       const { channel, program, lineup } = shown;
       const described = lineup ? lineup.selectedProgram() : program;
       const details = (described && schedule.programDetails(channel, described.title, render)) || {};
+      links = program && !lineup ? cableProgramLinks(details) : {};
       parts.clock.textContent = cableTimeNow();
       parts.title.textContent = described ? described.title : '';
       parts.slot.textContent = described ? cableTimeSlot(described.start, described.end) : '';
@@ -14661,6 +14666,34 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
           keepSetting('cableBoxStartupChannel', chosenId);
         },
       }],
+    };
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box links on the program screen: a button each for the program's Internet Archive page and, when it has one,
+  // its IMDb page. They open in a new browser tab.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // ---------------------------------------------------------------------------
+  // { archive: address, imdb: address }, each only when the program has it.
+  function cableProgramLinks(details) {
+    const { item, imdbId } = details || {}, links = {};
+    if (item && item.id) links.archive = 'https://archive.org/details/' + encodeURIComponent(item.id);
+    if (imdbId) links.imdb = 'https://www.imdb.com/title/' + imdbId + '/';
+    return links;
+  }
+  function cableLinkActions(currentLinks) {
+    const openLink = name => () => window.open(currentLinks()[name], '_blank', 'noopener,noreferrer');
+    return {
+      archive: { label: 'Open this tape on the Internet Archive', press: openLink('archive') },
+      imdb: { label: 'Open this title on IMDb', press: openLink('imdb') },
+    };
+  }
+  // A temple, and the letters IMDb in a box, on a 24-unit square.
+  function cableLinkIcons() {
+    const temple = 'M12 2 21.5 6.4v1.8h-19V6.4zM3.5 9.6h17v1.6h-17zM4.6 12.2h2.2v6H4.6zM9 12.2h2.2v6H9zM12.9 12.2h2.2v6h-2.2zM17.2 12.2h2.2v6h-2.2zM3.5 19.2h17v2.6h-17z';
+    const letters = 'M4.3 9.2v5.6M7 14.8V9.2l2.2 3.4 2.2-3.4v5.6M14.1 9.2v5.6h.7c2.4 0 2.4-5.6 0-5.6zM18.7 9.2v5.6h.7c2 0 2-3.4 0-3.4h-.7';
+    return {
+      archive: [['path', { d: temple, fill: 'currentColor', stroke: 'none' }]],
+      imdb: [['rect', { x: 0.9, y: 5.4, width: 22.2, height: 13.2, rx: 2, 'stroke-width': 1.5 }], ['path', { d: letters, 'stroke-width': 1.5 }]],
     };
   }
 })();
