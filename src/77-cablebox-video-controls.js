@@ -17,7 +17,7 @@
   color: var(--cb-info-text); font: var(--cb-weight) var(--cb-size-text) / 1 var(--cb-font); white-space: nowrap;
 }
 /* Any other Cable box screen covers it. */
-.delve-cablebox-scrub[hidden], body:has(> [class^="delve-cablebox-"]:not(.delve-cablebox-volume, .delve-cablebox-hold, .delve-cablebox-scrub, [hidden])) > .delve-cablebox-scrub { display: none; }
+.delve-cablebox-scrub[hidden], body:has(> [class^="delve-cablebox-"]:not(.delve-cablebox-volume, .delve-cablebox-status, .delve-cablebox-scrub, [hidden])) > .delve-cablebox-scrub { display: none; }
 .delve-cablebox-scrub-top { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 3); height: var(--row); padding: 0 calc(var(--u) * 1.4) 0 calc(var(--u) * 1); background: var(--cell); border-radius: var(--round) var(--round) 0 0; }
 .delve-cablebox-scrub-title { min-width: 0; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-scrub-live { flex: none; display: flex; align-items: center; gap: 0.45em; }

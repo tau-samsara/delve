@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.83
+// @version      0.44.84
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -1722,7 +1722,7 @@ html.delve-cablebox {
 html.delve-cablebox.delve-cablebox-aspect { --cb-width: min(100vw, 100vh * var(--cb-aspect)); --cb-height: min(100vh, 100vw / var(--cb-aspect)); }
 html.delve-cablebox body { visibility: hidden !important; }
 html.delve-cablebox body > [class^="delve-cablebox-"] { text-shadow: var(--cb-text-shadow); }   /* not the one the site's theme puts on body */
-html.delve-cablebox body > :is(.delve-cablebox-volume, .delve-cablebox-hold) { text-shadow: none; }
+html.delve-cablebox body > :is(.delve-cablebox-volume, .delve-cablebox-status) { text-shadow: none; }
 .delve-cablebox-icons { display: inline-flex; align-items: center; gap: 0.2em; }
 .delve-cablebox-badge { flex: none; height: 1.12em; filter: drop-shadow(var(--cb-text-shadow)); }
 :is(.delve-cablebox-icons, .delve-cablebox-badge)[hidden] { display: none; }
@@ -1854,6 +1854,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       watch: watchChannel, changed: () => [guide, miniGuide, programView, mainMenu].forEach(screen => screen.render()),
     });
     const audioSetup = startCableAudioSetup({ keepSetting, onChange: () => mainMenu.render(), openAdvanced: () => mainMenu.openSubpage('advancedAudio') });
+    const subtitles = startCableSubtitles({ showStatus: audioSetup.showStatus });
     const mainMenu = startCableMainMenu({
       palettes: cableBoxPalettes(), keptPalette: keptPaletteKey, previewPalette: showPalette,
       keepPalette: key => keepSetting('cableBoxPalette', key),
@@ -1861,7 +1862,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       changeAspect: key => { aspectKey = key; showAspect(key); keepSetting('cableBoxAspect', key); },
       isClock24: () => root.classList.contains('delve-cablebox-clock24'),
       changeClock24: on => { showClock24(on); keepSetting('clock24', on); },
-      sleepTimer, guideSettings: guideSetup.settings, reminderSettings: reminders.settings, commentSettings: commentsAndReactions.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings,
+      sleepTimer, guideSettings: guideSetup.settings, reminderSettings: reminders.settings, commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings,
       openTitleSearch: () => titleSearch.open(), openGuide: () => switchTo(guide), openChannelList: () => channelList.open(),
       openFavoritesSetup: () => favoritesSetup.open(), openKeybindings: () => keybindings.open(),
     });
@@ -2014,6 +2015,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       if (document.querySelector('.stage-video') !== watchedVideo) guardHiddenChannel();
       volume.refresh();
       audioSetup.refresh();
+      subtitles.refresh();
     }).observe(root, { childList: true, subtree: true });
 
     // The site has a TAP FOR SOUND button (unseen here) while the browser blocks sound; the first click or key presses it.
@@ -2045,6 +2047,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       nextFavorite,
       lastChannel: goToLastChannel,
       holdLevel: audioSetup.pressHoldKey,
+      subtitles: subtitles.pressKey,
     };
     function openQuickMenu() {
       channelInput.cancel();
@@ -8477,7 +8480,7 @@ ${cableButtonStripCss()}`;
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, reminderSettings, commentSettings, audioSettings, advancedAudioSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, reminderSettings, commentSettings, subtitleSettings, audioSettings, advancedAudioSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
@@ -8570,6 +8573,7 @@ ${cableButtonStripCss()}`;
           get chosen() { return sleepTimer.chosenIndex(); }, change: sleepTimer.choose },
         { name: 'Keybindings', about: 'Change the keys of your cable box.', pressLabel: 'Change', press: () => openKeybindings() },
         ...reminderSettings,
+        ...subtitleSettings,
       ] },
       comments: { heading: 'Comments and Reactions', icon: WRENCH, back: 'setup', buttons: commentSettings },
       audio: { heading: 'Audio Setup', icon: WRENCH, back: 'setup', buttons: audioSettings },
@@ -13148,7 +13152,7 @@ ${cableButtonStripCss()}
   color: var(--cb-info-text); font: var(--cb-weight) var(--cb-size-text) / 1 var(--cb-font); white-space: nowrap;
 }
 /* Any other Cable box screen covers it. */
-.delve-cablebox-scrub[hidden], body:has(> [class^="delve-cablebox-"]:not(.delve-cablebox-volume, .delve-cablebox-hold, .delve-cablebox-scrub, [hidden])) > .delve-cablebox-scrub { display: none; }
+.delve-cablebox-scrub[hidden], body:has(> [class^="delve-cablebox-"]:not(.delve-cablebox-volume, .delve-cablebox-status, .delve-cablebox-scrub, [hidden])) > .delve-cablebox-scrub { display: none; }
 .delve-cablebox-scrub-top { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 3); height: var(--row); padding: 0 calc(var(--u) * 1.4) 0 calc(var(--u) * 1); background: var(--cell); border-radius: var(--round) var(--round) 0 0; }
 .delve-cablebox-scrub-title { min-width: 0; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-scrub-live { flex: none; display: flex; align-items: center; gap: 0.45em; }
@@ -13380,6 +13384,7 @@ ${cableButtonStripCss()}
       { id: 'start', group: WATCHING, name: 'Go to Start', keys: ['[', 'Home'] },
       { id: 'live', group: WATCHING, name: 'Go to Live', keys: [']', 'End'] },
       { id: 'holdLevel', group: WATCHING, name: 'Hold Level', keys: ['H', null] },
+      { id: 'subtitles', group: WATCHING, name: 'Subtitles', keys: ['C', null] },
       { id: 'up', as: 'ArrowUp', group: MENUS, name: 'Up', keys: ['W', 'ArrowUp'], required: true },
       { id: 'down', as: 'ArrowDown', group: MENUS, name: 'Down', keys: ['S', 'ArrowDown'], required: true },
       { id: 'left', as: 'ArrowLeft', group: MENUS, name: 'Left', keys: ['A', 'ArrowLeft'], required: true },
@@ -13649,7 +13654,7 @@ ${cableButtonStripCss()}
     return {
       watching: { name: 'Watching', lines: [['Channel up', 'channelUp'], ['Channel down', 'channelDown'], ['Type a channel', DIGITS], ['Mini-guide', 'miniGuide'],
         ['Guide', 'guide'], ['Banner', 'banner'], ['Next favorite', 'nextFavorite'], ['Last channel', 'lastChannel'], ['Pause / play', 'pause'], ['Back 15 seconds', 'rewind'],
-        ['Forward 15 seconds', 'forward'], ['Go to start', 'start'], ['Go to live', 'live'], ['Hold level', 'holdLevel'], QUICK_MENU, ...VOLUME] },
+        ['Forward 15 seconds', 'forward'], ['Go to start', 'start'], ['Go to live', 'live'], ['Hold level', 'holdLevel'], ['Subtitles', 'subtitles'], QUICK_MENU, ...VOLUME] },
       guide: { name: 'Guide', lines: [...guideKeys, ['Favorites / all', 'favorites'], ['Close', ESC], QUICK_MENU, ...VOLUME] },
       miniGuide: { name: 'Mini-Guide', lines: [...guideKeys, ['Full guide', 'guide'], ['Close', ESC], QUICK_MENU, ...VOLUME] },
       quickMenu: { name: 'Quick Menu', lines: [...BUTTONS, ['Close', ESC], ...VOLUME] },
@@ -14156,14 +14161,10 @@ html.delve-cablebox .popup-bubble-user { color: var(--cb-highlight); }
     }
     let lastPress = Promise.resolve();   // one at a time: they share the site's panel
 
-    // The height of whatever covers the bottom of the picture.
     function liftAboveBars() {
       const wrap = document.querySelector('.popup-comments, .reaction-animator') && document.querySelector('.stage-video-wrap');
       if (!wrap) return;
-      const pictureBottom = wrap.getBoundingClientRect().bottom;
-      const heights = [...document.querySelectorAll('body > :is(.delve-cablebox-banner, .delve-cablebox-mini, .delve-cablebox-scrub)')]
-        .map(bar => bar.getBoundingClientRect()).filter(box => box.height > 0).map(box => pictureBottom - box.top);
-      root.style.setProperty('--cb-bars-height', Math.max(0, ...heights) + 'px');
+      root.style.setProperty('--cb-bars-height', cableCoveredHeight(wrap, '.delve-cablebox-banner, .delve-cablebox-mini, .delve-cablebox-scrub') + 'px');
     }
 
     const offOrOn = [{ key: false }, { key: true }];
@@ -14194,6 +14195,13 @@ html.delve-cablebox .popup-bubble-user { color: var(--cb-highlight); }
       ],
     };
   }
+  // The height of whichever of these covers the bottom of the picture.
+  function cableCoveredHeight(wrap, bars) {
+    const pictureBottom = wrap.getBoundingClientRect().bottom;
+    const heights = [...document.querySelectorAll('body > :is(' + bars + ')')]
+      .map(bar => bar.getBoundingClientRect()).filter(box => box.height > 0).map(box => pictureBottom - box.top);
+    return Math.max(0, ...heights);
+  }
   // ---------------------------------------------------------------------------
   // Cable box Audio Setup (a page of the Setup menu): the Audio tweaks switch and its basic settings, shared with the normal site's
   // AUDIO panel. The Hold Level key (H) also shows its status at the top left, like the volume. The sound itself is the work of the audio files, 04 to 13.
@@ -14201,14 +14209,14 @@ html.delve-cablebox .popup-bubble-user { color: var(--cb-highlight); }
   // ---------------------------------------------------------------------------
   function startCableAudioSetup({ keepSetting, onChange, openAdvanced }) {
     const SHOW_MS = 3000;
-    const HOLD_CSS = `
-.delve-cablebox-hold {
+    const STATUS_CSS = `
+.delve-cablebox-status {
   --u: var(--cb-u);
   position: fixed; left: calc(var(--cb-left) + var(--u) * 3); top: calc(var(--cb-top) + var(--u) * 3); z-index: 2147483647;
   visibility: visible !important; pointer-events: none; color: #2f3; font: var(--cb-weight) calc(var(--u) * 5) / 1.2 var(--cb-font); text-align: left;
 }
-.delve-cablebox-hold[hidden], html:is(.delve-cablebox-guide-open, .delve-cablebox-main-open, .delve-cablebox-program-open) .delve-cablebox-hold { display: none; }
-.delve-cablebox-hold-detail { font-size: var(--cb-size-text); }
+.delve-cablebox-status[hidden], html:is(.delve-cablebox-guide-open, .delve-cablebox-main-open, .delve-cablebox-program-open) .delve-cablebox-status { display: none; }
+.delve-cablebox-status-detail { font-size: var(--cb-size-text); }
 `;
     const BOOSTS = Array.from({ length: 15 }, (_, step) => 50 + step * 25);   // percent
     cableAudioChanged = onChange;
@@ -14240,28 +14248,33 @@ html.delve-cablebox .popup-bubble-user { color: var(--cb-highlight); }
       change: () => toggleLevelHold(),
     };
 
-    let holdStatus = null, holdTitle, holdDetail, hideTimer = 0;
-    function ensureHoldStatus() {
-      if (holdStatus) return;
+    let statusDisplay = null, statusTitle, statusDetail, hideTimer = 0;
+    function ensureStatus() {
+      if (statusDisplay) return;
       const style = document.createElement('style');
-      style.textContent = HOLD_CSS;
+      style.textContent = STATUS_CSS;
       root.appendChild(style);
       const part = className => { const element = document.createElement('div'); element.className = className; return element; };
-      holdStatus = part('delve-cablebox-hold');
-      holdTitle = part('delve-cablebox-hold-title');
-      holdDetail = part('delve-cablebox-hold-detail');
-      holdStatus.append(holdTitle, holdDetail);
-      document.body.appendChild(holdStatus);
+      statusDisplay = part('delve-cablebox-status');
+      statusTitle = part('delve-cablebox-status-title');
+      statusDetail = part('delve-cablebox-status-detail');
+      statusDisplay.append(statusTitle, statusDetail);
+      document.body.appendChild(statusDisplay);
     }
     function pressHoldKey() {
       const possible = !!levelHold || canHold();
       toggleLevelHold();
-      ensureHoldStatus();
-      holdTitle.textContent = possible ? 'LEVEL HOLD ' + (levelHold ? 'ON' : 'OFF') : 'LEVEL HOLD';
-      holdDetail.textContent = !possible ? 'NEEDS VOLUME LEVELING RUNNING' : levelHold ? formatGainDb(levelers.tape.gainDb) : '';
-      holdStatus.hidden = false;
+      showStatus(possible ? 'LEVEL HOLD ' + (levelHold ? 'ON' : 'OFF') : 'LEVEL HOLD',
+        !possible ? 'NEEDS VOLUME LEVELING RUNNING' : levelHold ? formatGainDb(levelers.tape.gainDb) : '');
+    }
+    // Also used by the subtitles.
+    function showStatus(title, detail = '') {
+      ensureStatus();
+      statusTitle.textContent = title;
+      statusDetail.textContent = detail;
+      statusDisplay.hidden = false;
       clearTimeout(hideTimer);
-      hideTimer = setTimeout(() => { holdStatus.hidden = true; }, SHOW_MS);
+      hideTimer = setTimeout(() => { statusDisplay.hidden = true; }, SHOW_MS);
     }
 
     // A boost set in finer steps on the normal site keeps its place in the list.
@@ -14307,6 +14320,7 @@ html.delve-cablebox .popup-bubble-user { color: var(--cb-highlight); }
       refresh,
       resumeSound,
       pressHoldKey,
+      showStatus,
       advancedSettings: cableAdvancedAudioSettings({ change, aboutWith }),
       settings: [
         offOrOn('Audio Tweaks', 'Turn the audio settings on this page on or off.', 'audioOn'),
@@ -14368,5 +14382,103 @@ html.delve-cablebox .popup-bubble-user { color: var(--cb-highlight); }
       offOrOn('Pseudo-Stereo', 'Spread a mono tape across both speakers.', 'pseudoStereo'),
       number('Audio Sync', 'Move the sound earlier (-) or later (+) to match the picture.', 'syncMs', SYNC_RANGE, signed(' ms'), () => resyncAudioStream(SYNC_IDLE_MS)),
     ];
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box subtitles: the site's own, drawn like closed captions (white typewriter text on black) over the full picture,
+  // above the banner, mini-guide, scrub bar or volume. The Subtitles key (C) and Cable Box Setup turn them on and off.
+  // On or off and the size are the site's own settings.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function startCableSubtitles({ showStatus }) {
+    const REFRESH_MS = 250;
+    const ON_KEY = 'spelunkr-subtitles', SIZE_KEY = 'spelunkr-caption-size';   // the site's
+    const SITE_BUTTON = '#stage-key-cc', SITE_PANEL = '#stage-key-cc-panel';
+    const SIZES = [['s', 'Small'], ['m', 'Medium'], ['l', 'Large'], ['xl', 'Extra Large']];
+    const SUBTITLES_CSS = `
+html.delve-cablebox-subtitles:not(.delve-cablebox-guide-open, .delve-cablebox-main-open, .delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) .stage-video-wrap > .subtitles {
+  visibility: visible !important;
+}
+html.delve-cablebox .stage-video-wrap > .subtitles { left: 6%; right: 6%; bottom: calc(var(--cb-subtitles-lift, 0px) + var(--cb-u) * 6) !important; }
+html.delve-cablebox .stage-video-wrap > .subtitles > .subtitle-line {
+  display: inline; padding: 0.08em 0.5em; background: #000; text-shadow: none;
+  font: bold calc(var(--cb-u) * var(--cb-subtitles-size)) / 1.3 "Courier New", Courier, monospace !important; letter-spacing: normal;
+}
+html.delve-cablebox-subtitles .stage-video-wrap[data-subtitles] .popup-bubble { bottom: calc(var(--cb-bars-height, 0px) + var(--cb-u) * 26) !important; }   /* clear of the subtitles */
+html[data-delve-subtitles="s"] { --cb-subtitles-size: 3.6; }
+html[data-delve-subtitles="m"] { --cb-subtitles-size: 4.6; }
+html[data-delve-subtitles="l"] { --cb-subtitles-size: 5.8; }
+html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
+`;
+    const style = document.createElement('style');
+    style.textContent = SUBTITLES_CSS;
+    root.appendChild(style);
+
+    function siteSetting(name) {
+      try { return localStorage.getItem(name); } catch (e) { return null; }
+    }
+    function keepOnSite(name, value) {
+      try { localStorage.setItem(name, value); } catch (e) { /* storage blocked: until the reload */ }
+    }
+    let isOn = siteSetting(ON_KEY) !== 'off';
+    let size = SIZES.some(([key]) => key === siteSetting(SIZE_KEY)) ? siteSetting(SIZE_KEY) : 'm';
+
+    // The site reads its setting once, when it starts. If that was off, its CC button, there only for a subtitled program, has to be pressed.
+    let offOnSite = !isOn, isPressing = false;
+    async function pressSiteButton() {
+      const button = document.querySelector(SITE_BUTTON);
+      if (!button) return;
+      isPressing = true;
+      if (!document.querySelector(SITE_PANEL)) button.click();
+      const sizeButton = await cableElementAppears(SITE_PANEL + ' [data-size="' + size + '"]');
+      if (sizeButton) sizeButton.click();
+      else console.warn('[delve] ' + SITE_PANEL + ' not found; Cable box subtitles show after a reload');
+      if (document.querySelector(SITE_PANEL)) button.click();
+      offOnSite = false;
+      isPressing = false;
+      if (!isOn) keepOnSite(ON_KEY, 'off');   // turned off meanwhile
+    }
+    function refresh() {
+      if (isOn && offOnSite && !isPressing) pressSiteButton();
+    }
+
+    function liftAboveBars() {
+      const wrap = document.querySelector('.stage-video-wrap');
+      if (wrap && wrap.querySelector('.subtitles')) root.style.setProperty('--cb-subtitles-lift',
+        cableCoveredHeight(wrap, '.delve-cablebox-banner, .delve-cablebox-mini, .delve-cablebox-scrub, .delve-cablebox-volume:not(.delve-cablebox-volume--muted)') + 'px');
+    }
+    let liftTimer = 0;
+    function apply() {
+      root.classList.toggle('delve-cablebox-subtitles', isOn);
+      root.dataset.delveSubtitles = size;
+      clearInterval(liftTimer);
+      if (isOn) liftTimer = setInterval(liftAboveBars, REFRESH_MS);
+      refresh();
+    }
+    apply();
+
+    function turn(on) {
+      isOn = on;
+      keepOnSite(ON_KEY, isOn ? 'on' : 'off');
+      apply();
+    }
+    return {
+      refresh,
+      pressKey: () => {
+        turn(!isOn);
+        showStatus(isOn ? 'CC ON' : 'CC OFF');
+      },
+      settings: [{
+        name: 'Subtitles', about: 'Show subtitles for programs that have them, and choose their size.',
+        choices: ['Off', ...SIZES.map(([, name]) => name)],
+        get chosen() { return isOn ? SIZES.findIndex(([key]) => key === size) + 1 : 0; },
+        change: index => {
+          if (index > 0) {
+            size = SIZES[index - 1][0];
+            keepOnSite(SIZE_KEY, size);
+          }
+          turn(index > 0);
+        },
+      }],
+    };
   }
 })();

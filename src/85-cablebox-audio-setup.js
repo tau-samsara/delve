@@ -5,14 +5,14 @@
   // ---------------------------------------------------------------------------
   function startCableAudioSetup({ keepSetting, onChange, openAdvanced }) {
     const SHOW_MS = 3000;
-    const HOLD_CSS = `
-.delve-cablebox-hold {
+    const STATUS_CSS = `
+.delve-cablebox-status {
   --u: var(--cb-u);
   position: fixed; left: calc(var(--cb-left) + var(--u) * 3); top: calc(var(--cb-top) + var(--u) * 3); z-index: 2147483647;
   visibility: visible !important; pointer-events: none; color: #2f3; font: var(--cb-weight) calc(var(--u) * 5) / 1.2 var(--cb-font); text-align: left;
 }
-.delve-cablebox-hold[hidden], html:is(.delve-cablebox-guide-open, .delve-cablebox-main-open, .delve-cablebox-program-open) .delve-cablebox-hold { display: none; }
-.delve-cablebox-hold-detail { font-size: var(--cb-size-text); }
+.delve-cablebox-status[hidden], html:is(.delve-cablebox-guide-open, .delve-cablebox-main-open, .delve-cablebox-program-open) .delve-cablebox-status { display: none; }
+.delve-cablebox-status-detail { font-size: var(--cb-size-text); }
 `;
     const BOOSTS = Array.from({ length: 15 }, (_, step) => 50 + step * 25);   // percent
     cableAudioChanged = onChange;
@@ -44,28 +44,33 @@
       change: () => toggleLevelHold(),
     };
 
-    let holdStatus = null, holdTitle, holdDetail, hideTimer = 0;
-    function ensureHoldStatus() {
-      if (holdStatus) return;
+    let statusDisplay = null, statusTitle, statusDetail, hideTimer = 0;
+    function ensureStatus() {
+      if (statusDisplay) return;
       const style = document.createElement('style');
-      style.textContent = HOLD_CSS;
+      style.textContent = STATUS_CSS;
       root.appendChild(style);
       const part = className => { const element = document.createElement('div'); element.className = className; return element; };
-      holdStatus = part('delve-cablebox-hold');
-      holdTitle = part('delve-cablebox-hold-title');
-      holdDetail = part('delve-cablebox-hold-detail');
-      holdStatus.append(holdTitle, holdDetail);
-      document.body.appendChild(holdStatus);
+      statusDisplay = part('delve-cablebox-status');
+      statusTitle = part('delve-cablebox-status-title');
+      statusDetail = part('delve-cablebox-status-detail');
+      statusDisplay.append(statusTitle, statusDetail);
+      document.body.appendChild(statusDisplay);
     }
     function pressHoldKey() {
       const possible = !!levelHold || canHold();
       toggleLevelHold();
-      ensureHoldStatus();
-      holdTitle.textContent = possible ? 'LEVEL HOLD ' + (levelHold ? 'ON' : 'OFF') : 'LEVEL HOLD';
-      holdDetail.textContent = !possible ? 'NEEDS VOLUME LEVELING RUNNING' : levelHold ? formatGainDb(levelers.tape.gainDb) : '';
-      holdStatus.hidden = false;
+      showStatus(possible ? 'LEVEL HOLD ' + (levelHold ? 'ON' : 'OFF') : 'LEVEL HOLD',
+        !possible ? 'NEEDS VOLUME LEVELING RUNNING' : levelHold ? formatGainDb(levelers.tape.gainDb) : '');
+    }
+    // Also used by the subtitles.
+    function showStatus(title, detail = '') {
+      ensureStatus();
+      statusTitle.textContent = title;
+      statusDetail.textContent = detail;
+      statusDisplay.hidden = false;
       clearTimeout(hideTimer);
-      hideTimer = setTimeout(() => { holdStatus.hidden = true; }, SHOW_MS);
+      hideTimer = setTimeout(() => { statusDisplay.hidden = true; }, SHOW_MS);
     }
 
     // A boost set in finer steps on the normal site keeps its place in the list.
@@ -111,6 +116,7 @@
       refresh,
       resumeSound,
       pressHoldKey,
+      showStatus,
       advancedSettings: cableAdvancedAudioSettings({ change, aboutWith }),
       settings: [
         offOrOn('Audio Tweaks', 'Turn the audio settings on this page on or off.', 'audioOn'),

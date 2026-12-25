@@ -4,6 +4,18 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.84] - 2026-12-25
+
+### Added
+
+- Cable box: subtitles, for the programs and ads that have them, as white typewriter text on black over the full picture. They move up when the banner, mini-guide, scrub bar or volume shows.
+- Cable box: C turns subtitles on and off while watching. The key can be changed on the Keybindings page.
+- Cable Box Setup: Subtitles turns them off or picks a size: Small, Medium, Large or Extra Large. This is the site's own setting, so subtitles are on unless they were turned off there.
+
+### Changed
+
+- Cable box: viewers' comments sit higher while a program has subtitles.
+
 ## [0.44.83] - 2026-12-25
 
 ### Added

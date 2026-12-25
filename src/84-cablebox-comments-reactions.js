@@ -57,14 +57,10 @@ html.delve-cablebox .popup-bubble-user { color: var(--cb-highlight); }
     }
     let lastPress = Promise.resolve();   // one at a time: they share the site's panel
 
-    // The height of whatever covers the bottom of the picture.
     function liftAboveBars() {
       const wrap = document.querySelector('.popup-comments, .reaction-animator') && document.querySelector('.stage-video-wrap');
       if (!wrap) return;
-      const pictureBottom = wrap.getBoundingClientRect().bottom;
-      const heights = [...document.querySelectorAll('body > :is(.delve-cablebox-banner, .delve-cablebox-mini, .delve-cablebox-scrub)')]
-        .map(bar => bar.getBoundingClientRect()).filter(box => box.height > 0).map(box => pictureBottom - box.top);
-      root.style.setProperty('--cb-bars-height', Math.max(0, ...heights) + 'px');
+      root.style.setProperty('--cb-bars-height', cableCoveredHeight(wrap, '.delve-cablebox-banner, .delve-cablebox-mini, .delve-cablebox-scrub') + 'px');
     }
 
     const offOrOn = [{ key: false }, { key: true }];
@@ -94,4 +90,11 @@ html.delve-cablebox .popup-bubble-user { color: var(--cb-highlight); }
         setting('Reactions', 'Show viewers\' reactions over the picture.', 'reactions', 'cableBoxReactions'),
       ],
     };
+  }
+  // The height of whichever of these covers the bottom of the picture.
+  function cableCoveredHeight(wrap, bars) {
+    const pictureBottom = wrap.getBoundingClientRect().bottom;
+    const heights = [...document.querySelectorAll('body > :is(' + bars + ')')]
+      .map(bar => bar.getBoundingClientRect()).filter(box => box.height > 0).map(box => pictureBottom - box.top);
+    return Math.max(0, ...heights);
   }
