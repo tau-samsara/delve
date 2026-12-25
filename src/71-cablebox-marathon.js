@@ -27,7 +27,7 @@
 .delve-cablebox-program .delve-cablebox-program-info--marathon > .delve-cablebox-program-title { grid-area: 1 / 1; display: block; white-space: nowrap; }
 .delve-cablebox-program-info--marathon > .delve-cablebox-program-channel { grid-area: 1 / 2; white-space: nowrap; }
 .delve-cablebox-program-info--marathon > .delve-cablebox-program-slot { grid-area: 2 / 1 / auto / -1; }
-.delve-cablebox-program-info--marathon > .delve-cablebox-program-mature { grid-area: 2 / 2; justify-self: end; }
+.delve-cablebox-program-info--marathon > .delve-cablebox-program-icons { grid-area: 2 / 2; justify-self: end; }
 .delve-cablebox-program-about { grid-column: 1 / 3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 ${cableListRowCss()}`;
   }

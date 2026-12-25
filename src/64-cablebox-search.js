@@ -44,8 +44,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
 .delve-cablebox-search-info-title { color: var(--cb-highlight); }
 .delve-cablebox-search-info-channel { text-align: right; }
 .delve-cablebox-search-info-desc { grid-column: 1 / 3; }
-.delve-cablebox-search-mature { justify-self: end; }
-.delve-cablebox-search-mature[hidden] { display: none; }
+.delve-cablebox-search-icons { justify-self: end; }
 .delve-cablebox-search-heads, .delve-cablebox-search-body { display: grid; grid-template-columns: var(--search-columns); min-height: 0; }
 .delve-cablebox-search-heads { align-items: center; background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider); }
 .delve-cablebox-search-heads > span { padding-left: calc(var(--u) * 0.7); border-left: var(--cb-tick-width) solid; line-height: calc(var(--u) * 4); }
@@ -98,7 +97,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
         title: node('div', 'delve-cablebox-search-info-title'),
         channel: node('div', 'delve-cablebox-search-info-channel'),
         slot: node('div', 'delve-cablebox-search-info-slot'),
-        mature: cableMatureIcon('delve-cablebox-search-mature'),
+        icons: createCableProgramIcons('delve-cablebox-search-icons'),
         desc: node('div', 'delve-cablebox-search-info-desc'),
         text: node('div', 'delve-cablebox-search-text'),
         results: node('div', 'delve-cablebox-search-results'),
@@ -112,7 +111,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       const bar = node('div', 'delve-cablebox-search-bar');
       bar.append(node('span', 'delve-cablebox-search-name', 'Spelunkr'), heading, parts.clock, logo);
       const info = node('div', 'delve-cablebox-search-info');
-      info.append(parts.title, parts.channel, parts.slot, parts.mature, parts.desc);
+      info.append(parts.title, parts.channel, parts.slot, parts.icons.element, parts.desc);
       const heads = node('div', 'delve-cablebox-search-heads');
       heads.append(node('div'), node('span', '', 'Title'), node('span', '', 'Results'));
 
@@ -197,7 +196,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     function renderInfo() {
       const entry = onResults ? results[resultIndex] : null;
       const details = entry && schedule.programDetails(entry.channel, entry.title, render);
-      parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property
+      parts.icons.show(details);
       if (!entry) {
         parts.title.textContent = 'Title: ' + text;
         parts.channel.textContent = '';

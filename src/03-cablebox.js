@@ -40,7 +40,9 @@ html.delve-cablebox.delve-cablebox-aspect { --cb-width: min(100vw, 100vh * var(-
 html.delve-cablebox body { visibility: hidden !important; }
 html.delve-cablebox body > [class^="delve-cablebox-"] { text-shadow: var(--cb-text-shadow); }   /* not the one the site's theme puts on body */
 html.delve-cablebox body > .delve-cablebox-volume { text-shadow: none; }
-.delve-cablebox-mature-icon { width: 1.41em; height: 1.12em; filter: drop-shadow(var(--cb-text-shadow)); }
+.delve-cablebox-icons { display: inline-flex; align-items: center; gap: 0.2em; }
+.delve-cablebox-badge { flex: none; height: 1.12em; filter: drop-shadow(var(--cb-text-shadow)); }
+:is(.delve-cablebox-icons, .delve-cablebox-badge)[hidden] { display: none; }
 .delve-cablebox-more-icon { width: calc(var(--cb-u) * 3.6); height: calc(var(--cb-u) * 3.6); filter: drop-shadow(var(--cb-text-shadow)); }
 /* The name sits a little above the clock's line. */
 :is(.delve-cablebox-guide-name, .delve-cablebox-main-name, .delve-cablebox-program-name, .delve-cablebox-list-name, .delve-cablebox-favorites-name, .delve-cablebox-search-name) {
@@ -105,7 +107,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
           }));
         });
     }
-    const schedule = startCableSchedule(getJSON);
+    let subtitlesPath = '';
+    const schedule = startCableSchedule(getJSON, () => subtitlesPath);
     const banner = startCableBanner(schedule);
     let dialOrder = null;   // [{ id, dial, name, versions, description, color, logomark, family }] in dial order
     const visibleChannels = () => (dialOrder ? dialOrder.filter(channel => hiddenChannelIds().indexOf(channel.id) === -1) : []);
@@ -189,6 +192,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     });
     getJSON(LINEUP_URL)
       .then(lineup => {
+        subtitlesPath = typeof lineup.subtitles === 'string' ? lineup.subtitles : '';
         dialOrder = lineup.channels
           .filter(channel => channel && typeof channel.id === 'string' && Number.isInteger(channel.dial) && !channel.comingSoon)
           .sort((a, b) => a.dial - b.dial)

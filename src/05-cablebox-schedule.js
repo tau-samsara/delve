@@ -3,8 +3,11 @@
   // (every program's card is opened: a marathon's card lists its programs), plus program details from data.spelunkr.tv.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableSchedule(getJSON) {
+  function startCableSchedule(getJSON, subtitlesPath) {
     const DATA_BASE = 'https://data.spelunkr.tv/';
+    const marksFor = createCableProgramMarks(getJSON, DATA_BASE, subtitlesPath);
+    const tapeHeight = createCableTapeHeights(getJSON);
+    const definitionOf = height => (height > 0 ? cableDefinitions().find(({ fromLines }) => height >= fromLines).name : '');
     const SCHEDULE_URL = '/schedule?delve-schedule';   // the marker keeps Delve out of the frame
     const AHEAD_MS = 24 * 3600 * 1000;
     const STALE_MS = 30 * 60 * 1000;
@@ -35,7 +38,8 @@
       waitingByProgram.delete(key);
     }
 
-    // { year, description, director, stars, mature, movie } from the channel's data.spelunkr.tv details, or null until found.
+    // { year, description, director, stars, mature, isNew, subtitled, definition, movie } from the channel's data.spelunkr.tv details, or null until found.
+    // definition is a cableDefinitions() name or '' (unknown), and null while archive.org is asked.
     const detailsByProgram = new Map(), versionFiles = new Map();
     let warnedDetails = false;
     function versionData(version) {
@@ -47,9 +51,10 @@
     }
     function programDetails(channel, title, onFound) {
       const key = channel.id + '\n' + title;
-      if (detailsByProgram.get(key)) return detailsByProgram.get(key);
+      const known = detailsByProgram.get(key);
+      if (known && known.definition !== null) return known;
       if (onFound) waitingByProgram.set(key, (waitingByProgram.get(key) || new Set()).add(onFound));
-      if (detailsByProgram.has(key)) return null;
+      if (detailsByProgram.has(key)) return known;
       detailsByProgram.set(key, null);
       const now = Date.now();
       const notYetInEffect = version => (version.effectiveAtMs <= now ? 0 : 1);
@@ -57,18 +62,23 @@
         .sort((a, b) => notYetInEffect(a) - notYetInEffect(b) || b.v - a.v);
       (async () => {
         for (const version of versions) {
-          const [manifest, details] = await versionData(version);
+          const [[manifest, details], marksOf] = await Promise.all([versionData(version), marksFor(version)]);
           const index = (manifest.items || []).findIndex(item => item.title === title);
           if (index === -1) continue;
           const item = manifest.items[index], detail = (details.items || [])[index] || {};
           const year = item.year || detail.year;
-          detailsByProgram.set(key, {
+          const height = tapeHeight(item);
+          const program = {
             year: year ? String(year) : '',
             description: typeof detail.description === 'string' ? detail.description : '',
             director: typeof detail.director === 'string' ? detail.director : '',
             stars: Array.isArray(detail.stars) ? detail.stars.filter(star => typeof star === 'string') : [],
-            mature: item.mature === true, movie: isMovie(channel, item, detail),
-          });
+            mature: item.mature === true, ...marksOf(item), definition: height instanceof Promise ? null : definitionOf(height),
+            movie: isMovie(channel, item, detail),
+          };
+          detailsByProgram.set(key, program);
+          tellWaiting(key);
+          program.definition = definitionOf(await height);
           tellWaiting(key);
           return;
         }

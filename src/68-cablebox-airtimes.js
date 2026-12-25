@@ -68,7 +68,7 @@
         clock: node('span', 'delve-cablebox-airtimes-clock'),
         title: node('div', 'delve-cablebox-program-title'),
         slot: node('div', 'delve-cablebox-program-slot'),
-        mature: cableMatureIcon('delve-cablebox-program-mature'),
+        icons: createCableProgramIcons('delve-cablebox-program-icons'),
         desc: node('div', 'delve-cablebox-airtimes-desc'),
         hint: node('span', 'delve-cablebox-airtimes-hint'),
         rows: node('div', 'delve-cablebox-airtimes-rows'),
@@ -82,7 +82,7 @@
       const bar = node('div', 'delve-cablebox-program-bar');
       bar.append(node('span', 'delve-cablebox-program-name', 'Spelunkr'), parts.clock, logo);
       const info = node('div', 'delve-cablebox-program-info');
-      info.append(parts.title, parts.slot, parts.mature, parts.desc);
+      info.append(parts.title, parts.slot, parts.icons.element, parts.desc);
       const panel = node('div', 'delve-cablebox-program-panel');
       panel.append(bar, info);
       const heading = node('span', 'delve-cablebox-airtimes-heading');
@@ -158,7 +158,7 @@
       parts.clock.textContent = cableTimeNow();
       parts.title.textContent = program.title;
       parts.slot.textContent = slotText(program);
-      parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property
+      parts.icons.show(details);
       parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
       parts.hint.textContent = focus === 'rows' ? 'Select to view information' : '';
       parts.label.textContent = focus === 'rows' ? '' : BUTTONS[focus].label;

@@ -4,6 +4,17 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.72] - 2026-12-24
+
+### Added
+
+- Cable box: a NEW icon on programs that weren't in the channel's previous line-up, and a CC icon on programs the site has subtitles for.
+- Cable box: an icon for the size of a program's video, from LD to 8K. The size comes from archive.org, which is asked once for each tape; the answer is saved in your browser.
+
+### Changed
+
+- Cable box: the program icons sit together in one row, wherever the TV-MA icon was shown.
+
 ## [0.44.71] - 2026-12-24
 
 ### Added

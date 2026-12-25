@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.71
+// @version      0.44.72
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -99,7 +99,9 @@ html.delve-cablebox.delve-cablebox-aspect { --cb-width: min(100vw, 100vh * var(-
 html.delve-cablebox body { visibility: hidden !important; }
 html.delve-cablebox body > [class^="delve-cablebox-"] { text-shadow: var(--cb-text-shadow); }   /* not the one the site's theme puts on body */
 html.delve-cablebox body > .delve-cablebox-volume { text-shadow: none; }
-.delve-cablebox-mature-icon { width: 1.41em; height: 1.12em; filter: drop-shadow(var(--cb-text-shadow)); }
+.delve-cablebox-icons { display: inline-flex; align-items: center; gap: 0.2em; }
+.delve-cablebox-badge { flex: none; height: 1.12em; filter: drop-shadow(var(--cb-text-shadow)); }
+:is(.delve-cablebox-icons, .delve-cablebox-badge)[hidden] { display: none; }
 .delve-cablebox-more-icon { width: calc(var(--cb-u) * 3.6); height: calc(var(--cb-u) * 3.6); filter: drop-shadow(var(--cb-text-shadow)); }
 /* The name sits a little above the clock's line. */
 :is(.delve-cablebox-guide-name, .delve-cablebox-main-name, .delve-cablebox-program-name, .delve-cablebox-list-name, .delve-cablebox-favorites-name, .delve-cablebox-search-name) {
@@ -164,7 +166,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
           }));
         });
     }
-    const schedule = startCableSchedule(getJSON);
+    let subtitlesPath = '';
+    const schedule = startCableSchedule(getJSON, () => subtitlesPath);
     const banner = startCableBanner(schedule);
     let dialOrder = null;   // [{ id, dial, name, versions, description, color, logomark, family }] in dial order
     const visibleChannels = () => (dialOrder ? dialOrder.filter(channel => hiddenChannelIds().indexOf(channel.id) === -1) : []);
@@ -248,6 +251,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     });
     getJSON(LINEUP_URL)
       .then(lineup => {
+        subtitlesPath = typeof lineup.subtitles === 'string' ? lineup.subtitles : '';
         dialOrder = lineup.channels
           .filter(channel => channel && typeof channel.id === 'string' && Number.isInteger(channel.dial) && !channel.comingSoon)
           .sort((a, b) => a.dial - b.dial)
@@ -500,7 +504,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
   // ---------------------------------------------------------------------------
   // Cable box channel banner: an Xfinity-style band across the bottom of the window for 5 seconds when the box opens and
   // on each channel change. Program details come from the site's own (hidden) now-playing info; during the site's ad breaks
-  // it shows the next program, whose description is looked up on data.spelunkr.tv, as the TV-MA mark is for either.
+  // it shows the next program, whose description is looked up on data.spelunkr.tv, as the icons are for either.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableBanner(schedule) {
@@ -524,8 +528,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 .delve-cablebox-banner-clock { flex: none; padding-left: calc(var(--u) * 1.3); border-left: calc(var(--u) * 0.3) solid var(--cb-text); line-height: 1.1; }
 .delve-cablebox-banner-body { padding: calc(var(--u) * 0.4) var(--cb-text-left) 0; }
 .delve-cablebox-banner-slot-line { display: flex; align-items: center; justify-content: space-between; min-height: 1.25em; white-space: nowrap; }
-.delve-cablebox-banner-mature { flex: none; }
-.delve-cablebox-banner-mature[hidden] { display: none; }
+.delve-cablebox-banner-icons { flex: none; }
 .delve-cablebox-banner-desc {
   margin-top: calc(var(--u) * 1.4); line-height: 1.2; min-height: 2.4em;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
@@ -536,7 +539,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 .delve-cablebox-banner-expanded .delve-cablebox-banner-top { padding-block: calc(var(--u) * 1.6); }
 `;
 
-    let banner = null, keysText, titleText, channelText, clockText, slotText, matureIcon, descText;
+    let banner = null, keysText, titleText, channelText, clockText, slotText, icons, descText;
     function ensureBanner() {
       if (banner || !document.body) return banner;
       const style = document.createElement('style');
@@ -553,9 +556,9 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       top.append(titleText, channelText, clockText);
       slotText = document.createElement('span');
       slotText.className = 'delve-cablebox-banner-slot';
-      matureIcon = cableMatureIcon('delve-cablebox-banner-mature');
+      icons = createCableProgramIcons('delve-cablebox-banner-icons');
       const slotLine = line('delve-cablebox-banner-slot-line');
-      slotLine.append(slotText, matureIcon);
+      slotLine.append(slotText, icons.element);
       descText = line('delve-cablebox-banner-desc');
       banner = line('delve-cablebox-banner');
       banner.hidden = true;
@@ -601,7 +604,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       const end = siteTime(textOf(info, '.player-upcoming-time'), now) || (remaining === null ? null : new Date(+now + remaining * 1000));
       const slot = start && end ? cableTimeSlot(start, end) : '';
       const details = schedule.programDetails(channel, title);
-      return { title, year, slot, description: textOf(info, '.player-info-desc'), mature: !!details && details.mature };
+      return { title, year, slot, description: textOf(info, '.player-info-desc'), details };
     }
 
     // During an ad break: the site's first UP NEXT program, with its details once looked up.
@@ -613,10 +616,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       const title = next ? textOf(next, '.player-upcoming-title') : '';
       if (!title) return null;
       const start = siteTime(textOf(next, '.player-upcoming-time'), new Date());
-      const details = schedule.programDetails(channel, title) || { year: '', description: '', mature: false };
+      const details = schedule.programDetails(channel, title);
       return {
-        title: 'Up Next: ' + title, year: details.year,
-        slot: start ? 'Starts at ' + clockTime(start) : '', description: details.description, mature: details.mature,
+        title: 'Up Next: ' + title, year: details ? details.year : '',
+        slot: start ? 'Starts at ' + clockTime(start) : '', description: details ? details.description : '', details,
       };
     }
 
@@ -644,7 +647,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       const program = siteProgram(shownChannel) || siteNextProgram(shownChannel);
       titleText.textContent = program ? program.title : '';
       slotText.textContent = program ? program.slot : '';
-      matureIcon.toggleAttribute('hidden', !(program && program.mature));   // an svg has no .hidden property
+      icons.show(program && program.details);
       descText.textContent = program ? (program.year ? '(' + program.year + ') ' : '') + program.description : '';
     }
     function hide() {
@@ -691,7 +694,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       titleText.textContent = message;
       clockText.textContent = cableTimeNow();
       slotText.textContent = descText.textContent = '';
-      matureIcon.toggleAttribute('hidden', true);
+      icons.show(null);
       keysText.textContent = '\u00A0';   // keeps the line's height
       banner.hidden = false;
     }
@@ -707,8 +710,11 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
   // (every program's card is opened: a marathon's card lists its programs), plus program details from data.spelunkr.tv.
   // 03-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableSchedule(getJSON) {
+  function startCableSchedule(getJSON, subtitlesPath) {
     const DATA_BASE = 'https://data.spelunkr.tv/';
+    const marksFor = createCableProgramMarks(getJSON, DATA_BASE, subtitlesPath);
+    const tapeHeight = createCableTapeHeights(getJSON);
+    const definitionOf = height => (height > 0 ? cableDefinitions().find(({ fromLines }) => height >= fromLines).name : '');
     const SCHEDULE_URL = '/schedule?delve-schedule';   // the marker keeps Delve out of the frame
     const AHEAD_MS = 24 * 3600 * 1000;
     const STALE_MS = 30 * 60 * 1000;
@@ -739,7 +745,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       waitingByProgram.delete(key);
     }
 
-    // { year, description, director, stars, mature, movie } from the channel's data.spelunkr.tv details, or null until found.
+    // { year, description, director, stars, mature, isNew, subtitled, definition, movie } from the channel's data.spelunkr.tv details, or null until found.
+    // definition is a cableDefinitions() name or '' (unknown), and null while archive.org is asked.
     const detailsByProgram = new Map(), versionFiles = new Map();
     let warnedDetails = false;
     function versionData(version) {
@@ -751,9 +758,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     }
     function programDetails(channel, title, onFound) {
       const key = channel.id + '\n' + title;
-      if (detailsByProgram.get(key)) return detailsByProgram.get(key);
+      const known = detailsByProgram.get(key);
+      if (known && known.definition !== null) return known;
       if (onFound) waitingByProgram.set(key, (waitingByProgram.get(key) || new Set()).add(onFound));
-      if (detailsByProgram.has(key)) return null;
+      if (detailsByProgram.has(key)) return known;
       detailsByProgram.set(key, null);
       const now = Date.now();
       const notYetInEffect = version => (version.effectiveAtMs <= now ? 0 : 1);
@@ -761,18 +769,23 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         .sort((a, b) => notYetInEffect(a) - notYetInEffect(b) || b.v - a.v);
       (async () => {
         for (const version of versions) {
-          const [manifest, details] = await versionData(version);
+          const [[manifest, details], marksOf] = await Promise.all([versionData(version), marksFor(version)]);
           const index = (manifest.items || []).findIndex(item => item.title === title);
           if (index === -1) continue;
           const item = manifest.items[index], detail = (details.items || [])[index] || {};
           const year = item.year || detail.year;
-          detailsByProgram.set(key, {
+          const height = tapeHeight(item);
+          const program = {
             year: year ? String(year) : '',
             description: typeof detail.description === 'string' ? detail.description : '',
             director: typeof detail.director === 'string' ? detail.director : '',
             stars: Array.isArray(detail.stars) ? detail.stars.filter(star => typeof star === 'string') : [],
-            mature: item.mature === true, movie: isMovie(channel, item, detail),
-          });
+            mature: item.mature === true, ...marksOf(item), definition: height instanceof Promise ? null : definitionOf(height),
+            movie: isMovie(channel, item, detail),
+          };
+          detailsByProgram.set(key, program);
+          tellWaiting(key);
+          program.definition = definitionOf(await height);
           tellWaiting(key);
           return;
         }
@@ -983,8 +996,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 .delve-cablebox-guide-info-title, .delve-cablebox-guide-info-slot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-guide-info-channel { text-align: right; white-space: nowrap; }
 .delve-cablebox-guide-info-slot { grid-area: 2 / 1 / auto / -1; }   /* the whole line, so a long channel name can't cut it off */
-.delve-cablebox-guide-mature { grid-area: 2 / 2; justify-self: end; }
-.delve-cablebox-guide-mature[hidden] { display: none; }
+.delve-cablebox-guide-icons { grid-area: 2 / 2; justify-self: end; }
 .delve-cablebox-guide-info-desc {
   grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;
 }
@@ -1035,7 +1047,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         title: node('div', 'delve-cablebox-guide-info-title'),
         channel: node('div', 'delve-cablebox-guide-info-channel'),
         slot: node('div', 'delve-cablebox-guide-info-slot'),
-        mature: cableMatureIcon('delve-cablebox-guide-mature'),
+        icons: createCableProgramIcons('delve-cablebox-guide-icons'),
         about: node('div', 'delve-cablebox-guide-about'),
         desc: node('div', 'delve-cablebox-guide-info-desc'),
         info: node('div', 'delve-cablebox-guide-info'),
@@ -1048,7 +1060,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       const heading = node('div', 'delve-cablebox-guide-heading');
       heading.append(parts.heading, parts.clock);
       bar.append(node('span', 'delve-cablebox-guide-name', 'Spelunkr'), heading, logo);
-      parts.info.append(parts.title, parts.channel, parts.slot, parts.mature, parts.about, parts.desc);
+      parts.info.append(parts.title, parts.channel, parts.slot, parts.icons.element, parts.about, parts.desc);
       const panel = node('div', 'delve-cablebox-guide-panel');
       panel.append(bar, parts.info);
       const box = node('div', 'delve-cablebox-guide-box');
@@ -1091,7 +1103,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       parts.title.textContent = program ? program.title : '';
       parts.slot.textContent = program && Number.isFinite(program.end) ? cableTimeSlot(program.start, program.end) : '';
       const details = channel && program && !program.shows ? schedule.programDetails(channel, program.title, render) : null;
-      parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property
+      parts.icons.show(details);
       if (program && program.shows) parts.desc.textContent = cableMarathonTitles(program);
       else parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
     }
@@ -1185,7 +1197,6 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 .delve-cablebox-program .delve-cablebox-program-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 @media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-program .delve-cablebox-program-title { -webkit-line-clamp: none; } }
 .delve-cablebox-program .delve-cablebox-program-info > div:empty { display: none; }   /* a channel has no title or slot: no gaps for them */
-.delve-cablebox-program-mature[hidden] { display: none; }
 .delve-cablebox-program-channel { grid-column: 1 / 3; display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
 .delve-cablebox-program-channel-icon { flex: none; width: calc(var(--u) * 7.2); height: calc(var(--u) * 7.2); }
 .delve-cablebox-program-channel-text { flex: 1; min-width: 0; }
@@ -1261,7 +1272,7 @@ ${cableButtonStripCss()}`;
         clock: node('span', 'delve-cablebox-program-clock'),
         title: node('div', 'delve-cablebox-program-title'),
         slot: node('div', 'delve-cablebox-program-slot'),
-        mature: cableMatureIcon('delve-cablebox-program-mature'),
+        icons: createCableProgramIcons('delve-cablebox-program-icons'),
         channel: node('div', 'delve-cablebox-program-channel'),
         about: node('div', 'delve-cablebox-program-about'),
         info: node('div', 'delve-cablebox-program-info'),
@@ -1275,7 +1286,7 @@ ${cableButtonStripCss()}`;
       logo.alt = '';
       const bar = node('div', 'delve-cablebox-program-bar');
       bar.append(node('span', 'delve-cablebox-program-name', 'Spelunkr'), parts.clock, logo);
-      parts.info.append(parts.title, parts.slot, parts.mature, parts.channel, parts.about);
+      parts.info.append(parts.title, parts.slot, parts.icons.element, parts.channel, parts.about);
       const panel = node('div', 'delve-cablebox-program-panel');
       panel.append(bar, parts.info);
       const actions = node('div', 'delve-cablebox-program-actions');
@@ -1304,7 +1315,7 @@ ${cableButtonStripCss()}`;
       parts.clock.textContent = cableTimeNow();
       parts.title.textContent = described ? described.title : '';
       parts.slot.textContent = described ? cableTimeSlot(described.start, described.end) : '';
-      parts.mature.toggleAttribute('hidden', !details.mature);   // an svg has no .hidden property
+      parts.icons.show(details);
       const channelText = node('div', 'delve-cablebox-program-channel-text');
       const number = node('div', 'delve-cablebox-program-channel-number');
       number.append(node('span', '', cableChannelNumber(channel)), program ? '' : cableLineupVersion(channel));
@@ -1408,7 +1419,7 @@ ${cableButtonStripCss()}`;
     return 'M10.2 2.8 2.6 8.8l7.6 6v-3.6c5.6-.2 8.3 2.3 5.6 9.5C22.4 14.6 20.8 6.6 10.2 6.4z';
   }
   // The TV-MA rating badge: near-black letters on a rounded box in the text color.
-  function cableMatureIcon(className) {
+  function cableMatureIcon() {
     const SVG = 'http://www.w3.org/2000/svg';
     const letters = 'M40 29H150V50H111V109H79V50H40Z'
       + 'M172 29H208L239 78L270 29H305L255 109H223Z'
@@ -1419,7 +1430,7 @@ ${cableButtonStripCss()}`;
       for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
       return element;
     };
-    const svg = shape('svg', { class: 'delve-cablebox-mature-icon ' + className, viewBox: '0 0 348 277', role: 'img', 'aria-label': 'TV-MA' });
+    const svg = shape('svg', { class: 'delve-cablebox-badge', viewBox: '0 0 348 277', role: 'img', 'aria-label': 'TV-MA' });
     svg.append(shape('rect', { width: 348, height: 277, rx: 48, fill: 'currentColor' }),
       shape('path', { d: letters, fill: '#0b0d14', 'fill-rule': 'evenodd' }));
     return svg;
@@ -11410,8 +11421,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
 .delve-cablebox-search-info-title { color: var(--cb-highlight); }
 .delve-cablebox-search-info-channel { text-align: right; }
 .delve-cablebox-search-info-desc { grid-column: 1 / 3; }
-.delve-cablebox-search-mature { justify-self: end; }
-.delve-cablebox-search-mature[hidden] { display: none; }
+.delve-cablebox-search-icons { justify-self: end; }
 .delve-cablebox-search-heads, .delve-cablebox-search-body { display: grid; grid-template-columns: var(--search-columns); min-height: 0; }
 .delve-cablebox-search-heads { align-items: center; background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider); }
 .delve-cablebox-search-heads > span { padding-left: calc(var(--u) * 0.7); border-left: var(--cb-tick-width) solid; line-height: calc(var(--u) * 4); }
@@ -11464,7 +11474,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
         title: node('div', 'delve-cablebox-search-info-title'),
         channel: node('div', 'delve-cablebox-search-info-channel'),
         slot: node('div', 'delve-cablebox-search-info-slot'),
-        mature: cableMatureIcon('delve-cablebox-search-mature'),
+        icons: createCableProgramIcons('delve-cablebox-search-icons'),
         desc: node('div', 'delve-cablebox-search-info-desc'),
         text: node('div', 'delve-cablebox-search-text'),
         results: node('div', 'delve-cablebox-search-results'),
@@ -11478,7 +11488,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       const bar = node('div', 'delve-cablebox-search-bar');
       bar.append(node('span', 'delve-cablebox-search-name', 'Spelunkr'), heading, parts.clock, logo);
       const info = node('div', 'delve-cablebox-search-info');
-      info.append(parts.title, parts.channel, parts.slot, parts.mature, parts.desc);
+      info.append(parts.title, parts.channel, parts.slot, parts.icons.element, parts.desc);
       const heads = node('div', 'delve-cablebox-search-heads');
       heads.append(node('div'), node('span', '', 'Title'), node('span', '', 'Results'));
 
@@ -11563,7 +11573,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     function renderInfo() {
       const entry = onResults ? results[resultIndex] : null;
       const details = entry && schedule.programDetails(entry.channel, entry.title, render);
-      parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property
+      parts.icons.show(details);
       if (!entry) {
         parts.title.textContent = 'Title: ' + text;
         parts.channel.textContent = '';
@@ -11724,8 +11734,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
 .delve-cablebox-list-info-title { color: var(--cb-highlight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-list-info-channel { text-align: right; white-space: nowrap; }
 .delve-cablebox-list-info-slot { grid-area: 2 / 1 / auto / -1; white-space: nowrap; }   /* the whole line, so a long channel name can't wrap it */
-.delve-cablebox-list-mature { grid-area: 2 / 2; justify-self: end; }
-.delve-cablebox-list-mature[hidden] { display: none; }
+.delve-cablebox-list-icons { grid-area: 2 / 2; justify-self: end; }
 .delve-cablebox-list-info-desc {
   grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;
 }
@@ -11772,7 +11781,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
         title: node('div', 'delve-cablebox-list-info-title'),
         infoChannel: node('div', 'delve-cablebox-list-info-channel'),
         slot: node('div', 'delve-cablebox-list-info-slot'),
-        mature: cableMatureIcon('delve-cablebox-list-mature'),
+        icons: createCableProgramIcons('delve-cablebox-list-icons'),
         desc: node('div', 'delve-cablebox-list-info-desc'),
         channel: node('div', 'delve-cablebox-list-channel-label'),
         rows: node('div', 'delve-cablebox-list-rows'),
@@ -11784,7 +11793,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
       const bar = node('div', 'delve-cablebox-list-bar');
       bar.append(node('span', 'delve-cablebox-list-name', 'Spelunkr'), parts.clock, logo);
       const info = node('div', 'delve-cablebox-list-info');
-      info.append(parts.title, parts.infoChannel, parts.slot, parts.mature, parts.desc);
+      info.append(parts.title, parts.infoChannel, parts.slot, parts.icons.element, parts.desc);
       const panel = node('div', 'delve-cablebox-list-panel');
       panel.append(bar, info);
       const heading = node('span', 'delve-cablebox-list-heading');
@@ -11845,7 +11854,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
       parts.infoChannel.textContent = channel ? cableChannelNumber(channel) + ' ' + channel.name : '';
       renderChannel();
       parts.slot.textContent = program ? cableTimeSlot(program.start, program.end) : '';
-      parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property
+      parts.icons.show(details);
       parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
       parts.rows.replaceChildren(...programs.slice(firstShown, firstShown + ROWS).map((listed, offset) => {
         const row = cableListRow(listed.start, listed.title);
@@ -12161,7 +12170,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
         clock: node('span', 'delve-cablebox-airtimes-clock'),
         title: node('div', 'delve-cablebox-program-title'),
         slot: node('div', 'delve-cablebox-program-slot'),
-        mature: cableMatureIcon('delve-cablebox-program-mature'),
+        icons: createCableProgramIcons('delve-cablebox-program-icons'),
         desc: node('div', 'delve-cablebox-airtimes-desc'),
         hint: node('span', 'delve-cablebox-airtimes-hint'),
         rows: node('div', 'delve-cablebox-airtimes-rows'),
@@ -12175,7 +12184,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       const bar = node('div', 'delve-cablebox-program-bar');
       bar.append(node('span', 'delve-cablebox-program-name', 'Spelunkr'), parts.clock, logo);
       const info = node('div', 'delve-cablebox-program-info');
-      info.append(parts.title, parts.slot, parts.mature, parts.desc);
+      info.append(parts.title, parts.slot, parts.icons.element, parts.desc);
       const panel = node('div', 'delve-cablebox-program-panel');
       panel.append(bar, info);
       const heading = node('span', 'delve-cablebox-airtimes-heading');
@@ -12251,7 +12260,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       parts.clock.textContent = cableTimeNow();
       parts.title.textContent = program.title;
       parts.slot.textContent = slotText(program);
-      parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property
+      parts.icons.show(details);
       parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
       parts.hint.textContent = focus === 'rows' ? 'Select to view information' : '';
       parts.label.textContent = focus === 'rows' ? '' : BUTTONS[focus].label;
@@ -12450,7 +12459,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
 .delve-cablebox-program .delve-cablebox-program-info--marathon > .delve-cablebox-program-title { grid-area: 1 / 1; display: block; white-space: nowrap; }
 .delve-cablebox-program-info--marathon > .delve-cablebox-program-channel { grid-area: 1 / 2; white-space: nowrap; }
 .delve-cablebox-program-info--marathon > .delve-cablebox-program-slot { grid-area: 2 / 1 / auto / -1; }
-.delve-cablebox-program-info--marathon > .delve-cablebox-program-mature { grid-area: 2 / 2; justify-self: end; }
+.delve-cablebox-program-info--marathon > .delve-cablebox-program-icons { grid-area: 2 / 2; justify-self: end; }
 .delve-cablebox-program-about { grid-column: 1 / 3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 ${cableListRowCss()}`;
   }
@@ -12711,6 +12720,154 @@ ${cableButtonStripCss()}
         console.warn('[delve] .grid-channel-viewers not found; Cable box sorting by watchers unavailable');
       }
       return highestFirst(channel => cableWatcherNumber(channel) || 0);
+    };
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box program icons: NEW (not in the channel's previous line-up), CC (the site has subtitles), the picture's definition and TV-MA.
+  // 03-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
+  // ---------------------------------------------------------------------------
+  function createCableProgramMarks(getJSON, dataBase, subtitlesPath) {
+    const files = new Map(), warned = new Set();
+    // The file, or null with one warning.
+    function optionalFile(path, name, icon) {
+      if (!files.has(path)) {
+        files.set(path, (path ? getJSON(dataBase + path) : Promise.reject(new Error('no path'))).catch(() => {
+          files.delete(path);
+          if (!warned.has(icon)) console.warn('[delve] data.spelunkr.tv ' + name + ' not loaded; Cable box ' + icon + ' icon unavailable');
+          warned.add(icon);
+          return null;
+        }));
+      }
+      return files.get(path);
+    }
+
+    const videoOf = item => item.id + '/' + (item.file || item.mp4 || '');
+    async function newTest(version) {
+      if (version.v <= 1) return () => false;
+      const path = version.manifest.replace(/v\d+\.json$/, 'v' + (version.v - 1) + '.json');
+      const previous = await optionalFile(path === version.manifest ? '' : path, 'previous line-up', 'NEW');
+      if (!previous || !Array.isArray(previous.items)) return () => false;
+      const titles = new Set(previous.items.map(item => item.title)), videos = new Set(previous.items.map(videoOf));
+      return item => !titles.has(item.title) && !(item.id && videos.has(videoOf(item)));
+    }
+
+    // The site's own key for a video in its subtitle list.
+    const dashed = name => name.replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    function subtitleKey({ id, file }) {
+      if (!file) return id;
+      const longest = Math.max(1, Math.min(120, 199 - id.length));
+      const whole = dashed(file), name = file.includes('/') ? dashed(file.slice(file.lastIndexOf('/') + 1)) : '';
+      if (!name || whole.length <= longest || whole.lastIndexOf(name) < longest) return id + '/' + whole.slice(0, longest);
+      const folder = whole.slice(0, Math.max(0, longest - name.length - 1)).replace(/-+$/, '');
+      return id + '/' + (folder ? folder + '-' + name : name).slice(0, longest);
+    }
+    async function subtitlesTest() {
+      const list = await optionalFile(subtitlesPath(), 'subtitle list', 'CC');
+      const videos = (list && list.tapes) || {};
+      return item => !!item.id && Object.hasOwn(videos, subtitleKey(item));
+    }
+
+    // For one line-up version: item -> { isNew, subtitled }.
+    return async version => {
+      const [isNew, isSubtitled] = await Promise.all([newTest(version), subtitlesTest()]);
+      return item => ({ isNew: isNew(item), subtitled: isSubtitled(item) });
+    };
+  }
+
+  // By the video's lines, highest first; width is the icon's.
+  function cableDefinitions() {
+    return [
+      { name: '8K', fromLines: 4320, width: 380 }, { name: 'UHD', fromLines: 2160, width: 620 },
+      { name: 'QHD', fromLines: 1440, width: 640 }, { name: 'FHD', fromLines: 1080, width: 600 },
+      { name: 'HD', fromLines: 720, width: 432 }, { name: 'ED', fromLines: 480, width: 400 },
+      { name: 'SD', fromLines: 360, width: 400 }, { name: 'LD', fromLines: 0, width: 380 },
+    ];
+  }
+
+  // Letters in a box like the TV-MA badge's, or on their own.
+  function cableBadge(text, { width, fontSize, boxed = false }) {
+    const SVG = 'http://www.w3.org/2000/svg';
+    const shape = (tag, attributes) => {
+      const element = document.createElementNS(SVG, tag);
+      for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+      return element;
+    };
+    const svg = shape('svg', { class: 'delve-cablebox-badge', viewBox: '0 0 ' + width + ' 277', role: 'img', 'aria-label': text });
+    const letters = shape('text', {
+      x: boxed ? 29 : 0, y: 138.5 + fontSize * 0.36, textLength: boxed ? width - 58 : width, lengthAdjust: 'spacingAndGlyphs',
+      'font-family': 'Helvetica, Arial, sans-serif', 'font-weight': 'bold', 'font-size': fontSize, fill: boxed ? '#0b0d14' : 'currentColor',
+    });
+    letters.textContent = text;
+    if (boxed) svg.append(shape('rect', { width, height: 277, rx: 48, fill: 'currentColor' }));
+    svg.append(letters);
+    return svg;
+  }
+
+  // A program's icons in one box; show() takes schedule.programDetails()'s answer, or null.
+  function createCableProgramIcons(className) {
+    const element = document.createElement('span');
+    element.className = 'delve-cablebox-icons ' + className;
+    element.hidden = true;
+    const isNew = cableBadge('NEW', { width: 454, fontSize: 208 }), subtitled = cableBadge('CC', { width: 348, fontSize: 268, boxed: true });
+    const definitions = cableDefinitions().map(({ name, width }) => ({ name, icon: cableBadge(name, { width, fontSize: 254 }) }));
+    const mature = cableMatureIcon();
+    element.append(isNew, subtitled, ...definitions.map(({ icon }) => icon), mature);
+    function show(details) {
+      const shown = details || {};
+      isNew.toggleAttribute('hidden', !shown.isNew);   // an svg has no .hidden property
+      subtitled.toggleAttribute('hidden', !shown.subtitled);
+      definitions.forEach(({ name, icon }) => icon.toggleAttribute('hidden', shown.definition !== name));
+      mature.toggleAttribute('hidden', !shown.mature);
+      element.hidden = !(shown.isNew || shown.subtitled || shown.definition || shown.mature);
+    }
+    show(null);
+    return { element, show };
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box tape heights: how many lines a program's video file has, from archive.org. Every answer is saved, so a tape is asked about once.
+  // 03-cablebox.js returns before this file runs; its schedule calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function createCableTapeHeights(getJSON) {
+    const SAVED_AS = 'cableBoxTapeHeights';   // { 'archive id/file name': lines, 0 when archive.org has none }
+    const asking = new Map();
+    let warned = false;
+
+    function savedHeights() {
+      try {
+        const saved = GM_getValue(SAVED_AS, null);
+        if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+        return Object.fromEntries(Object.entries(saved).filter(([, height]) => Number.isInteger(height) && height >= 0));
+      } catch (e) { return {}; }
+    }
+    let heights = savedHeights();
+    function save(tape, height) {
+      heights = { ...savedHeights(), ...heights, [tape]: height };   // another tab may have saved some meanwhile
+      try { GM_setValue(SAVED_AS, heights); }
+      catch (e) { console.warn('[delve] could not save tape heights', e); }
+    }
+
+    async function ask(id, file, tape) {
+      try {
+        const path = file.split('/').map(encodeURIComponent).join('/');
+        const { result } = await getJSON('https://archive.org/metadata/' + encodeURIComponent(id) + '/files/' + path);
+        if (!result || result.name !== file) throw new Error('no such file');
+        const height = Number(result.height);
+        save(tape, Number.isInteger(height) && height > 0 ? height : 0);
+        return heights[tape];
+      } catch (e) {
+        if (!warned) console.warn('[delve] archive.org file details not loaded; Cable box picture definition icons unavailable for some programs');
+        warned = true;
+        return 0;
+      }
+    }
+    // The saved height at once, else a promise of it.
+    return item => {
+      const file = item.file || item.mp4;
+      if (!item.id || !file) return 0;
+      const tape = item.id + '/' + file;
+      if (Object.hasOwn(heights, tape)) return heights[tape];
+      if (!asking.has(tape)) asking.set(tape, ask(item.id, file, tape));
+      return asking.get(tape);
     };
   }
 })();

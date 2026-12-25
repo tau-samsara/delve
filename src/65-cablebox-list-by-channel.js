@@ -32,8 +32,7 @@
 .delve-cablebox-list-info-title { color: var(--cb-highlight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-list-info-channel { text-align: right; white-space: nowrap; }
 .delve-cablebox-list-info-slot { grid-area: 2 / 1 / auto / -1; white-space: nowrap; }   /* the whole line, so a long channel name can't wrap it */
-.delve-cablebox-list-mature { grid-area: 2 / 2; justify-self: end; }
-.delve-cablebox-list-mature[hidden] { display: none; }
+.delve-cablebox-list-icons { grid-area: 2 / 2; justify-self: end; }
 .delve-cablebox-list-info-desc {
   grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;
 }
@@ -80,7 +79,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
         title: node('div', 'delve-cablebox-list-info-title'),
         infoChannel: node('div', 'delve-cablebox-list-info-channel'),
         slot: node('div', 'delve-cablebox-list-info-slot'),
-        mature: cableMatureIcon('delve-cablebox-list-mature'),
+        icons: createCableProgramIcons('delve-cablebox-list-icons'),
         desc: node('div', 'delve-cablebox-list-info-desc'),
         channel: node('div', 'delve-cablebox-list-channel-label'),
         rows: node('div', 'delve-cablebox-list-rows'),
@@ -92,7 +91,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
       const bar = node('div', 'delve-cablebox-list-bar');
       bar.append(node('span', 'delve-cablebox-list-name', 'Spelunkr'), parts.clock, logo);
       const info = node('div', 'delve-cablebox-list-info');
-      info.append(parts.title, parts.infoChannel, parts.slot, parts.mature, parts.desc);
+      info.append(parts.title, parts.infoChannel, parts.slot, parts.icons.element, parts.desc);
       const panel = node('div', 'delve-cablebox-list-panel');
       panel.append(bar, info);
       const heading = node('span', 'delve-cablebox-list-heading');
@@ -153,7 +152,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
       parts.infoChannel.textContent = channel ? cableChannelNumber(channel) + ' ' + channel.name : '';
       renderChannel();
       parts.slot.textContent = program ? cableTimeSlot(program.start, program.end) : '';
-      parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property
+      parts.icons.show(details);
       parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
       parts.rows.replaceChildren(...programs.slice(firstShown, firstShown + ROWS).map((listed, offset) => {
         const row = cableListRow(listed.start, listed.title);

@@ -35,8 +35,7 @@
 .delve-cablebox-guide-info-title, .delve-cablebox-guide-info-slot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-guide-info-channel { text-align: right; white-space: nowrap; }
 .delve-cablebox-guide-info-slot { grid-area: 2 / 1 / auto / -1; }   /* the whole line, so a long channel name can't cut it off */
-.delve-cablebox-guide-mature { grid-area: 2 / 2; justify-self: end; }
-.delve-cablebox-guide-mature[hidden] { display: none; }
+.delve-cablebox-guide-icons { grid-area: 2 / 2; justify-self: end; }
 .delve-cablebox-guide-info-desc {
   grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;
 }
@@ -87,7 +86,7 @@
         title: node('div', 'delve-cablebox-guide-info-title'),
         channel: node('div', 'delve-cablebox-guide-info-channel'),
         slot: node('div', 'delve-cablebox-guide-info-slot'),
-        mature: cableMatureIcon('delve-cablebox-guide-mature'),
+        icons: createCableProgramIcons('delve-cablebox-guide-icons'),
         about: node('div', 'delve-cablebox-guide-about'),
         desc: node('div', 'delve-cablebox-guide-info-desc'),
         info: node('div', 'delve-cablebox-guide-info'),
@@ -100,7 +99,7 @@
       const heading = node('div', 'delve-cablebox-guide-heading');
       heading.append(parts.heading, parts.clock);
       bar.append(node('span', 'delve-cablebox-guide-name', 'Spelunkr'), heading, logo);
-      parts.info.append(parts.title, parts.channel, parts.slot, parts.mature, parts.about, parts.desc);
+      parts.info.append(parts.title, parts.channel, parts.slot, parts.icons.element, parts.about, parts.desc);
       const panel = node('div', 'delve-cablebox-guide-panel');
       panel.append(bar, parts.info);
       const box = node('div', 'delve-cablebox-guide-box');
@@ -143,7 +142,7 @@
       parts.title.textContent = program ? program.title : '';
       parts.slot.textContent = program && Number.isFinite(program.end) ? cableTimeSlot(program.start, program.end) : '';
       const details = channel && program && !program.shows ? schedule.programDetails(channel, program.title, render) : null;
-      parts.mature.toggleAttribute('hidden', !(details && details.mature));   // an svg has no .hidden property
+      parts.icons.show(details);
       if (program && program.shows) parts.desc.textContent = cableMarathonTitles(program);
       else parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
     }

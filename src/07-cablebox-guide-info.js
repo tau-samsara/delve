@@ -33,7 +33,6 @@
 .delve-cablebox-program .delve-cablebox-program-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 @media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-program .delve-cablebox-program-title { -webkit-line-clamp: none; } }
 .delve-cablebox-program .delve-cablebox-program-info > div:empty { display: none; }   /* a channel has no title or slot: no gaps for them */
-.delve-cablebox-program-mature[hidden] { display: none; }
 .delve-cablebox-program-channel { grid-column: 1 / 3; display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
 .delve-cablebox-program-channel-icon { flex: none; width: calc(var(--u) * 7.2); height: calc(var(--u) * 7.2); }
 .delve-cablebox-program-channel-text { flex: 1; min-width: 0; }
@@ -109,7 +108,7 @@ ${cableButtonStripCss()}`;
         clock: node('span', 'delve-cablebox-program-clock'),
         title: node('div', 'delve-cablebox-program-title'),
         slot: node('div', 'delve-cablebox-program-slot'),
-        mature: cableMatureIcon('delve-cablebox-program-mature'),
+        icons: createCableProgramIcons('delve-cablebox-program-icons'),
         channel: node('div', 'delve-cablebox-program-channel'),
         about: node('div', 'delve-cablebox-program-about'),
         info: node('div', 'delve-cablebox-program-info'),
@@ -123,7 +122,7 @@ ${cableButtonStripCss()}`;
       logo.alt = '';
       const bar = node('div', 'delve-cablebox-program-bar');
       bar.append(node('span', 'delve-cablebox-program-name', 'Spelunkr'), parts.clock, logo);
-      parts.info.append(parts.title, parts.slot, parts.mature, parts.channel, parts.about);
+      parts.info.append(parts.title, parts.slot, parts.icons.element, parts.channel, parts.about);
       const panel = node('div', 'delve-cablebox-program-panel');
       panel.append(bar, parts.info);
       const actions = node('div', 'delve-cablebox-program-actions');
@@ -152,7 +151,7 @@ ${cableButtonStripCss()}`;
       parts.clock.textContent = cableTimeNow();
       parts.title.textContent = described ? described.title : '';
       parts.slot.textContent = described ? cableTimeSlot(described.start, described.end) : '';
-      parts.mature.toggleAttribute('hidden', !details.mature);   // an svg has no .hidden property
+      parts.icons.show(details);
       const channelText = node('div', 'delve-cablebox-program-channel-text');
       const number = node('div', 'delve-cablebox-program-channel-number');
       number.append(node('span', '', cableChannelNumber(channel)), program ? '' : cableLineupVersion(channel));
@@ -256,7 +255,7 @@ ${cableButtonStripCss()}`;
     return 'M10.2 2.8 2.6 8.8l7.6 6v-3.6c5.6-.2 8.3 2.3 5.6 9.5C22.4 14.6 20.8 6.6 10.2 6.4z';
   }
   // The TV-MA rating badge: near-black letters on a rounded box in the text color.
-  function cableMatureIcon(className) {
+  function cableMatureIcon() {
     const SVG = 'http://www.w3.org/2000/svg';
     const letters = 'M40 29H150V50H111V109H79V50H40Z'
       + 'M172 29H208L239 78L270 29H305L255 109H223Z'
@@ -267,7 +266,7 @@ ${cableButtonStripCss()}`;
       for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
       return element;
     };
-    const svg = shape('svg', { class: 'delve-cablebox-mature-icon ' + className, viewBox: '0 0 348 277', role: 'img', 'aria-label': 'TV-MA' });
+    const svg = shape('svg', { class: 'delve-cablebox-badge', viewBox: '0 0 348 277', role: 'img', 'aria-label': 'TV-MA' });
     svg.append(shape('rect', { width: 348, height: 277, rx: 48, fill: 'currentColor' }),
       shape('path', { d: letters, fill: '#0b0d14', 'fill-rule': 'evenodd' }));
     return svg;
