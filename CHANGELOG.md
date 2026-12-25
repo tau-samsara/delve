@@ -4,6 +4,20 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.0] - 2026-12-25
+
+### Added
+
+- The Cable box: watch Spelunkr full-window through the screens of a 2000s cable box. Open it with the CABLE BOX button at the bottom of the Delve menu.
+- A grid guide, a mini-guide, a channel banner, a quick menu, title search, favorites and reminders, all worked from the keyboard. Press / on any screen to see its keys, and change them on the Keybindings page.
+- 21 guide color palettes, 13 of them taken from the original cable guide.
+- Setup pages for the picture shape, clock, sleep timer, subtitles, audio, mouse, and comments and reactions.
+- Send your own reactions in the Cable box: R opens a small box with the site's seven reactions. No sign-in is needed.
+
+### Changed
+
+- Cable box: floating reactions take the color of the guide's channel cells, a stronger shade of it in the first 13 palettes, and no longer have a shadow.
+
 ## [0.44.95] - 2026-12-25
 
 ### Added

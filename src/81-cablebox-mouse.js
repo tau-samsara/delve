@@ -22,7 +22,7 @@
   }
   function startCableMouse({ mouseInput, sleepTimer, turnSoundOn, currentScreen, pressKey, openQuickMenu, changeChannel, cancelChannelInput, miniGuide, keybindings, titleSearch, turnPage }) {
     // Screens that leave others in view around them: a click outside closes them, except a reminder's notice.
-    const BOXES = { keyList: '.delve-cablebox-key-list', quickMenu: '.delve-cablebox-quick', miniGuide: '.delve-cablebox-mini',
+    const BOXES = { keyList: '.delve-cablebox-key-list', quickMenu: '.delve-cablebox-quick', reactions: '.delve-cablebox-react', miniGuide: '.delve-cablebox-mini',
       reminderChoice: '.delve-cablebox-reminder', reminderNotice: '.delve-cablebox-reminder' };
     const HIGHLIGHTED = '[class*="--on"]';
     const NOTCH = 50, NOTCH_GAP_MS = 300, CHANNEL_WAIT_MS = 300;
@@ -92,7 +92,7 @@
     function moveBy(direction, isSideways) {
       const screen = currentScreen();
       const isGuide = screen === 'guide' || screen === 'miniGuide';
-      if (['keyList', 'quickMenu', 'reminderChoice', 'reminderNotice'].includes(screen) || (isSideways && !isGuide)) return;
+      if (['keyList', 'quickMenu', 'reactions', 'reminderChoice', 'reminderNotice'].includes(screen) || (isSideways && !isGuide)) return;
       if (miniGuide.isOpen()) miniGuide.keepOpen();
       if (screen === 'watching') {
         if (Date.now() - channelChangedAt < CHANNEL_WAIT_MS) return;

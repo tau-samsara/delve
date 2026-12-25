@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.95
+// @version      1.0.0
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -1725,7 +1725,7 @@ html.delve-cablebox {
   --cb-program: #033e6e; --cb-movie: #3a2050; --cb-marathon: #17503a; --cb-mature: #5a1f2b; --cb-offline: #3d444c; --cb-offline-text: #aebac2; --cb-button: #385c95; --cb-channel: #89aad1; --cb-channel-text: #040e28;
   --cb-channel-edge: color-mix(in srgb, var(--cb-channel), #fff 80%);
   --cb-text-shadow: calc(var(--cb-u) * 0.12) calc(var(--cb-u) * 0.25) calc(var(--cb-u) * 0.25) rgb(0 0 0 / 0.75);   /* light text only */
-  --cb-line: #89aad1; --cb-highlight: #f5f6b6; --cb-highlight-text: #060801;
+  --cb-line: #89aad1; --cb-reaction: #67a7f3; --cb-highlight: #f5f6b6; --cb-highlight-text: #060801;
   --cb-hints-top: #396192; --cb-hints-bottom: #203649;
   --cb-size-name: calc(var(--cb-u) * 8); --cb-size-text: calc(var(--cb-u) * 3.8);
   --cb-size-hint: calc(var(--cb-u) * 2.8);
@@ -1897,7 +1897,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       openFavorites: () => switchTo(guide, { favoritesOnly: true }),
       openAudioSetup: () => switchTo(mainMenu, { page: 'audio' }),
     });
-    const closeMenus = () => [programView, airtimes, titleSearch, channelList, favoritesSetup, keybindings, guide, mainMenu].forEach(screen => screen.close());
+    const closeMenus = () => [sendReactions, programView, airtimes, titleSearch, channelList, favoritesSetup, keybindings, guide, mainMenu].forEach(screen => screen.close());
     function switchTo(screen, options) {
       closeMenus();
       screen.open(options);
@@ -1995,6 +1995,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       else if (current) banner.showMessage(current, 'No last channel');
     }
 
+    const sendReactions = startCableSendReactions();
     const keyList = startCableKeyList({ keys, currentScreen });
     function currentScreen() {
       if (quickMenu.isOpen()) return 'quickMenu';
@@ -2002,7 +2003,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       if (mainMenu.isOpen() && ![airtimes, titleSearch, keybindings, favoritesSetup, channelList].some(screen => screen.isOpen())) {
         return !mainMenu.isSettingsPage() ? 'menu' : mainMenu.hasButton() ? 'settingsWithButton' : 'settings';
       }
-      const screens = { airtimes, titleSearch, keybindings, favoritesSetup, channelList, guide, miniGuide };
+      const screens = { airtimes, titleSearch, keybindings, favoritesSetup, channelList, guide, miniGuide, reactions: sendReactions };
       return Object.keys(screens).find(name => screens[name].isOpen()) || 'watching';
     }
 
@@ -2069,18 +2070,20 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     // Capture on window runs before any of the site's listeners; the site sees only the digits Delve types.
     const UP_DOWN_AND_PAGES = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'];   // these repeat while held, even where Left and Right don't
     const WATCHING_ACTIONS = {
-      miniGuide: () => { if (miniGuide.open()) banner.hide(); },
-      guide: () => { banner.hide(); guide.open(); },
+      miniGuide: () => { sendReactions.close(); if (miniGuide.open()) banner.hide(); },
+      guide: () => { sendReactions.close(); banner.hide(); guide.open(); },
       banner: showInfo,
       nextFavorite,
       lastChannel: goToLastChannel,
       holdLevel: audioSetup.pressHoldKey,
       subtitles: subtitles.pressKey,
+      react: sendReactions.toggle,
     };
     function openQuickMenu() {
       channelInput.cancel();
       banner.hide();
       miniGuide.close();
+      sendReactions.close();
       quickMenu.open();
     }
     const BROWSER_NAVIGATION_KEYS = ['BrowserBack', 'BrowserForward'];
@@ -2168,6 +2171,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         if (once && !used && action === 'guide') { miniGuide.close(); guide.open(); }
         return;
       }
+      if (sendReactions.isOpen() && action !== 'react' && sendReactions.key(name, once)) return;
       if (once && name === 'Escape') banner.hide();
       if (videoControls.key(action, event.key, once)) return;
       if (action === 'channelUp' || action === 'channelDown') changeChannel(action === 'channelUp' ? 1 : -1);
@@ -2186,7 +2190,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return;
       }
       const LISTINGS = { favoritesSetup, channelList, guide, miniGuide };
-      const SCREENS = { ...LISTINGS, quickMenu, airtimes, titleSearch, keybindings,
+      const SCREENS = { ...LISTINGS, quickMenu, reactions: sendReactions, airtimes, titleSearch, keybindings,
         program: programView, marathon: programView, series: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
       const current = currentScreen();
       if (name === 'Escape' && LISTINGS[current] && canTypeChannel() && channelInput.key(name)) return;
@@ -2222,20 +2226,20 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
   // Each sets the theme's palette colors; the guide's channel cells and grid lines take the menu's button border.
   // Program cells keep one blue in every palette.
   function cableBoxPalettes() {
-    return [   // key (saved), name, top bar, panel top, panel bottom, button fill, button border, bottom strip top and bottom, text
-      ['topaz-blue', 'Topaz Blue', '#094071', '#16272f', '#376594', '#385c95', '#89aad1', '#396192', '#203649', '#cfe9f6'],
-      ['navy-blue', 'Navy Blue', '#202741', '#0c0f1c', '#272c59', '#333659', '#a1a6bb', '#2a2f53', '#151a2e', '#e0e2f0'],
-      ['big-sky-blue', 'Big Sky Blue', '#205f82', '#051d26', '#195676', '#39799f', '#7aa7bc', '#1a5677', '#0e2f3d', '#cbe9f3'],
-      ['peacock-blue', 'Peacock Blue', '#074151', '#17272f', '#40688e', '#345d81', '#87abc0', '#3d6a8b', '#1e3b4a', '#cee8ed'],
-      ['pewter', 'Pewter', '#202741', '#0d1017', '#1e2137', '#3a3a4e', '#9ba0b4', '#1d2137', '#0e151c', '#dfe2ed'],
-      ['black-onyx', 'Black Onyx', '#4c5149', '#171c16', '#464b45', '#2e3032', '#a2a7a1', '#454a44', '#282823', '#e6e6e2'],
-      ['eggplant', 'Eggplant', '#2f2b42', '#050c0f', '#17152e', '#3d394d', '#a7a3b5', '#19152a', '#0d0f15', '#e5e2ec'],
-      ['purple-royale', 'Purple Royale', '#3b2251', '#161420', '#473257', '#53396a', '#ad9ec1', '#483059', '#261d33', '#e9ddf1'],
-      ['burgundy', 'Burgundy', '#4a2131', '#140f10', '#482638', '#583340', '#b49ba7', '#492736', '#26161c', '#eedbe5'],
-      ['mountain-silver', 'Mountain Silver', '#294853', '#141d1b', '#385862', '#435d6b', '#93a8b0', '#3b5662', '#202f35', '#d6e7ec'],
-      ['arctic-silver', 'Arctic Silver', '#495d98', '#202b2f', '#5a70a7', '#6476a8', '#8c9dc2', '#5c70a5', '#343e50', '#d7e4f6'],
-      ['evergreen', 'Evergreen', '#0a514a', '#041d15', '#064b40', '#08584f', '#83b8b4', '#064a40', '#072a22', '#c8eae6'],
-      ['sage', 'Sage', '#416030', '#151f0f', '#375626', '#5a7640', '#93ab85', '#3a5627', '#1e2e13', '#e2ebd1'],
+    return [   // key (saved), name, top bar, panel top, panel bottom, button fill, button border, bottom strip top and bottom, text, floating reactions (the button border unless given)
+      ['topaz-blue', 'Topaz Blue', '#094071', '#16272f', '#376594', '#385c95', '#89aad1', '#396192', '#203649', '#cfe9f6', '#67a7f3'],
+      ['navy-blue', 'Navy Blue', '#202741', '#0c0f1c', '#272c59', '#333659', '#a1a6bb', '#2a2f53', '#151a2e', '#e0e2f0', '#8a98d2'],
+      ['big-sky-blue', 'Big Sky Blue', '#205f82', '#051d26', '#195676', '#39799f', '#7aa7bc', '#1a5677', '#0e2f3d', '#cbe9f3', '#56b4e1'],
+      ['peacock-blue', 'Peacock Blue', '#074151', '#17272f', '#40688e', '#345d81', '#87abc0', '#3d6a8b', '#1e3b4a', '#cee8ed', '#66b4e1'],
+      ['pewter', 'Pewter', '#202741', '#0d1017', '#1e2137', '#3a3a4e', '#9ba0b4', '#1d2137', '#0e151c', '#dfe2ed', '#8392cc'],
+      ['black-onyx', 'Black Onyx', '#4c5149', '#171c16', '#464b45', '#2e3032', '#a2a7a1', '#454a44', '#282823', '#e6e6e2', '#9fab9c'],
+      ['eggplant', 'Eggplant', '#2f2b42', '#050c0f', '#17152e', '#3d394d', '#a7a3b5', '#19152a', '#0d0f15', '#e5e2ec', '#9b8eca'],
+      ['purple-royale', 'Purple Royale', '#3b2251', '#161420', '#473257', '#53396a', '#ad9ec1', '#483059', '#261d33', '#e9ddf1', '#a985da'],
+      ['burgundy', 'Burgundy', '#4a2131', '#140f10', '#482638', '#583340', '#b49ba7', '#492736', '#26161c', '#eedbe5', '#cc83a6'],
+      ['mountain-silver', 'Mountain Silver', '#294853', '#141d1b', '#385862', '#435d6b', '#93a8b0', '#3b5662', '#202f35', '#d6e7ec', '#79b4ca'],
+      ['arctic-silver', 'Arctic Silver', '#495d98', '#202b2f', '#5a70a7', '#6476a8', '#8c9dc2', '#5c70a5', '#343e50', '#d7e4f6', '#6d91e1'],
+      ['evergreen', 'Evergreen', '#0a514a', '#041d15', '#064b40', '#08584f', '#83b8b4', '#064a40', '#072a22', '#c8eae6', '#62d9d0'],
+      ['sage', 'Sage', '#416030', '#151f0f', '#375626', '#5a7640', '#93ab85', '#3a5627', '#1e2e13', '#e2ebd1', '#8bc967'],
       ['copper', 'Copper', '#5a341f', '#1c120c', '#7a4b2e', '#7d4d30', '#c9a288', '#744729', '#33200f', '#f5e3d4'],
       ['cherry-red', 'Cherry Red', '#661c22', '#1d0b0c', '#842b31', '#8a3036', '#cf9a9a', '#7c282e', '#360f12', '#f7dedd'],
       ['harvest-gold', 'Harvest Gold', '#57471a', '#1a160a', '#746026', '#766127', '#c8b782', '#6e5a22', '#2f270f', '#f4ecce'],
@@ -2244,9 +2248,9 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       ['tangerine', 'Tangerine', '#9c3f06', '#2a1002', '#a8470a', '#b3500f', '#ffb57a', '#a8470a', '#471c03', '#fff0e2'],
       ['slime-green', 'Slime Green', '#2c6a0c', '#0c1f04', '#317210', '#3a7d14', '#a6e86a', '#317210', '#143305', '#efffdc'],
       ['electric-violet', 'Electric Violet', '#4d1fa8', '#12052e', '#5c2cc0', '#6636cc', '#bfa3ff', '#5c2cc0', '#220d50', '#efe6ff'],
-    ].map(([key, name, bar, panelTop, panelBottom, button, border, stripTop, stripBottom, text]) => ({ key, name, colors: {
+    ].map(([key, name, bar, panelTop, panelBottom, button, border, stripTop, stripBottom, text, reaction = border]) => ({ key, name, colors: {
       bar, 'info-dark': panelTop, 'info-light': panelBottom, button, channel: border,
-      line: border, 'hints-top': stripTop, 'hints-bottom': stripBottom, text,
+      line: border, 'hints-top': stripTop, 'hints-bottom': stripBottom, text, reaction,
     } }));
   }
   if (/[?&]cablebox(=|&|$)/.test(location.search)) {
@@ -13554,6 +13558,7 @@ ${cableButtonStripCss()}
       { id: 'live', group: WATCHING, name: 'Go to Live', keys: [']', 'End'] },
       { id: 'holdLevel', group: WATCHING, name: 'Hold Level', keys: ['H', null] },
       { id: 'subtitles', group: WATCHING, name: 'Subtitles', keys: ['C', null] },
+      { id: 'react', group: WATCHING, name: 'Send Reactions', keys: ['R', null] },
       { id: 'up', as: 'ArrowUp', group: MENUS, name: 'Up', keys: ['W', 'ArrowUp'], required: true },
       { id: 'down', as: 'ArrowDown', group: MENUS, name: 'Down', keys: ['S', 'ArrowDown'], required: true },
       { id: 'left', as: 'ArrowLeft', group: MENUS, name: 'Left', keys: ['A', 'ArrowLeft'], required: true },
@@ -13823,9 +13828,10 @@ ${cableButtonStripCss()}
     return {
       watching: { name: 'Watching', lines: [['Channel up', 'channelUp'], ['Channel down', 'channelDown'], ['Type a channel', DIGITS], ['Mini-guide', 'miniGuide'],
         ['Guide', 'guide'], ['Banner', 'banner'], ['Close the banner', ESC], ['Next favorite', 'nextFavorite'], ['Last channel', 'lastChannel'], ['Pause / play', 'pause'], ['Back 15 seconds', 'rewind'],
-        ['Forward 15 seconds', 'forward'], ['Go to start', 'start'], ['Go to live', 'live'], ['Hold level', 'holdLevel'], ['Subtitles', 'subtitles'], QUICK_MENU, ...VOLUME] },
+        ['Forward 15 seconds', 'forward'], ['Go to start', 'start'], ['Go to live', 'live'], ['Hold level', 'holdLevel'], ['Subtitles', 'subtitles'], ['Send reactions', 'react'], QUICK_MENU, ...VOLUME] },
       guide: { name: 'Guide', lines: [...guideKeys, ['Favorites / all', 'favorites'], ['Close', ESC], QUICK_MENU, ...VOLUME] },
       miniGuide: { name: 'Mini-Guide', lines: [...guideKeys, ['Full guide', 'guide'], ['Close', ESC], QUICK_MENU, ...VOLUME] },
+      reactions: { name: 'Reactions', lines: [['Previous reaction', 'left'], ['Next reaction', 'right'], ['Send', 'select'], ['Close', ESC], QUICK_MENU, ...VOLUME] },
       quickMenu: { name: 'Quick Menu', lines: [...BUTTONS, ['Close', ESC], ...VOLUME] },
       menu: { name: 'Menu', lines: [['Button above', 'up'], ['Button below', 'down'], ...BUTTONS, ...GO_BACK] },
       settings: { name: 'Setup', lines: [['Previous setting', 'up'], ['Next setting', 'down'], ['Previous value', 'left'], ['Next value', 'right'], ...GO_BACK] },
@@ -13917,7 +13923,7 @@ ${cableButtonStripCss()}
   }
   function startCableMouse({ mouseInput, sleepTimer, turnSoundOn, currentScreen, pressKey, openQuickMenu, changeChannel, cancelChannelInput, miniGuide, keybindings, titleSearch, turnPage }) {
     // Screens that leave others in view around them: a click outside closes them, except a reminder's notice.
-    const BOXES = { keyList: '.delve-cablebox-key-list', quickMenu: '.delve-cablebox-quick', miniGuide: '.delve-cablebox-mini',
+    const BOXES = { keyList: '.delve-cablebox-key-list', quickMenu: '.delve-cablebox-quick', reactions: '.delve-cablebox-react', miniGuide: '.delve-cablebox-mini',
       reminderChoice: '.delve-cablebox-reminder', reminderNotice: '.delve-cablebox-reminder' };
     const HIGHLIGHTED = '[class*="--on"]';
     const NOTCH = 50, NOTCH_GAP_MS = 300, CHANNEL_WAIT_MS = 300;
@@ -13987,7 +13993,7 @@ ${cableButtonStripCss()}
     function moveBy(direction, isSideways) {
       const screen = currentScreen();
       const isGuide = screen === 'guide' || screen === 'miniGuide';
-      if (['keyList', 'quickMenu', 'reminderChoice', 'reminderNotice'].includes(screen) || (isSideways && !isGuide)) return;
+      if (['keyList', 'quickMenu', 'reactions', 'reminderChoice', 'reminderNotice'].includes(screen) || (isSideways && !isGuide)) return;
       if (miniGuide.isOpen()) miniGuide.keepOpen();
       if (screen === 'watching') {
         if (Date.now() - channelChangedAt < CHANNEL_WAIT_MS) return;
@@ -14287,7 +14293,7 @@ ${cableButtonStripCss()}
   }
   // ---------------------------------------------------------------------------
   // Cable box Comments and Reactions (a page of the Setup menu): the site's own comment pop-ups, drawn as Cable box panels, and its
-  // floating reactions in the palette's icon color, over the full picture. They sit above the banner, mini-guide, scrub bar or quick menu; comments stack, newest at the bottom.
+  // floating reactions in the palette's reaction color, over the full picture. They sit above the banner, mini-guide, scrub bar, quick menu or Send Reactions box; comments stack, newest at the bottom.
   // Turning one on also shows it on the site, if it was hidden there.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
@@ -14300,7 +14306,7 @@ html.delve-cablebox-reactions:not(.delve-cablebox-guide-open, .delve-cablebox-ma
   visibility: visible !important;
 }
 html.delve-cablebox .reaction-animator { bottom: var(--cb-bars-height, 0px); }
-html.delve-cablebox .reaction-floater { color: var(--cb-text); }
+html.delve-cablebox .reaction-floater { color: var(--cb-reaction); filter: none; }
 html.delve-cablebox .popup-comments {
   --u: var(--cb-u);
   display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--u) * 1.5);
@@ -14352,7 +14358,7 @@ html.delve-cablebox .popup-bubble-user { color: var(--cb-highlight); }
     function liftAboveBars() {
       const wrap = document.querySelector('.popup-comments, .reaction-animator') && document.querySelector('.stage-video-wrap');
       if (!wrap) return;
-      root.style.setProperty('--cb-bars-height', cableCoveredHeight(wrap, '.delve-cablebox-banner, .delve-cablebox-mini, .delve-cablebox-scrub, .delve-cablebox-quick') + 'px');
+      root.style.setProperty('--cb-bars-height', cableCoveredHeight(wrap, '.delve-cablebox-banner, .delve-cablebox-mini, .delve-cablebox-scrub, .delve-cablebox-quick, .delve-cablebox-react') + 'px');
     }
 
     const offOrOn = [{ key: false }, { key: true }];
@@ -14904,5 +14910,107 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
       })];
     }
     return { ...rows, isSeries: true, draw, selectedProgram };
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box Send Reactions (R while watching): a small box in the lower right with the site's reactions. Select presses the
+  // site's own button, so no sign-in is needed. The site has no buttons in its ad breaks: the box doesn't open, or closes.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function startCableSendReactions() {
+    const IDLE_MS = 10000, REFRESH_MS = 250;
+    const SITE_GAP_MS = 250;   // the site ignores a reaction sooner after the last
+    const BARS = '.delve-cablebox-banner, .delve-cablebox-scrub';
+    const BOX_CSS = `
+.delve-cablebox-react {
+  --u: var(--cb-u);
+  position: fixed; right: calc(var(--cb-left) + var(--u) * 5); bottom: calc(var(--cb-top) + var(--cb-react-lift, 0px) + var(--u) * 5); z-index: 2147483646; visibility: visible !important;
+  display: flex; gap: calc(var(--u) * 1.2); padding: calc(var(--u) * 1.8) calc(var(--u) * 2.2);
+  background: linear-gradient(var(--cb-info-light), var(--cb-info-dark)); border: calc(var(--u) * 0.5) solid var(--cb-line);
+}
+.delve-cablebox-react[hidden] { display: none; }
+.delve-cablebox-react-button {
+  display: flex; align-items: center; justify-content: center; width: calc(var(--u) * 7.2); height: calc(var(--u) * 6.4);
+  background: var(--cb-bar); color: var(--cb-text); border-radius: calc(var(--u) * 1);
+}
+.delve-cablebox-react-button > svg { width: calc(var(--u) * 4.6); height: calc(var(--u) * 4.6); }
+.delve-cablebox-react-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
+.delve-cablebox-react--waiting svg { opacity: 0.4; }
+`;
+    const siteButtons = () => [...document.querySelectorAll('.reaction-btn-inline')];
+    const nameOf = button => (button.getAttribute('aria-label') || '').replace(/^React: /, '');
+    const mustWait = button => button.getAttribute('aria-disabled') === 'true';
+    const node = (className, ...content) => {
+      const element = document.createElement('div');
+      element.className = className;
+      element.append(...content);
+      return element;
+    };
+
+    let box = null, selectedName = '', idleSince = 0, sentAt = 0, refreshTimer = 0;
+    const isOpen = () => !!box && !box.hidden;
+    const keepOpen = () => { idleSince = Date.now(); };
+
+    function ensureBox() {
+      if (box) return;
+      const style = document.createElement('style');
+      style.textContent = BOX_CSS;
+      root.appendChild(style);
+      box = node('delve-cablebox-react');
+      document.body.appendChild(box);
+    }
+    function render() {
+      const reactions = siteButtons();
+      const selected = reactions.find(button => nameOf(button) === selectedName) || reactions[0];
+      selectedName = nameOf(selected);
+      box.classList.toggle('delve-cablebox-react--waiting', mustWait(selected));
+      box.replaceChildren(...reactions.map(button => {
+        const name = nameOf(button);
+        const element = node('delve-cablebox-react-button' + (name === selectedName ? ' delve-cablebox-react-button--on' : ''), ...[...button.children].map(icon => icon.cloneNode(true)));
+        return cableMouseTarget(element, { point: () => { selectedName = name; keepOpen(); render(); } });
+      }));
+      const picture = document.querySelector('.stage-video-wrap');
+      if (picture) root.style.setProperty('--cb-react-lift', cableCoveredHeight(picture, BARS) + 'px');
+    }
+    function refresh() {
+      if (!siteButtons().length || Date.now() - idleSince >= IDLE_MS) close();
+      else render();
+    }
+    function open() {
+      if (!siteButtons().length) {
+        if (!document.querySelector('.stage-dvr-bar--break')) console.warn('[delve] .reaction-btn-inline not found; Cable box sending reactions unavailable');
+        return;
+      }
+      ensureBox();
+      box.hidden = false;
+      keepOpen();
+      render();
+      clearInterval(refreshTimer);
+      refreshTimer = setInterval(refresh, REFRESH_MS);
+    }
+    function close() {
+      clearInterval(refreshTimer);
+      if (box) box.hidden = true;
+    }
+    function move(direction) {
+      const names = siteButtons().map(nameOf);
+      selectedName = names[names.indexOf(selectedName) + direction] || selectedName;
+    }
+    function send() {
+      const button = siteButtons().find(siteButton => nameOf(siteButton) === selectedName);
+      if (!button || mustWait(button) || Date.now() - sentAt < SITE_GAP_MS) return;
+      button.click();
+      sentAt = Date.now();
+    }
+
+    // A key while the box is open; true when it was for the box.
+    function key(name, once = true) {
+      const uses = { Escape: close, ArrowLeft: () => move(-1), ArrowRight: () => move(1), Enter: send };
+      keepOpen();
+      if (!uses[name]) return false;
+      if (once) uses[name]();
+      if (isOpen()) refresh();
+      return true;
+    }
+    return { open, close, isOpen, key, toggle: () => (isOpen() ? close() : open()) };
   }
 })();

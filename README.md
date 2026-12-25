@@ -322,7 +322,9 @@ Reminders only work while the Cable box is open in a tab. If it is closed when a
 
 ### Cable box comments and reactions
 
-Other viewers' comments can pop up over the picture, and their reactions can float up it, in the color of the Cable box's icons. Both are off by default; turn on either one in the Main Menu under Setup, **Comments and Reactions**.
+Other viewers' comments can pop up over the picture, and their reactions can float up it, in the color of the guide's channel cells (a stronger shade of it in the first 13 palettes). Both are off by default; turn on either one in the Main Menu under Setup, **Comments and Reactions**.
+
+To react yourself, press **R** while watching. A small box in the lower right shows the site's seven reactions: left and right pick one and **E** sends it, as the site's own reaction buttons do, so everyone sees it at that moment of the program. No sign-in is needed. The box stays open for more, and closes with **R**, **Esc** or after 10 seconds without a key. When the site asks you to wait before the next one, its icons dim. The site takes no reactions during its ad breaks, so the box doesn't open then.
 
 - A comment shows for about 6 seconds when the program reaches the moment it was written for, at most two at a time. They stack, the newest at the bottom.
 - They show only over the full picture, and move up above the banner, mini-guide, scrub bar and quick menu.
@@ -360,6 +362,7 @@ The Cable box shows the site's own English subtitles, for the programs and ads t
 | Last channel | Backspace | |
 | Hold level | H | |
 | Subtitles | C | |
+| Send reactions | R | |
 | Pause / play | P | Space |
 | Back / forward 15 seconds | ; / ' | Left / Right |
 | Start of the program / live | [ / ] | Home / End |
