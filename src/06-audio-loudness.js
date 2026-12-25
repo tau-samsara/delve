@@ -94,7 +94,7 @@
     if (classifyChannels(sounds.slice(0, half)) !== verdict || classifyChannels(sounds.slice(half)) !== verdict) return;   // not steady yet
     monoDetection = null;
     if (verdict === 'even') syncAudioPanel();
-    else setSettings({ mono: true, monoSource: verdict });
+    else changeAudioSettings({ mono: true, monoSource: verdict });
   }
 
   // What the meters hear: a playing bump or sting, else the video. A bump's volume is the page's own (your volume x 0.3);

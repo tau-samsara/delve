@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.81
+// @version      0.44.82
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -507,6 +507,8 @@
   let stopAudioStream = () => {};
   let resyncAudioStream = () => {};   // re-applies the audio sync setting to the running stream
   const audioWatchedVideos = new WeakSet();
+  let changeAudioSettings = patch => setSettings(patch);   // the Cable box has its own
+  let cableAudioChanged = () => {};   // the Cable box's Audio Setup page, in place of the AUDIO panel
 
   const HISS_SHELF_HZ = 6000, HISS_CUT_DB = -6;
 
@@ -698,7 +700,7 @@
     if (classifyChannels(sounds.slice(0, half)) !== verdict || classifyChannels(sounds.slice(half)) !== verdict) return;   // not steady yet
     monoDetection = null;
     if (verdict === 'even') syncAudioPanel();
-    else setSettings({ mono: true, monoSource: verdict });
+    else changeAudioSettings({ mono: true, monoSource: verdict });
   }
 
   // What the meters hear: a playing bump or sting, else the video. A bump's volume is the page's own (your volume x 0.3);
@@ -1149,6 +1151,7 @@
     keepPanelInWindow(audioPanel);
   }
   function syncAudioPanel() {
+    cableAudioChanged();
     if (!audioPanel) return;
     audioPanel.querySelectorAll('[data-audio-tab]').forEach(button => {
       const on = button.dataset.audioTab === audioTab;
@@ -1330,6 +1333,9 @@
   }
   function ensureAudio() {
     ensureAudioButton();
+    ensureAudioStream();
+  }
+  function ensureAudioStream() {
     const video = document.querySelector('video');
     if (!video) return;
     if (!settings.audioOn) { restoreSiteStream(video); return; }
@@ -1521,7 +1527,7 @@
     const scores = HUM_FREQUENCIES.map(hz => [hz, humProminence(average, binHz, hz)]);
     const [bestHz, bestScore] = scores.reduce((best, score) => (score[1] > best[1] ? score : best));
     humDetection = null;
-    if (bestScore >= HUM_MIN_PROMINENCE_DB) setSettings({ hum: bestHz });
+    if (bestScore >= HUM_MIN_PROMINENCE_DB) changeAudioSettings({ hum: bestHz });
     else syncAudioPanel();
   }
 
@@ -1716,7 +1722,7 @@ html.delve-cablebox {
 html.delve-cablebox.delve-cablebox-aspect { --cb-width: min(100vw, 100vh * var(--cb-aspect)); --cb-height: min(100vh, 100vw / var(--cb-aspect)); }
 html.delve-cablebox body { visibility: hidden !important; }
 html.delve-cablebox body > [class^="delve-cablebox-"] { text-shadow: var(--cb-text-shadow); }   /* not the one the site's theme puts on body */
-html.delve-cablebox body > .delve-cablebox-volume { text-shadow: none; }
+html.delve-cablebox body > :is(.delve-cablebox-volume, .delve-cablebox-hold) { text-shadow: none; }
 .delve-cablebox-icons { display: inline-flex; align-items: center; gap: 0.2em; }
 .delve-cablebox-badge { flex: none; height: 1.12em; filter: drop-shadow(var(--cb-text-shadow)); }
 :is(.delve-cablebox-icons, .delve-cablebox-badge)[hidden] { display: none; }
@@ -1847,6 +1853,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       closeScreens: () => { channelInput.cancel(); closeMenus(); [keyList, quickMenu, miniGuide].forEach(screen => screen.close()); },
       watch: watchChannel, changed: () => [guide, miniGuide, programView, mainMenu].forEach(screen => screen.render()),
     });
+    const audioSetup = startCableAudioSetup({ keepSetting, onChange: () => mainMenu.render(), openAdvanced: () => mainMenu.openSubpage('advancedAudio') });
     const mainMenu = startCableMainMenu({
       palettes: cableBoxPalettes(), keptPalette: keptPaletteKey, previewPalette: showPalette,
       keepPalette: key => keepSetting('cableBoxPalette', key),
@@ -1854,7 +1861,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       changeAspect: key => { aspectKey = key; showAspect(key); keepSetting('cableBoxAspect', key); },
       isClock24: () => root.classList.contains('delve-cablebox-clock24'),
       changeClock24: on => { showClock24(on); keepSetting('clock24', on); },
-      sleepTimer, guideSettings: guideSetup.settings, reminderSettings: reminders.settings, commentSettings: commentsAndReactions.settings,
+      sleepTimer, guideSettings: guideSetup.settings, reminderSettings: reminders.settings, commentSettings: commentsAndReactions.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings,
       openTitleSearch: () => titleSearch.open(), openGuide: () => switchTo(guide), openChannelList: () => channelList.open(),
       openFavoritesSetup: () => favoritesSetup.open(), openKeybindings: () => keybindings.open(),
     });
@@ -2006,12 +2013,14 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     new MutationObserver(() => {
       if (document.querySelector('.stage-video') !== watchedVideo) guardHiddenChannel();
       volume.refresh();
+      audioSetup.refresh();
     }).observe(root, { childList: true, subtree: true });
 
     // The site has a TAP FOR SOUND button (unseen here) while the browser blocks sound; the first click or key presses it.
     // Browsers don't count every key (Esc), and pause a video unmuted too soon.
     function turnSoundOn() {
       if (navigator.userActivation && !navigator.userActivation.isActive) return;
+      audioSetup.resumeSound();
       const prompt = document.querySelector('.stage-sound-prompt');
       if (prompt) prompt.click();
     }
@@ -2035,6 +2044,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       banner: showInfo,
       nextFavorite,
       lastChannel: goToLastChannel,
+      holdLevel: audioSetup.pressHoldKey,
     };
     function openQuickMenu() {
       channelInput.cancel();
@@ -2105,7 +2115,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return;
       }
       if (mainMenu.isOpen() && !channelList.isOpen() && !favoritesSetup.isOpen()) {
-        if (once) mainMenu.key(name);
+        if (once || mainMenu.repeats(name)) mainMenu.key(name);
         return;
       }
       if (once && canTypeChannel() && channelInput.key(openListings() ? name : event.key)) return;
@@ -8451,18 +8461,18 @@ ${cableButtonStripCss()}`;
     return { open, close, isOpen, key };
   }
   // ---------------------------------------------------------------------------
-  // Cable box Main Menu (from the quick menu) and its Setup, Guide Setup, Guide Colors Setup, Cable Box Setup and Comments and Reactions pages, plus
+  // Cable box Main Menu (from the quick menu) and its Setup, Guide Setup, Guide Colors Setup, Cable Box Setup, Comments and Reactions, Audio Setup and Advanced Audio pages, plus
   // the Search Menu, which the quick menu also opens directly: the top bar, a panel naming the highlighted button with the
-  // picture over its right side, and a grid of pill buttons, 10 to a sheet. Placeholder buttons do nothing.
-  // Guide Setup, Cable Box Setup and Comments and Reactions list settings instead: Left and Right pick a value. A change applies and is saved at once.
+  // picture over its right side, and a grid of pill buttons, 10 to a sheet (a long list of settings: 5). Placeholder buttons do nothing.
+  // Guide Setup, Cable Box Setup, Comments and Reactions, Audio Setup and Advanced Audio list settings instead: Left and Right pick a value. A change applies and is saved at once.
   // On Guide Colors Setup the highlighted palette is shown at once, Enter keeps it, and Esc puts back the kept one.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, reminderSettings, commentSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, reminderSettings, commentSettings, audioSettings, advancedAudioSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
-    const SHEET_SIZE = 10;
+    const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const MENU_CSS = `
 .delve-cablebox-main {
@@ -8505,6 +8515,7 @@ ${cableButtonStripCss()}`;
 }
 .delve-cablebox-main-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 .delve-cablebox-main-setting { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 42% auto; align-items: center; gap: calc(var(--u) * 1); }
+.delve-cablebox-main-buttons:has(> .delve-cablebox-main-setting:nth-child(7)) { row-gap: calc(var(--u) * 0.4); }   /* seven settings still fit */
 .delve-cablebox-main-arrow--off { visibility: hidden; }
 .delve-cablebox-main-strip { background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
 `;
@@ -8515,6 +8526,7 @@ ${cableButtonStripCss()}`;
     // back is the page Esc returns to (none, or the menu opened on this page: Esc closes);
     // highlight runs when a button is highlighted, leave when the page is left.
     // A button with choices is a setting; chosen is the index of its value, change applies it.
+    // repeats lets a held Left or Right keep changing it.
     // On a page of settings a button is drawn as one, with pressLabel in place of a value.
     const PAGES = {
       main: { heading: 'Main Menu', back: null, buttons: [
@@ -8530,6 +8542,7 @@ ${cableButtonStripCss()}`;
           press: () => openSubpage('colors', palettes.findIndex(palette => palette.key === keptPalette())) },
         { name: 'Cable Box Setup', about: 'Configure the general settings for your cable box.', press: () => openSubpage('cableBox') },
         { name: 'Comments and Reactions', about: 'Choose what viewers add to the picture.', press: () => openSubpage('comments') },
+        { name: 'Audio Setup', about: 'Adjust the sound of your programs.', press: () => openSubpage('audio') },
       ] },
       search: { heading: 'Search Menu', icon: cableMagnifierPath(), back: 'main', buttons: [
         { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableMagnifierPath(), press: () => openTitleSearch() },
@@ -8551,6 +8564,8 @@ ${cableButtonStripCss()}`;
         ...reminderSettings,
       ] },
       comments: { heading: 'Comments and Reactions', icon: WRENCH, back: 'setup', buttons: commentSettings },
+      audio: { heading: 'Audio Setup', icon: WRENCH, back: 'setup', buttons: audioSettings },
+      advancedAudio: { heading: 'Advanced Audio', icon: WRENCH, back: 'audio', buttons: advancedAudioSettings },
       colors: { heading: 'Guide Colors Setup', back: 'setup',
         highlight: button => previewPalette(button.key), leave: () => previewPalette(keptPalette()),
         buttons: palettes.map(({ key, name }) => ({ key, name, about: `Change your guide's color palette to ${name}.`, press: () => keepPalette(key) })) },
@@ -8618,6 +8633,7 @@ ${cableButtonStripCss()}`;
       showPage(name, Math.max(0, highlight));
     }
     const isSettingsPage = () => PAGES[page].buttons.some(button => button.choices);
+    const sheetSize = () => (isSettingsPage() && PAGES[page].buttons.length > SETTINGS_ON_ONE_SHEET ? SETTINGS_PER_SHEET : SHEET_SIZE);
     function point(index) {
       if (selected === index) return;
       selected = index;
@@ -8626,7 +8642,7 @@ ${cableButtonStripCss()}`;
     // Another sheet, with the highlight in the same place or on its last button.
     function turnPage(direction) {
       const last = PAGES[page].buttons.length - 1, sheet = shownSheet + direction;
-      if (sheet >= 0 && sheet <= Math.floor(last / SHEET_SIZE)) point(Math.min(last, selected + direction * SHEET_SIZE));
+      if (sheet >= 0 && sheet <= Math.floor(last / sheetSize())) point(Math.min(last, selected + direction * sheetSize()));
     }
     function settingRow(setting, index) {
       const { name, choices, chosen, pressLabel } = setting;
@@ -8641,11 +8657,11 @@ ${cableButtonStripCss()}`;
     let shownSheet = -1;
     function drawSheet(sheet) {
       const buttons = PAGES[page].buttons;
-      const lastSheet = Math.ceil(buttons.length / SHEET_SIZE) - 1;
+      const lastSheet = Math.ceil(buttons.length / sheetSize()) - 1;
       shownSheet = sheet;
-      parts.buttons.replaceChildren(...buttons.slice(sheet * SHEET_SIZE, (sheet + 1) * SHEET_SIZE)
+      parts.buttons.replaceChildren(...buttons.slice(sheet * sheetSize(), (sheet + 1) * sheetSize())
         .map((button, offset) => {
-          const index = sheet * SHEET_SIZE + offset;
+          const index = sheet * sheetSize() + offset;
           const element = isSettingsPage() ? settingRow(button, index) : node('div', 'delve-cablebox-main-button', button.name);
           return cableMouseTarget(element, { point: () => point(index) });
         }));
@@ -8665,17 +8681,17 @@ ${cableButtonStripCss()}`;
       parts.clock.textContent = cableTimeNow();
       parts.item.replaceChildren(...iconAndName(button.icon, button.name));
       parts.about.textContent = button.about;
-      const sheet = Math.floor(selected / SHEET_SIZE);
+      const sheet = Math.floor(selected / sheetSize());
       if (sheet !== shownSheet || isSettingsPage()) drawSheet(sheet);   // a setting can change by itself
       parts.buttons.querySelectorAll('.delve-cablebox-main-button').forEach((element, index) =>
-        element.classList.toggle('delve-cablebox-main-button--on', sheet * SHEET_SIZE + index === selected));
+        element.classList.toggle('delve-cablebox-main-button--on', sheet * sheetSize() + index === selected));
     }
     function open(options) {
       if (!ensureMenu()) return;
       root.classList.add('delve-cablebox-main-open');
       menu.hidden = false;
       backHighlights.length = 0;
-      showPage(options && options.page || 'main');
+      showPage(options && options.page || 'main', options && options.highlight);
       clearInterval(refreshTimer);
       refreshTimer = setInterval(render, REFRESH_MS);
     }
@@ -8716,7 +8732,8 @@ ${cableButtonStripCss()}`;
       } else if (name === 'Enter' && buttons[selected].press) buttons[selected].press();
     }
     const hasButton = () => PAGES[page].buttons.some(button => button.press);
-    return { open, close, isOpen, isSettingsPage, hasButton, turnPage, key, render };
+    const repeats = name => (name === 'ArrowLeft' || name === 'ArrowRight') && !!PAGES[page].buttons[selected].repeats;
+    return { open, openSubpage, close, isOpen, isSettingsPage, hasButton, turnPage, repeats, key, render };
   }
   // Listing lines with a clock, on a 24-unit square.
   function cableListingsClockPath() {
@@ -11525,7 +11542,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function createCableFavorites() {
-    // Repeated from 03-settings.js, which never runs here.
+    // The site's own.
     const STORAGE_KEY = 'spelunkr-favourites';
     const SITE_CHANGE_EVENT = 'spelunkr:this-tv';
 
@@ -13121,7 +13138,7 @@ ${cableButtonStripCss()}
   color: var(--cb-info-text); font: var(--cb-weight) var(--cb-size-text) / 1 var(--cb-font); white-space: nowrap;
 }
 /* Any other Cable box screen covers it. */
-.delve-cablebox-scrub[hidden], body:has(> [class^="delve-cablebox-"]:not(.delve-cablebox-volume, .delve-cablebox-scrub, [hidden])) > .delve-cablebox-scrub { display: none; }
+.delve-cablebox-scrub[hidden], body:has(> [class^="delve-cablebox-"]:not(.delve-cablebox-volume, .delve-cablebox-hold, .delve-cablebox-scrub, [hidden])) > .delve-cablebox-scrub { display: none; }
 .delve-cablebox-scrub-top { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 3); height: var(--row); padding: 0 calc(var(--u) * 1.4) 0 calc(var(--u) * 1); background: var(--cell); border-radius: var(--round) var(--round) 0 0; }
 .delve-cablebox-scrub-title { min-width: 0; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-scrub-live { flex: none; display: flex; align-items: center; gap: 0.45em; }
@@ -13352,6 +13369,7 @@ ${cableButtonStripCss()}
       { id: 'forward', group: WATCHING, name: 'Fast Forward', keys: ['\'', 'ArrowRight'] },
       { id: 'start', group: WATCHING, name: 'Go to Start', keys: ['[', 'Home'] },
       { id: 'live', group: WATCHING, name: 'Go to Live', keys: [']', 'End'] },
+      { id: 'holdLevel', group: WATCHING, name: 'Hold Level', keys: ['H', null] },
       { id: 'up', as: 'ArrowUp', group: MENUS, name: 'Up', keys: ['W', 'ArrowUp'], required: true },
       { id: 'down', as: 'ArrowDown', group: MENUS, name: 'Down', keys: ['S', 'ArrowDown'], required: true },
       { id: 'left', as: 'ArrowLeft', group: MENUS, name: 'Left', keys: ['A', 'ArrowLeft'], required: true },
@@ -13621,7 +13639,7 @@ ${cableButtonStripCss()}
     return {
       watching: { name: 'Watching', lines: [['Channel up', 'channelUp'], ['Channel down', 'channelDown'], ['Type a channel', DIGITS], ['Mini-guide', 'miniGuide'],
         ['Guide', 'guide'], ['Banner', 'banner'], ['Next favorite', 'nextFavorite'], ['Last channel', 'lastChannel'], ['Pause / play', 'pause'], ['Back 15 seconds', 'rewind'],
-        ['Forward 15 seconds', 'forward'], ['Go to start', 'start'], ['Go to live', 'live'], QUICK_MENU, ...VOLUME] },
+        ['Forward 15 seconds', 'forward'], ['Go to start', 'start'], ['Go to live', 'live'], ['Hold level', 'holdLevel'], QUICK_MENU, ...VOLUME] },
       guide: { name: 'Guide', lines: [...guideKeys, ['Favorites / all', 'favorites'], ['Close', ESC], QUICK_MENU, ...VOLUME] },
       miniGuide: { name: 'Mini-Guide', lines: [...guideKeys, ['Full guide', 'guide'], ['Close', ESC], QUICK_MENU, ...VOLUME] },
       quickMenu: { name: 'Quick Menu', lines: [...BUTTONS, ['Close', ESC], ...VOLUME] },
@@ -14165,5 +14183,180 @@ html.delve-cablebox .popup-bubble-user { color: var(--cb-highlight); }
         setting('Reactions', 'Show viewers\' reactions over the picture.', 'reactions', 'cableBoxReactions'),
       ],
     };
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box Audio Setup (a page of the Setup menu): the Audio tweaks switch and its basic settings, shared with the normal site's
+  // AUDIO panel. The Hold Level key (H) also shows its status at the top left, like the volume. The sound itself is the work of the audio files, 04 to 13.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function startCableAudioSetup({ keepSetting, onChange, openAdvanced }) {
+    const SHOW_MS = 3000;
+    const HOLD_CSS = `
+.delve-cablebox-hold {
+  --u: var(--cb-u);
+  position: fixed; left: calc(var(--cb-left) + var(--u) * 3); top: calc(var(--cb-top) + var(--u) * 3); z-index: 2147483647;
+  visibility: visible !important; pointer-events: none; color: #2f3; font: var(--cb-weight) calc(var(--u) * 5) / 1.2 var(--cb-font); text-align: left;
+}
+.delve-cablebox-hold[hidden], html:is(.delve-cablebox-guide-open, .delve-cablebox-main-open, .delve-cablebox-program-open) .delve-cablebox-hold { display: none; }
+.delve-cablebox-hold-detail { font-size: var(--cb-size-text); }
+`;
+    const BOOSTS = Array.from({ length: 15 }, (_, step) => 50 + step * 25);   // percent
+    cableAudioChanged = onChange;
+    changeAudioSettings = change;
+
+    function change(patch) {
+      settings = { ...settings, ...patch };
+      for (const name in patch) keepSetting(name, patch[name]);
+      rememberCustomBands();
+      applyAudio();
+      refresh();
+    }
+    const aboutWith = about => about + (settings.audioOn ? '' : ' Needs Audio Tweaks on.');
+    const offOrOn = (name, about, savedAs) => ({
+      name, choices: ['Off', 'On'],
+      get about() { return savedAs === 'audioOn' ? about : aboutWith(about); },
+      get chosen() { return settings[savedAs] ? 1 : 0; },
+      change: index => change({ [savedAs]: index === 1 }),
+    });
+
+    const canHold = () => settings.audioOn && !!audioGraph && audioGraph.leveling && !!audioStreamUrl;
+    const holdLevel = {
+      name: 'Hold Level', choices: ['Off', 'On'],
+      get about() {
+        if (levelHold) return 'Held at ' + formatGainDb(levelers.tape.gainDb) + ' until the next program.';
+        return 'Keep this program at the level it has now.' + (canHold() ? '' : ' Needs Volume Leveling running.');
+      },
+      get chosen() { return levelHold ? 1 : 0; },
+      change: () => toggleLevelHold(),
+    };
+
+    let holdStatus = null, holdTitle, holdDetail, hideTimer = 0;
+    function ensureHoldStatus() {
+      if (holdStatus) return;
+      const style = document.createElement('style');
+      style.textContent = HOLD_CSS;
+      root.appendChild(style);
+      const part = className => { const element = document.createElement('div'); element.className = className; return element; };
+      holdStatus = part('delve-cablebox-hold');
+      holdTitle = part('delve-cablebox-hold-title');
+      holdDetail = part('delve-cablebox-hold-detail');
+      holdStatus.append(holdTitle, holdDetail);
+      document.body.appendChild(holdStatus);
+    }
+    function pressHoldKey() {
+      const possible = !!levelHold || canHold();
+      toggleLevelHold();
+      ensureHoldStatus();
+      holdTitle.textContent = possible ? 'LEVEL HOLD ' + (levelHold ? 'ON' : 'OFF') : 'LEVEL HOLD';
+      holdDetail.textContent = !possible ? 'NEEDS VOLUME LEVELING RUNNING' : levelHold ? formatGainDb(levelers.tape.gainDb) : '';
+      holdStatus.hidden = false;
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => { holdStatus.hidden = true; }, SHOW_MS);
+    }
+
+    // A boost set in finer steps on the normal site keeps its place in the list.
+    const boosts = () => [...new Set([...BOOSTS, settings.boost])].sort((a, b) => a - b);
+    const volumeBoost = {
+      name: 'Volume Boost',
+      get about() { return aboutWith('Make every channel louder or quieter.'); },
+      get choices() { return boosts().map(percent => percent + '%'); },
+      get chosen() { return boosts().indexOf(settings.boost); },
+      change: index => change({ boost: boosts()[index] }),
+    };
+
+    // The last bands set by hand stay a choice, Custom, until the page reloads.
+    let customBands = null;
+    function rememberCustomBands() {
+      if (!activePresetName()) customBands = Object.fromEntries(EQ_BANDS.map(([key]) => [key, settings[key]]));
+    }
+    rememberCustomBands();
+    const equalizer = {
+      name: 'Equalizer',
+      get about() { return aboutWith('Choose the tone of the sound.'); },
+      get choices() { return [...EQ_PRESETS.map(([name]) => name), ...(customBands ? ['Custom'] : [])]; },
+      get chosen() {
+        const preset = EQ_PRESETS.findIndex(([name]) => name === activePresetName());
+        return preset === -1 ? EQ_PRESETS.length : preset;
+      },
+      change: index => change(EQ_PRESETS[index] ? presetValues(EQ_PRESETS[index][1]) : customBands),
+    };
+
+    // Swaps the stream once Audio Tweaks is on; called on every change to the page.
+    let warned = false;
+    function refresh() {
+      if (!settings.audioOn || typeof MP4Box !== 'undefined') { ensureAudioStream(); return; }
+      if (!warned) console.warn('[delve] MP4Box not found; Cable box Audio Tweaks unavailable');
+      warned = true;
+    }
+
+    // Browsers hold back sound until a key or click, and the Cable box keeps those from the page.
+    function resumeSound() {
+      if (audioGraph && audioGraph.context.state === 'suspended') audioGraph.context.resume();
+    }
+    return {
+      refresh,
+      resumeSound,
+      pressHoldKey,
+      advancedSettings: cableAdvancedAudioSettings({ change, aboutWith }),
+      settings: [
+        offOrOn('Audio Tweaks', 'Turn the audio settings on this page on or off.', 'audioOn'),
+        offOrOn('Volume Leveling', 'Bring quiet and loud channels to the same volume.', 'level'),
+        holdLevel,
+        offOrOn('Night Mode', 'Soften loud moments, so you can keep the volume low.', 'night'),
+        volumeBoost,
+        equalizer,
+        { name: 'Advanced', about: 'Fine-tune the sound: loudness, tone, stereo and sync.', pressLabel: 'Open', press: openAdvanced },
+      ],
+    };
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box Advanced Audio (a page opened from Audio Setup): the rest of the Audio tweaks, shared with the normal site.
+  // 14-cablebox.js returns before this file runs; 85-cablebox-audio-setup.js calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function cableAdvancedAudioSettings({ change, aboutWith }) {
+    // options are [key, name] pairs.
+    const choice = (name, about, options, chosenKey, choose) => ({
+      name, choices: options.map(([, label]) => label),
+      get about() { return aboutWith(about); },
+      get chosen() { return options.findIndex(([key]) => key === chosenKey()); },
+      change: index => choose(options[index][0]),
+    });
+    const offOrOn = (name, about, savedAs) =>
+      choice(name, about, [[false, 'Off'], [true, 'On']], () => settings[savedAs], isOn => change({ [savedAs]: isOn }));
+    const number = (name, about, savedAs, { min, max, step }, label, changed = () => {}) => {
+      const values = Array.from({ length: (max - min) / step + 1 }, (_, index) => min + index * step);
+      return {
+        name, choices: values.map(label), repeats: true,
+        get about() { return aboutWith(about); },
+        get chosen() { return Math.round((settings[savedAs] - min) / step); },
+        change: index => { change({ [savedAs]: values[index] }); changed(); },
+      };
+    };
+    const signed = unit => value => (value > 0 ? '+' : '') + value + unit;
+
+    // Auto shows while it listens, then what it picked.
+    const hum = choice('Hum Filter', 'Cut a low, steady buzz. Auto listens for one first.', HUM_CHOICES,
+      () => (humDetection ? 'auto' : settings.hum ? String(settings.hum) : 'off'), key => {
+        if (key === 'auto') { startHumDetection(); return; }
+        humDetection = null;
+        change({ hum: key === 'off' ? 0 : Number(key) });
+      });
+    const mono = choice('Mono', 'Play one side, or both mixed, in both speakers. Auto listens first.', [['off', 'Off'], ['auto', 'Auto'], ...MONO_SOURCES],
+      () => (monoDetection ? 'auto' : settings.mono ? settings.monoSource : 'off'), key => {
+        if (key === 'auto') { startMonoDetection(); return; }
+        monoDetection = null;
+        change(key === 'off' ? { mono: false } : { mono: true, monoSource: key });
+      });
+    return [
+      number('Target Loudness', 'Set how loud Volume Leveling makes every channel.', 'levelTarget', LEVEL_RANGE, value => value + ' LUFS'),
+      offOrOn('Bumps Match Tape', 'Play bumps as loud as the program.', 'bumpMatch'),
+      offOrOn('Hiss Reduction', 'Soften tape hiss.', 'hiss'),
+      hum,
+      mono,
+      ...EQ_BANDS.map(([key, name]) => number(name.replace('mids', 'Mids'), 'Turn this part of the equalizer up or down.', key, EQ_RANGE, signed(' dB'))),
+      number('Stereo Width', 'Spread the sound between the speakers. 100% is as recorded.', 'stereoWidth', STEREO_WIDTH_RANGE, value => value + '%'),
+      offOrOn('Pseudo-Stereo', 'Spread a mono tape across both speakers.', 'pseudoStereo'),
+      number('Audio Sync', 'Move the sound earlier (-) or later (+) to match the picture.', 'syncMs', SYNC_RANGE, signed(' ms'), () => resyncAudioStream(SYNC_IDLE_MS)),
+    ];
   }
 })();

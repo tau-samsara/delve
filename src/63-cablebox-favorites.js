@@ -4,7 +4,7 @@
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function createCableFavorites() {
-    // Repeated from 03-settings.js, which never runs here.
+    // The site's own.
     const STORAGE_KEY = 'spelunkr-favourites';
     const SITE_CHANGE_EVENT = 'spelunkr:this-tv';
 

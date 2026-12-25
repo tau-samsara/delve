@@ -74,7 +74,7 @@
     const scores = HUM_FREQUENCIES.map(hz => [hz, humProminence(average, binHz, hz)]);
     const [bestHz, bestScore] = scores.reduce((best, score) => (score[1] > best[1] ? score : best));
     humDetection = null;
-    if (bestScore >= HUM_MIN_PROMINENCE_DB) setSettings({ hum: bestHz });
+    if (bestScore >= HUM_MIN_PROMINENCE_DB) changeAudioSettings({ hum: bestHz });
     else syncAudioPanel();
   }
 

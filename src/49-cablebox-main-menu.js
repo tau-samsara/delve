@@ -1,16 +1,16 @@
   // ---------------------------------------------------------------------------
-  // Cable box Main Menu (from the quick menu) and its Setup, Guide Setup, Guide Colors Setup, Cable Box Setup and Comments and Reactions pages, plus
+  // Cable box Main Menu (from the quick menu) and its Setup, Guide Setup, Guide Colors Setup, Cable Box Setup, Comments and Reactions, Audio Setup and Advanced Audio pages, plus
   // the Search Menu, which the quick menu also opens directly: the top bar, a panel naming the highlighted button with the
-  // picture over its right side, and a grid of pill buttons, 10 to a sheet. Placeholder buttons do nothing.
-  // Guide Setup, Cable Box Setup and Comments and Reactions list settings instead: Left and Right pick a value. A change applies and is saved at once.
+  // picture over its right side, and a grid of pill buttons, 10 to a sheet (a long list of settings: 5). Placeholder buttons do nothing.
+  // Guide Setup, Cable Box Setup, Comments and Reactions, Audio Setup and Advanced Audio list settings instead: Left and Right pick a value. A change applies and is saved at once.
   // On Guide Colors Setup the highlighted palette is shown at once, Enter keeps it, and Esc puts back the kept one.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, reminderSettings, commentSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, reminderSettings, commentSettings, audioSettings, advancedAudioSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
-    const SHEET_SIZE = 10;
+    const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const MENU_CSS = `
 .delve-cablebox-main {
@@ -53,6 +53,7 @@
 }
 .delve-cablebox-main-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 .delve-cablebox-main-setting { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 42% auto; align-items: center; gap: calc(var(--u) * 1); }
+.delve-cablebox-main-buttons:has(> .delve-cablebox-main-setting:nth-child(7)) { row-gap: calc(var(--u) * 0.4); }   /* seven settings still fit */
 .delve-cablebox-main-arrow--off { visibility: hidden; }
 .delve-cablebox-main-strip { background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
 `;
@@ -63,6 +64,7 @@
     // back is the page Esc returns to (none, or the menu opened on this page: Esc closes);
     // highlight runs when a button is highlighted, leave when the page is left.
     // A button with choices is a setting; chosen is the index of its value, change applies it.
+    // repeats lets a held Left or Right keep changing it.
     // On a page of settings a button is drawn as one, with pressLabel in place of a value.
     const PAGES = {
       main: { heading: 'Main Menu', back: null, buttons: [
@@ -78,6 +80,7 @@
           press: () => openSubpage('colors', palettes.findIndex(palette => palette.key === keptPalette())) },
         { name: 'Cable Box Setup', about: 'Configure the general settings for your cable box.', press: () => openSubpage('cableBox') },
         { name: 'Comments and Reactions', about: 'Choose what viewers add to the picture.', press: () => openSubpage('comments') },
+        { name: 'Audio Setup', about: 'Adjust the sound of your programs.', press: () => openSubpage('audio') },
       ] },
       search: { heading: 'Search Menu', icon: cableMagnifierPath(), back: 'main', buttons: [
         { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableMagnifierPath(), press: () => openTitleSearch() },
@@ -99,6 +102,8 @@
         ...reminderSettings,
       ] },
       comments: { heading: 'Comments and Reactions', icon: WRENCH, back: 'setup', buttons: commentSettings },
+      audio: { heading: 'Audio Setup', icon: WRENCH, back: 'setup', buttons: audioSettings },
+      advancedAudio: { heading: 'Advanced Audio', icon: WRENCH, back: 'audio', buttons: advancedAudioSettings },
       colors: { heading: 'Guide Colors Setup', back: 'setup',
         highlight: button => previewPalette(button.key), leave: () => previewPalette(keptPalette()),
         buttons: palettes.map(({ key, name }) => ({ key, name, about: `Change your guide's color palette to ${name}.`, press: () => keepPalette(key) })) },
@@ -166,6 +171,7 @@
       showPage(name, Math.max(0, highlight));
     }
     const isSettingsPage = () => PAGES[page].buttons.some(button => button.choices);
+    const sheetSize = () => (isSettingsPage() && PAGES[page].buttons.length > SETTINGS_ON_ONE_SHEET ? SETTINGS_PER_SHEET : SHEET_SIZE);
     function point(index) {
       if (selected === index) return;
       selected = index;
@@ -174,7 +180,7 @@
     // Another sheet, with the highlight in the same place or on its last button.
     function turnPage(direction) {
       const last = PAGES[page].buttons.length - 1, sheet = shownSheet + direction;
-      if (sheet >= 0 && sheet <= Math.floor(last / SHEET_SIZE)) point(Math.min(last, selected + direction * SHEET_SIZE));
+      if (sheet >= 0 && sheet <= Math.floor(last / sheetSize())) point(Math.min(last, selected + direction * sheetSize()));
     }
     function settingRow(setting, index) {
       const { name, choices, chosen, pressLabel } = setting;
@@ -189,11 +195,11 @@
     let shownSheet = -1;
     function drawSheet(sheet) {
       const buttons = PAGES[page].buttons;
-      const lastSheet = Math.ceil(buttons.length / SHEET_SIZE) - 1;
+      const lastSheet = Math.ceil(buttons.length / sheetSize()) - 1;
       shownSheet = sheet;
-      parts.buttons.replaceChildren(...buttons.slice(sheet * SHEET_SIZE, (sheet + 1) * SHEET_SIZE)
+      parts.buttons.replaceChildren(...buttons.slice(sheet * sheetSize(), (sheet + 1) * sheetSize())
         .map((button, offset) => {
-          const index = sheet * SHEET_SIZE + offset;
+          const index = sheet * sheetSize() + offset;
           const element = isSettingsPage() ? settingRow(button, index) : node('div', 'delve-cablebox-main-button', button.name);
           return cableMouseTarget(element, { point: () => point(index) });
         }));
@@ -213,17 +219,17 @@
       parts.clock.textContent = cableTimeNow();
       parts.item.replaceChildren(...iconAndName(button.icon, button.name));
       parts.about.textContent = button.about;
-      const sheet = Math.floor(selected / SHEET_SIZE);
+      const sheet = Math.floor(selected / sheetSize());
       if (sheet !== shownSheet || isSettingsPage()) drawSheet(sheet);   // a setting can change by itself
       parts.buttons.querySelectorAll('.delve-cablebox-main-button').forEach((element, index) =>
-        element.classList.toggle('delve-cablebox-main-button--on', sheet * SHEET_SIZE + index === selected));
+        element.classList.toggle('delve-cablebox-main-button--on', sheet * sheetSize() + index === selected));
     }
     function open(options) {
       if (!ensureMenu()) return;
       root.classList.add('delve-cablebox-main-open');
       menu.hidden = false;
       backHighlights.length = 0;
-      showPage(options && options.page || 'main');
+      showPage(options && options.page || 'main', options && options.highlight);
       clearInterval(refreshTimer);
       refreshTimer = setInterval(render, REFRESH_MS);
     }
@@ -264,7 +270,8 @@
       } else if (name === 'Enter' && buttons[selected].press) buttons[selected].press();
     }
     const hasButton = () => PAGES[page].buttons.some(button => button.press);
-    return { open, close, isOpen, isSettingsPage, hasButton, turnPage, key, render };
+    const repeats = name => (name === 'ArrowLeft' || name === 'ArrowRight') && !!PAGES[page].buttons[selected].repeats;
+    return { open, openSubpage, close, isOpen, isSettingsPage, hasButton, turnPage, repeats, key, render };
   }
   // Listing lines with a clock, on a 24-unit square.
   function cableListingsClockPath() {

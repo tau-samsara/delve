@@ -15,6 +15,7 @@
     keepPanelInWindow(audioPanel);
   }
   function syncAudioPanel() {
+    cableAudioChanged();
     if (!audioPanel) return;
     audioPanel.querySelectorAll('[data-audio-tab]').forEach(button => {
       const on = button.dataset.audioTab === audioTab;
@@ -196,6 +197,9 @@
   }
   function ensureAudio() {
     ensureAudioButton();
+    ensureAudioStream();
+  }
+  function ensureAudioStream() {
     const video = document.querySelector('video');
     if (!video) return;
     if (!settings.audioOn) { restoreSiteStream(video); return; }

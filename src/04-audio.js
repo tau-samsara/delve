@@ -39,6 +39,8 @@
   let stopAudioStream = () => {};
   let resyncAudioStream = () => {};   // re-applies the audio sync setting to the running stream
   const audioWatchedVideos = new WeakSet();
+  let changeAudioSettings = patch => setSettings(patch);   // the Cable box has its own
+  let cableAudioChanged = () => {};   // the Cable box's Audio Setup page, in place of the AUDIO panel
 
   const HISS_SHELF_HZ = 6000, HISS_CUT_DB = -6;
 

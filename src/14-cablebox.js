@@ -39,7 +39,7 @@ html.delve-cablebox {
 html.delve-cablebox.delve-cablebox-aspect { --cb-width: min(100vw, 100vh * var(--cb-aspect)); --cb-height: min(100vh, 100vw / var(--cb-aspect)); }
 html.delve-cablebox body { visibility: hidden !important; }
 html.delve-cablebox body > [class^="delve-cablebox-"] { text-shadow: var(--cb-text-shadow); }   /* not the one the site's theme puts on body */
-html.delve-cablebox body > .delve-cablebox-volume { text-shadow: none; }
+html.delve-cablebox body > :is(.delve-cablebox-volume, .delve-cablebox-hold) { text-shadow: none; }
 .delve-cablebox-icons { display: inline-flex; align-items: center; gap: 0.2em; }
 .delve-cablebox-badge { flex: none; height: 1.12em; filter: drop-shadow(var(--cb-text-shadow)); }
 :is(.delve-cablebox-icons, .delve-cablebox-badge)[hidden] { display: none; }
@@ -170,6 +170,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       closeScreens: () => { channelInput.cancel(); closeMenus(); [keyList, quickMenu, miniGuide].forEach(screen => screen.close()); },
       watch: watchChannel, changed: () => [guide, miniGuide, programView, mainMenu].forEach(screen => screen.render()),
     });
+    const audioSetup = startCableAudioSetup({ keepSetting, onChange: () => mainMenu.render(), openAdvanced: () => mainMenu.openSubpage('advancedAudio') });
     const mainMenu = startCableMainMenu({
       palettes: cableBoxPalettes(), keptPalette: keptPaletteKey, previewPalette: showPalette,
       keepPalette: key => keepSetting('cableBoxPalette', key),
@@ -177,7 +178,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       changeAspect: key => { aspectKey = key; showAspect(key); keepSetting('cableBoxAspect', key); },
       isClock24: () => root.classList.contains('delve-cablebox-clock24'),
       changeClock24: on => { showClock24(on); keepSetting('clock24', on); },
-      sleepTimer, guideSettings: guideSetup.settings, reminderSettings: reminders.settings, commentSettings: commentsAndReactions.settings,
+      sleepTimer, guideSettings: guideSetup.settings, reminderSettings: reminders.settings, commentSettings: commentsAndReactions.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings,
       openTitleSearch: () => titleSearch.open(), openGuide: () => switchTo(guide), openChannelList: () => channelList.open(),
       openFavoritesSetup: () => favoritesSetup.open(), openKeybindings: () => keybindings.open(),
     });
@@ -329,12 +330,14 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     new MutationObserver(() => {
       if (document.querySelector('.stage-video') !== watchedVideo) guardHiddenChannel();
       volume.refresh();
+      audioSetup.refresh();
     }).observe(root, { childList: true, subtree: true });
 
     // The site has a TAP FOR SOUND button (unseen here) while the browser blocks sound; the first click or key presses it.
     // Browsers don't count every key (Esc), and pause a video unmuted too soon.
     function turnSoundOn() {
       if (navigator.userActivation && !navigator.userActivation.isActive) return;
+      audioSetup.resumeSound();
       const prompt = document.querySelector('.stage-sound-prompt');
       if (prompt) prompt.click();
     }
@@ -358,6 +361,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       banner: showInfo,
       nextFavorite,
       lastChannel: goToLastChannel,
+      holdLevel: audioSetup.pressHoldKey,
     };
     function openQuickMenu() {
       channelInput.cancel();
@@ -428,7 +432,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return;
       }
       if (mainMenu.isOpen() && !channelList.isOpen() && !favoritesSetup.isOpen()) {
-        if (once) mainMenu.key(name);
+        if (once || mainMenu.repeats(name)) mainMenu.key(name);
         return;
       }
       if (once && canTypeChannel() && channelInput.key(openListings() ? name : event.key)) return;

@@ -24,6 +24,7 @@
       { id: 'forward', group: WATCHING, name: 'Fast Forward', keys: ['\'', 'ArrowRight'] },
       { id: 'start', group: WATCHING, name: 'Go to Start', keys: ['[', 'Home'] },
       { id: 'live', group: WATCHING, name: 'Go to Live', keys: [']', 'End'] },
+      { id: 'holdLevel', group: WATCHING, name: 'Hold Level', keys: ['H', null] },
       { id: 'up', as: 'ArrowUp', group: MENUS, name: 'Up', keys: ['W', 'ArrowUp'], required: true },
       { id: 'down', as: 'ArrowDown', group: MENUS, name: 'Down', keys: ['S', 'ArrowDown'], required: true },
       { id: 'left', as: 'ArrowLeft', group: MENUS, name: 'Left', keys: ['A', 'ArrowLeft'], required: true },
