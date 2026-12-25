@@ -42,7 +42,7 @@
 
     // { item, year, description, director, stars, mature, offTv, isNew, subtitled, definition, movie } from the channel's data.spelunkr.tv details, or null until found.
     // definition is a cableDefinitions() name or '' (unknown), and null while archive.org is asked.
-    const detailsByProgram = new Map(), itemByProgram = new Map(), versionFiles = new Map();
+    const detailsByProgram = new Map(), foundByProgram = new Map(), versionFiles = new Map();
     let warnedDetails = false;
     function versionFile(path) {
       if (!versionFiles.has(path)) versionFiles.set(path, getJSON(DATA_BASE + path).catch(err => { versionFiles.delete(path); throw err; }));
@@ -101,24 +101,43 @@
       if (!details || !isOffline(details.item)) return details;
       return { ...details, description: [OFFLINE_TEXT, details.description].filter(Boolean).join(' ') };
     }
-    // 'offline', 'mature' or '': for the guides' colors, without the details' requests to archive.org.
-    function programNotice(channel, title, onFound) {
-      const key = 'notice\n' + channel.id + '\n' + title;
-      const item = itemByProgram.get(key);
-      if (item) return isOffline(item) ? 'offline' : item.mature === true ? 'mature' : '';
+    // What `findIn` gives for the first of the channel's line-ups that has the title, or null until found.
+    function lookUp(kind, channel, title, onFound, findIn) {
+      const key = kind + '\n' + channel.id + '\n' + title;
+      if (foundByProgram.get(key)) return foundByProgram.get(key);
       tellWhenFound(key, onFound);
-      if (itemByProgram.has(key)) return '';
-      itemByProgram.set(key, null);
+      if (foundByProgram.has(key)) return null;
+      foundByProgram.set(key, null);
       (async () => {
         for (const version of versionsToSearch(channel)) {
-          const found = ((await versionFile(version.manifest)).items || []).find(candidate => candidate.title === title);
+          const found = await findIn(version);
           if (!found) continue;
-          itemByProgram.set(key, found);
+          foundByProgram.set(key, found);
           tellWaiting(key);
           return;
         }
       })().catch(warnNoDetails);
-      return '';
+      return null;
+    }
+    // 'offline', 'mature' or '': for the guides' colors, without the details' requests to archive.org.
+    function programNotice(channel, title, onFound) {
+      const item = lookUp('notice', channel, title, onFound, async version => ((await versionFile(version.manifest)).items || []).find(candidate => candidate.title === title));
+      return !item ? '' : isOffline(item) ? 'offline' : item.mature === true ? 'mature' : '';
+    }
+    // { series, episode, number, episodes } of a program, or null until found.
+    const seriesByVersion = new Map();
+    function programSeries(channel, title, onFound) {
+      return lookUp('series', channel, title, onFound, async version => {
+        const [manifest, details] = await versionData(version);
+        if (!seriesByVersion.has(version.manifest)) {
+          seriesByVersion.set(version.manifest, cableSeriesByTitle(manifest.items || [], details.items || [], {
+            channelSeries: cableChannelSeries(channel.id),
+            isRewind: item => channel.family === 'rewind' || item.offAir === true,   // what the site labels REWIND
+            isMovie: (item, detail) => channel.family !== 'film' && isMovie(channel, item, detail),   // the film channels' split titles are hosted shows
+          }));
+        }
+        return seriesByVersion.get(version.manifest).get(title);
+      });
     }
     const isMovieTitle = (channel, title, onFound) => MOVIE_CELLS_ON && (programDetails(channel, title, onFound) || { movie: false }).movie;
 
@@ -307,6 +326,6 @@
     }
     // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;
-    return { load, isReady, programs, upcomingAiring, programDetails, programNotice, isMovieTitle, onUpdate: listener => listeners.push(listener) };
+    return { load, isReady, programs, upcomingAiring, programDetails, programNotice, programSeries, isMovieTitle, onUpdate: listener => listeners.push(listener) };
   }
 

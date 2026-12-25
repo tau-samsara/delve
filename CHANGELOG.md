@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.95] - 2026-12-25
+
+### Added
+
+- Cable box: Series Titles in Guide Setup, off by default. Every screen that lists programs shows the series as the title, and starts the description with the episode name in quotes and the season and episode number. Programs labeled REWIND stay as they are.
+- Cable box: Series Information, a new button on the program screen and in Other Airtimes for programs with a series. It lists every episode the channel has, with its season and episode number and next airing, and opens the program screen of any of them.
+
 ## [0.44.94] - 2026-12-25
 
 ### Changed

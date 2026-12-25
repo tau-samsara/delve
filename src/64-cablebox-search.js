@@ -3,7 +3,7 @@
   // characters to pick with the menu keys, and on the right the matching program titles of the next 24 hours. Select on a title opens its program screen.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableTitleSearch({ schedule, visibleChannels, showInfo }) {
+  function startCableTitleSearch({ schedule, seriesTitles, visibleChannels, showInfo }) {
     const REFRESH_MS = 15000;
     const AHEAD_MS = 24 * 3600 * 1000;
     const RESULT_ROWS = 7;
@@ -210,17 +210,18 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
         return;
       }
       const { start, end } = entry.program;
-      parts.title.textContent = entry.title;
+      const series = seriesTitles.shown(entry.channel, entry.title, render);
+      parts.title.textContent = series.title;
       parts.channel.textContent = cableChannelNumber(entry.channel) + ' ' + entry.channel.name;
       parts.slot.textContent = cableTimeSlot(start, end);
-      parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
+      parts.desc.textContent = details ? cableYearAndDescription(series.lead, details.year, details.description) : '';
     }
     function renderResults() {
       const shown = results.slice(firstShown, firstShown + RESULT_ROWS).map((entry, offset) => {
         const row = node('div', 'delve-cablebox-search-result');
         row.classList.toggle('delve-cablebox-search-result--movie', schedule.isMovieTitle(entry.channel, entry.title, render));
         row.classList.toggle('delve-cablebox-search-result--on', focus === 'results' && firstShown + offset === resultIndex);
-        row.appendChild(node('span', '', entry.title));
+        row.appendChild(node('span', '', seriesTitles.shown(entry.channel, entry.title, render).title));
         return cableMouseTarget(row, { point: () => { focus = 'results'; highlightResult(firstShown + offset); render(); } });
       });
       if (!results.length && text.trim() && schedule.isReady()) shown.push(node('div', 'delve-cablebox-search-none', 'No titles found'));

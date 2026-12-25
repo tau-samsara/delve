@@ -116,7 +116,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const schedule = startCableSchedule(getJSON, () => subtitlesPath);
     const keys = createCableKeys({ savedKeys: savedSetting('cableBoxKeys'), keep: changed => keepSetting('cableBoxKeys', changed) });
     const favorites = createCableFavorites();
-    const banner = startCableBanner(schedule, keys, favorites);
+    const seriesTitles = createCableSeriesTitles({ schedule, isOn: () => guideSetup.usesSeriesTitles() });
+    const banner = startCableBanner(schedule, keys, favorites, seriesTitles);
     const videoControls = startCableVideoControls({ hideBanner: () => banner.hide() });
     let dialOrder = null;   // [{ id, dial, name, versions, description, color, logomark, family }] in dial order
     const visibleChannels = () => (dialOrder ? dialOrder.filter(channel => hiddenChannelIds().indexOf(channel.id) === -1) : []);
@@ -124,7 +125,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const guideSetup = createCableGuideSetup({ keptKey, keepSetting, comparisonBy });
     const hasReminder = (channel, program) => [program, ...(program.shows || [])].some(each => reminders.find(channel, each));
     const guide = startCableGuide({
-      schedule, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, keys, watch: watchChannel,
+      schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, keys, watch: watchChannel,
       showInfo: (channel, program) => programView.open(channel, program),
     });
     // Guide colors: the kept palette is saved in Delve's settings; Guide Colors Setup previews others on the way.
@@ -200,7 +201,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       screen.open(options);
     }
     const programView = startCableProgramView({
-      schedule, favorites, reminders, openAirtimes: (airing, goBack) => airtimes.open(airing, goBack),
+      schedule, seriesTitles, favorites, reminders, openAirtimes: (airing, goBack) => airtimes.open(airing, goBack),
       openListings: (channel, goBack) => channelList.open({ channel, goBack }), closed: () => guide.refreshChannels(),
       watch: channel => {
         [guide, miniGuide, titleSearch, channelList, mainMenu].forEach(screen => screen.close());
@@ -208,13 +209,13 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       },
     });
     const showInfoFromMenu = (channel, program, goBack) => programView.open(channel, program, { backLabel: 'Go back to the previous screen', goBack });
-    const titleSearch = startCableTitleSearch({ schedule, visibleChannels, showInfo: showInfoFromMenu });
-    const channelList = startCableChannelList({ schedule, visibleChannels, currentChannelId, showInfo: showInfoFromMenu });
+    const titleSearch = startCableTitleSearch({ schedule, seriesTitles, visibleChannels, showInfo: showInfoFromMenu });
+    const channelList = startCableChannelList({ schedule, seriesTitles, visibleChannels, currentChannelId, showInfo: showInfoFromMenu });
     const favoritesSetup = startCableFavoritesSetup({ visibleChannels, favorites, comparisonBy });
     const keybindings = startCableKeybindings({ keys });
-    const airtimes = startCableAirtimes({ schedule, visibleChannels, showInfo: showInfoFromMenu });
+    const airtimes = startCableAirtimes({ schedule, seriesTitles, visibleChannels, showInfo: showInfoFromMenu, openSeries: programView.openSeries });
     const miniGuide = startCableMiniGuide({
-      schedule, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, watch: watchChannel,
+      schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, watch: watchChannel,
       showInfo: (channel, program) => programView.open(channel, program),
       isCovered: () => [programView, airtimes, channelList, keyList].some(screen => screen.isOpen()),
     });
@@ -295,7 +296,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const keyList = startCableKeyList({ keys, currentScreen });
     function currentScreen() {
       if (quickMenu.isOpen()) return 'quickMenu';
-      if (programView.isOpen()) return programView.showsMarathon() ? 'marathon' : 'program';
+      if (programView.isOpen()) return programView.showsSeries() ? 'series' : programView.showsMarathon() ? 'marathon' : 'program';
       if (mainMenu.isOpen() && ![airtimes, titleSearch, keybindings, favoritesSetup, channelList].some(screen => screen.isOpen())) {
         return !mainMenu.isSettingsPage() ? 'menu' : mainMenu.hasButton() ? 'settingsWithButton' : 'settings';
       }
@@ -484,7 +485,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       }
       const LISTINGS = { favoritesSetup, channelList, guide, miniGuide };
       const SCREENS = { ...LISTINGS, quickMenu, airtimes, titleSearch, keybindings,
-        program: programView, marathon: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
+        program: programView, marathon: programView, series: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
       const current = currentScreen();
       if (name === 'Escape' && LISTINGS[current] && canTypeChannel() && channelInput.key(name)) return;
       if (SCREENS[current]) SCREENS[current].key(name, name);

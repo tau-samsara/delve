@@ -3,7 +3,7 @@
   // and a line of key hints. Opened from Favorites, or after the Favorites key, it lists only favorite channels. Listings come from startCableSchedule; keys come from 14-cablebox.js.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableGuide({ schedule, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, keys, watch, showInfo }) {
+  function startCableGuide({ schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, keys, watch, showInfo }) {
     const ROWS = 5;
     const noFavoritesText = () => 'You have no favorite channels. To add one, open a program\'s information in the guide' + (keys.label('info') ? ' (' + keys.label('info') + ')' : '') + ', then choose the heart.';
     const REFRESH_MS = 15000;
@@ -70,7 +70,7 @@
     let favoritesOnly = false;
     const listedChannels = () => (favoritesOnly ? visibleChannels().filter(channel => favorites.has(channel.id)) : visibleChannels());
     const noFavorites = () => favoritesOnly && visibleChannels().length > 0 && !listedChannels().length;
-    const rows = createCableGuideRows({ doubleRowCount: ROWS, guideSetup, schedule, visibleChannels: listedChannels, currentChannelId, favorites, hasReminder, onDetails: render });
+    const rows = createCableGuideRows({ doubleRowCount: ROWS, guideSetup, schedule, seriesTitles, visibleChannels: listedChannels, currentChannelId, favorites, hasReminder, onDetails: render });
     const isLoading = () => rows.isLoading() && !noFavorites();
     const { selectedChannel, selectedProgram } = rows;
     let guide = null, parts = null, refreshTimer = 0;
@@ -140,12 +140,13 @@
         return;
       }
       parts.channel.textContent = channel ? cableChannelNumber(channel) + ' ' + channel.name : '';
-      parts.title.textContent = program ? program.title : '';
+      const series = channel && program && !program.shows ? seriesTitles.shown(channel, program.title, render) : null;
+      parts.title.textContent = series ? series.title : program ? program.title : '';
       parts.slot.textContent = program && Number.isFinite(program.end) ? cableTimeSlot(program.start, program.end) : '';
       const details = channel && program && !program.shows ? schedule.programDetails(channel, program.title, render) : null;
       parts.icons.show(details);
       if (program && program.shows) parts.desc.textContent = cableMarathonTitles(program);
-      else parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
+      else parts.desc.textContent = details ? cableYearAndDescription(series.lead, details.year, details.description) : '';
     }
 
     function open(options) {

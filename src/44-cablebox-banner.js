@@ -4,7 +4,7 @@
   // it shows the next program, whose description is looked up on data.spelunkr.tv, as the icons are for either.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableBanner(schedule, keys, favorites) {
+  function startCableBanner(schedule, keys, favorites, seriesTitles) {
     const BANNER_MS = 5000;
     const REFRESH_MS = 250;   // the clock ticks, late program info fills in, and the tape is watched for
     const BANNER_CSS = `
@@ -100,7 +100,8 @@
       const end = siteTime(textOf(info, '.player-upcoming-time'), now) || (remaining === null ? null : new Date(+now + remaining * 1000));
       const slot = start && end ? cableTimeSlot(start, end) : '';
       const details = schedule.programDetails(channel, title);
-      return { title, year, slot, description: textOf(info, '.player-info-desc'), details };
+      const series = seriesTitles.shown(channel, title);
+      return { title: series.title, lead: series.lead, year, slot, description: textOf(info, '.player-info-desc'), details };
     }
 
     // During an ad break: the site's first UP NEXT program, with its details once looked up.
@@ -113,8 +114,9 @@
       if (!title) return null;
       const start = siteTime(textOf(next, '.player-upcoming-time'), new Date());
       const details = schedule.programDetails(channel, title);
+      const series = seriesTitles.shown(channel, title);
       return {
-        title: 'Up Next: ' + title, year: details ? details.year : '',
+        title: 'Up Next: ' + series.title, lead: series.lead, year: details ? details.year : '',
         slot: start ? 'Starts at ' + clockTime(start) : '', description: details ? details.description : '', details,
       };
     }
@@ -146,7 +148,7 @@
       titleText.textContent = program ? program.title : '';
       slotText.textContent = program ? program.slot : '';
       icons.show(program && program.details);
-      descText.textContent = program ? (program.year ? '(' + program.year + ') ' : '') + program.description : '';
+      descText.textContent = program ? cableYearAndDescription(program.lead, program.year, program.description) : '';
     }
     function hide() {
       clearTimeout(hideTimer);

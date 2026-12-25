@@ -1,0 +1,80 @@
+  // ---------------------------------------------------------------------------
+  // Cable box Series Titles (a line in Guide Setup, off unless turned on): every screen with programs shows a program's series as its
+  // title, and puts the episode's name, season and number before its description: "Yass Queen," S7/Ep20, ...
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // ---------------------------------------------------------------------------
+  // A title's possible splits, by the ways the site writes them: "Series: Episode", "Series — Episode", "Series - Episode".
+  function cableTitleSplits(title) {
+    const splitsAt = mark => [...title.matchAll(mark)].map(({ index, 0: { length } }) => ({ series: title.slice(0, index), episode: title.slice(index + length) }));
+    const [atDash] = splitsAt(/ \u2014 /g);
+    return (atDash ? [atDash] : [...splitsAt(/: /g), ...splitsAt(/ - /g).map(split => ({ ...split, onlyIfShared: true }))]).filter(({ series, episode }) => series && episode);
+  }
+  // "Episode (Series)" and "Episode (Series, Edition)"; not a year, a part, a print or a cut.
+  function cableSeriesInBrackets(title) {
+    const [, episode, series, edition] = /^(.+) \(([^(),]+)(?:, ([^()]+))?\)$/.exec(title) || [];
+    if (!series || /\d|^Part\b|\b(Print|Cut)$/.test(series)) return null;
+    return { series, episode: episode + (edition ? ' (' + edition + ')' : ''), isDated: /\d/.test(edition) };
+  }
+  // Channels that air a single show whose name their titles leave out.
+  function cableChannelSeries(channelId) {
+    return { 'happy-trees': 'The Joy of Painting', 'computer-chronicles': 'Computer Chronicles' }[channelId] || '';
+  }
+  // One line-up's titles -> { title, series, episode, number, episodes }; series is '' for a title that stays whole, episodes are its series' entries.
+  function cableSeriesByTitle(items, details, { isRewind, isMovie, channelSeries }) {
+    const titles = new Set(items.map(item => item.title).filter(title => typeof title === 'string'));
+    const countBySeries = foundSeries => foundSeries.reduce((counts, series) => counts.set(series, (counts.get(series) || 0) + 1), new Map());
+    const timesInFront = countBySeries([...titles].flatMap(title => cableTitleSplits(title).map(({ series }) => series)));
+    const timesInBrackets = countBySeries([...titles].filter(title => !cableTitleSplits(title).length).map(cableSeriesInBrackets)
+      .filter(found => found && !found.isDated).map(({ series }) => series));
+    function splitOf(title, siteSeries, looksLikeMovie) {
+      if (channelSeries) return { series: channelSeries, episode: title };
+      if (siteSeries && title.startsWith(siteSeries + ': ')) return { series: siteSeries, episode: title.slice(siteSeries.length + 2) };
+      const splits = cableTitleSplits(title);
+      const shared = splits.filter(({ series, episode }) => timesInFront.get(series) > 1 && !/^Part \w+$/.test(episode));
+      if (shared.length) return shared[shared.length - 1];   // "Star Trek: Voyager", not "Star Trek"
+      const inBrackets = cableSeriesInBrackets(title);
+      if (inBrackets && timesInBrackets.get(inBrackets.series) > 1) return inBrackets;
+      return (!looksLikeMovie && splits.find(({ onlyIfShared }) => !onlyIfShared)) || { series: '', episode: '' };
+    }
+    const byTitle = new Map(), bySeries = new Map(), rewindTitles = new Set(items.filter(isRewind).map(item => item.title));
+    items.forEach((item, index) => {
+      if (!titles.has(item.title)) return;
+      const detail = details[index] || {}, known = byTitle.get(item.title);
+      if (rewindTitles.has(item.title)) byTitle.set(item.title, { title: item.title, series: '', episode: '', number: '', episodes: [] });
+      else if (!known) {
+        const { series, episode } = splitOf(item.title, typeof item.show === 'string' ? item.show : '', isMovie(item, detail));
+        const episodes = series ? bySeries.get(series) || [] : [];
+        const entry = { title: item.title, series, episode, number: cableEpisodeNumber(item, detail, !!series), episodes };
+        byTitle.set(item.title, entry);
+        if (series) bySeries.set(series, episodes);
+        if (series) episodes.push(entry);
+      } else if (known.number !== cableEpisodeNumber(item, detail, !!known.series)) known.number = '';   // several episodes share the title
+    });
+    return byTitle;
+  }
+  // "S7/Ep20" from the site's details. Some of those are wrong; '' for an air date, a number the tape's file name contradicts, or a dated tape's or film's place in its set.
+  function cableEpisodeNumber(item, { season, episode }, hasSeries) {
+    const hasSeason = Number.isInteger(season), hasEpisode = Number.isInteger(episode);
+    if (hasSeason && season >= 1900) return '';
+    const [, fileSeason, fileEpisode] = /(?:^|[^a-z])s(\d+) ?e(\d+)/i.exec(item.file || item.mp4 || '') || [];
+    if (fileSeason && ((hasSeason && season !== Number(fileSeason)) || (hasEpisode && episode !== Number(fileEpisode)))) return '';
+    const minutes = ((item.outS || item.duration) - (item.inS || 0)) / 60;
+    if (!hasSeason && (/\d\)$/.test(item.title) || (!hasSeries && minutes >= 60))) return '';
+    return [hasSeason && 'S' + season, hasEpisode && 'Ep' + episode].filter(Boolean).join('/');
+  }
+  function createCableSeriesTitles({ schedule, isOn }) {
+    const quoted = name => (/^["\u201c]/.test(name) ? name + ',' : /[.!?]$/.test(name) ? '"' + name + '"' : '"' + name + ',"');
+    // { title, lead }: what to show as the title, and what goes before the description ('' for nothing); `always` also with the setting off.
+    function shown(channel, title, onFound, always = false) {
+      const found = (always || isOn()) && schedule.programSeries(channel, title, onFound);
+      if (!found) return { title, lead: '' };
+      return { title: found.series || title, lead: [found.episode && quoted(found.episode), found.number && found.number + ','].filter(Boolean).join(' ') };
+    }
+    return { shown };
+  }
+  function cableLeadAndDescription(lead, description) {
+    return [lead, description].filter(Boolean).join(' ').replace(/,("?)$/, '$1');
+  }
+  function cableYearAndDescription(lead, year, description) {
+    return cableLeadAndDescription(lead, [year && '(' + year + ')' + (lead ? ',' : ''), description].filter(Boolean).join(' '));
+  }

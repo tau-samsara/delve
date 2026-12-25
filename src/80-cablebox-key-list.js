@@ -25,6 +25,7 @@
         ['Press the button', 'select'], ...GO_BACK] },
       program: { name: 'Information', lines: [...BUTTONS, ...GO_BACK] },
       marathon: { name: 'Marathon', lines: [['Previous program', 'up'], ['Next program', 'down'], ...BUTTONS.slice(0, 2), ...PAGES, ['Open / press', 'select'], ...GO_BACK] },
+      series: { name: 'Series Information', lines: [['Previous episode', 'up'], ['Next episode', 'down'], ...BUTTONS.slice(0, 2), ...PAGES, ['Open / press', 'select'], ...GO_BACK] },
       airtimes: { name: 'Other Airtimes', lines: [['Previous showing', 'up'], ['Next showing', 'down'], ...BUTTONS.slice(0, 2), ...PAGES, ['Open / press', 'select'], ...GO_BACK] },
       channelList: { name: 'TV Listings By Channel', lines: [['Previous program', 'up'], ['Next program', 'down'], ['Previous channel', 'left'], ['Next channel', 'right'],
         ...PAGES, ['Jump to a channel', DIGITS], ['Open the program', 'select'], ...GO_BACK] },

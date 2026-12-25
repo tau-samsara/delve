@@ -3,7 +3,7 @@
   // 24 hours, on any channel, four to a page, and a strip of buttons. It opens from the program view (07) and uses its styles.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableAirtimes({ schedule, visibleChannels, showInfo }) {
+  function startCableAirtimes({ schedule, seriesTitles, visibleChannels, showInfo, openSeries }) {
     const REFRESH_MS = 15000;
     const AHEAD_MS = 24 * 3600 * 1000;
     const ROWS = 4;
@@ -48,8 +48,9 @@
       back: { icon: cableBackPath(), label: 'Go back to the previous screen', press: () => leave() },
       down: { icon: 'M2 7.5h20L12 17.5z', label: 'Next page', press: () => turnPage(1) },
       up: { icon: 'M2 16.5h20L12 6.5z', label: 'Previous page', press: () => turnPage(-1) },
-      seriesInfo: { icon: cableSeriesInfoPath(), label: 'Series info', press: () => {} },   // no screen yet
+      seriesInfo: { icon: cableSeriesInfoPath(), label: cableSeriesButtonLabel(), press: () => showSeries() },
     };
+    const buttonNames = () => Object.keys(BUTTONS).filter(name => name !== 'seriesInfo' || hasSeries());
 
     const node = (tag, className, text) => {
       const element = document.createElement(tag);
@@ -121,7 +122,7 @@
       else focus = airings.length > ROWS ? 'down' : 'back';
     }
     function moveAcross(direction) {
-      const names = Object.keys(BUTTONS);
+      const names = buttonNames();
       if (focus !== 'rows') focus = names[names.indexOf(focus) + direction] || focus;
     }
     function readAirings() {
@@ -142,6 +143,11 @@
       render();
     }
 
+    function hasSeries() {
+      const { channel, program } = airings[selected];
+      const found = program.shows ? null : schedule.programSeries(channel, program.title, render);
+      return !!found && !!found.series;
+    }
     const slotText = ({ start, end }) => cableTimeSlot(start, end);
     function channelCell(channel) {
       const name = node('span', 'delve-cablebox-airtimes-channel-name', channel.name);
@@ -156,10 +162,11 @@
       const { channel, program } = airings[selected];
       const details = schedule.programDetails(channel, program.title, render);
       parts.clock.textContent = cableTimeNow();
-      parts.title.textContent = program.title;
+      const series = seriesTitles.shown(channel, program.title, render);
+      parts.title.textContent = series.title;
       parts.slot.textContent = slotText(program);
       parts.icons.show(details);
-      parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
+      parts.desc.textContent = details ? cableYearAndDescription(series.lead, details.year, details.description) : '';
       parts.hint.textContent = focus === 'rows' ? 'Select to view information' : '';
       parts.label.textContent = focus === 'rows' ? '' : BUTTONS[focus].label;
       const start = pageStart();
@@ -171,7 +178,7 @@
         return cableMouseTarget(row, { point: () => { focus = 'rows'; select(start + offset); render(); } });
       }));
       parts.rows.querySelectorAll('.delve-cablebox-airtimes-channel-name').forEach(scrollLongCableName);
-      parts.buttons.replaceChildren(...Object.keys(BUTTONS).map(name => {
+      parts.buttons.replaceChildren(...buttonNames().map(name => {
         const button = node('div', 'delve-cablebox-program-button' + (name === focus ? ' delve-cablebox-program-button--on' : ''));
         button.appendChild(cablePathIcon(BUTTONS[name].icon));
         return cableMouseTarget(button, { point: () => { focus = name; render(); } });
@@ -208,6 +215,16 @@
       const from = opened, previous = goBack, highlighted = airings[selected];
       close();
       showInfo(highlighted.channel, highlighted.program, () => open(from, previous, highlighted));
+    }
+
+    function showSeries() {
+      const from = opened, previous = goBack, highlighted = airings[selected];
+      close();
+      openSeries(highlighted.channel, highlighted.program, () => {
+        open(from, previous, highlighted);
+        focus = 'seriesInfo';
+        render();
+      });
     }
 
     // A key while the screen is open.

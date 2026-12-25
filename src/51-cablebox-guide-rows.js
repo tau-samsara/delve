@@ -4,7 +4,7 @@
   // make their own set.
   // 14-cablebox.js returns before this file runs; the guides call this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function createCableGuideRows({ doubleRowCount, guideSetup, schedule, visibleChannels, currentChannelId, favorites, hasReminder, onDetails }) {
+  function createCableGuideRows({ doubleRowCount, guideSetup, schedule, seriesTitles, visibleChannels, currentChannelId, favorites, hasReminder, onDetails }) {
     const COLUMNS = 3;
     const COLUMN_MS = 30 * 60 * 1000;
     const WINDOW_MS = COLUMNS * COLUMN_MS;
@@ -220,7 +220,7 @@
             cell.classList.toggle('delve-cablebox-guide-cell--marathon', !!shown.shows);
             const notice = shown.shows ? '' : schedule.programNotice(rowChannel, shown.title, onDetails);
             if (notice) cell.classList.add('delve-cablebox-guide-cell--' + notice);
-            const title = node('span', '', shown.title);
+            const title = node('span', '', shown.shows ? shown.title : seriesTitles.shown(rowChannel, shown.title, onDetails).title);
             if (hasReminder(rowChannel, shown)) title.prepend(cableBellMark('delve-cablebox-guide-bell'));
             cell.appendChild(title);
             cableMouseTarget(cell, { point: () => pointAt(offset, shown) });

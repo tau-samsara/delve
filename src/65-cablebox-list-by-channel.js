@@ -4,7 +4,7 @@
   // channel's own screen.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableChannelList({ schedule, visibleChannels, currentChannelId, showInfo }) {
+  function startCableChannelList({ schedule, seriesTitles, visibleChannels, currentChannelId, showInfo }) {
     const REFRESH_MS = 15000;
     const AHEAD_MS = 24 * 3600 * 1000;
     const ROWS = 6;
@@ -155,14 +155,15 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
       const program = programs[selected];
       const details = program && schedule.programDetails(channel, program.title, render);
       parts.clock.textContent = cableTimeNow();
-      parts.title.textContent = program ? program.title : '';
+      const series = program ? seriesTitles.shown(channel, program.title, render) : { title: '', lead: '' };
+      parts.title.textContent = series.title;
       parts.infoChannel.textContent = channel ? cableChannelNumber(channel) + ' ' + channel.name : '';
       renderChannel();
       parts.slot.textContent = program ? cableTimeSlot(program.start, program.end) : '';
       parts.icons.show(details);
-      parts.desc.textContent = details ? (details.year ? '(' + details.year + ') ' : '') + details.description : '';
+      parts.desc.textContent = details ? cableYearAndDescription(series.lead, details.year, details.description) : '';
       parts.rows.replaceChildren(...programs.slice(firstShown, firstShown + ROWS).map((listed, offset) => {
-        const row = cableListRow(listed.start, listed.title);
+        const row = cableListRow(listed.start, seriesTitles.shown(channel, listed.title, render).title);
         row.classList.toggle('delve-cablebox-list-row--movie', schedule.isMovieTitle(channel, listed.title, render));
         row.classList.toggle('delve-cablebox-list-row--on', firstShown + offset === selected);
         return cableMouseTarget(row, { point: () => { select(firstShown + offset); render(); } });

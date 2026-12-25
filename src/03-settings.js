@@ -28,6 +28,7 @@
     cableBoxCellHeight: 'double',   // the Cable box guide's rows, a cableCellHeights() key
     cableBoxGroupMarathons: true,
     cableBoxShowBreaks: false,
+    cableBoxSeriesTitles: false,
     cableBoxKeys: {},   // the Cable box's changed keys, see cableChangedKeys()
     cableBoxReminders: [],   // programs with a Cable box reminder, see cableValidReminders()
     cableBoxReminderTime: 1,   // minutes before the program, a cableReminderTimes() key
@@ -279,6 +280,7 @@
         if (cableCellHeights().some(height => height.key === parsed.cableBoxCellHeight)) out.cableBoxCellHeight = parsed.cableBoxCellHeight;
         if (typeof parsed.cableBoxGroupMarathons === 'boolean') out.cableBoxGroupMarathons = parsed.cableBoxGroupMarathons;
         if (typeof parsed.cableBoxShowBreaks === 'boolean') out.cableBoxShowBreaks = parsed.cableBoxShowBreaks;
+        if (typeof parsed.cableBoxSeriesTitles === 'boolean') out.cableBoxSeriesTitles = parsed.cableBoxSeriesTitles;
         if (cableChannelSorts().some(sort => sort.key === parsed.cableBoxChannelSort)) out.cableBoxChannelSort = parsed.cableBoxChannelSort;
         out.cableBoxReminders = cableValidReminders(parsed.cableBoxReminders);
         if (cableReminderTimes().some(time => time.key === parsed.cableBoxReminderTime)) out.cableBoxReminderTime = parsed.cableBoxReminderTime;
