@@ -67,6 +67,9 @@
 }
 .delve-cablebox-guide-cell--movie { background: var(--cb-movie); }
 .delve-cablebox-guide-cell--marathon { background: var(--cb-marathon); }
+/* TV-MA, and a tape whose archive.org server is offline */
+.delve-cablebox-guide-cell--mature { background: var(--cb-mature); }
+.delve-cablebox-guide-cell--offline { background: var(--cb-offline); color: var(--cb-offline-text); }
 .delve-cablebox-guide-cell--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 .delve-cablebox-guide-bell { width: 0.8em; height: 0.9em; margin-right: 0.3em; vertical-align: -0.1em; }
 .delve-cablebox-guide-heart { width: 0.75em; height: 0.75em; margin-left: 0.3em; }
@@ -215,6 +218,8 @@
           if (!finished) {
             cell.classList.toggle('delve-cablebox-guide-cell--movie', schedule.isMovieTitle(rowChannel, shown.title, onDetails));
             cell.classList.toggle('delve-cablebox-guide-cell--marathon', !!shown.shows);
+            const notice = shown.shows ? '' : schedule.programNotice(rowChannel, shown.title, onDetails);
+            if (notice) cell.classList.add('delve-cablebox-guide-cell--' + notice);
             const title = node('span', '', shown.title);
             if (hasReminder(rowChannel, shown)) title.prepend(cableBellMark('delve-cablebox-guide-bell'));
             cell.appendChild(title);

@@ -27,20 +27,10 @@
       return item => !titles.has(item.title) && !(item.id && videos.has(videoOf(item)));
     }
 
-    // The site's own key for a video in its subtitle list.
-    const dashed = name => name.replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-    function subtitleKey({ id, file }) {
-      if (!file) return id;
-      const longest = Math.max(1, Math.min(120, 199 - id.length));
-      const whole = dashed(file), name = file.includes('/') ? dashed(file.slice(file.lastIndexOf('/') + 1)) : '';
-      if (!name || whole.length <= longest || whole.lastIndexOf(name) < longest) return id + '/' + whole.slice(0, longest);
-      const folder = whole.slice(0, Math.max(0, longest - name.length - 1)).replace(/-+$/, '');
-      return id + '/' + (folder ? folder + '-' + name : name).slice(0, longest);
-    }
     async function subtitlesTest() {
       const list = await optionalFile(subtitlesPath(), 'subtitle list', 'CC');
       const videos = (list && list.tapes) || {};
-      return item => !!item.id && Object.hasOwn(videos, subtitleKey(item));
+      return item => !!item.id && Object.hasOwn(videos, cableTapeKey(item));
     }
 
     // For one line-up version: item -> { isNew, subtitled }.
@@ -48,6 +38,17 @@
       const [isNew, isSubtitled] = await Promise.all([newTest(version), subtitlesTest()]);
       return item => ({ isNew: isNew(item), subtitled: isSubtitled(item) });
     };
+  }
+
+  // The site's own key for a video, in its subtitle list and its list of offline tapes.
+  function cableTapeKey({ id, file }) {
+    const dashed = name => name.replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (!file) return id;
+    const longest = Math.max(1, Math.min(120, 199 - id.length));
+    const whole = dashed(file), name = file.includes('/') ? dashed(file.slice(file.lastIndexOf('/') + 1)) : '';
+    if (!name || whole.length <= longest || whole.lastIndexOf(name) < longest) return id + '/' + whole.slice(0, longest);
+    const folder = whole.slice(0, Math.max(0, longest - name.length - 1)).replace(/-+$/, '');
+    return id + '/' + (folder ? folder + '-' + name : name).slice(0, longest);
   }
 
   // By the video's lines, highest first; width is the icon's.

@@ -7,6 +7,8 @@
     const DATA_BASE = 'https://data.spelunkr.tv/';
     const marksFor = createCableProgramMarks(getJSON, DATA_BASE, subtitlesPath);
     const tapeHeight = createCableTapeHeights(getJSON);
+    const isOffline = createCableArchiveIssues(getJSON, DATA_BASE, () => listeners.forEach(listener => listener()));
+    const OFFLINE_TEXT = 'This tape\'s server at the Internet Archive is currently offline.';   // the site's words
     const definitionOf = height => (height > 0 ? cableDefinitions().find(({ fromLines }) => height >= fromLines).name : '');
     const SCHEDULE_URL = '/schedule?delve-schedule';   // the marker keeps Delve out of the frame
     const AHEAD_MS = 24 * 3600 * 1000;
@@ -38,30 +40,38 @@
       waitingByProgram.delete(key);
     }
 
-    // { year, description, director, stars, mature, isNew, subtitled, definition, movie } from the channel's data.spelunkr.tv details, or null until found.
+    // { item, year, description, director, stars, mature, isNew, subtitled, definition, movie } from the channel's data.spelunkr.tv details, or null until found.
     // definition is a cableDefinitions() name or '' (unknown), and null while archive.org is asked.
-    const detailsByProgram = new Map(), versionFiles = new Map();
+    const detailsByProgram = new Map(), itemByProgram = new Map(), versionFiles = new Map();
     let warnedDetails = false;
-    function versionData(version) {
-      if (!versionFiles.has(version.manifest)) {
-        versionFiles.set(version.manifest, Promise.all([getJSON(DATA_BASE + version.manifest), getJSON(DATA_BASE + version.details)])
-          .catch(err => { versionFiles.delete(version.manifest); throw err; }));
-      }
-      return versionFiles.get(version.manifest);
+    function versionFile(path) {
+      if (!versionFiles.has(path)) versionFiles.set(path, getJSON(DATA_BASE + path).catch(err => { versionFiles.delete(path); throw err; }));
+      return versionFiles.get(path);
+    }
+    const versionData = version => Promise.all([versionFile(version.manifest), versionFile(version.details)]);
+    // The line-up in effect first, then the newest.
+    function versionsToSearch(channel) {
+      const now = Date.now();
+      const notYetInEffect = version => (version.effectiveAtMs <= now ? 0 : 1);
+      return (channel.versions || []).filter(version => version && version.manifest && version.details)
+        .sort((a, b) => notYetInEffect(a) - notYetInEffect(b) || b.v - a.v);
+    }
+    function warnNoDetails() {
+      if (!warnedDetails) console.warn('[delve] data.spelunkr.tv program details not loaded; Cable box program descriptions unavailable');
+      warnedDetails = true;
+    }
+    function tellWhenFound(key, onFound) {
+      if (onFound) waitingByProgram.set(key, (waitingByProgram.get(key) || new Set()).add(onFound));
     }
     function programDetails(channel, title, onFound) {
       const key = channel.id + '\n' + title;
-      const known = detailsByProgram.get(key);
+      const known = withOfflineText(detailsByProgram.get(key));
       if (known && known.definition !== null) return known;
-      if (onFound) waitingByProgram.set(key, (waitingByProgram.get(key) || new Set()).add(onFound));
+      tellWhenFound(key, onFound);
       if (detailsByProgram.has(key)) return known;
       detailsByProgram.set(key, null);
-      const now = Date.now();
-      const notYetInEffect = version => (version.effectiveAtMs <= now ? 0 : 1);
-      const versions = (channel.versions || []).filter(version => version && version.manifest && version.details)
-        .sort((a, b) => notYetInEffect(a) - notYetInEffect(b) || b.v - a.v);
       (async () => {
-        for (const version of versions) {
+        for (const version of versionsToSearch(channel)) {
           const [[manifest, details], marksOf] = await Promise.all([versionData(version), marksFor(version)]);
           const index = (manifest.items || []).findIndex(item => item.title === title);
           if (index === -1) continue;
@@ -69,6 +79,7 @@
           const year = item.year || detail.year;
           const height = tapeHeight(item);
           const program = {
+            item,
             year: year ? String(year) : '',
             description: typeof detail.description === 'string' ? detail.description : '',
             director: typeof detail.director === 'string' ? detail.director : '',
@@ -82,12 +93,31 @@
           tellWaiting(key);
           return;
         }
-      })().catch(() => {
-        if (warnedDetails) return;
-        warnedDetails = true;
-        console.warn('[delve] data.spelunkr.tv program details not loaded; Cable box program descriptions unavailable');
-      });
+      })().catch(warnNoDetails);
       return null;
+    }
+    function withOfflineText(details) {
+      if (!details || !isOffline(details.item)) return details;
+      return { ...details, description: [OFFLINE_TEXT, details.description].filter(Boolean).join(' ') };
+    }
+    // 'offline', 'mature' or '': for the guides' colors, without the details' requests to archive.org.
+    function programNotice(channel, title, onFound) {
+      const key = 'notice\n' + channel.id + '\n' + title;
+      const item = itemByProgram.get(key);
+      if (item) return isOffline(item) ? 'offline' : item.mature === true ? 'mature' : '';
+      tellWhenFound(key, onFound);
+      if (itemByProgram.has(key)) return '';
+      itemByProgram.set(key, null);
+      (async () => {
+        for (const version of versionsToSearch(channel)) {
+          const found = ((await versionFile(version.manifest)).items || []).find(candidate => candidate.title === title);
+          if (!found) continue;
+          itemByProgram.set(key, found);
+          tellWaiting(key);
+          return;
+        }
+      })().catch(warnNoDetails);
+      return '';
     }
     const isMovieTitle = (channel, title, onFound) => MOVIE_CELLS_ON && (programDetails(channel, title, onFound) || { movie: false }).movie;
 
@@ -276,6 +306,6 @@
     }
     // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;
-    return { load, isReady, programs, upcomingAiring, programDetails, isMovieTitle, onUpdate: listener => listeners.push(listener) };
+    return { load, isReady, programs, upcomingAiring, programDetails, programNotice, isMovieTitle, onUpdate: listener => listeners.push(listener) };
   }
 

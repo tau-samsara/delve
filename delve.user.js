@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.86
+// @version      0.44.87
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -1716,7 +1716,7 @@ html.delve-cablebox {
   --cb-font: Verdana, Geneva, sans-serif; --cb-weight: normal;
   --cb-text: #cfe9f6;
   --cb-bar: #094071; --cb-divider: #03060c; --cb-info-dark: #16272f; --cb-info-light: #376594; --cb-info-text: #e6e8ea;
-  --cb-program: #033e6e; --cb-movie: #3a2050; --cb-marathon: #17503a; --cb-button: #385c95; --cb-channel: #89aad1; --cb-channel-text: #040e28;
+  --cb-program: #033e6e; --cb-movie: #3a2050; --cb-marathon: #17503a; --cb-mature: #5a1f2b; --cb-offline: #3d444c; --cb-offline-text: #aebac2; --cb-button: #385c95; --cb-channel: #89aad1; --cb-channel-text: #040e28;
   --cb-channel-edge: color-mix(in srgb, var(--cb-channel), #fff 80%);
   --cb-text-shadow: calc(var(--cb-u) * 0.12) calc(var(--cb-u) * 0.25) calc(var(--cb-u) * 0.25) rgb(0 0 0 / 0.75);   /* light text only */
   --cb-line: #89aad1; --cb-highlight: #f5f6b6; --cb-highlight-text: #060801;
@@ -7553,6 +7553,8 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     const DATA_BASE = 'https://data.spelunkr.tv/';
     const marksFor = createCableProgramMarks(getJSON, DATA_BASE, subtitlesPath);
     const tapeHeight = createCableTapeHeights(getJSON);
+    const isOffline = createCableArchiveIssues(getJSON, DATA_BASE, () => listeners.forEach(listener => listener()));
+    const OFFLINE_TEXT = 'This tape\'s server at the Internet Archive is currently offline.';   // the site's words
     const definitionOf = height => (height > 0 ? cableDefinitions().find(({ fromLines }) => height >= fromLines).name : '');
     const SCHEDULE_URL = '/schedule?delve-schedule';   // the marker keeps Delve out of the frame
     const AHEAD_MS = 24 * 3600 * 1000;
@@ -7584,30 +7586,38 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       waitingByProgram.delete(key);
     }
 
-    // { year, description, director, stars, mature, isNew, subtitled, definition, movie } from the channel's data.spelunkr.tv details, or null until found.
+    // { item, year, description, director, stars, mature, isNew, subtitled, definition, movie } from the channel's data.spelunkr.tv details, or null until found.
     // definition is a cableDefinitions() name or '' (unknown), and null while archive.org is asked.
-    const detailsByProgram = new Map(), versionFiles = new Map();
+    const detailsByProgram = new Map(), itemByProgram = new Map(), versionFiles = new Map();
     let warnedDetails = false;
-    function versionData(version) {
-      if (!versionFiles.has(version.manifest)) {
-        versionFiles.set(version.manifest, Promise.all([getJSON(DATA_BASE + version.manifest), getJSON(DATA_BASE + version.details)])
-          .catch(err => { versionFiles.delete(version.manifest); throw err; }));
-      }
-      return versionFiles.get(version.manifest);
+    function versionFile(path) {
+      if (!versionFiles.has(path)) versionFiles.set(path, getJSON(DATA_BASE + path).catch(err => { versionFiles.delete(path); throw err; }));
+      return versionFiles.get(path);
+    }
+    const versionData = version => Promise.all([versionFile(version.manifest), versionFile(version.details)]);
+    // The line-up in effect first, then the newest.
+    function versionsToSearch(channel) {
+      const now = Date.now();
+      const notYetInEffect = version => (version.effectiveAtMs <= now ? 0 : 1);
+      return (channel.versions || []).filter(version => version && version.manifest && version.details)
+        .sort((a, b) => notYetInEffect(a) - notYetInEffect(b) || b.v - a.v);
+    }
+    function warnNoDetails() {
+      if (!warnedDetails) console.warn('[delve] data.spelunkr.tv program details not loaded; Cable box program descriptions unavailable');
+      warnedDetails = true;
+    }
+    function tellWhenFound(key, onFound) {
+      if (onFound) waitingByProgram.set(key, (waitingByProgram.get(key) || new Set()).add(onFound));
     }
     function programDetails(channel, title, onFound) {
       const key = channel.id + '\n' + title;
-      const known = detailsByProgram.get(key);
+      const known = withOfflineText(detailsByProgram.get(key));
       if (known && known.definition !== null) return known;
-      if (onFound) waitingByProgram.set(key, (waitingByProgram.get(key) || new Set()).add(onFound));
+      tellWhenFound(key, onFound);
       if (detailsByProgram.has(key)) return known;
       detailsByProgram.set(key, null);
-      const now = Date.now();
-      const notYetInEffect = version => (version.effectiveAtMs <= now ? 0 : 1);
-      const versions = (channel.versions || []).filter(version => version && version.manifest && version.details)
-        .sort((a, b) => notYetInEffect(a) - notYetInEffect(b) || b.v - a.v);
       (async () => {
-        for (const version of versions) {
+        for (const version of versionsToSearch(channel)) {
           const [[manifest, details], marksOf] = await Promise.all([versionData(version), marksFor(version)]);
           const index = (manifest.items || []).findIndex(item => item.title === title);
           if (index === -1) continue;
@@ -7615,6 +7625,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
           const year = item.year || detail.year;
           const height = tapeHeight(item);
           const program = {
+            item,
             year: year ? String(year) : '',
             description: typeof detail.description === 'string' ? detail.description : '',
             director: typeof detail.director === 'string' ? detail.director : '',
@@ -7628,12 +7639,31 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
           tellWaiting(key);
           return;
         }
-      })().catch(() => {
-        if (warnedDetails) return;
-        warnedDetails = true;
-        console.warn('[delve] data.spelunkr.tv program details not loaded; Cable box program descriptions unavailable');
-      });
+      })().catch(warnNoDetails);
       return null;
+    }
+    function withOfflineText(details) {
+      if (!details || !isOffline(details.item)) return details;
+      return { ...details, description: [OFFLINE_TEXT, details.description].filter(Boolean).join(' ') };
+    }
+    // 'offline', 'mature' or '': for the guides' colors, without the details' requests to archive.org.
+    function programNotice(channel, title, onFound) {
+      const key = 'notice\n' + channel.id + '\n' + title;
+      const item = itemByProgram.get(key);
+      if (item) return isOffline(item) ? 'offline' : item.mature === true ? 'mature' : '';
+      tellWhenFound(key, onFound);
+      if (itemByProgram.has(key)) return '';
+      itemByProgram.set(key, null);
+      (async () => {
+        for (const version of versionsToSearch(channel)) {
+          const found = ((await versionFile(version.manifest)).items || []).find(candidate => candidate.title === title);
+          if (!found) continue;
+          itemByProgram.set(key, found);
+          tellWaiting(key);
+          return;
+        }
+      })().catch(warnNoDetails);
+      return '';
     }
     const isMovieTitle = (channel, title, onFound) => MOVIE_CELLS_ON && (programDetails(channel, title, onFound) || { movie: false }).movie;
 
@@ -7822,7 +7852,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     }
     // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;
-    return { load, isReady, programs, upcomingAiring, programDetails, isMovieTitle, onUpdate: listener => listeners.push(listener) };
+    return { load, isReady, programs, upcomingAiring, programDetails, programNotice, isMovieTitle, onUpdate: listener => listeners.push(listener) };
   }
 
   // ---------------------------------------------------------------------------
@@ -8930,6 +8960,9 @@ ${cableButtonStripCss()}`;
 }
 .delve-cablebox-guide-cell--movie { background: var(--cb-movie); }
 .delve-cablebox-guide-cell--marathon { background: var(--cb-marathon); }
+/* TV-MA, and a tape whose archive.org server is offline */
+.delve-cablebox-guide-cell--mature { background: var(--cb-mature); }
+.delve-cablebox-guide-cell--offline { background: var(--cb-offline); color: var(--cb-offline-text); }
 .delve-cablebox-guide-cell--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 .delve-cablebox-guide-bell { width: 0.8em; height: 0.9em; margin-right: 0.3em; vertical-align: -0.1em; }
 .delve-cablebox-guide-heart { width: 0.75em; height: 0.75em; margin-left: 0.3em; }
@@ -9078,6 +9111,8 @@ ${cableButtonStripCss()}`;
           if (!finished) {
             cell.classList.toggle('delve-cablebox-guide-cell--movie', schedule.isMovieTitle(rowChannel, shown.title, onDetails));
             cell.classList.toggle('delve-cablebox-guide-cell--marathon', !!shown.shows);
+            const notice = shown.shows ? '' : schedule.programNotice(rowChannel, shown.title, onDetails);
+            if (notice) cell.classList.add('delve-cablebox-guide-cell--' + notice);
             const title = node('span', '', shown.title);
             if (hasReminder(rowChannel, shown)) title.prepend(cableBellMark('delve-cablebox-guide-bell'));
             cell.appendChild(title);
@@ -13030,20 +13065,10 @@ ${cableButtonStripCss()}
       return item => !titles.has(item.title) && !(item.id && videos.has(videoOf(item)));
     }
 
-    // The site's own key for a video in its subtitle list.
-    const dashed = name => name.replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-    function subtitleKey({ id, file }) {
-      if (!file) return id;
-      const longest = Math.max(1, Math.min(120, 199 - id.length));
-      const whole = dashed(file), name = file.includes('/') ? dashed(file.slice(file.lastIndexOf('/') + 1)) : '';
-      if (!name || whole.length <= longest || whole.lastIndexOf(name) < longest) return id + '/' + whole.slice(0, longest);
-      const folder = whole.slice(0, Math.max(0, longest - name.length - 1)).replace(/-+$/, '');
-      return id + '/' + (folder ? folder + '-' + name : name).slice(0, longest);
-    }
     async function subtitlesTest() {
       const list = await optionalFile(subtitlesPath(), 'subtitle list', 'CC');
       const videos = (list && list.tapes) || {};
-      return item => !!item.id && Object.hasOwn(videos, subtitleKey(item));
+      return item => !!item.id && Object.hasOwn(videos, cableTapeKey(item));
     }
 
     // For one line-up version: item -> { isNew, subtitled }.
@@ -13051,6 +13076,17 @@ ${cableButtonStripCss()}
       const [isNew, isSubtitled] = await Promise.all([newTest(version), subtitlesTest()]);
       return item => ({ isNew: isNew(item), subtitled: isSubtitled(item) });
     };
+  }
+
+  // The site's own key for a video, in its subtitle list and its list of offline tapes.
+  function cableTapeKey({ id, file }) {
+    const dashed = name => name.replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (!file) return id;
+    const longest = Math.max(1, Math.min(120, 199 - id.length));
+    const whole = dashed(file), name = file.includes('/') ? dashed(file.slice(file.lastIndexOf('/') + 1)) : '';
+    if (!name || whole.length <= longest || whole.lastIndexOf(name) < longest) return id + '/' + whole.slice(0, longest);
+    const folder = whole.slice(0, Math.max(0, longest - name.length - 1)).replace(/-+$/, '');
+    return id + '/' + (folder ? folder + '-' + name : name).slice(0, longest);
   }
 
   // By the video's lines, highest first; width is the icon's.
@@ -14508,6 +14544,48 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
           turn(index > 0);
         },
       }],
+    };
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box archive issues: which tapes' Internet Archive servers are offline, from the site's own list in live.json.
+  // It names a tape by the first 8 letters of the SHA-256 of its key.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function createCableArchiveIssues(getJSON, dataBase, changed) {
+    const REFRESH_MS = 5 * 60 * 1000;
+    const CODE_BYTES = 4;
+    let offlineCodes = new Set(), askedAt = 0, warned = false;
+    const codeByKey = new Map();   // null while it is worked out
+
+    function warnOnce(reason) {
+      if (!warned) console.warn('[delve] ' + reason + '; Cable box archive issues unavailable');
+      warned = true;
+    }
+    function refresh() {
+      if (askedAt && Date.now() - askedAt < REFRESH_MS) return;
+      askedAt = Date.now();
+      getJSON(dataBase + 'live.json').then(live => {
+        if (!live || !Array.isArray(live.troubled)) throw new Error('no list');
+        offlineCodes = new Set(live.troubled);
+        changed();
+      }).catch(() => warnOnce('data.spelunkr.tv live.json list of offline tapes not loaded'));
+    }
+    async function findCode(key) {
+      codeByKey.set(key, null);
+      try {
+        const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)));
+        codeByKey.set(key, [...hash.slice(0, CODE_BYTES)].map(byte => byte.toString(16).padStart(2, '0')).join(''));
+        if (offlineCodes.has(codeByKey.get(key))) changed();
+      } catch (e) { warnOnce('SHA-256 not available'); }
+    }
+
+    // item is a line-up's program: { id, file }.
+    return function isOffline(item) {
+      refresh();
+      if (!item.id || !offlineCodes.size) return false;
+      const key = cableTapeKey(item);
+      if (!codeByKey.has(key)) findCode(key);
+      return offlineCodes.has(codeByKey.get(key));
     };
   }
 })();
