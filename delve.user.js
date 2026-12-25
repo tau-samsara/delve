@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      0.44.75
+// @version      0.44.76
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -504,8 +504,15 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       if (name === 'Escape' && LISTINGS[current] && canTypeChannel() && channelInput.key(name)) return;
       if (SCREENS[current]) SCREENS[current].key(name, name);
     }
+    // The wheel. These screens have no page keys, or ones that move the highlight.
+    function turnPage(direction) {
+      const OWN_PAGES = { menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu, channelList, titleSearch };
+      const screen = OWN_PAGES[currentScreen()];
+      if (screen) screen.turnPage(direction);
+      else pressKey(direction > 0 ? 'PageDown' : 'PageUp');
+    }
     startCableMouse({
-      sleepTimer, turnSoundOn, pressKey, openQuickMenu, changeChannel, miniGuide, keybindings, titleSearch,
+      sleepTimer, turnSoundOn, pressKey, openQuickMenu, changeChannel, miniGuide, keybindings, titleSearch, turnPage,
       currentScreen: () => (keyList.isOpen() ? 'keyList' : currentScreen()),
       cancelChannelInput: channelInput.cancel,
     });
@@ -1832,6 +1839,11 @@ ${cableButtonStripCss()}`;
       selected = index;
       highlightChanged();
     }
+    // Another sheet, with the highlight in the same place or on its last button.
+    function turnPage(direction) {
+      const last = PAGES[page].buttons.length - 1, sheet = shownSheet + direction;
+      if (sheet >= 0 && sheet <= Math.floor(last / SHEET_SIZE)) point(Math.min(last, selected + direction * SHEET_SIZE));
+    }
     function settingRow(setting, index) {
       const { name, choices, chosen, pressLabel } = setting;
       const arrow = (symbol, available, step) => cableMouseTarget(node('span', available ? '' : 'delve-cablebox-main-arrow--off', symbol),
@@ -1854,7 +1866,7 @@ ${cableButtonStripCss()}`;
           return cableMouseTarget(element, { point: () => point(index) });
         }));
       parts.more.hidden = lastSheet === 0;
-      cableMouseTarget(parts.more, { press: () => point(sheet === lastSheet ? 0 : (sheet + 1) * SHEET_SIZE) });
+      cableMouseTarget(parts.more, { press: () => (sheet === lastSheet ? point(0) : turnPage(1)) });
       const arrow = node('span', 'delve-cablebox-main-more-arrow');
       arrow.classList.toggle('delve-cablebox-main-more-arrow--up', sheet === lastSheet);
       parts.more.replaceChildren(node('span', '', 'More'), arrow, node('span', '', 'Choices'));
@@ -1920,7 +1932,7 @@ ${cableButtonStripCss()}`;
       } else if (name === 'Enter' && buttons[selected].press) buttons[selected].press();
     }
     const hasButton = () => PAGES[page].buttons.some(button => button.press);
-    return { open, close, isOpen, isSettingsPage, hasButton, key, render };
+    return { open, close, isOpen, isSettingsPage, hasButton, turnPage, key, render };
   }
   // Listing lines with a clock, on a 24-unit square.
   function cableListingsClockPath() {
@@ -11698,11 +11710,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       parts.results.replaceChildren(...shown);
       parts.more.replaceChildren(...(firstShown + RESULT_ROWS < results.length ? [moreArrow()] : []));
     }
-    const moreArrow = () => cableMouseTarget(cableMoreIcon('M0 0h22.7L11.35 10.7z'), { press: () => {
-      goToResults();
-      highlightResult(resultIndex + RESULT_ROWS);
-      render();
-    } });
+    const moreArrow = () => cableMouseTarget(cableMoreIcon('M0 0h22.7L11.35 10.7z'), { press: () => turnPage(1) });
     function render() {
       if (!isOpen()) return;
       parts.clock.textContent = cableTimeNow();
@@ -11762,10 +11770,11 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       keyColumn = keyPage[keyRow].indexOf(name);
       render();
     }
-    // The wheel: from the letters or the text box it goes to the results first.
-    function moveInResults(step) {
-      if (focus === 'results') highlightResult(resultIndex + step);
-      else goToResults();
+    // Another page of results, with the highlight on the same row; typing goes on.
+    function turnPage(direction) {
+      const row = resultIndex - firstShown;
+      firstShown = Math.max(0, Math.min(firstShown + direction * RESULT_ROWS, results.length - RESULT_ROWS));
+      highlightResult(firstShown + row);
       render();
     }
     function moveOnLetters(name) {
@@ -11799,7 +11808,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       render();
     }
     schedule.onUpdate(refresh);
-    return { open, close, isOpen, isTyping, moveInResults, key };
+    return { open, close, isOpen, isTyping, turnPage, key };
   }
   // A filled magnifying glass, on a 24-unit square.
   function cableMagnifierPath() {
@@ -11933,6 +11942,13 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
       selected = Math.max(0, Math.min(programs.length - 1, index));
       firstShown = Math.max(selected - ROWS + 1, Math.min(firstShown, selected));
     }
+    // Another page, with the highlight on the same row.
+    function turnPage(direction) {
+      const row = selected - firstShown;
+      firstShown = Math.max(0, Math.min(firstShown + direction * ROWS, programs.length - ROWS));
+      select(firstShown + row);
+      render();
+    }
     function readPrograms() {
       programs = channel ? schedule.programs(channel.id, Date.now(), Date.now() + AHEAD_MS) : [];
     }
@@ -11979,7 +11995,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
         row.classList.toggle('delve-cablebox-list-row--on', firstShown + offset === selected);
         return cableMouseTarget(row, { point: () => { select(firstShown + offset); render(); } });
       }));
-      parts.foot.replaceChildren(...(firstShown + ROWS < programs.length ? [cableMoreIcon()] : []));
+      parts.foot.replaceChildren(...(firstShown + ROWS < programs.length ? [cableMouseTarget(cableMoreIcon(), { press: () => turnPage(1) })] : []));
     }
 
     // The name scrolls when it is too long; the icon and number stay put.
@@ -12028,7 +12044,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
       } else if (name === 'Enter' && programs[selected]) showInfo(channel, programs[selected]);
     }
     schedule.onUpdate(refresh);
-    return { open, close, isOpen, highlight: showChannel, key };
+    return { open, close, isOpen, highlight: showChannel, turnPage, key };
   }
   // A start time and a title: a row here and in a marathon's line-up.
   function cableListRowCss() {
@@ -13590,7 +13606,7 @@ ${cableButtonStripCss()}
   }
   // ---------------------------------------------------------------------------
   // Cable box mouse: pointing highlights, a click selects, a right-click goes back, a middle-click in the guides opens
-  // information, and the wheel moves through lists or changes the channel. The screens mark what can be clicked with cableMouseTarget.
+  // information, and the wheel turns pages or changes the channel. The screens mark what can be clicked with cableMouseTarget.
   // 03-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // point highlights the element (left out when it has no highlight); press is a menu key or a function.
@@ -13598,10 +13614,9 @@ ${cableButtonStripCss()}
     element.delveMouse = { point, press };
     return element;
   }
-  function startCableMouse({ sleepTimer, turnSoundOn, currentScreen, pressKey, openQuickMenu, changeChannel, cancelChannelInput, miniGuide, keybindings, titleSearch }) {
+  function startCableMouse({ sleepTimer, turnSoundOn, currentScreen, pressKey, openQuickMenu, changeChannel, cancelChannelInput, miniGuide, keybindings, titleSearch, turnPage }) {
     // Screens that leave others in view around them: a click outside closes them.
     const BOXES = { keyList: '.delve-cablebox-key-list', quickMenu: '.delve-cablebox-quick', miniGuide: '.delve-cablebox-mini' };
-    const PAGED_SCREENS = ['marathon', 'airtimes', 'keybindings', 'favoritesSetup'];
     const HIGHLIGHTED = '[class*="--on"]';
     const NOTCH = 50, NOTCH_GAP_MS = 300, CHANNEL_WAIT_MS = 300;
     const PIXELS_PER_UNIT = [1, 33, 500];   // the wheel counts in pixels, lines or pages
@@ -13681,9 +13696,7 @@ ${cableButtonStripCss()}
       }
       cancelChannelInput();
       if (isSideways) pressKey(direction > 0 ? 'ArrowRight' : 'ArrowLeft');
-      else if (screen === 'titleSearch') titleSearch.moveInResults(direction);
-      else if (PAGED_SCREENS.includes(screen)) pressKey(direction > 0 ? 'PageDown' : 'PageUp');
-      else pressKey(direction > 0 ? 'ArrowDown' : 'ArrowUp');
+      else turnPage(direction);
     }
 
     let isWakingClick = false;   // the rest of a click that woke the box is not a press

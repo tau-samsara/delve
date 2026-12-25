@@ -302,7 +302,7 @@ A TV mode modeled on an old cable box, built one piece at a time. Open it with t
 - While you watch, a click opens the quick menu and the wheel changes the channel.
 - In the guides, menus and lists, pointing at something highlights it and a click selects it. Arrows can be clicked too.
 - In the guides, a middle-click opens the program's or channel's information, like **Q**.
-- The wheel moves through the guides and menus, or turns the page in lists that have pages. In the guides, a sideways wheel (or **Shift** and the wheel) moves earlier and later.
+- The wheel turns the page in the guides, lists and menus, and does nothing where there is only one page. In the guides, a sideways wheel (or **Shift** and the wheel) moves earlier and later.
 - A right-click goes back, like **Esc**. The browser's own right-click menu does not open in the Cable box.
 - A click outside the quick menu, the mini-guide or the key list closes it.
 - In Title Search, pointing highlights nothing while the text box is selected, so you can keep typing.

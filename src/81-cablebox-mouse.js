@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box mouse: pointing highlights, a click selects, a right-click goes back, a middle-click in the guides opens
-  // information, and the wheel moves through lists or changes the channel. The screens mark what can be clicked with cableMouseTarget.
+  // information, and the wheel turns pages or changes the channel. The screens mark what can be clicked with cableMouseTarget.
   // 03-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // point highlights the element (left out when it has no highlight); press is a menu key or a function.
@@ -8,10 +8,9 @@
     element.delveMouse = { point, press };
     return element;
   }
-  function startCableMouse({ sleepTimer, turnSoundOn, currentScreen, pressKey, openQuickMenu, changeChannel, cancelChannelInput, miniGuide, keybindings, titleSearch }) {
+  function startCableMouse({ sleepTimer, turnSoundOn, currentScreen, pressKey, openQuickMenu, changeChannel, cancelChannelInput, miniGuide, keybindings, titleSearch, turnPage }) {
     // Screens that leave others in view around them: a click outside closes them.
     const BOXES = { keyList: '.delve-cablebox-key-list', quickMenu: '.delve-cablebox-quick', miniGuide: '.delve-cablebox-mini' };
-    const PAGED_SCREENS = ['marathon', 'airtimes', 'keybindings', 'favoritesSetup'];
     const HIGHLIGHTED = '[class*="--on"]';
     const NOTCH = 50, NOTCH_GAP_MS = 300, CHANNEL_WAIT_MS = 300;
     const PIXELS_PER_UNIT = [1, 33, 500];   // the wheel counts in pixels, lines or pages
@@ -91,9 +90,7 @@
       }
       cancelChannelInput();
       if (isSideways) pressKey(direction > 0 ? 'ArrowRight' : 'ArrowLeft');
-      else if (screen === 'titleSearch') titleSearch.moveInResults(direction);
-      else if (PAGED_SCREENS.includes(screen)) pressKey(direction > 0 ? 'PageDown' : 'PageUp');
-      else pressKey(direction > 0 ? 'ArrowDown' : 'ArrowUp');
+      else turnPage(direction);
     }
 
     let isWakingClick = false;   // the rest of a click that woke the box is not a press

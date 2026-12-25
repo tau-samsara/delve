@@ -114,6 +114,13 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
       selected = Math.max(0, Math.min(programs.length - 1, index));
       firstShown = Math.max(selected - ROWS + 1, Math.min(firstShown, selected));
     }
+    // Another page, with the highlight on the same row.
+    function turnPage(direction) {
+      const row = selected - firstShown;
+      firstShown = Math.max(0, Math.min(firstShown + direction * ROWS, programs.length - ROWS));
+      select(firstShown + row);
+      render();
+    }
     function readPrograms() {
       programs = channel ? schedule.programs(channel.id, Date.now(), Date.now() + AHEAD_MS) : [];
     }
@@ -160,7 +167,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
         row.classList.toggle('delve-cablebox-list-row--on', firstShown + offset === selected);
         return cableMouseTarget(row, { point: () => { select(firstShown + offset); render(); } });
       }));
-      parts.foot.replaceChildren(...(firstShown + ROWS < programs.length ? [cableMoreIcon()] : []));
+      parts.foot.replaceChildren(...(firstShown + ROWS < programs.length ? [cableMouseTarget(cableMoreIcon(), { press: () => turnPage(1) })] : []));
     }
 
     // The name scrolls when it is too long; the icon and number stay put.
@@ -209,7 +216,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
       } else if (name === 'Enter' && programs[selected]) showInfo(channel, programs[selected]);
     }
     schedule.onUpdate(refresh);
-    return { open, close, isOpen, highlight: showChannel, key };
+    return { open, close, isOpen, highlight: showChannel, turnPage, key };
   }
   // A start time and a title: a row here and in a marathon's line-up.
   function cableListRowCss() {

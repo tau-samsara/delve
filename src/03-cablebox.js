@@ -445,8 +445,15 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       if (name === 'Escape' && LISTINGS[current] && canTypeChannel() && channelInput.key(name)) return;
       if (SCREENS[current]) SCREENS[current].key(name, name);
     }
+    // The wheel. These screens have no page keys, or ones that move the highlight.
+    function turnPage(direction) {
+      const OWN_PAGES = { menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu, channelList, titleSearch };
+      const screen = OWN_PAGES[currentScreen()];
+      if (screen) screen.turnPage(direction);
+      else pressKey(direction > 0 ? 'PageDown' : 'PageUp');
+    }
     startCableMouse({
-      sleepTimer, turnSoundOn, pressKey, openQuickMenu, changeChannel, miniGuide, keybindings, titleSearch,
+      sleepTimer, turnSoundOn, pressKey, openQuickMenu, changeChannel, miniGuide, keybindings, titleSearch, turnPage,
       currentScreen: () => (keyList.isOpen() ? 'keyList' : currentScreen()),
       cancelChannelInput: channelInput.cancel,
     });

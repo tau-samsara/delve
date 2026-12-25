@@ -227,11 +227,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       parts.results.replaceChildren(...shown);
       parts.more.replaceChildren(...(firstShown + RESULT_ROWS < results.length ? [moreArrow()] : []));
     }
-    const moreArrow = () => cableMouseTarget(cableMoreIcon('M0 0h22.7L11.35 10.7z'), { press: () => {
-      goToResults();
-      highlightResult(resultIndex + RESULT_ROWS);
-      render();
-    } });
+    const moreArrow = () => cableMouseTarget(cableMoreIcon('M0 0h22.7L11.35 10.7z'), { press: () => turnPage(1) });
     function render() {
       if (!isOpen()) return;
       parts.clock.textContent = cableTimeNow();
@@ -291,10 +287,11 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       keyColumn = keyPage[keyRow].indexOf(name);
       render();
     }
-    // The wheel: from the letters or the text box it goes to the results first.
-    function moveInResults(step) {
-      if (focus === 'results') highlightResult(resultIndex + step);
-      else goToResults();
+    // Another page of results, with the highlight on the same row; typing goes on.
+    function turnPage(direction) {
+      const row = resultIndex - firstShown;
+      firstShown = Math.max(0, Math.min(firstShown + direction * RESULT_ROWS, results.length - RESULT_ROWS));
+      highlightResult(firstShown + row);
       render();
     }
     function moveOnLetters(name) {
@@ -328,7 +325,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       render();
     }
     schedule.onUpdate(refresh);
-    return { open, close, isOpen, isTyping, moveInResults, key };
+    return { open, close, isOpen, isTyping, turnPage, key };
   }
   // A filled magnifying glass, on a 24-unit square.
   function cableMagnifierPath() {

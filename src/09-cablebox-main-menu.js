@@ -168,6 +168,11 @@
       selected = index;
       highlightChanged();
     }
+    // Another sheet, with the highlight in the same place or on its last button.
+    function turnPage(direction) {
+      const last = PAGES[page].buttons.length - 1, sheet = shownSheet + direction;
+      if (sheet >= 0 && sheet <= Math.floor(last / SHEET_SIZE)) point(Math.min(last, selected + direction * SHEET_SIZE));
+    }
     function settingRow(setting, index) {
       const { name, choices, chosen, pressLabel } = setting;
       const arrow = (symbol, available, step) => cableMouseTarget(node('span', available ? '' : 'delve-cablebox-main-arrow--off', symbol),
@@ -190,7 +195,7 @@
           return cableMouseTarget(element, { point: () => point(index) });
         }));
       parts.more.hidden = lastSheet === 0;
-      cableMouseTarget(parts.more, { press: () => point(sheet === lastSheet ? 0 : (sheet + 1) * SHEET_SIZE) });
+      cableMouseTarget(parts.more, { press: () => (sheet === lastSheet ? point(0) : turnPage(1)) });
       const arrow = node('span', 'delve-cablebox-main-more-arrow');
       arrow.classList.toggle('delve-cablebox-main-more-arrow--up', sheet === lastSheet);
       parts.more.replaceChildren(node('span', '', 'More'), arrow, node('span', '', 'Choices'));
@@ -256,7 +261,7 @@
       } else if (name === 'Enter' && buttons[selected].press) buttons[selected].press();
     }
     const hasButton = () => PAGES[page].buttons.some(button => button.press);
-    return { open, close, isOpen, isSettingsPage, hasButton, key, render };
+    return { open, close, isOpen, isSettingsPage, hasButton, turnPage, key, render };
   }
   // Listing lines with a clock, on a 24-unit square.
   function cableListingsClockPath() {

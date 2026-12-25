@@ -4,6 +4,16 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [0.44.76] - 2026-12-24
+
+### Changed
+
+- Cable box: the mouse wheel turns the page in the guides, menus and lists instead of moving the highlight, and does nothing where there is only one page.
+
+### Fixed
+
+- Cable box: clicking the down arrow under TV Listings By Channel and the Title Search results shows the next full page.
+
 ## [0.44.75] - 2026-12-24
 
 ### Added
