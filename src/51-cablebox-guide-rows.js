@@ -33,7 +33,7 @@
 .delve-cablebox-guide-channel-icon { flex: none; width: calc(var(--u) * 6.4); height: calc(var(--u) * 6.4); }
 .delve-cablebox-guide-channel-text { flex: 1; min-width: 0; }
 .delve-cablebox-guide-channel-text {
-  white-space: nowrap; overflow: hidden; padding: 0.1em 0; -webkit-text-stroke: 0.03em currentColor;   /* between regular and bold */
+  white-space: nowrap; overflow: hidden; padding: 0.1em 0; text-shadow: 0.015em 0, -0.015em 0, 0 0.015em, 0 -0.015em;   /* between regular and bold; a text stroke leaves gaps in the 5s */
   --8s-ls: 0.015em; letter-spacing: var(--8s-ls);   /* the site's theme sets every element's spacing from --8s-ls */
 }
 .delve-cablebox-guide-channel-name { display: inline-block; }
@@ -108,6 +108,7 @@
     const rowCount = () => doubleRowCount * (guideSetup.isSingleHeight() ? 2 : 1);
     const firstColumn = () => halfHourFloor(Date.now());
     const lastStart = () => firstColumn() + AHEAD_MS;
+    const hasPages = () => channels.length > rowCount();
     const lastTop = () => Math.max(0, channels.length - rowCount());   // the list ends on a full screen
     const selectedChannel = () => channels[top + row] || null;
     function openAt(index) {
@@ -193,7 +194,7 @@
         const line = node('div', 'delve-cablebox-guide-row');
         const name = node('div', 'delve-cablebox-guide-channel');
         name.classList.toggle('delve-cablebox-guide-channel--on', offset === row && onChannel);
-        cableMouseTarget(name, { point: () => { row = offset; onChannel = true; onDetails(); } });
+        cableMouseTarget(name, { point: () => { row = offset; onChannel = true; onDetails(); }, highlightsFirst: true });
         const icon = cableChannelIcon(rowChannel, 'delve-cablebox-guide-channel-icon');
         if (icon) name.appendChild(icon);
         const text = node('div', 'delve-cablebox-guide-channel-text');
@@ -223,7 +224,7 @@
             const title = node('span', '', shown.shows ? shown.title : seriesTitles.shown(rowChannel, shown.title, onDetails).title);
             if (hasReminder(rowChannel, shown)) title.prepend(cableBellMark('delve-cablebox-guide-bell'));
             cell.appendChild(title);
-            cableMouseTarget(cell, { point: () => pointAt(offset, shown) });
+            cableMouseTarget(cell, { point: () => pointAt(offset, shown), highlightsFirst: true });
           }
           if (offset === row && program && shown.start === program.start) cell.classList.add('delve-cablebox-guide-cell--on');
           cells.appendChild(cell);
@@ -327,7 +328,7 @@
       else return false;
       return true;
     }
-    return { times, list: parts.rows, addStyle, startNow, isLoading, render, highlight, refreshChannels, changeList, move, selectedChannel, selectedProgram: programToOpen, isOnChannel: () => onChannel };
+    return { times, list: parts.rows, addStyle, startNow, isLoading, hasPages, render, highlight, refreshChannels, changeList, move, selectedChannel, selectedProgram: programToOpen, isOnChannel: () => onChannel };
   }
 
   // A name wider than its space slides to its end and back, with the timing of the site's own guide.

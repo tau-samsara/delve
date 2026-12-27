@@ -59,7 +59,7 @@
       mesh: null, meshKey: '', mapsKey: '', redrawWantedAt: -1e9, layoutAt: -1e9, redrawForced: false, changeGap: 0, settleTimer: 0, layerKeys: {}, frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
       snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0, pixelRatio: 0,
       wasSnowing: false, snowRolling: false, syncPhase: 0, syncAt: 0, lockStart: 0, locking: false, transport: null, sourceAt: 0, playAt: 0, position: 0,
-      textKey: '', textImage: null, captionKey: '', captionImage: null, memo: null, lingering: false, hadPicture: false, pictureAt: 0, deviceWidth: 0, deviceHeight: 0,
+      textKey: '', textImage: null, captionKey: '', captionImage: null, memo: null, lingering: false, hadPicture: false, pictureAt: 0, deviceWidth: 0, deviceHeight: 0, pageScale: 1,
     };
     vignette.after(frame);   // the frame blacks out the picture's corners only; the glass and light layers lie over them
     frame.after(glass.diffusionHolder, glass.haloHolder, glass.halo2Holder);   // the glow spreads out from the picture's outline, so the frame does not cut it
@@ -88,7 +88,7 @@
   }
   function unmountCrt() {
     if (!crt) return;
-    const { video, wrap, box, cabinet, glass, observer, events, frameHandle, loopHandle, renderTimer, staticObserver } = crt;
+    const { video, wrap, box, cabinet, glass, observer, events, frameHandle, loopHandle, renderTimer, settleTimer, staticObserver } = crt;
     crt.unbindTransport();
     crtSoftStop();
     crtBackgroundStop();
@@ -102,7 +102,7 @@
     staticObserver.disconnect();
     cancelAnimationFrame(loopHandle);
     clearTimeout(renderTimer);
-    clearTimeout(crt.settleTimer);
+    clearTimeout(settleTimer);
     ['snow', 'text', 'subs', 'bump'].forEach(name => wrap.removeAttribute('data-delve-tube-' + name));
     wrap.style.removeProperty('--delve-tube-gain');
     ['left', 'top', 'width', 'height'].forEach(name => wrap.style.removeProperty('--delve-tube-' + name));
@@ -219,11 +219,22 @@
     };
   }
 
+  // The site shrinks its docked mini-picture with a CSS scale, which measured rectangles include and Tube's sizes must not.
+  function crtMeasurePageScale() {
+    const { transform } = getComputedStyle(crt.wrap);
+    crt.pageScale = transform && transform !== 'none' ? new DOMMatrix(transform).a || 1 : 1;
+  }
+  function crtUnscaledRect({ left, top, width, height }) {
+    const scale = crt.pageScale;
+    return { left: left / scale, top: top / scale, width: width / scale, height: height / scale };
+  }
+
   // Sizes the box over the video's picture, the canvases and the overlay images.
   function layoutCrt() {
     if (!crt) return;
     const { video, box } = crt;
-    const videoRect = video.getBoundingClientRect();
+    crtMeasurePageScale();
+    const videoRect = crtUnscaledRect(video.getBoundingClientRect());
     const ew = videoRect.width, eh = videoRect.height;
     if (video.videoWidth) { crt.lastWidth = video.videoWidth; crt.lastHeight = video.videoHeight; }
     // While the picture is unknown (a channel change), the static is drawn at the last picture's size.
@@ -261,7 +272,7 @@
     const fill = settings.crtFit === 'fill';
     crt.source = fill ? { x: wide ? (1 - ratio) / 2 : 0, y: wide ? 0 : (1 - ratio) / 2, w: wide ? ratio : 1, h: wide ? 1 : ratio } : { x: 0, y: 0, w: 1, h: 1 };
     crt.target = fill ? { x: 0, y: 0, w: 1, h: 1 } : { x: wide ? 0 : (1 - ratio) / 2, y: wide ? (1 - ratio) / 2 : 0, w: wide ? 1 : ratio, h: wide ? ratio : 1 };
-    const parent = box.offsetParent || document.body, parentRect = parent.getBoundingClientRect();
+    const parent = box.offsetParent || document.body, parentRect = crtUnscaledRect(parent.getBoundingClientRect());
     const boxLeft = leftDevice / dpr - parentRect.left - parent.clientLeft, boxTop = topDevice / dpr - parentRect.top - parent.clientTop;
     Object.assign(box.style, { left: boxLeft + 'px', top: boxTop + 'px', width: cssW + 'px', height: cssH + 'px' });
     if (parent === crt.wrap) ['left', 'top', 'width', 'height'].forEach((name, index) => crt.wrap.style.setProperty('--delve-tube-' + name, [boxLeft, boxTop, cssW, cssH][index] + 'px'));
@@ -357,7 +368,7 @@
     crtApplyGlassBorder(cssW, cssH, look.corner, look.curvature, warp);
     crtApplyDust(W, H, cssW, settling);
     crtApplySmudges(W, H, cssW, settling);
-    const wrapRect = crt.wrap.getBoundingClientRect();
+    const wrapRect = crtUnscaledRect(crt.wrap.getBoundingClientRect());
     crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, heightBound ? eh : ew, heightBound, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);
     crtApplyLighting(cssW, cssH, W / cssW, mask ? mask.average : 1, settling);
     if (redraw && !settling) crt.redrawWantedAt = performance.now();   // after the slow draws, so the next layout counts as part of the same change

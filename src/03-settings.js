@@ -23,6 +23,8 @@
     sort: 'dial',        // 'dial' | 'name' | 'viewers' | 'favorites'
     volume: 0.5,         // remembered between page loads
     muted: true,         // remembered between page loads
+    cableBoxBannerTime: 5,   // seconds, a cableBannerTimes() key
+    cableBoxMiniGuideTime: 10,   // seconds, a cableMiniGuideTimes() key
     cableBoxPalette: 'topaz-blue',   // the Cable box's guide colors, a cableBoxPalettes() key
     cableBoxAspect: 'auto',   // the Cable box's screen shape, a cableBoxAspects() key
     cableBoxCellHeight: 'double',   // the Cable box guide's rows, a cableCellHeights() key
@@ -36,6 +38,8 @@
     cableBoxComments: false,   // viewers' comments over the Cable box's picture
     cableBoxReactions: false,
     cableBoxMouse: false,   // the mouse controls the Cable box
+    cableBoxMuted: false,
+    cableBoxHideMouse: true,   // the Cable box hides a still mouse pointer
     cableBoxStartupChannel: '',   // the channel id the Cable box opens on, '' for the last one
     cableBoxChannelSort: 'number',   // the Cable box guide's order, a cableChannelSorts() key
     // Feature switches in the drawer; all off by default
@@ -64,7 +68,7 @@
     monoSource: 'mix',    // MONO_SOURCES
     syncMs: 0,            // audio earlier (-) or later (+) than the video, SYNC_RANGE
     night: false,         // night mode: loud sounds pulled down toward quiet ones
-    hiss: false,          // hiss reduction: highs above 6 kHz turned down
+    hiss: 'off',          // hiss reduction, HISS_CHOICES
     level: false,         // loudness leveling: quiet channels lifted, loud ones trimmed
     levelTarget: -23,     // LUFS, LEVEL_RANGE
     bumpMatch: false,     // leveling brings bumps to the tape's loudness instead of the page's 10.5 dB gap
@@ -179,6 +183,7 @@
   const SYNC_IDLE_MS = 1500;   // pause in slider input after which the stream is refetched
   const LEVEL_RANGE = { min: -30, max: -10, step: 1 };
   const MONO_SOURCES = [['left', 'Left'], ['mix', 'Mix'], ['right', 'Right']];
+  const HISS_CHOICES = [['off', 'Off'], ['light', 'Light'], ['strong', 'Strong'], ['removed', 'Removed']];
   const HUM_FREQUENCIES = [50, 60];
   const STEREO_WIDTH_RANGE = { min: 0, max: 200, step: 10 };
   const EQ_BANDS = [   // key, label, Hz, filter type
@@ -284,10 +289,14 @@
         if (cableChannelSorts().some(sort => sort.key === parsed.cableBoxChannelSort)) out.cableBoxChannelSort = parsed.cableBoxChannelSort;
         out.cableBoxReminders = cableValidReminders(parsed.cableBoxReminders);
         if (cableReminderTimes().some(time => time.key === parsed.cableBoxReminderTime)) out.cableBoxReminderTime = parsed.cableBoxReminderTime;
+        if (cableBannerTimes().some(time => time.key === parsed.cableBoxBannerTime)) out.cableBoxBannerTime = parsed.cableBoxBannerTime;
+        if (cableMiniGuideTimes().some(time => time.key === parsed.cableBoxMiniGuideTime)) out.cableBoxMiniGuideTime = parsed.cableBoxMiniGuideTime;
         if (typeof parsed.cableBoxReminderPush === 'boolean') out.cableBoxReminderPush = parsed.cableBoxReminderPush;
         if (typeof parsed.cableBoxComments === 'boolean') out.cableBoxComments = parsed.cableBoxComments;
         if (typeof parsed.cableBoxReactions === 'boolean') out.cableBoxReactions = parsed.cableBoxReactions;
         if (typeof parsed.cableBoxMouse === 'boolean') out.cableBoxMouse = parsed.cableBoxMouse;
+        if (typeof parsed.cableBoxMuted === 'boolean') out.cableBoxMuted = parsed.cableBoxMuted;
+        if (typeof parsed.cableBoxHideMouse === 'boolean') out.cableBoxHideMouse = parsed.cableBoxHideMouse;
         if (typeof parsed.cableBoxStartupChannel === 'string') out.cableBoxStartupChannel = parsed.cableBoxStartupChannel;
         out.cableBoxKeys = cableChangedKeys(parsed.cableBoxKeys);
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
@@ -306,7 +315,8 @@
         if (Number.isInteger(parsed.syncMs) && parsed.syncMs >= SYNC_RANGE.min && parsed.syncMs <= SYNC_RANGE.max) out.syncMs = parsed.syncMs;
         else if (Number.isInteger(parsed.syncMs) && Math.abs(parsed.syncMs) <= 1000) out.syncMs = Math.min(SYNC_RANGE.max, Math.max(SYNC_RANGE.min, parsed.syncMs));   // the range was -1000 to 1000 ms
         if (typeof parsed.night === 'boolean') out.night = parsed.night;
-        if (typeof parsed.hiss === 'boolean') out.hiss = parsed.hiss;
+        if (typeof parsed.hiss === 'boolean') out.hiss = parsed.hiss ? 'light' : 'off';   // older versions saved on or off
+        if (HISS_CHOICES.some(([key]) => key === parsed.hiss)) out.hiss = parsed.hiss;
         if (typeof parsed.level === 'boolean') out.level = parsed.level;
         if (Number.isInteger(parsed.levelTarget) && parsed.levelTarget >= LEVEL_RANGE.min && parsed.levelTarget <= LEVEL_RANGE.max) out.levelTarget = parsed.levelTarget;
         if (typeof parsed.bumpMatch === 'boolean') out.bumpMatch = parsed.bumpMatch;

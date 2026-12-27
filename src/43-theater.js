@@ -16,7 +16,7 @@ html[data-delve-theater-idle] .app--watch .stage--watch .stage-keys { transform:
 `;
   const PICTURE_CSS = `
 html[data-delve-picture] video { filter: var(--delve-picture-filter); translate: var(--delve-picture-align); scale: calc(var(--delve-picture-scale-x) * var(--delve-picture-crop-scale, 1)) calc(var(--delve-picture-scale-y) * var(--delve-picture-crop-scale, 1)); clip-path: var(--delve-picture-crop-clip, none); }
-html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guide) .stage-video-wrap { overflow: hidden; }
+html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guide) :is(.stage-video-wrap, .stage-pic) { overflow: hidden; }
 .delve-picture-panel[hidden] { display: none; }
 /* Panel, heading and button come from the site's CRT/ZZZ popups (cc-panel); only the slider sizing is ours. */
 .delve-picture-ctl .delve-picture-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; }

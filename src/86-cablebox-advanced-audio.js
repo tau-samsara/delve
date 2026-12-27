@@ -39,7 +39,7 @@
     return [
       number('Target Loudness', 'Set how loud Volume Leveling makes every channel.', 'levelTarget', LEVEL_RANGE, value => value + ' LUFS'),
       offOrOn('Bumps Match Tape', 'Play bumps as loud as the program.', 'bumpMatch'),
-      offOrOn('Hiss Reduction', 'Soften tape hiss.', 'hiss'),
+      choice('Hiss Reduction', 'Soften tape hiss, cut it off, or learn and remove it.', HISS_CHOICES, () => settings.hiss, key => change({ hiss: key })),
       hum,
       mono,
       ...EQ_BANDS.map(([key, name]) => number(name.replace('mids', 'Mids'), 'Turn this part of the equalizer up or down.', key, EQ_RANGE, signed(' dB'))),

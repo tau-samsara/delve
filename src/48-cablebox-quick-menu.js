@@ -1,19 +1,20 @@
   // ---------------------------------------------------------------------------
   // Cable box quick menu (Tab): a strip across the bottom over any Cable box screen, with Main Menu, Guide, Search,
-  // Favorites and Audio Setup buttons and the highlighted button's label.
+  // Favorites, Audio Setup and Exit Cable Box buttons and the highlighted button's label.
+  // While a newer Delve is published, the title says so and an Update Available button comes before Exit.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableQuickMenu({ openMainMenu, openGuide, openSearch, openFavorites, openAudioSetup }) {
+  function startCableQuickMenu({ openMainMenu, openGuide, openSearch, openFavorites, openAudioSetup, isUpdateAvailable, installUpdate, exitCableBox }) {
     const MENU_CSS = `
 .delve-cablebox-quick {
   --u: var(--cb-u);
-  position: fixed; left: var(--cb-left); right: var(--cb-left); bottom: var(--cb-top); z-index: 2147483646; visibility: visible !important; background: var(--cb-divider);
+  position: fixed; left: var(--cb-left); right: var(--cb-right); bottom: var(--cb-bottom); z-index: 2147483646; visibility: visible !important; background: var(--cb-divider);
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font);
   display: grid; grid-template-rows: calc(var(--u) * 6.9) calc(var(--u) * 24.8); text-align: center;
 }
 .delve-cablebox-quick[hidden] { display: none; }
 .delve-cablebox-quick-title {
-  display: grid; place-items: center; background: linear-gradient(var(--cb-bar), color-mix(in srgb, var(--cb-bar), #000 32%) 62%, var(--cb-bar));
+  display: flex; align-items: center; justify-content: center; white-space: pre; background: linear-gradient(var(--cb-bar), color-mix(in srgb, var(--cb-bar), #000 32%) 62%, var(--cb-bar));
   border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
 .delve-cablebox-quick-body {
@@ -27,7 +28,7 @@
 }
 .delve-cablebox-quick-button > svg { width: 78%; height: 78%; }
 .delve-cablebox-quick-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
-.delve-cablebox-quick-label-name { color: var(--cb-highlight); }
+:is(.delve-cablebox-quick-label-name, .delve-cablebox-quick-update) { color: var(--cb-highlight); }
 `;
     const SVG = 'http://www.w3.org/2000/svg';
     // The word MENU over two columns of lines.
@@ -46,6 +47,10 @@
       { name: 'Audio Setup', about: 'Adjust the sound of your programs.', press: () => openAudioSetup(),
         icon: [['path', { d: 'M2 9h4.5L12 4.5v15L6.5 15H2z', fill: 'currentColor', stroke: 'none' }],
           ['path', { d: 'M15.4 8.8a4.6 4.6 0 0 1 0 6.4M18.6 5.8a8.8 8.8 0 0 1 0 12.4', 'stroke-width': 2 }]] },
+      { name: 'Update Available', about: 'Install the new version of Delve.', press: () => installUpdate(), isShown: () => isUpdateAvailable(),
+        icon: [['path', { d: 'M12 2.5v12M7.4 10.2L12 14.8l4.6-4.6M3.5 16v5h17v-5' }]] },
+      { name: 'Exit Cable Box', about: 'Return to the Spelunkr site.', press: () => exitCableBox(),
+        icon: [['path', { d: 'M12.5 3H4v18h8.5M9.5 12H21M16.8 7.6L21.2 12l-4.4 4.4' }]] },
     ];
 
     const node = (tag, className, text) => {
@@ -71,34 +76,40 @@
       return svg;
     }
 
-    let menu = null, buttons = null, label = null, selected = 0;
+    let menu = null, title = null, buttons = null, label = null, shownButtons = [], selected = 0;
     function ensureMenu() {
       if (menu || !document.body) return menu;
       const style = document.createElement('style');
       style.textContent = MENU_CSS;
       root.appendChild(style);
       buttons = node('div', 'delve-cablebox-quick-buttons');
-      buttons.append(...BUTTONS.map((button, index) => {
-        const element = node('div', 'delve-cablebox-quick-button');
-        element.appendChild(icon(button.icon));
-        return cableMouseTarget(element, { point: () => { selected = index; render(); } });
-      }));
+      title = node('div', 'delve-cablebox-quick-title');
       label = node('div', 'delve-cablebox-quick-label');
       const body = node('div', 'delve-cablebox-quick-body');
       body.append(buttons, label);
       menu = node('div', 'delve-cablebox-quick');
       menu.hidden = true;
-      menu.append(node('div', 'delve-cablebox-quick-title', 'Quick Menu'), body);
+      menu.append(title, body);
       document.body.appendChild(menu);
       return menu;
     }
+    function drawButtons() {
+      shownButtons = BUTTONS.filter(button => !button.isShown || button.isShown());
+      buttons.replaceChildren(...shownButtons.map((button, index) => {
+        const element = node('div', 'delve-cablebox-quick-button');
+        element.appendChild(icon(button.icon));
+        return cableMouseTarget(element, { point: () => { selected = index; render(); } });
+      }));
+      title.replaceChildren('Quick Menu', ...(isUpdateAvailable() ? [' - ', node('span', 'delve-cablebox-quick-update', 'Delve update available')] : []));
+    }
     function render() {
       [...buttons.children].forEach((element, index) => element.classList.toggle('delve-cablebox-quick-button--on', index === selected));
-      label.replaceChildren(node('span', 'delve-cablebox-quick-label-name', BUTTONS[selected].name), ' - ' + BUTTONS[selected].about);
+      label.replaceChildren(node('span', 'delve-cablebox-quick-label-name', shownButtons[selected].name), ' - ' + shownButtons[selected].about);
     }
     function open() {
       if (!ensureMenu()) return;
       selected = 0;
+      drawButtons();
       menu.hidden = false;
       render();
     }
@@ -111,11 +122,11 @@
     function key(name) {
       if (name === 'Escape') close();
       else if (name === 'ArrowLeft' || name === 'ArrowRight') {
-        selected = Math.max(0, Math.min(BUTTONS.length - 1, selected + (name === 'ArrowRight' ? 1 : -1)));
+        selected = Math.max(0, Math.min(shownButtons.length - 1, selected + (name === 'ArrowRight' ? 1 : -1)));
         render();
-      } else if (name === 'Enter' && BUTTONS[selected].press) {
+      } else if (name === 'Enter') {
         close();
-        BUTTONS[selected].press();
+        shownButtons[selected].press();
       }
     }
     return { open, close, isOpen, key };

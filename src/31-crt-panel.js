@@ -46,9 +46,13 @@
       button.classList.toggle('popup-toggle-btn--on', on);
     });
     syncCrtPresets();
+    syncCrtGroups();
+  }
+  // In a closed panel no group says it is expanded: the site keeps its mini-picture away while anything on the player does.
+  function syncCrtGroups() {
     crtPanel.querySelectorAll('.delve-group-head').forEach(heading => {
       const open = !settings.crtClosed.includes(heading.dataset.group);
-      heading.setAttribute('aria-expanded', String(open));
+      heading.setAttribute('aria-expanded', String(open && !crtPanel.hidden));
       crtPanel.querySelector('.delve-group-body[data-group="' + heading.dataset.group + '"]').hidden = !open;
     });
   }
@@ -286,6 +290,7 @@
   function setCrtPanelOpen(open) {
     if (!crtPanel) return;
     crtPanel.hidden = !open;
+    syncCrtGroups();
     if (open) keepPanelInWindow(crtPanel);
     crtPanel.parentElement.classList.toggle('subtitle-ctl--open', open);
     crtPanel.parentElement.querySelector('#delve-crt').setAttribute('aria-expanded', open);
@@ -296,7 +301,7 @@
 
   function ensureCrt() {
     const stage = document.querySelector('.app--watch .stage--watch');
-    const wrap = stage && stage.querySelector('.stage-video-wrap');
+    const wrap = stage && (stage.querySelector('.stage-pic') || stage.querySelector('.stage-video-wrap'));
     const video = wrap && wrap.querySelector('video');
     const bar = stage && stage.querySelector('.stage-volume-bar');
     if (!settings.crtOn || !video || !bar) {

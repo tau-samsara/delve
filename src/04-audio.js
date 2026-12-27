@@ -27,7 +27,7 @@
 .delve-audio-panel .delve-eq-preset-name { margin-left: auto; padding-right: 6px; color: var(--text, #fff); letter-spacing: 0; text-transform: none; }
 `;
   const STREAM_CHUNK_BYTES = 2 * 1024 * 1024;
-  const STREAM_BUFFER_AHEAD_SEC = 15;
+  const STREAM_BUFFER_AHEAD_SEC = 60;
   const STREAM_RETRIES = 2;            // failed range requests retried before the site's own stream takes over
   const STREAM_RETRY_DELAY_MS = 800;
   const STREAM_TIMEOUT_MS = 20000;
@@ -39,9 +39,13 @@
   let swapRetries = { url: '', count: 0 };
   let stopAudioStream = () => {};
   let resyncAudioStream = () => {};   // re-applies the audio sync setting to the running stream
+  let isAudioStreamBusy = () => true;   // false once enough of the running stream is loaded ahead
+  const tapeIndexes = new Map();   // archiveFileKey() -> what has been read of its index, see newTapeIndex(): the running tape's and those read ahead
+  const indexPreload = { timer: 0, request: null, urls: [], askedFor: '', askedAt: 0, failedAt: new Map(), warned: false };
   const audioWatchedVideos = new WeakSet();
   let changeAudioSettings = patch => setSettings(patch);   // the Cable box has its own
   let cableAudioChanged = () => {};   // the Cable box's Audio Setup page, in place of the AUDIO panel
 
-  const HISS_SHELF_HZ = 6000, HISS_CUT_DB = -6;
+  const HISS_SHELF_HZ = 6000, HISS_CUT_DB = -6;   // Light
+  const HISS_CUTOFF_HZ = 4800, HISS_CUTOFF_Q_DB = [-5.85, -4.42, -0.91, 8.17];   // Strong: four filters making one steep (48 dB per octave) cut
 

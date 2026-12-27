@@ -4,7 +4,7 @@
   // channel's own screen.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableChannelList({ schedule, seriesTitles, visibleChannels, currentChannelId, showInfo }) {
+  function startCableChannelList({ keyLines, schedule, seriesTitles, visibleChannels, currentChannelId, showInfo }) {
     const REFRESH_MS = 15000;
     const AHEAD_MS = 24 * 3600 * 1000;
     const ROWS = 6;
@@ -12,7 +12,7 @@
     const LIST_CSS = `
 .delve-cablebox-list {
   --u: var(--cb-u);
-  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important;
+  position: fixed; inset: var(--cb-top) var(--cb-right) var(--cb-bottom) var(--cb-left); z-index: 2147483645; visibility: visible !important;
   display: grid; grid-template-rows: var(--cb-header-height) 6.5% minmax(0, 1fr) 11.5%; background: var(--cb-bar);
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
 }
@@ -53,12 +53,16 @@
 .delve-cablebox-list-channel-space { min-width: 0; overflow: hidden; }
 .delve-cablebox-list-channel-name { display: inline-block; }
 /* Larger than the arrow drawn in it, for the mouse. */
-.delve-cablebox-list-arrow { position: absolute; top: 0; bottom: 0; display: grid; align-items: center; width: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 2) 0 calc(var(--u) * 0.8); }
+.delve-cablebox-list-arrow { box-sizing: content-box; position: absolute; top: 0; bottom: 0; display: grid; align-items: center; width: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 2) 0 calc(var(--u) * 0.8); }
 .delve-cablebox-list-arrow::before { content: ''; height: calc(var(--u) * 2.8); background: var(--cb-text); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .delve-cablebox-list-arrow--left { right: 100%; transform: scaleX(-1); }
 .delve-cablebox-list-arrow--right { left: 100%; }
 .delve-cablebox-list-rows { display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); min-height: 0; }
-${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: start center; padding-top: calc(var(--u) * 0.7); border-top: var(--cb-divider-width) solid var(--cb-divider); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
+${cableListRowCss()}.delve-cablebox-list-foot {
+  position: relative; display: flex; align-items: flex-end; border-top: var(--cb-divider-width) solid var(--cb-divider); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
+}
+.delve-cablebox-list-foot > .delve-cablebox-more-icon { position: absolute; top: calc(var(--u) * 0.7); left: 50%; transform: translateX(-50%); }
+.delve-cablebox-list-foot > .delve-cablebox-key-line { width: 100%; padding-bottom: calc(var(--u) * 1); background: none; }
 `;
 
     const node = (tag, className, text) => {
@@ -84,6 +88,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
         channel: node('div', 'delve-cablebox-list-channel-label'),
         rows: node('div', 'delve-cablebox-list-rows'),
         foot: node('div', 'delve-cablebox-list-foot'),
+        keyLine: node('div', 'delve-cablebox-key-line'),
       };
       const logo = node('img', 'delve-cablebox-list-logo');
       logo.src = LOGO_URL;
@@ -166,9 +171,10 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
         const row = cableListRow(listed.start, seriesTitles.shown(channel, listed.title, render).title);
         row.classList.toggle('delve-cablebox-list-row--movie', schedule.isMovieTitle(channel, listed.title, render));
         row.classList.toggle('delve-cablebox-list-row--on', firstShown + offset === selected);
-        return cableMouseTarget(row, { point: () => { select(firstShown + offset); render(); } });
+        return cableMouseTarget(row, { point: () => { select(firstShown + offset); render(); }, highlightsFirst: true });
       }));
-      parts.foot.replaceChildren(...(firstShown + ROWS < programs.length ? [cableMouseTarget(cableMoreIcon(), { press: () => turnPage(1) })] : []));
+      parts.foot.replaceChildren(...(firstShown + ROWS < programs.length ? [cableMouseTarget(cableMoreIcon(), { press: () => turnPage(1) })] : []), parts.keyLine);
+      keyLines.draw(parts.keyLine, { hints: [['Move', ['up', 'down']], ['Channel', ['left', 'right'], 'left'], ['Open', ['select'], 'left']], hasPages: programs.length > ROWS });
     }
 
     // The name scrolls when it is too long; the icon and number stay put.
@@ -214,10 +220,10 @@ ${cableListRowCss()}.delve-cablebox-list-foot { display: grid; place-items: star
       else if (name in ROW_MOVES) {
         select(selected + ROW_MOVES[name]);
         render();
-      } else if (name === 'Enter' && programs[selected]) showInfo(channel, programs[selected]);
+      } else if ((name === 'Enter' || name === 'Info') && programs[selected]) showInfo(channel, programs[selected]);
     }
     schedule.onUpdate(refresh);
-    return { open, close, isOpen, highlight: showChannel, turnPage, key };
+    return { open, close, isOpen, highlight: showChannel, hasPages: () => programs.length > ROWS, turnPage, key };
   }
   // A start time and a title: a row here and in a marathon's line-up.
   function cableListRowCss() {

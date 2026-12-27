@@ -1,5 +1,5 @@
   // ---------------------------------------------------------------------------
-  // Audio: stereo width and pseudo-stereo, between the hiss shelf and night mode. The sound is split into mid (L+R)/2 and
+  // Audio: stereo width and pseudo-stereo, between hiss reduction and night mode. The sound is split into mid (L+R)/2 and
   // side (L-R)/2; side is scaled by the width, then L = mid + side and R = mid - side. Pseudo-stereo adds a delayed,
   // band-limited copy of mid to side, so it lands in one speaker and is taken from the other: a mono tape spreads across
   // both, and the two still add up to the original when played in mono.

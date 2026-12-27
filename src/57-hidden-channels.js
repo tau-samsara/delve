@@ -23,6 +23,21 @@
   }, true);
 
   const guardedVideos = new WeakSet();
+  let removedStream = null;
+  function removeStream(video, channel) {
+    const url = video.src.startsWith('blob:') ? audioStreamUrl : video.src;   // Audio tweaks swaps in a blob
+    removedStream = url ? { channel, url } : null;
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+  }
+  // The site would put it back only at its next retry, up to 40 s later. It seeks to live and plays once the stream loads.
+  function returnRemovedStream(video, channel) {
+    if (!removedStream || !video) return;
+    const { channel: removedFrom, url } = removedStream;
+    removedStream = null;
+    if (removedFrom === channel && !video.getAttribute('src')) video.src = url;
+  }
   function ensureHiddenChannelGuard() {
     const video = document.querySelector('video');
     if (video && !guardedVideos.has(video)) {
@@ -30,8 +45,12 @@
       new MutationObserver(ensureHiddenChannelGuard).observe(video, { attributes: true, attributeFilter: ['src'] });
     }
     const channel = playingChannelId();
-    if (!settings.hideChannelsOn || hiddenChannelIds().indexOf(channel) === -1) { repeatedOn = ''; return; }
-    if (video && video.getAttribute('src')) { video.pause(); video.removeAttribute('src'); video.load(); }
+    if (!settings.hideChannelsOn || hiddenChannelIds().indexOf(channel) === -1) {
+      repeatedOn = '';
+      returnRemovedStream(video, channel);
+      return;
+    }
+    if (video && video.getAttribute('src')) removeStream(video, channel);
     if (!lastFlip || flipRepeatsLeft <= 0 || Date.now() - lastFlip.at > FLIP_FRESH_MS || repeatedOn === channel) return;
     repeatedOn = channel;
     flipRepeatsLeft--;

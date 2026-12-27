@@ -1,17 +1,17 @@
   // ---------------------------------------------------------------------------
-  // Cable box Favorite Lists Setup (a button on the Setup page): every channel, four at a time; Enter adds the highlighted one
+  // Cable box Favorite Lists Setup (a button on the Setup page): every channel, six at a time; Enter adds the highlighted one
   // to the favorites or removes it, and Left and Right change the order. It opens over the Main Menu.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableFavoritesSetup({ visibleChannels, favorites, comparisonBy }) {
+  function startCableFavoritesSetup({ keyLines, visibleChannels, favorites, comparisonBy }) {
     const REFRESH_MS = 15000;
-    const ROWS = 4;
+    const ROWS = cableScrollingRowCount();
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const FAVORITES_CSS = `
 .delve-cablebox-favorites {
   --u: var(--cb-u);
-  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important;
-  display: grid; grid-template-rows: var(--cb-header-height) 6.5% minmax(0, 1fr) var(--cb-actions-height); background: var(--cb-bar);
+  position: fixed; inset: var(--cb-top) var(--cb-right) var(--cb-bottom) var(--cb-left); z-index: 2147483645; visibility: visible !important;
+  display: grid; grid-template-rows: var(--cb-header-height) 6.5% minmax(0, 1fr) 6.6%; background: var(--cb-bar);
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
 }
 .delve-cablebox-favorites[hidden] { display: none; }
@@ -39,7 +39,7 @@
   padding: 0 calc(var(--u) * 2.5); background: var(--cb-program); border: solid var(--cb-text); border-width: 0 var(--cb-edge-width);
 }
 /* Larger than the arrow drawn in it, for the mouse. */
-.delve-cablebox-favorites-arrow { display: grid; align-items: center; align-self: stretch; width: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 2); margin: 0 calc(var(--u) * -2); }
+.delve-cablebox-favorites-arrow { box-sizing: content-box; display: grid; align-items: center; align-self: stretch; width: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 2); margin: 0 calc(var(--u) * -2); }
 .delve-cablebox-favorites-arrow::before { content: ''; height: calc(var(--u) * 2.8); background: var(--cb-text); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .delve-cablebox-favorites-arrow--left { transform: scaleX(-1); }
 .delve-cablebox-favorites-rows { display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); min-height: 0; }
@@ -49,13 +49,7 @@ ${cableListRowCss()}
 .delve-cablebox-favorites-number { min-width: 3ch; text-align: right; }
 .delve-cablebox-favorites-rows .delve-cablebox-list-title > span { flex: 1; }
 .delve-cablebox-favorites-mark { flex: none; width: calc(var(--u) * 3.8); height: calc(var(--u) * 3.8); margin-left: calc(var(--u) * 2); }
-${cableButtonStripCss()}
 `;
-    const BUTTONS = {
-      back: { icon: cableBackPath(), label: 'Go back to the previous screen', press: () => close() },
-      nextPage: { icon: 'M2 7.5h20L12 17.5z', label: 'Next page', press: () => rows.turnPage(1) },
-      previousPage: { icon: 'M2 16.5h20L12 6.5z', label: 'Previous page', press: () => rows.turnPage(-1) },
-    };
     const SORTS = cableChannelSorts();
 
     const node = (tag, className, ...content) => {
@@ -77,9 +71,7 @@ ${cableButtonStripCss()}
         channel: node('div', 'delve-cablebox-favorites-channel'),
         sort: node('span', 'delve-cablebox-favorites-sort-name'),
         rows: node('div', 'delve-cablebox-favorites-rows'),
-        buttons: node('div', 'delve-cablebox-program-buttons'),
-        label: node('div', 'delve-cablebox-program-label'),
-        more: node('div', 'delve-cablebox-program-more'),
+        keyLine: node('div', 'delve-cablebox-key-line'),
       };
       const logo = node('img', 'delve-cablebox-favorites-logo');
       logo.src = LOGO_URL;
@@ -92,21 +84,19 @@ ${cableButtonStripCss()}
       const head = node('div', 'delve-cablebox-favorites-head',
         node('span', 'delve-cablebox-favorites-heading', cablePathIcon(cableHeartPath()), 'Channel Selector'),
         node('div', 'delve-cablebox-favorites-sort', sortArrow(' delve-cablebox-favorites-arrow--left', -1), parts.sort, sortArrow('', 1)));
-      screen = node('div', 'delve-cablebox-favorites', node('div', 'delve-cablebox-favorites-panel', bar, info), head, parts.rows,
-        node('div', 'delve-cablebox-program-actions', parts.buttons, parts.label, parts.more));
+      screen = node('div', 'delve-cablebox-favorites', node('div', 'delve-cablebox-favorites-panel', bar, info), head, parts.rows, parts.keyLine);
       screen.hidden = true;
       return screen;
     }
 
-    let channels = [], sort = SORTS[0], rows = null, button = 'back';
+    let channels = [], sort = SORTS[0], rows = null;
     // The order holds until it is chosen again, so a channel stays put when its heart changes.
     function sortBy(chosen) {
       sort = chosen;
       channels = visibleChannels().slice().sort(comparisonBy(sort.key));
-      rows = createCablePagedRows({ rowsPerPage: ROWS, count: () => channels.length });
+      rows = createCableScrollingRows({ count: () => channels.length });
     }
     const changeSort = direction => sortBy(SORTS[(SORTS.indexOf(sort) + direction + SORTS.length) % SORTS.length]);
-    const buttonNames = () => (rows.hasPages() ? Object.keys(BUTTONS) : ['back']);
 
     function channelRow(channel, isHighlighted) {
       const name = node('span', 'delve-cablebox-list-title', node('span', '', channel.name));
@@ -122,15 +112,12 @@ ${cableButtonStripCss()}
       parts.clock.textContent = cableTimeNow();
       parts.channel.textContent = highlighted ? cableChannelNumber(highlighted) + ' ' + highlighted.name : '';
       parts.sort.textContent = 'Sort by ' + sort.name;
-      const start = rows.pageStart();
+      const start = rows.firstShown();
       parts.rows.replaceChildren(...channels.slice(start, start + ROWS)
-        .map((channel, offset) => cableMouseTarget(channelRow(channel, rows.isInRows() && start + offset === rows.selected()),
-          { point: () => { rows.select(start + offset); render(); } })));
-      parts.buttons.replaceChildren(...buttonNames().map(name => cableMouseTarget(node('div',
-        'delve-cablebox-program-button' + (!rows.isInRows() && name === button ? ' delve-cablebox-program-button--on' : ''), cablePathIcon(BUTTONS[name].icon)),
-        { point: () => { rows.leaveRows(); button = name; render(); } })));
-      parts.label.textContent = rows.isInRows() ? '' : BUTTONS[button].label;
-      parts.more.replaceChildren(...(rows.hasMore() ? [cableMoreIcon()] : []));
+        .map((channel, offset) => cableMouseTarget(channelRow(channel, start + offset === rows.selected()),
+          { point: () => { rows.select(start + offset); render(); }, highlightsFirst: true })));
+      keyLines.draw(parts.keyLine, { hints: [['Move', ['up', 'down']], ['Sort', ['left', 'right'], 'left'], ['Add/Remove', ['select'], 'left']],
+        hasPages: rows.hasPages(), hasMore: rows.hasMore(), turnPage: () => turnPage(1) });
     }
 
     function open() {
@@ -152,19 +139,18 @@ ${cableButtonStripCss()}
       render();
     }
 
+    function turnPage(direction) {
+      rows.turnPage(direction);
+      render();
+    }
+
     // A key while the page is open.
     function key(name) {
-      const isAcross = name === 'ArrowLeft' || name === 'ArrowRight', direction = name === 'ArrowRight' ? 1 : -1;
       if (name === 'Escape') close();
-      else if (name in rows.moves) {
-        const wasInRows = rows.isInRows();
-        rows.moves[name]();
-        if (wasInRows && !rows.isInRows()) button = rows.hasPages() ? 'nextPage' : 'back';
-      } else if (isAcross && rows.isInRows()) changeSort(direction);
-      else if (isAcross) button = buttonNames()[buttonNames().indexOf(button) + direction] || button;
-      else if (name === 'Enter' && !rows.isInRows()) BUTTONS[button].press();
+      else if (name in rows.moves) rows.moves[name]();
+      else if (name === 'ArrowLeft' || name === 'ArrowRight') changeSort(name === 'ArrowRight' ? 1 : -1);
       else if (name === 'Enter' && channels.length) favorites.toggle(channels[rows.selected()].id);
       render();
     }
-    return { open, close, isOpen, highlight, key };
+    return { open, close, isOpen, highlight, hasPages: () => rows.hasPages(), turnPage, key };
   }

@@ -14,12 +14,11 @@
     const nightCompressor = context.createDynamicsCompressor();
     nightCompressor.threshold.value = -30; nightCompressor.knee.value = 20; nightCompressor.ratio.value = 6;
     nightCompressor.attack.value = 0.01; nightCompressor.release.value = 0.25;
-    const hissShelf = context.createBiquadFilter();   // 0 dB (transparent) until hiss reduction is on
-    hissShelf.type = 'highshelf'; hissShelf.frequency.value = HISS_SHELF_HZ;
+    const hiss = createHissStage(context);
     const equalizer = createEqualizer(context);
-    gain.connect(equalizer[0]); equalizer[equalizer.length - 1].connect(hissShelf);
+    gain.connect(equalizer[0]); equalizer[equalizer.length - 1].connect(hiss.input);
     const stereo = createStereoStage(context);
-    hissShelf.connect(stereo.input); stereo.output.connect(context.destination);
+    hiss.output.connect(stereo.input); stereo.output.connect(context.destination);
     const humFilter = createHumFilter(context, equalizer[0]);   // switched in between the boost and the equalizer
     const humMeter = createHumMeter(context);
     gain.connect(humMeter);
@@ -34,11 +33,11 @@
     ['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, resume, true));
     video.addEventListener('play', resume);
     audioGraph = {
-      context, video, gain, humFilter, humMeter, humOn: false, equalizer, hissShelf, stereo, monoBus, levelGain, fade, nightCompressor, weightHighpass, meterLeft, meterRight,
+      context, video, gain, humFilter, humMeter, humOn: false, equalizer, hiss, stereo, monoBus, levelGain, fade, nightCompressor, weightHighpass, meterLeft, meterRight,
       meterBufferLeft: new Float32Array(4096), meterBufferRight: new Float32Array(4096),
       source: context.createMediaElementSource(video), splitter: context.createChannelSplitter(2), route: '', leveling: false, night: false,
     };
-    setInterval(() => { levelTick(); detectTick(); humTick(); }, LEVEL_TICK_MS);
+    setInterval(() => { levelTick(); detectTick(); humTick(); hissTick(); }, LEVEL_TICK_MS);
     applyAudio();
     routeBumpAudioElements();
   }
@@ -62,10 +61,10 @@
     if (route === 'left' || route === 'right') graph.splitter.connect(graph.monoBus, route === 'left' ? 0 : 1);
   }
 
-  // Boost gain -> hum notches (if on) -> equalizer -> hiss shelf -> stereo width -> night compressor (if on) -> leveling (if on) -> output.
+  // Boost gain -> hum notches (if on) -> equalizer -> hiss reduction -> stereo width -> night compressor (if on) -> leveling (if on) -> output.
   function routeOutput() {
     const graph = audioGraph;
-    graph.hissShelf.gain.setTargetAtTime(settings.audioOn && settings.hiss ? HISS_CUT_DB : 0, graph.context.currentTime, 0.01);
+    applyHiss();
     applyHumFilter();
     applyEqualizer();
     applyStereo();

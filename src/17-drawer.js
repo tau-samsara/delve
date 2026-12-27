@@ -43,8 +43,10 @@ html.theme-8s .delve-drawer { top: -5px; right: -5px; bottom: -5px; width: min(3
   50% { box-shadow: 0 0 8px 2px var(--gold, #ffd740), 0 0 16px 4px rgba(255, 215, 64, .55); }
 }
 html[data-delve-update] [data-delve-btn] { border-color: var(--gold, #ffd740); animation: delve-update-glow 2s ease-in-out infinite; }
+@media (max-width: 480px) { html[data-delve-update] .page-menu-key { animation: delve-update-glow 2s ease-in-out infinite; } }   /* DELVE is inside this menu */
 @media (prefers-reduced-motion: reduce) {
   html[data-delve-update] [data-delve-btn] { animation: none; box-shadow: 0 0 8px 2px var(--gold, #ffd740); }
+  @media (max-width: 480px) { html[data-delve-update] .page-menu-key { animation: none; box-shadow: 0 0 8px 2px var(--gold, #ffd740); } }
 }
 .delve-cablebox-bar { padding: var(--space-3, 12px) var(--space-4, 16px); }
 .delve-cablebox-link { display: block; box-sizing: border-box; width: 100%; text-align: center; text-decoration: none; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
@@ -58,12 +60,6 @@ html[data-delve-update] [data-delve-btn] { border-color: var(--gold, #ffd740); a
 .delve-reset-btn:focus-visible, .delve-update-btn:focus-visible { outline: 2px solid var(--cyan, #00ccdd); outline-offset: 2px; }
 /* The site orders header items with flex "order" (clock last), so give the button the highest. */
 html .prevue-header-bar > .header-nav-item.header-nav-delve { order: 99; margin-left: var(--space-2, 8px); }
-/* Phone: DELVE sits by the menu button; tighten the header so the clock stays on screen (B2). */
-@media (max-width: 480px) {
-  html .prevue-header-bar:has(.header-nav-delve) { gap: 3px !important; }
-  html .prevue-header-bar:has(.header-nav-delve):not(:has(> .prevue-header-clock)) { justify-content: flex-end; }   /* info pages: a wrapped second row stays right-aligned (B6) */
-  html .prevue-header-bar:has(.header-nav-delve) .header-nav-delve, html .prevue-header-bar:has(.header-nav-delve) .header-signin { padding-left: 4px !important; padding-right: 4px !important; min-width: 0 !important; }
-}
 `;
 
   const PANEL_CSS = `
@@ -273,11 +269,11 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     updateStatus.className = 'delve-update-status';
     const updateBtn = document.createElement('a');
     updateBtn.className = 'delve-update-btn bbtn bbtn-outline';
-    updateBtn.href = SCRIPT_URL;
+    updateBtn.href = updateCheck.scriptUrl;
     updateBtn.addEventListener('click', e => {
-      if (updateAvailable()) return;   // the link installs
+      if (updateCheck.isAvailable()) return;   // the link installs
       e.preventDefault();
-      checkForUpdate(true);
+      updateCheck.check(true);
     });
     const resetBtn = document.createElement('button');
     resetBtn.type = 'button';
@@ -343,10 +339,10 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       b.setAttribute('aria-pressed', String(on));
       b.classList.toggle('popup-toggle-btn--on', on);
     });
-    const available = updateAvailable();
+    const { installedVersion } = updateCheck, latest = updateCheck.latestVersion(), available = updateCheck.isAvailable();
     drawer.querySelector('.delve-update-status').textContent = available
-      ? updateState.latest + ' available (installed ' + installedVersion + ')'
-      : installedVersion + (updateState.latest ? ' (up to date)' : '');
+      ? latest + ' available (installed ' + installedVersion + ')'
+      : installedVersion + (latest ? ' (up to date)' : '');
     const updateBtn = drawer.querySelector('.delve-update-btn');
     updateBtn.textContent = available ? 'Update Available' : 'Check for Updates';
     updateBtn.classList.toggle('bbtn-gold', available);

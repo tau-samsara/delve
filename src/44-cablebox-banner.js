@@ -1,16 +1,16 @@
   // ---------------------------------------------------------------------------
-  // Cable box channel banner: an Xfinity-style band across the bottom of the window for 5 seconds when the box opens and
-  // on each channel change. Program details come from the site's own (hidden) now-playing info; during the site's ad breaks
+  // Cable box channel banner: an Xfinity-style band across the bottom of the window for Banner Time when the box opens
+  // and on each channel change. Program details come from the site's own (hidden) now-playing info; during the site's ad breaks
   // it shows the next program, whose description is looked up on data.spelunkr.tv, as the icons are for either.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableBanner(schedule, keys, favorites, seriesTitles) {
-    const BANNER_MS = 5000;
+  function startCableBanner(schedule, keyLines, favorites, seriesTitles, screenTimes) {
+    const MESSAGE_MS = 5000;
     const REFRESH_MS = 250;   // the clock ticks, late program info fills in, and the tape is watched for
     const BANNER_CSS = `
 .delve-cablebox-banner {
   --u: var(--cb-u);
-  position: fixed; left: var(--cb-left); right: var(--cb-left); bottom: var(--cb-top); z-index: 2147483646; visibility: visible !important;
+  position: fixed; left: var(--cb-left); right: var(--cb-right); bottom: var(--cb-bottom); z-index: 2147483646; visibility: visible !important;
   background: var(--cb-bar);   /* no hairline of video between the parts */
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font);
   text-align: left;
@@ -121,9 +121,9 @@
       };
     }
 
-    const keyHint = action => (keys.label('banner') ? keys.label('banner') + ' - ' + action : '');
+    const showKeyHint = action => keysText.replaceChildren(...keyLines.drawHint([action, ['banner'], 'middle']));
     let shownChannel = null, hideTimer = 0, refreshTimer = 0;
-    // The 5 seconds count from when the tape plays; after a channel change, the new channel's tape.
+    // Banner Time counts from when the tape plays; after a channel change, the new channel's tape.
     let waitingForTape = false, waitingForNewTape = false, srcAtShow = null;
     function tapePlaying() {
       const wrap = document.querySelector('.stage-video-wrap');
@@ -136,7 +136,8 @@
       fill();
       if (waitingForTape && tapePlaying()) {
         waitingForTape = false;
-        hideTimer = setTimeout(hide, BANNER_MS);
+        const showMs = screenTimes.bannerMs();
+        if (showMs !== Infinity) hideTimer = setTimeout(hide, showMs);
       }
     }
     function fill() {
@@ -161,14 +162,14 @@
       clearTimeout(hideTimer);
       waitingForTape = false;
       banner.classList.add('delve-cablebox-banner-expanded');
-      keysText.textContent = keyHint('Close Banner');
+      showKeyHint('Close Banner');
     }
     function show(channel, channelChanged) {
       if (!ensureBanner()) return;
       shownChannel = channel;
       fill();
       banner.classList.remove('delve-cablebox-banner-expanded');
-      keysText.textContent = keyHint('Expand Banner');
+      showKeyHint('Expand Banner');
       banner.hidden = false;
       clearTimeout(hideTimer);
       clearInterval(refreshTimer);
@@ -200,7 +201,7 @@
     }
     function showMessage(channel, message) {
       showInput(cableChannelNumber(channel) + ' ' + channel.name, message);
-      hideTimer = setTimeout(hide, BANNER_MS);
+      hideTimer = setTimeout(hide, MESSAGE_MS);
     }
     return { show, info, hide, showInput, showMessage };
   }

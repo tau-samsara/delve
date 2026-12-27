@@ -12,12 +12,12 @@
     const SCRUB_CSS = `
 .delve-cablebox-scrub {
   --u: var(--cb-u); --row: calc(var(--u) * 6.1); --round: calc(var(--u) * 0.8); --cell: color-mix(in srgb, var(--cb-bar), #000 25%);
-  position: fixed; left: calc(var(--cb-left) + var(--cb-text-left)); right: calc(var(--cb-left) + var(--cb-text-left)); bottom: calc(var(--cb-top) + var(--u) * 13.7);
+  position: fixed; left: calc(var(--cb-left) + var(--cb-text-left)); right: calc(var(--cb-right) + var(--cb-text-left)); bottom: calc(var(--cb-bottom) + var(--u) * 13.7);
   z-index: 2147483646; visibility: visible !important; pointer-events: none;
   color: var(--cb-info-text); font: var(--cb-weight) var(--cb-size-text) / 1 var(--cb-font); white-space: nowrap;
 }
 /* Any other Cable box screen covers it. */
-.delve-cablebox-scrub[hidden], body:has(> [class^="delve-cablebox-"]:not(.delve-cablebox-volume, .delve-cablebox-status, .delve-cablebox-scrub, [hidden])) > .delve-cablebox-scrub { display: none; }
+.delve-cablebox-scrub[hidden], body:has(> [class^="delve-cablebox-"]:not(.delve-cablebox-volume, .delve-cablebox-status, .delve-cablebox-scrub, .delve-cablebox-touch-bar, [hidden])) > .delve-cablebox-scrub { display: none; }
 .delve-cablebox-scrub-top { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 3); height: var(--row); padding: 0 calc(var(--u) * 1.4) 0 calc(var(--u) * 1); background: var(--cell); border-radius: var(--round) var(--round) 0 0; }
 .delve-cablebox-scrub-title { min-width: 0; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-scrub-live { flex: none; display: flex; align-items: center; gap: 0.45em; }

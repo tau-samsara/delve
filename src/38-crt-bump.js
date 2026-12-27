@@ -11,7 +11,8 @@
     const root = crt.wrap.querySelector(CRT_COVER_ELEMENTS);
     context.fillStyle = '#000';
     context.fillRect(0, 0, target.width, target.height);
-    const rect = root && root.getBoundingClientRect();
+    crtMeasurePageScale();
+    const rect = root && crtUnscaledRect(root.getBoundingClientRect());
     if (!rect || !rect.width || !rect.height) return;
     context.setTransform(target.width / rect.width, 0, 0, target.height / rect.height, 0, 0);
     crtDrawBumpElement(context, root, rect, 1, true);
@@ -23,7 +24,7 @@
     if (style.display === 'none' || element.matches(CRT_BUMP_SKIP)) return;
     const alpha = parentAlpha * (isRoot ? 1 : Number(style.opacity));
     if (!(alpha > 0)) return;
-    const rect = element.getBoundingClientRect();
+    const rect = crtUnscaledRect(element.getBoundingClientRect());
     const box = [rect.left - origin.left, rect.top - origin.top, rect.width, rect.height];
     context.globalAlpha = alpha;
     if (style.visibility !== 'hidden') crtDrawBumpBox(context, element, style, box, alpha);
@@ -75,8 +76,9 @@
     for (let index = 0; index < text.length; index++) {
       range.setStart(node, index);
       range.setEnd(node, index + 1);
-      const rect = range.getClientRects()[0];
-      if (!rect) continue;
+      const measured = range.getClientRects()[0];
+      if (!measured) continue;
+      const rect = crtUnscaledRect(measured);
       const line = lines[lines.length - 1];
       if (line && Math.abs(rect.top - line.top) < rect.height / 2) line.text += text[index];
       else lines.push({ text: text[index], left: rect.left, top: rect.top, height: rect.height });

@@ -1,18 +1,18 @@
   // ---------------------------------------------------------------------------
   // Cable box Other Airtimes (the clock button on the program view): every showing of exactly the same title in the next
-  // 24 hours, on any channel, four to a page, and a strip of buttons. It opens from the program view (07) and uses its styles.
+  // 24 hours, on any channel, six at a time. It opens from the program view (07) and uses its styles.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableAirtimes({ schedule, seriesTitles, visibleChannels, showInfo, openSeries }) {
+  function startCableAirtimes({ keyLines, schedule, seriesTitles, visibleChannels, showInfo }) {
     const REFRESH_MS = 15000;
     const AHEAD_MS = 24 * 3600 * 1000;
-    const ROWS = 4;
+    const ROWS = cableScrollingRowCount();
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const AIRTIMES_CSS = `
 .delve-cablebox-airtimes {
   --u: var(--cb-u);
-  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important;
-  display: grid; grid-template-rows: var(--cb-header-height) 6.5% minmax(0, 1fr) var(--cb-actions-height); background: var(--cb-bar);
+  position: fixed; inset: var(--cb-top) var(--cb-right) var(--cb-bottom) var(--cb-left); z-index: 2147483645; visibility: visible !important;
+  display: grid; grid-template-rows: var(--cb-header-height) 6.5% minmax(0, 1fr) 6.6%; background: var(--cb-bar);
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
 }
 .delve-cablebox-airtimes[hidden] { display: none; }
@@ -39,18 +39,8 @@
 .delve-cablebox-airtimes-channel-space { flex: 1; min-width: 0; overflow: hidden; text-align: center; }
 .delve-cablebox-airtimes-channel-name { display: inline-block; white-space: nowrap; }
 .delve-cablebox-airtimes-time { padding: 0 var(--cb-list-indent); background: var(--cb-program); border-bottom-color: var(--cb-bar); }
-.delve-cablebox-airtimes .delve-cablebox-program-actions { position: relative; line-height: 1.25; }
-.delve-cablebox-airtimes .delve-cablebox-program-label { min-height: 1.25em; white-space: nowrap; }
-.delve-cablebox-airtimes-more { position: absolute; left: max(50%, var(--u) * 50); top: calc(var(--u) * 6.15); transform: translate(-50%, -50%); }   /* level with the buttons, clear of them on a narrow screen */
 .delve-cablebox-airtimes-row--on > .delve-cablebox-airtimes-time { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 `;
-    const BUTTONS = {
-      back: { icon: cableBackPath(), label: 'Go back to the previous screen', press: () => leave() },
-      down: { icon: 'M2 7.5h20L12 17.5z', label: 'Next page', press: () => turnPage(1) },
-      up: { icon: 'M2 16.5h20L12 6.5z', label: 'Previous page', press: () => turnPage(-1) },
-      seriesInfo: { icon: cableSeriesInfoPath(), label: cableSeriesButtonLabel(), press: () => showSeries() },
-    };
-    const buttonNames = () => Object.keys(BUTTONS).filter(name => name !== 'seriesInfo' || hasSeries());
 
     const node = (tag, className, text) => {
       const element = document.createElement(tag);
@@ -71,11 +61,8 @@
         slot: node('div', 'delve-cablebox-program-slot'),
         icons: createCableProgramIcons('delve-cablebox-program-icons'),
         desc: node('div', 'delve-cablebox-airtimes-desc'),
-        hint: node('span', 'delve-cablebox-airtimes-hint'),
         rows: node('div', 'delve-cablebox-airtimes-rows'),
-        buttons: node('div', 'delve-cablebox-program-buttons'),
-        label: node('div', 'delve-cablebox-program-label'),
-        more: node('div', 'delve-cablebox-airtimes-more'),
+        keyLine: node('div', 'delve-cablebox-key-line'),
       };
       const logo = node('img', 'delve-cablebox-program-logo');
       logo.src = LOGO_URL;
@@ -89,42 +76,15 @@
       const heading = node('span', 'delve-cablebox-airtimes-heading');
       heading.append(cablePathIcon(cableClockPath()), 'Other Airtimes');
       const head = node('div', 'delve-cablebox-airtimes-head');
-      head.append(heading, parts.hint);
-      const actions = node('div', 'delve-cablebox-program-actions');
-      actions.append(parts.buttons, parts.label, parts.more);
+      head.append(heading, node('span', 'delve-cablebox-airtimes-hint', 'Select to view information'));
       screen = node('div', 'delve-cablebox-airtimes');
       screen.hidden = true;
-      screen.append(panel, head, parts.rows, actions);
+      screen.append(panel, head, parts.rows, parts.keyLine);
       return screen;
     }
 
     // opened: the showing the screen was opened from; airings: [{ channel, program }], soonest first.
-    let opened = null, airings = [], selected = 0, focus = 'rows', goBack = null;
-    function select(index) {
-      selected = Math.max(0, Math.min(airings.length - 1, index));
-    }
-    const pageStart = () => Math.floor(selected / ROWS) * ROWS;
-    function turnPage(direction) {
-      const start = pageStart() + direction * ROWS;
-      if (start >= 0 && start < airings.length) select(start);
-    }
-    const lastOnPage = () => Math.min(pageStart() + ROWS, airings.length) - 1;
-    // Down from the page's last row goes to the buttons under it, and Up from them back to that row.
-    function moveUp() {
-      if (focus !== 'rows') {
-        focus = 'rows';
-        select(lastOnPage());
-      } else select(Math.max(pageStart(), selected - 1));
-    }
-    function moveDown() {
-      if (focus !== 'rows') return;
-      if (selected < lastOnPage()) select(selected + 1);
-      else focus = airings.length > ROWS ? 'down' : 'back';
-    }
-    function moveAcross(direction) {
-      const names = buttonNames();
-      if (focus !== 'rows') focus = names[names.indexOf(focus) + direction] || focus;
-    }
+    let opened = null, airings = [], rows = null, goBack = null;
     function readAirings() {
       const now = Date.now();
       airings = visibleChannels().flatMap(channel => schedule.programs(channel.id, now, now + AHEAD_MS, { groupMarathons: !!opened.program.shows })
@@ -137,17 +97,12 @@
     // New listings, or time passing: the highlighted showing stays highlighted until it ends.
     function refresh() {
       if (!isOpen()) return;
-      const highlighted = airings[selected];
+      const highlighted = airings[rows.selected()];
       readAirings();
-      select(indexOfAiring(highlighted));
+      rows.select(indexOfAiring(highlighted));
       render();
     }
 
-    function hasSeries() {
-      const { channel, program } = airings[selected];
-      const found = program.shows ? null : schedule.programSeries(channel, program.title, render);
-      return !!found && !!found.series;
-    }
     const slotText = ({ start, end }) => cableTimeSlot(start, end);
     function channelCell(channel) {
       const name = node('span', 'delve-cablebox-airtimes-channel-name', channel.name);
@@ -159,7 +114,7 @@
     }
     function render() {
       if (!isOpen()) return;
-      const { channel, program } = airings[selected];
+      const { channel, program } = airings[rows.selected()];
       const details = schedule.programDetails(channel, program.title, render);
       parts.clock.textContent = cableTimeNow();
       const series = seriesTitles.shown(channel, program.title, render);
@@ -167,34 +122,27 @@
       parts.slot.textContent = slotText(program);
       parts.icons.show(details);
       parts.desc.textContent = details ? cableYearAndDescription(series.lead, details.year, details.description) : '';
-      parts.hint.textContent = focus === 'rows' ? 'Select to view information' : '';
-      parts.label.textContent = focus === 'rows' ? '' : BUTTONS[focus].label;
-      const start = pageStart();
-      parts.more.replaceChildren(...(start + ROWS < airings.length ? [cableMoreIcon()] : []));
+      const start = rows.firstShown();
       parts.rows.replaceChildren(...airings.slice(start, start + ROWS).map((airing, offset) => {
         const row = node('div', 'delve-cablebox-airtimes-row');
-        row.classList.toggle('delve-cablebox-airtimes-row--on', start + offset === selected && focus === 'rows');
+        row.classList.toggle('delve-cablebox-airtimes-row--on', start + offset === rows.selected());
         row.append(channelCell(airing.channel), node('div', 'delve-cablebox-airtimes-time', slotText(airing.program)));
-        return cableMouseTarget(row, { point: () => { focus = 'rows'; select(start + offset); render(); } });
+        return cableMouseTarget(row, { point: () => { rows.select(start + offset); render(); }, highlightsFirst: true });
       }));
       parts.rows.querySelectorAll('.delve-cablebox-airtimes-channel-name').forEach(scrollLongCableName);
-      parts.buttons.replaceChildren(...buttonNames().map(name => {
-        const button = node('div', 'delve-cablebox-program-button' + (name === focus ? ' delve-cablebox-program-button--on' : ''));
-        button.appendChild(cablePathIcon(BUTTONS[name].icon));
-        return cableMouseTarget(button, { point: () => { focus = name; render(); } });
-      }));
+      keyLines.draw(parts.keyLine, { hints: [['Move', ['up', 'down']], ['Open', ['select'], 'left']],
+        hasPages: rows.hasPages(), hasMore: rows.hasMore(), turnPage: () => turnPage(1) });
     }
 
-    function open(from, previous, highlighted = from) {
+    function open(from, previous, highlighted = from, firstShown = 0) {
       if (!ensureScreen()) return;
       opened = from;
       goBack = previous;
-      focus = 'rows';
       document.body.appendChild(screen);   // over the screens already open
       root.classList.add('delve-cablebox-airtimes-open');
       screen.hidden = false;
       readAirings();
-      select(indexOfAiring(highlighted));
+      rows = createCableScrollingRows({ count: () => airings.length, selected: indexOfAiring(highlighted), firstShown });
       render();
       clearInterval(refreshTimer);
       refreshTimer = setInterval(refresh, REFRESH_MS);
@@ -211,38 +159,26 @@
       close();
       goBack();
     }
+    // Its program screen, which opens this one again in the same place.
     function showAiring() {
-      const from = opened, previous = goBack, highlighted = airings[selected];
+      const from = opened, previous = goBack, highlighted = airings[rows.selected()], firstShown = rows.firstShown();
       close();
-      showInfo(highlighted.channel, highlighted.program, () => open(from, previous, highlighted));
+      showInfo(highlighted.channel, highlighted.program, () => open(from, previous, highlighted, firstShown));
     }
-
-    function showSeries() {
-      const from = opened, previous = goBack, highlighted = airings[selected];
-      close();
-      openSeries(highlighted.channel, highlighted.program, () => {
-        open(from, previous, highlighted);
-        focus = 'seriesInfo';
-        render();
-      });
+    function turnPage(direction) {
+      rows.turnPage(direction);
+      render();
     }
 
     // A key while the screen is open.
     function key(name) {
       if (name === 'Escape') leave();
-      else if (name === 'ArrowUp') moveUp();
-      else if (name === 'ArrowDown') moveDown();
-      else if (name === 'ArrowLeft') moveAcross(-1);
-      else if (name === 'ArrowRight') moveAcross(1);
-      else if (name === 'PageUp' || name === 'PageDown') {
-        focus = 'rows';
-        turnPage(name === 'PageDown' ? 1 : -1);
-      } else if (name === 'Enter' && focus === 'rows') showAiring();
-      else if (name === 'Enter') BUTTONS[focus].press();
+      else if (name in rows.moves) rows.moves[name]();
+      else if (name === 'Enter' || name === 'Info') showAiring();
       render();
     }
     schedule.onUpdate(refresh);
-    return { open, close, isOpen, key };
+    return { open, close, isOpen, hasPages: () => rows.hasPages(), turnPage, key };
   }
   // Under a list: more rows follow.
   function cableMoreIcon(shape = 'M0 2h24L12 22z') {

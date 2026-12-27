@@ -2,58 +2,61 @@
   // Cable box key list: a box over any screen that lists the keys that work there, as they are set now.
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
-  // Each screen's lines: what a key does, then a key action's id (78) or, for a key that never changes, { always: its label }.
-  function cableScreenKeys() {
+  // Each screen's lines: what a key does, then a key action's id (78) or, for a key that never changes, { always: its label },
+  // then the mouse button that does the same (97).
+  function cableScreenKeys(menuHasPages) {
     const ESC = { always: 'Esc' }, DIGITS = { always: '0 to 9' };
     const VOLUME = [['Volume up', 'volumeUp'], ['Volume down', 'volumeDown'], ['Mute', 'mute']];
-    const QUICK_MENU = ['Quick menu', 'quickMenu'];
-    const PAGES = [['Previous page', 'previousPage'], ['Next page', 'nextPage']];
-    const BUTTONS = [['Previous button', 'left'], ['Next button', 'right'], ['Press the button', 'select']];
-    const GO_BACK = [['Go back', ESC], QUICK_MENU, ...VOLUME];
+    const QUICK_MENU = ['Quick menu', 'quickMenu'], CLOSE = ['Close', ESC, 'right'];
+    const PAGES = [['Previous page', 'previousPage', 'wheel'], ['Next page', 'nextPage', 'wheel']];
+    const MENU_PAGES = menuHasPages ? PAGES : [];
+    const BUTTONS = [['Previous button', 'left'], ['Next button', 'right'], ['Press the button', 'select', 'left']];
+    const GO_BACK = [['Go back', ESC, 'right'], QUICK_MENU, ...VOLUME];
     const guideKeys = [['Previous channel', 'up'], ['Next channel', 'down'], ['Earlier / channel', 'left'], ['Later', 'right'], ...PAGES,
-      ['Jump to a channel', DIGITS], ['Watch', 'select'], ['Information', 'info']];
+      ['Jump to a channel', DIGITS], ['Watch', 'select', 'left'], ['Information', 'info', 'middle']];
     return {
-      watching: { name: 'Watching', lines: [['Channel up', 'channelUp'], ['Channel down', 'channelDown'], ['Type a channel', DIGITS], ['Mini-guide', 'miniGuide'],
-        ['Guide', 'guide'], ['Banner', 'banner'], ['Close the banner', ESC], ['Next favorite', 'nextFavorite'], ['Last channel', 'lastChannel'], ['Pause / play', 'pause'], ['Back 15 seconds', 'rewind'],
-        ['Forward 15 seconds', 'forward'], ['Go to start', 'start'], ['Go to live', 'live'], ['Hold level', 'holdLevel'], ['Subtitles', 'subtitles'], ['Send reactions', 'react'], QUICK_MENU, ...VOLUME] },
-      guide: { name: 'Guide', lines: [...guideKeys, ['Favorites / all', 'favorites'], ['Close', ESC], QUICK_MENU, ...VOLUME] },
-      miniGuide: { name: 'Mini-Guide', lines: [...guideKeys, ['Full guide', 'guide'], ['Close', ESC], QUICK_MENU, ...VOLUME] },
-      reactions: { name: 'Reactions', lines: [['Previous reaction', 'left'], ['Next reaction', 'right'], ['Send', 'select'], ['Close', ESC], QUICK_MENU, ...VOLUME] },
-      quickMenu: { name: 'Quick Menu', lines: [...BUTTONS, ['Close', ESC], ...VOLUME] },
-      menu: { name: 'Menu', lines: [['Button above', 'up'], ['Button below', 'down'], ...BUTTONS, ...GO_BACK] },
-      settings: { name: 'Setup', lines: [['Previous setting', 'up'], ['Next setting', 'down'], ['Previous value', 'left'], ['Next value', 'right'], ...GO_BACK] },
-      settingsWithButton: { name: 'Setup', lines: [['Previous setting', 'up'], ['Next setting', 'down'], ['Previous value', 'left'], ['Next value', 'right'],
-        ['Press the button', 'select'], ...GO_BACK] },
+      watching: { name: 'Watching', lines: [['Channel up', 'channelUp', 'wheel'], ['Channel down', 'channelDown', 'wheel'], ['Type a channel', DIGITS], ['Mini-guide', 'miniGuide'],
+        ['Guide', 'guide'], ['Banner', 'banner', 'middle'], ['Close the banner', ESC, 'right'], ['Next favorite', 'nextFavorite'], ['Last channel', 'lastChannel'], ['Pause / play', 'pause'], ['Back 15 seconds', 'rewind'],
+        ['Forward 15 seconds', 'forward'], ['Go to start', 'start'], ['Go to live', 'live'], ['Hold level', 'holdLevel'], ['Subtitles', 'subtitles'], ['Send reactions', 'react'], ['Quick menu', 'quickMenu', 'left'], ...VOLUME] },
+      guide: { name: 'Guide', lines: [...guideKeys, ['Favorites / all', 'favorites'], CLOSE, QUICK_MENU, ...VOLUME] },
+      miniGuide: { name: 'Mini-Guide', lines: [...guideKeys, ['Full guide', 'guide'], CLOSE, QUICK_MENU, ...VOLUME] },
+      reactions: { name: 'Reactions', lines: [['Previous reaction', 'left'], ['Next reaction', 'right'], ['Send', 'select', 'left'], CLOSE, QUICK_MENU, ...VOLUME] },
+      quickMenu: { name: 'Quick Menu', lines: [...BUTTONS, CLOSE, ...VOLUME] },
+      menu: { name: 'Menu', lines: [['Button above', 'up'], ['Button below', 'down'], ...BUTTONS, ...MENU_PAGES, ...GO_BACK] },
+      settings: { name: 'Setup', lines: [['Previous setting', 'up'], ['Next setting', 'down'], ['Previous value', 'left', 'left'], ['Next value', 'right', 'left'], ...MENU_PAGES, ...GO_BACK] },
+      settingsWithButton: { name: 'Setup', lines: [['Previous setting', 'up'], ['Next setting', 'down'], ['Previous value', 'left', 'left'], ['Next value', 'right', 'left'],
+        ['Press the button', 'select', 'left'], ...MENU_PAGES, ...GO_BACK] },
       program: { name: 'Information', lines: [...BUTTONS, ...GO_BACK] },
-      marathon: { name: 'Marathon', lines: [['Previous program', 'up'], ['Next program', 'down'], ...BUTTONS.slice(0, 2), ...PAGES, ['Open / press', 'select'], ...GO_BACK] },
-      series: { name: 'Series Information', lines: [['Previous episode', 'up'], ['Next episode', 'down'], ...BUTTONS.slice(0, 2), ...PAGES, ['Open / press', 'select'], ...GO_BACK] },
-      airtimes: { name: 'Other Airtimes', lines: [['Previous showing', 'up'], ['Next showing', 'down'], ...BUTTONS.slice(0, 2), ...PAGES, ['Open / press', 'select'], ...GO_BACK] },
-      channelList: { name: 'TV Listings By Channel', lines: [['Previous program', 'up'], ['Next program', 'down'], ['Previous channel', 'left'], ['Next channel', 'right'],
-        ...PAGES, ['Jump to a channel', DIGITS], ['Open the program', 'select'], ...GO_BACK] },
-      favoritesSetup: { name: 'Favorite Lists Setup', lines: [['Previous channel', 'up'], ['Next channel', 'down'], ['Previous sort / button', 'left'], ['Next sort / button', 'right'],
-        ...PAGES, ['Jump to a channel', DIGITS], ['Add or remove / press', 'select'], ...GO_BACK] },
+      marathon: { name: 'Marathon', lines: [['Previous program', 'up'], ['Next program', 'down'], ...BUTTONS.slice(0, 2), ...PAGES, ['Open / press', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
+      series: { name: 'Series Information', lines: [['Previous episode', 'up'], ['Next episode', 'down'], ...PAGES, ['Open the episode', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
+      airtimes: { name: 'Other Airtimes', lines: [['Previous showing', 'up'], ['Next showing', 'down'], ...PAGES, ['Open the showing', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
+      channelList: { name: 'TV Listings By Channel', lines: [['Previous program', 'up'], ['Next program', 'down'], ['Previous channel', 'left', 'left'], ['Next channel', 'right', 'left'],
+        ...PAGES, ['Jump to a channel', DIGITS], ['Open the program', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
+      favoritesSetup: { name: 'Favorite Lists Setup', lines: [['Previous channel', 'up'], ['Next channel', 'down'], ['Previous sort', 'left', 'left'], ['Next sort', 'right', 'left'],
+        ...PAGES, ['Jump to a channel', DIGITS], ['Add or remove', 'select', 'left'], ...GO_BACK] },
       keybindings: { name: 'Keybindings Page', lines: [['Previous action', 'up'], ['Next action', 'down'], ['Primary / previous', 'left'], ['Secondary / next', 'right'],
-        ...PAGES, ['Change / press', 'select'], ['Clear the key', { always: 'Delete' }], ...GO_BACK] },
+        ...PAGES, ['Change / press', 'select', 'left'], ['Clear the key', { always: 'Delete' }], ...GO_BACK] },
       titleSearch: { name: 'Title Search', lines: [['Up / text box', 'up'], ['Down', 'down'], ['Left', 'left'], ['Right / results', 'right'], ...PAGES,
-        ['Press / open', 'select'], ['Delete a character', { always: 'Backspace' }], ['Go back', ESC], QUICK_MENU] },
+        ['Press / open', 'select', 'left'], ['Information', 'info'], ['Delete a character', { always: 'Backspace' }], ['Go back', ESC, 'right'], QUICK_MENU] },
     };
   }
-  function startCableKeyList({ keys, currentScreen }) {
+  function startCableKeyList({ keys, mouseInput, currentScreen, menuHasPages }) {
     const KEY_LIST_CSS = `
 .delve-cablebox-key-list {
   --u: var(--cb-u);
-  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 2147483647; visibility: visible !important;
+  position: fixed; top: var(--cb-center-y); left: var(--cb-center-x); transform: translate(-50%, -50%); z-index: 2147483647; visibility: visible !important;
   box-sizing: border-box; width: min(var(--cb-width) - var(--u) * 6, var(--u) * 126); padding: calc(var(--u) * 2.4) calc(var(--u) * 3);
   color: var(--cb-text); font: var(--cb-weight) calc(var(--u) * 3.2) / 1.2 var(--cb-font); text-align: left;
   background: linear-gradient(var(--cb-info-light), var(--cb-info-dark)); border: calc(var(--u) * 0.5) solid var(--cb-line);
 }
 .delve-cablebox-key-list[hidden] { display: none; }
 .delve-cablebox-key-list-name { font-size: var(--cb-size-text); color: var(--cb-highlight); text-align: center; }
-.delve-cablebox-key-list-lines { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: calc(var(--u) * 5); margin: calc(var(--u) * 1.6) 0; }
+.delve-cablebox-key-list-lines { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: calc(var(--u) * 4); margin: calc(var(--u) * 1.6) 0; }
 .delve-cablebox-key-list-line {
-  display: flex; justify-content: space-between; gap: calc(var(--u) * 2); padding: calc(var(--u) * 0.6) 0; white-space: nowrap;
+  display: flex; justify-content: space-between; gap: calc(var(--u) * 1); padding: calc(var(--u) * 0.6) 0; white-space: nowrap;
   border-bottom: calc(var(--u) * 0.15) solid color-mix(in srgb, var(--cb-line), transparent 60%);
 }
+.delve-cablebox-key-list-keys { display: inline-flex; align-items: center; gap: calc(var(--u) * 0.5); }
 .delve-cablebox-key-list-close { font-size: var(--cb-size-hint); text-align: center; }
 `;
     const node = (className, ...content) => {
@@ -74,11 +77,13 @@
         box = node('delve-cablebox-key-list');
         document.body.appendChild(box);
       }
-      const { name, lines } = cableScreenKeys()[currentScreen()];
-      const shown = lines.filter(([, key]) => labels(key));
-      const list = node('delve-cablebox-key-list-lines', ...shown.map(([does, key]) => node('delve-cablebox-key-list-line', node('', does), node('', labels(key)))));
+      const { name, lines } = cableScreenKeys(menuHasPages())[currentScreen()];
+      const mouseIcons = button => (button && mouseInput.isOn() ? [cableMouseIcon(button)] : []);
+      const shown = lines.filter(([, key, mouseButton]) => labels(key) || mouseIcons(mouseButton).length);
+      const list = node('delve-cablebox-key-list-lines', ...shown.map(([does, key, mouseButton]) =>
+        node('delve-cablebox-key-list-line', node('', does), node('delve-cablebox-key-list-keys', labels(key), ...mouseIcons(mouseButton)))));
       list.style.gridTemplateRows = 'repeat(' + Math.ceil(shown.length / 2) + ', auto)';
-      box.replaceChildren(node('delve-cablebox-key-list-name', name + ' Keys'), list, node('delve-cablebox-key-list-close', keys.label('showKeys') + ' or Esc - Close'));
+      box.replaceChildren(node('delve-cablebox-key-list-name', name + ' Keys'), list, node('delve-cablebox-key-list-close', node('delve-cablebox-key-list-keys', keys.label('showKeys') + ' or Esc', ...mouseIcons('right')), ' - Close'));
       box.hidden = false;
     }
     function close() {

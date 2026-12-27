@@ -7,6 +7,12 @@
     mix: 'Plays both sides mixed together in both ears',
     right: 'Plays the right side in both ears',
   };
+  const HISS_CHOICE_TIPS = {
+    off: 'Plays the highs as recorded',
+    light: 'Turns the highs above 6 kHz down to soften tape hiss',
+    strong: 'Cuts everything above 4.8 kHz, for loud hiss or buzz',
+    removed: 'Learns the steady noise under the show and takes it out',
+  };
   const AUDIO_TAB_TIPS = { volume: 'Boost, leveling and night mode', sound: 'Tape fixes, equalizer, mono, stereo and sync' };
   let audioTab = 'volume';   // not saved: each page load opens on Volume
   function setAudioTab(tab) {
@@ -31,10 +37,11 @@
     nightToggle.textContent = settings.night ? 'On' : 'Off';
     nightToggle.setAttribute('aria-pressed', String(settings.night));
     nightToggle.classList.toggle('popup-toggle-btn--on', settings.night);
-    const hissToggle = audioPanel.querySelector('[data-audio-hiss]');
-    hissToggle.textContent = settings.hiss ? 'On' : 'Off';
-    hissToggle.setAttribute('aria-pressed', String(settings.hiss));
-    hissToggle.classList.toggle('popup-toggle-btn--on', settings.hiss);
+    audioPanel.querySelectorAll('[data-hiss-choice]').forEach(button => {
+      const on = button.dataset.hissChoice === settings.hiss;
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
+    });
     const syncSlider = audioPanel.querySelector('input[data-sync]');
     syncSlider.value = settings.syncMs;
     syncSlider.style.setProperty('--volume-pct', (settings.syncMs - SYNC_RANGE.min) / (SYNC_RANGE.max - SYNC_RANGE.min) * 100 + '%');
@@ -131,17 +138,23 @@
     nightHead.append('Night mode', nightToggle);
     const hissHead = document.createElement('div');
     hissHead.className = 'cc-panel-head';
-    const hissToggle = document.createElement('button');
-    hissToggle.type = 'button'; hissToggle.className = 'popup-toggle-btn'; hissToggle.dataset.audioHiss = '';
-    hissToggle.addEventListener('click', () => setSettings({ hiss: !settings.hiss }));
-    hissHead.append('Hiss reduction', hissToggle);
+    hissHead.append('Hiss reduction');
+    const hissChoices = document.createElement('div');
+    hissChoices.className = 'delve-seg';
+    HISS_CHOICES.forEach(([key, name]) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'popup-toggle-btn'; button.dataset.hissChoice = key; button.textContent = name;
+      button.title = HISS_CHOICE_TIPS[key];
+      button.addEventListener('click', () => setSettings({ hiss: key }));
+      hissChoices.append(button);
+    });
     const describe = (text, ...elements) => elements.forEach(element => { element.title = text; });
     describe('Louder or quieter than the player\'s own volume allows; 100% leaves it as it is', label, slider);
     describe('Evens out loudness: quiet channels are lifted and loud ones turned down toward the target', levelHead);
     describe('The loudness Leveling aims for; higher is louder', targetLabel, targetSlider);
     describe('Leveling brings bumps to the same loudness as the show, not the site\'s 10.5 dB lower', bumpHead);
     describe('Pulls loud moments down toward quiet ones, for listening at low volume', nightHead);
-    describe('Turns the highs above 6 kHz down to soften tape hiss', hissHead);
+    describe('Softens or removes steady tape noise', hissHead);
     describe('Plays one side, or both mixed, in both ears, for tapes with sound on one side only', monoHead);
     describe('Moves the sound earlier (-) or later (+) to match the picture', syncLabel, syncSlider);
     const tabs = document.createElement('div');
@@ -157,13 +170,14 @@
     volumeSection.append(label, slider, levelHead, ...buildLevelHoldControls(), targetLabel, targetSlider, bumpHead, nightHead);
     const soundSection = document.createElement('div');
     soundSection.dataset.audioSection = 'sound';
-    soundSection.append(hissHead, ...buildHumControls(), ...buildEqualizerControls(), monoHead, monoChoices, ...buildStereoControls(), syncLabel, syncSlider);
+    soundSection.append(hissHead, hissChoices, ...buildHumControls(), ...buildEqualizerControls(), monoHead, monoChoices, ...buildStereoControls(), syncLabel, syncSlider);
     audioPanel.append(tabs, volumeSection, soundSection);
     syncAudioPanel();
   }
   function setAudioPanelOpen(open) {
     if (!audioPanel) return;
     audioPanel.hidden = !open;
+    syncEqualizerControls(audioPanel);
     if (open) keepPanelInWindow(audioPanel);
     audioPanel.parentElement.classList.toggle('subtitle-ctl--open', open);
     audioPanel.parentElement.querySelector('#delve-audio').setAttribute('aria-expanded', open);

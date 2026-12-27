@@ -1,6 +1,7 @@
   // ---------------------------------------------------------------------------
-  // Cable box schedule: the next 24 hours of every channel, read from the site's own /schedule grid in an unseen frame
-  // (every program's card is opened: a marathon's card lists its programs), plus program details from data.spelunkr.tv.
+  // Cable box schedule: the next 24 hours of every channel from the site's scheduling functions (94-cablebox-site-listings.js),
+  // or when those can't be used, read from its /schedule grid in an unseen frame (every program's card is opened: a marathon's
+  // card lists its programs). Also program details from data.spelunkr.tv.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableSchedule(getJSON, subtitlesPath) {
@@ -11,12 +12,12 @@
     const OFFLINE_TEXT = 'This tape\'s server at the Internet Archive is currently offline.';   // the site's words
     const definitionOf = height => (height > 0 ? cableDefinitions().find(({ fromLines }) => height >= fromLines).name : '');
     const SCHEDULE_URL = '/schedule?delve-schedule';   // the marker keeps Delve out of the frame
-    const AHEAD_MS = 24 * 3600 * 1000;
+    const HOUR_MS = 3600 * 1000, AHEAD_MS = 24 * HOUR_MS;
     const STALE_MS = 30 * 60 * 1000;
+    const SITE_BEFORE_MS = 6 * 3600 * 1000, SITE_AFTER_MS = 3 * 3600 * 1000;   // around the 24 hours, so marathons on the edges come whole
     const MAX_LATER_PRESSES = 60;
     const WAIT_MS = 20000, POLL_MS = 8;
     const MAX_MISSING_CARDS = 3;
-    const ROWS_WAIT_MS = 5000;
 
     const MOVIE_CELLS_ON = false;   // off until movies can be told apart more reliably
     // The site has no program types: a movie is a long program outside a series, on a film channel or with a director.
@@ -141,18 +142,41 @@
     }
     const isMovieTitle = (channel, title, onFound) => MOVIE_CELLS_ON && (programDetails(channel, title, onFound) || { movie: false }).movie;
 
-    // "4:43 PM" on the day that puts it nearest `near` (ms).
-    function clockNear(text, near) {
+    // Minutes after midnight of "4:43 PM", or null.
+    function clockMinutes(text) {
       const match = /(\d{1,2}):(\d{2})\s*([AP]M)/i.exec(text || '');
-      if (!match) return null;
-      const time = new Date(near);
-      time.setHours(Number(match[1]) % 12 + (match[3].toUpperCase() === 'PM' ? 12 : 0), Number(match[2]), 0, 0);
-      let best = +time;
-      for (const days of [-1, 1]) {
-        const other = +time + days * 86400000;
-        if (Math.abs(other - near) < Math.abs(best - near)) best = other;
-      }
-      return best;
+      return match && (Number(match[1]) % 12 + (match[3].toUpperCase() === 'PM' ? 12 : 0)) * 60 + Number(match[2]);
+    }
+    // The times (ms) a clock reads "4:43 PM" on the days around `near`, nearest first; two on the night the clocks go back.
+    function clockTimes(text, near) {
+      const minutes = clockMinutes(text);
+      if (minutes === null) return [];
+      return [-1, 0, 1].flatMap(days => {
+        const time = new Date(near);
+        time.setDate(time.getDate() + days);
+        time.setHours(0, minutes, 0, 0);
+        const hourLater = new Date(+time + HOUR_MS);
+        return hourLater.getHours() === time.getHours() ? [+time, +hourLater] : [+time];
+      }).sort((a, b) => Math.abs(a - near) - Math.abs(b - near));
+    }
+    const clockNear = (text, near) => clockTimes(text, near)[0] ?? null;
+    // Like clockNear, but of an hour that comes twice, the one after `previous`.
+    function clockAfter(text, previous) {
+      const times = clockTimes(text, previous);
+      return times.find(time => minuteOf(time) > minuteOf(previous) && time - times[0] <= HOUR_MS) ?? times[0] ?? null;
+    }
+    // The grid's scale from its time ticks: { firstTick, msPerPercent }.
+    function gridScale(ticks, near) {
+      const lefts = ticks.map(tick => parseFloat(tick.style.left)), minutes = ticks.map(tick => clockMinutes(tick.textContent));
+      const steps = ticks.slice(1).map((tick, i) => ((minutes[i + 1] - minutes[i] + 1440) % 1440) * 60000 / (lefts[i + 1] - lefts[i]));
+      const msPerPercent = steps.sort((a, b) => a - b)[Math.floor(steps.length / 2)];   // one step is off when the clocks change
+      const sinceFirst = index => (lefts[index] - lefts[0]) * msPerPercent;
+      const comesOnce = index => {
+        const [time, other] = clockTimes(ticks[index].textContent, near + sinceFirst(index));
+        return Math.abs(time - other) > HOUR_MS;
+      };
+      const anchor = Math.max(0, ticks.findIndex((tick, index) => comesOnce(index)));
+      return { firstTick: clockNear(ticks[anchor].textContent, near + sinceFirst(anchor)) - sinceFirst(anchor), msPerPercent };
     }
     const waitFor = (test, ms = WAIT_MS) => new Promise(resolve => {
       const started = Date.now();
@@ -167,6 +191,8 @@
     // empty for a single program and null until its card was opened.
     let byChannel = new Map(), loadedAt = 0, loading = null, firstReadDone = false;
     const listeners = [];
+    const siteListings = createCableSiteListings();
+    let warnedSiteListings = false;
     const minuteOf = ms => Math.floor(ms / 60000);
     function addListing(channelId, title, start, end) {
       if (!byChannel.has(channelId)) byChannel.set(channelId, new Map());
@@ -203,7 +229,7 @@
       if (sixHours) sixHours.click();
       if (!await waitFor(() => doc.querySelector('.sgrid-row[data-channel] .sgrid-cell'))) throw new Error('no grid cells');
       // The site fills the rows a few at a time.
-      await waitFor(() => [...doc.querySelectorAll('.sgrid-row[data-channel]')].every(row => row.querySelector('.sgrid-cell')), ROWS_WAIT_MS);
+      await waitFor(() => [...doc.querySelectorAll('.sgrid-row[data-channel]')].every(row => row.querySelector('.sgrid-cell')));
 
       let missingCards = 0;
       async function openCard({ cell, listing }) {
@@ -218,9 +244,9 @@
         const exactStart = Number(card.getAttribute('data-start'));
         if (minuteOf(exactStart) === minuteOf(listing.start)) listing.start = exactStart;
         let showStart = exactStart;
-        listing.shows = [...card.querySelectorAll('.scard-shows li')].map(show => {
+        listing.shows = [...card.querySelectorAll('.scard-shows li')].map((show, index) => {
           const at = show.querySelector('.scard-show-at');
-          showStart = clockNear(at ? at.textContent : '', showStart);
+          showStart = (index ? clockAfter : clockNear)(at ? at.textContent : '', showStart);
           return { title: show.textContent.slice(at ? at.textContent.length : 0).trim(), start: showStart };
         }).filter(show => show.title && Number.isFinite(show.start));
         const [firstShow] = listing.shows;
@@ -234,14 +260,23 @@
       }
 
       const readListings = new Set();
+      // A program on since before the grid's left edge: its start as already read, else the last such time before the edge.
+      function cutOffStart(channelId, title, clock, edge) {
+        const times = clockTimes(clock, edge), listings = byChannel.get(channelId) || new Map();
+        const started = times.filter(time => time < edge + 60000 && Math.abs(time - times[0]) <= HOUR_MS);
+        const wasRead = time => {
+          const listing = listings.get(minuteOf(time));
+          return readListings.has(listing) && listing.title === title;
+        };
+        return started.find(wasRead) ?? started[0] ?? times[0] ?? null;
+      }
       let tickReference = Date.now();
       const until = Date.now() + AHEAD_MS;
       for (let presses = 0; presses <= MAX_LATER_PRESSES; presses++) {
         const ticks = [...doc.querySelectorAll('.sgrid-row--head .sgrid-tick')];
         if (ticks.length < 2) throw new Error('no time ticks');
-        const firstTick = clockNear(ticks[0].textContent, tickReference);
+        const { firstTick, msPerPercent } = gridScale(ticks, tickReference);
         tickReference = firstTick;
-        const msPerPercent = (clockNear(ticks[1].textContent, firstTick) - firstTick) / (parseFloat(ticks[1].style.left) - parseFloat(ticks[0].style.left));
         const timeAt = percent => firstTick + (percent - parseFloat(ticks[0].style.left)) * msPerPercent;
         let latest = 0;
         const found = [];
@@ -250,10 +285,11 @@
           for (const cell of row.querySelectorAll('.sgrid-cell')) {
             const left = parseFloat(cell.style.left), width = parseFloat(String(cell.style.width).replace(/^calc\(/, ''));
             const estimate = timeAt(left), end = Math.round(timeAt(left + width) / 1000) * 1000;   // percentages miss whole seconds slightly
-            const start = clockNear((/, (\d{1,2}:\d{2}\s*[AP]M) on [^,]*$/i.exec(cell.getAttribute('aria-label') || '') || [])[1], estimate);
+            const clock = (/, (\d{1,2}:\d{2}\s*[AP]M) on [^,]*$/i.exec(cell.getAttribute('aria-label') || '') || [])[1];
+            const title = cell.getAttribute('title');
+            const start = left > 0 ? clockNear(clock, estimate) : cutOffStart(channelId, title, clock, estimate);
             if (start === null) continue;
             latest = Math.max(latest, start);
-            const title = cell.getAttribute('title');
             if (!title) continue;
             const listing = addListing(channelId, title, start, end);
             readListings.add(listing);
@@ -281,20 +317,41 @@
       listeners.forEach(listener => listener());
     }
 
-    function load() {
-      if (loading) return loading;
-      if (loadedAt && Date.now() - loadedAt < STALE_MS) return Promise.resolve();
+    async function readSiteListings() {
+      const now = Date.now();
+      const channels = await siteListings.read(now - SITE_BEFORE_MS, now + AHEAD_MS + SITE_AFTER_MS);
+      for (const [channelId, listings] of Object.entries(channels)) {
+        byChannel.set(channelId, new Map(listings.map(listing => [minuteOf(listing.start), listing])));
+      }
+      loadedAt = now;
+      firstReadDone = true;
+      listeners.forEach(listener => listener());
+    }
+
+    function readHiddenFrame() {
       const frame = document.createElement('iframe');
       frame.src = SCHEDULE_URL;
       frame.tabIndex = -1;
       frame.setAttribute('aria-hidden', 'true');
       frame.style.cssText = 'position: fixed; left: -10000px; top: 0; width: 1280px; height: 800px; border: 0; opacity: 0; pointer-events: none;';
-      loading = new Promise((resolve, reject) => {
-        frame.addEventListener('load', () => readFrame(frame.contentDocument).then(resolve, reject), { once: true });
-        (document.body || root).appendChild(frame);
-      })
+      const frameLoads = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
+      (document.body || root).appendChild(frame);
+      return cableWithinTime(frameLoads, WAIT_MS)
+        .then(() => readFrame(frame.contentDocument))
         .catch(() => console.warn('[delve] spelunkr.tv/schedule grid not read; Cable box guide listings unavailable'))
-        .finally(() => { frame.remove(); loading = null; firstReadDone = true; });
+        .finally(() => frame.remove());
+    }
+
+    function load() {
+      if (loading) return loading;
+      if (loadedAt && Date.now() - loadedAt < STALE_MS) return Promise.resolve();
+      loading = readSiteListings()
+        .catch(err => {
+          if (!warnedSiteListings) console.warn('[delve] site schedule functions not usable (' + err.message + '); Cable box guide reads spelunkr.tv/schedule instead');
+          warnedSiteListings = true;
+          return readHiddenFrame();
+        })
+        .finally(() => { loading = null; firstReadDone = true; });
       return loading;
     }
 

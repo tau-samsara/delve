@@ -5,13 +5,13 @@
   // It moves the site's own (hidden) volume slider; keys come from 14-cablebox.js.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableVolume({ keptVolume, keepVolume, turnSoundOn }) {
+  function startCableVolume({ keptVolume, keepVolume, keptMuted, keepMuted, turnSoundOn }) {
     const STEPS = 20;
     const SHOW_MS = 3000;
     const VOLUME_CSS = `
 .delve-cablebox-volume {
   --u: var(--cb-u);
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--cb-top) + var(--u) * 10); z-index: 2147483647;
+  position: fixed; left: var(--cb-center-x); transform: translateX(-50%); bottom: calc(var(--cb-bottom) + var(--u) * 10); z-index: 2147483647;
   visibility: visible !important; pointer-events: none; color: #2f3; font: var(--cb-weight) calc(var(--u) * 5) / 1.2 var(--cb-font); text-align: center;
 }
 .delve-cablebox-volume--muted { inset: calc(var(--cb-top) + var(--u) * 3) calc(var(--cb-left) + var(--u) * 3) auto auto; transform: none; display: flex; align-items: center; gap: calc(var(--u) * 2); }
@@ -43,7 +43,8 @@
     }
     const siteSlider = () => document.querySelector('.player-volume-slider');
 
-    let level = Math.round(keptVolume() * STEPS), muted = false;
+    let level = Math.round(keptVolume() * STEPS), muted = keptMuted;
+    let staysMuted = keptMuted;   // until a volume or mute key, whatever the site does as it starts
     let volumeShowing = false;
     let display = null, line, number, hideTimer = 0, warned = false;
     function ensureDisplay() {
@@ -63,13 +64,15 @@
       line.append(...Array.from({ length: STEPS }, () => node('span', 'delve-cablebox-volume-bar')), number);
       display = node('div', 'delve-cablebox-volume');
       const message = node('div', 'delve-cablebox-sound-message');
-      message.textContent = 'PRESS ANY KEY FOR SOUND';
+      message.textContent = cableUsedByFinger().matches ? 'TAP FOR SOUND' : 'PRESS ANY KEY FOR SOUND';
       display.append(title, line, message, muteIcon());
       document.body.appendChild(display);
     }
     const soundBlocked = () => !!document.querySelector('.stage-sound-prompt');
+    const waitsForSound = () => soundBlocked() && !muted;
     // The volume for a few seconds; the mute icon until the sound is on.
     function refresh() {
+      if (!document.body) return;
       const silent = muted || soundBlocked();
       if (!volumeShowing && !silent) {
         if (display) display.hidden = true;
@@ -77,7 +80,7 @@
       }
       ensureDisplay();
       display.classList.toggle('delve-cablebox-volume--muted', !volumeShowing);
-      display.classList.toggle('delve-cablebox-volume--blocked', !volumeShowing && soundBlocked());
+      display.classList.toggle('delve-cablebox-volume--blocked', !volumeShowing && waitsForSound());
       display.hidden = false;
     }
     function show() {
@@ -103,9 +106,15 @@
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(slider, String(volume));
       slider.dispatchEvent(new Event('input', { bubbles: true }));
     }
+    function changeMuted(isMuted) {
+      staysMuted = false;
+      if (muted === isMuted) return;
+      muted = isMuted;
+      keepMuted(isMuted);
+    }
     function change(step) {
+      changeMuted(false);
       turnSoundOn();
-      muted = false;
       level = Math.max(0, Math.min(STEPS, level + step));
       setVolume(level / STEPS);
       if (level) keepVolume(level / STEPS);   // the normal site keeps no silent volume either
@@ -113,8 +122,8 @@
     }
     function toggleMute() {
       const wasBlocked = soundBlocked();
+      changeMuted(!muted && !wasBlocked);
       if (wasBlocked) turnSoundOn();
-      muted = !muted && !wasBlocked;
       if (muted) setMuted(true);
       else setVolume(level / STEPS);
       show();
@@ -125,12 +134,13 @@
     function videoChanged(event) {
       const video = event.target;
       if (!video.matches || !video.matches('.stage-video') || video.muted) return;
+      if (staysMuted) { setMuted(true); return; }
       if (!applied && siteSlider()) {
         applied = true;
         setVolume(keptVolume());
       }
       if (muted) {   // the site turned the sound back on
-        muted = false;
+        changeMuted(false);
         refresh();
       }
     }
@@ -144,6 +154,7 @@
       else return false;
       return true;
     }
-    return { key, refresh };
+    refresh();
+    return { key, refresh, waitsForSound, isMuted: () => muted };
   }
 

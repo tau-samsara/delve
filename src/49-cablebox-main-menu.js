@@ -6,8 +6,8 @@
   // On Guide Colors Setup the highlighted palette is shown at once, Enter keeps it, and Esc puts back the kept one.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableMainMenu({ palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, reminderSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
+  function startCableMainMenu({ keyLines, palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
+    isClock24, changeClock24, sleepTimer, screenTimeSettings, guideSettings, reminderSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
@@ -15,7 +15,7 @@
     const MENU_CSS = `
 .delve-cablebox-main {
   --u: var(--cb-u);
-  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; display: grid; grid-template-rows: var(--cb-header-height) 1fr 7%;
+  position: fixed; inset: var(--cb-top) var(--cb-right) var(--cb-bottom) var(--cb-left); z-index: 2147483645; visibility: visible !important; display: grid; grid-template-rows: var(--cb-header-height) 1fr 7%;
   background: var(--cb-bar); color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font);
   text-align: left;
 }
@@ -55,12 +55,16 @@
 .delve-cablebox-main-setting { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 42% auto; align-items: center; gap: calc(var(--u) * 1); }
 .delve-cablebox-main-buttons:has(> .delve-cablebox-main-setting:nth-child(7)) { row-gap: calc(var(--u) * 0.4); }   /* seven settings still fit */
 .delve-cablebox-main-arrow--off { visibility: hidden; }
-.delve-cablebox-main-strip { background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
 `;
     const SVG = 'http://www.w3.org/2000/svg';
     const WRENCH = 'M14.5 3.5a5 5 0 0 0-5.6 6.7L3.4 15.7a2 2 0 0 0 2.9 2.9l5.5-5.5a5 5 0 0 0 6.7-5.6l-3 3-2.6-.6-.6-2.6z';
     const LISTINGS_BY_CHANNEL = { name: 'TV Listings By Channel', about: 'View a list of TV shows by channel and time.',
       icon: cableListByChannelPath(), press: () => openChannelList() };
+    // Esc in the guide returns to the button that opened it.
+    function openListings() {
+      const highlight = selected;
+      openGuide(() => open({ highlight }));
+    }
     // back is the page Esc returns to (none, or the menu opened on this page: Esc closes);
     // highlight runs when a button is highlighted, leave when the page is left.
     // A button with choices is a setting; chosen is the index of its value, change applies it.
@@ -69,7 +73,7 @@
     const PAGES = {
       main: { heading: 'Main Menu', back: null, buttons: [
         { name: 'Find Shows', about: 'Search for shows.', icon: cableMagnifierPath(), press: () => openSubpage('search') },
-        { name: 'TV Listings', about: 'View the TV listings grid.', icon: cableListingsClockPath(), press: () => openGuide() },
+        { name: 'TV Listings', about: 'View the TV listings grid.', icon: cableListingsClockPath(), press: openListings },
         LISTINGS_BY_CHANNEL,
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
       ] },
@@ -95,9 +99,10 @@
         { name: 'Sleep Timer', choices: sleepTimer.choices,
           get about() {
             const left = sleepTimer.minutesLeft();
-            return 'Turn off after a set time.' + (left ? ' ' + left + ' min left.' : '');
+            return 'Turn off after a set time.' + (left ? ' ' + left + (left === 1 ? ' minute' : ' minutes') + ' left.' : '');
           },
           get chosen() { return sleepTimer.chosenIndex(); }, change: sleepTimer.choose },
+        ...screenTimeSettings,
         { name: 'Keybindings', about: 'Change the keys of your cable box.', pressLabel: 'Change', press: () => openKeybindings() },
         ...mouseSettings,
         ...startupSettings,
@@ -143,6 +148,7 @@
         about: node('div', 'delve-cablebox-main-text'),
         buttons: node('div', 'delve-cablebox-main-buttons'),
         more: node('div', 'delve-cablebox-main-more'),
+        keyLine: node('div', 'delve-cablebox-key-line'),
       };
       const logo = node('img', 'delve-cablebox-main-logo');
       logo.src = LOGO_URL;
@@ -157,7 +163,7 @@
       menu.hidden = true;
       const lower = node('div', 'delve-cablebox-main-lower');
       lower.append(parts.buttons, parts.more);
-      menu.append(panel, lower, node('div', 'delve-cablebox-main-strip'));
+      menu.append(panel, lower, parts.keyLine);
       document.body.appendChild(menu);
       return menu;
     }
@@ -212,6 +218,13 @@
       arrow.classList.toggle('delve-cablebox-main-more-arrow--up', sheet === lastSheet);
       parts.more.replaceChildren(node('span', '', 'More'), arrow, node('span', '', 'Choices'));
     }
+    function drawKeyLine() {
+      const { choices, press } = PAGES[page].buttons[selected];
+      const hints = !isSettingsPage() ? [['Move', ['up', 'left', 'down', 'right']], ['Select', ['select'], 'left']]
+        : [['Move', ['up', 'down']], ...(choices ? [['Change', ['left', 'right'], 'left']] : []), ...(press ? [['Press', ['select'], 'left']] : [])];
+      const closes = !PAGES[page].back || !backHighlights.length;
+      keyLines.draw(parts.keyLine, { hints, escape: closes ? 'Close' : 'Back', hasPages: hasPages() });
+    }
     function highlightChanged() {
       if (PAGES[page].highlight) PAGES[page].highlight(PAGES[page].buttons[selected]);
       render();
@@ -226,6 +239,7 @@
       if (sheet !== shownSheet || isSettingsPage()) drawSheet(sheet);   // a setting can change by itself
       parts.buttons.querySelectorAll('.delve-cablebox-main-button').forEach((element, index) =>
         element.classList.toggle('delve-cablebox-main-button--on', sheet * sheetSize() + index === selected));
+      drawKeyLine();
     }
     function open(options) {
       if (!ensureMenu()) return;
@@ -260,6 +274,8 @@
           if (PAGES[page].leave) PAGES[page].leave();
           showPage(back, backHighlights.pop());
         }
+      } else if (name === 'PageUp' || name === 'PageDown') {
+        turnPage(name === 'PageDown' ? 1 : -1);
       } else if (buttons[selected].choices && (name === 'ArrowLeft' || name === 'ArrowRight')) {
         changeSetting(buttons[selected], MOVES[name]);
       } else if (isSettingsPage() && name in MOVES) {   // one setting to a row
@@ -274,9 +290,10 @@
         if (next >= 0 && next < buttons.length && (Math.abs(MOVES[name]) === COLUMNS || sameRow)) { selected = next; highlightChanged(); }
       } else if (name === 'Enter' && buttons[selected].press) buttons[selected].press();
     }
+    const hasPages = () => PAGES[page].buttons.length > sheetSize();
     const hasButton = () => PAGES[page].buttons.some(button => button.press);
     const repeats = name => (name === 'ArrowLeft' || name === 'ArrowRight') && !!PAGES[page].buttons[selected].repeats;
-    return { open, openSubpage, close, isOpen, isSettingsPage, hasButton, turnPage, repeats, key, render };
+    return { open, openSubpage, close, isOpen, isSettingsPage, hasPages, hasButton, turnPage, repeats, key, render };
   }
   // Listing lines with a clock, on a 24-unit square.
   function cableListingsClockPath() {

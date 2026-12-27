@@ -53,7 +53,7 @@ ${cableListRowCss()}`;
       return [head, ...programs.slice(rows.pageStart(), rows.pageStart() + ROWS).map((program, offset) => {
         const row = cableListRow(program.start, shownTitle(program.title));
         row.classList.toggle('delve-cablebox-list-row--on', rows.isInRows() && rows.pageStart() + offset === rows.selected());
-        return cableMouseTarget(row, { point: () => { rows.select(rows.pageStart() + offset); onPoint(); } });
+        return cableMouseTarget(row, { point: () => { rows.select(rows.pageStart() + offset); onPoint(); }, highlightsFirst: true });
       })];
     }
     return { ...rows, draw, selectedProgram: () => programs[rows.selected()] };

@@ -1,15 +1,45 @@
-  // Where the file continues after a media-data box (mdat) that comes before the index (moov); 0 when the index is first.
-  function offsetAfterLeadingMdat(data) {
+  // Where the first box of this type ends in the data; 0 when there is none, or a box of a type in `stopAt` comes first.
+  function endOfBox(data, wantedType, stopAt = []) {
     const view = new DataView(data);
     let position = 0;
     while (position + 16 <= data.byteLength) {
       const type = String.fromCharCode(...new Uint8Array(data, position + 4, 4));
       const size = view.getUint32(position) === 1 ? Number(view.getBigUint64(position + 8)) : view.getUint32(position);
-      if (type === 'moov' || !size) return 0;
-      if (type === 'mdat') return position + size;
+      if (stopAt.includes(type) || !size) return 0;
       position += size;
+      if (type === wantedType) return position;
     }
     return 0;
+  }
+  // Where the file continues after a media-data box (mdat) that comes before the index (moov); 0 when the index is first.
+  const offsetAfterLeadingMdat = data => endOfBox(data, 'mdat', ['moov']);
+  const endOfIndex = data => endOfBox(data, 'moov', ['mdat']);
+
+  // Archive.org serves one file from several addresses; this is its id and file name.
+  function archiveFileKey(url) {
+    const path = /\/(?:download|items)\/(.+)$/.exec(url);
+    try { return path ? decodeURIComponent(path[1]) : url; } catch (e) { return url; }
+  }
+  // The pieces of the file read so far to get its index, and where to read on. `end` is 0 until a piece says how long the index is.
+  function newTapeIndex() { return { fileSize: 0, pieces: [], nextOffset: 0, end: 0, isComplete: false }; }
+  function nextIndexRange(index, pieceBytes) {
+    const start = index.nextOffset, isRest = index.end > start;
+    const end = isRest ? index.end : start + pieceBytes;
+    return { start, end: (index.fileSize ? Math.min(end, index.fileSize) : end) - 1, isRest };
+  }
+  function addIndexPiece(index, data, fileSize) {
+    const start = data.fileStart, dataEnd = start + data.byteLength;
+    const indexLength = index.end > start ? 0 : endOfIndex(data);
+    if (indexLength) index.end = start + indexLength;
+    index.fileSize = fileSize;
+    index.pieces.push(data);
+    index.nextOffset = (start === 0 && offsetAfterLeadingMdat(data)) || dataEnd;
+    index.isComplete = index.end > 0 && dataEnd >= index.end;
+  }
+  // The whole file's size from the answer to a range request; 0 when the answer is not a byte range.
+  function sizeOfRangedFile(response) {
+    const total = /content-range:\s*bytes\s+\d+-\d+\/(\d+)/i.exec(response.responseHeaders);
+    return response.status === 206 && total ? parseInt(total[1], 10) : 0;
   }
 
   // The browser ignores edit lists. A track whose list starts with an empty edit begins late (its audio would run early
@@ -47,7 +77,9 @@
 
   function startAudioStream(video, url) {
     stopAudioStream();
+    stopIndexPreload();
     resetLeveler(url);
+    forgetLearnedHiss();
     if (monoDetection) monoDetection.sounds = [];
     if (humDetection) humDetection = { spectrumSum: null, ticks: 0 };
     const mediaSource = new MediaSource();
@@ -55,7 +87,9 @@
     const mp4 = MP4Box.createFile();
     const sourceBuffers = {}, queues = {}, trackStartDelaySec = {}, audioTrackIds = [];
     const trackIds = [], trackById = {}, cursor = {}, fedUntilSec = {};   // per track: MP4Box track, next sample to fetch, seconds fetched up to
-    let fileSize = 0, nextOffset = 0, skippedMdat = 0, flushing = false, syncTimer = 0, ready = false, started = false, stopped = false, request = null, requestId = 0, finishTimer = 0, failedRequests = 0;
+    const index = tapeIndexes.get(archiveFileKey(url)) || newTapeIndex();
+    tapeIndexes.set(archiveFileKey(url), index);
+    let fileSize = index.fileSize, flushing = false, syncTimer = 0, ready = false, started = false, stopped = false, request = null, requestId = 0, finishTimer = 0, failedRequests = 0;
 
     const stop = () => {
       stopped = true;
@@ -69,13 +103,14 @@
       video.removeEventListener('error', onVideoError);
       URL.revokeObjectURL(objectUrl);
       audioStreamUrl = '';
-      stopAudioStream = () => {}; resyncAudioStream = () => {};
+      stopAudioStream = () => {}; resyncAudioStream = () => {}; isAudioStreamBusy = () => true;
       syncAudioPanel();   // Hold level is only available with a stream
     };
     const fail = (reason, networkFailure) => {
       if (stopped) return;
       const staleObjectUrl = objectUrl;
       stop();
+      if (!networkFailure) tapeIndexes.delete(archiveFileKey(url));
       if (networkFailure && audioGraph) {   // the graph would play the site's own stream as silence, so try the swap again first
         if (swapRetries.url !== url) swapRetries = { url, count: 0 };
         if (++swapRetries.count <= STREAM_SWAP_RETRIES) {
@@ -120,21 +155,37 @@
     };
 
     const retryChunk = reason => {
+      index.end = 0;   // the rest of the index is then read in pieces
       if (++failedRequests > STREAM_RETRIES) { fail(reason, true); return; }
       const timer = setTimeout(() => { request = null; fetchNextChunk(); }, STREAM_RETRY_DELAY_MS);
       request = { abort: () => clearTimeout(timer) };   // holds off new requests while waiting
     };
 
-    const requestRange = (start, end, onData) => {
+    // Given up after 20 s, or with `mayTakeLong` after 20 s without any new data.
+    const requestRange = (start, end, onData, mayTakeLong = false) => {
       const id = ++requestId;
+      let stallTimer = 0;
+      const giveUpWhenStalled = () => {
+        clearTimeout(stallTimer);
+        if (!mayTakeLong || id !== requestId) return;
+        stallTimer = setTimeout(() => {
+          if (id !== requestId) return;
+          requestId++;
+          request.abort();
+          request = null;
+          retryChunk('stream request timed out');
+        }, STREAM_TIMEOUT_MS);
+      };
       request = GM_xmlhttpRequest({
-        method: 'GET', url, headers: { Range: 'bytes=' + start + '-' + end }, responseType: 'arraybuffer', timeout: STREAM_TIMEOUT_MS,
+        method: 'GET', url, headers: { Range: 'bytes=' + start + '-' + end }, responseType: 'arraybuffer', timeout: mayTakeLong ? 0 : STREAM_TIMEOUT_MS,
+        onprogress: giveUpWhenStalled,
         onload: response => {
+          clearTimeout(stallTimer);
           if (id !== requestId) return;
           request = null;
-          const total = /content-range:\s*bytes\s+\d+-\d+\/(\d+)/i.exec(response.responseHeaders);
-          if (response.status !== 206 || !total) { retryChunk('stream request returned HTTP ' + response.status + ' instead of a byte range'); return; }
-          fileSize = parseInt(total[1], 10);
+          const total = sizeOfRangedFile(response);
+          if (!total) { retryChunk('stream request returned HTTP ' + response.status + ' instead of a byte range'); return; }
+          fileSize = total;
           const data = response.response;
           if (!data || !data.byteLength) { retryChunk('stream returned no data'); return; }
           failedRequests = 0;
@@ -144,18 +195,25 @@
         onerror: () => { if (id !== requestId) return; request = null; retryChunk('stream request failed'); },
         ontimeout: () => { if (id !== requestId) return; request = null; retryChunk('stream request timed out'); },
       });
+      giveUpWhenStalled();
     };
 
     // Until MP4Box has the index, read the file from the front (or past a leading mdat box to an index at the end).
+    // The first piece of the index says how long it is, and the rest is requested at once.
     const fetchIndexChunk = () => {
-      if (fileSize && nextOffset >= fileSize) { fail('stream index not found'); return; }
-      const start = nextOffset;
-      requestRange(start, fileSize ? Math.min(start + STREAM_CHUNK_BYTES, fileSize) - 1 : start + STREAM_CHUNK_BYTES - 1, data => {
-        if (start === 0) skippedMdat = offsetAfterLeadingMdat(data);
-        nextOffset = start === 0 && skippedMdat ? skippedMdat : start + data.byteLength;
+      if (fileSize && index.nextOffset >= fileSize) { fail('stream index not found'); return; }
+      const { start, end, isRest } = nextIndexRange(index, STREAM_CHUNK_BYTES);
+      requestRange(start, end, data => {
+        addIndexPiece(index, data, fileSize);
         mp4.appendBuffer(data);
+        index.isComplete = ready;
         if (!ready) fetchNextChunk(); else setTimeout(fetchIfNeeded, 100);
-      });
+      }, isRest);
+    };
+    // The index may have been read ahead, whole or in part.
+    const startReading = () => {
+      index.pieces.forEach(piece => mp4.appendBuffer(piece));
+      if (!ready) fetchNextChunk();
     };
 
     // MP4Box keeps every chunk it is given (bytes of the other track or skipped by a seek are never "used"), so memory
@@ -217,6 +275,7 @@
     };
     const fetchIfNeeded = () => { if (started && !flushing && openTrackIds().length) fetchNextChunk(); };
     const bufferTimer = setInterval(fetchIfNeeded, 500);
+    isAudioStreamBusy = () => !started || !!request || openTrackIds().length > 0;
 
     // Where each track sits on the timeline: its own start delay, plus the sync setting for audio.
     const trackOffsetSec = id => (trackStartDelaySec[id] || 0) + (audioTrackIds.includes(id) ? appliedSyncMs() / 1000 : 0);
@@ -294,8 +353,9 @@
       if (ready) syncTimer = setTimeout(refetchWithNewSync, delayMs);
     };
 
-    mediaSource.addEventListener('sourceopen', fetchNextChunk, { once: true });
+    mediaSource.addEventListener('sourceopen', startReading, { once: true });
     video.src = objectUrl;
+    startIndexPreload();
   }
 
   function swapStreamIfNeeded(video) {
@@ -310,6 +370,7 @@
     if (!audioStreamUrl || audioGraph) return;
     const url = audioStreamUrl;
     stopAudioStream();
+    stopIndexPreload();
     audioSkippedUrl = url;
     video.src = url;
   }

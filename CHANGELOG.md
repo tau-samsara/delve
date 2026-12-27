@@ -4,6 +4,61 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.18] - 2026-12-27
+
+### Added
+
+- Cable box: phones and tablets get a bar of touch buttons that change with the screen. It is along the bottom in portrait and down the right side in landscape, where it goes away after 5 seconds of watching until you tap the picture.
+- Cable box: on a touch screen, the first tap on a program or list row highlights it and the second selects it. Menu buttons, setting arrows and Title Search's letters take one tap.
+- Cable box: swiping left or right in the guide moves later or earlier.
+- Cable box: a line of keycaps at the bottom of the guide, the mini-guide, the menus and the lists shows the most useful keys and what they do. The channel banner's key is a keycap too.
+- Cable box: with Mouse Input on, the key line and the key list show which mouse button or wheel does the same as a key, and All Keys in the key line can be clicked to open the key list.
+- Cable box: with Mouse Input on, a middle-click while watching shows the banner, then expands it, then hides it. A right-click closes it.
+- Cable box: Hide Mouse in Cable Box Setup, on by default. Turned off, the mouse pointer stays visible instead of hiding after 3 seconds without movement.
+- Cable box: Banner Time in Cable Box Setup sets how long the channel banner stays up: 3, 5, 10 or 15 seconds, or Until Closed. The default is 5 seconds, as before.
+- Cable box: Mini-Guide Time in Cable Box Setup sets how long the mini-guide stays open without a key: 5, 10, 15 or 30 seconds, or Until Closed. The default is 10 seconds, as before.
+- Cable box: Exit Cable Box, the last button in the quick menu, returns to the normal site on the channel you are watching.
+- Cable box: the quick menu says when a Delve update is available and shows an Update Available button that opens it for installing.
+- Cable box: mute is remembered. If you leave the Cable box muted, it opens muted next time, and M, + or - turns the sound back on. The normal site keeps its own mute.
+- Audio tweaks: two more kinds of Hiss reduction. Strong cuts everything above 4.8 kHz, for loud hiss or buzz. Removed learns the steady noise under a show and takes it out.
+- Audio tweaks: changing to the next channel, the previous channel or a favorite channel starts faster. Once a minute of the current video is loaded, Delve loads the index of what is on those channels ahead of time.
+- This downloads more from archive.org: usually 1 to 6 MB per channel for each new program, and over 30 MB for some very long tapes.
+
+### Changed
+
+- On phones, DELVE is now the last item in the site's ☰ menu instead of a button in the top bar. The ☰ button glows gold when an update is available.
+- Cable box: guide listings load in about a second. They come from the site's own scheduling code, and from its schedule page as before if that fails.
+- Cable box: when guide listings are read from the site's schedule page, the guide stays on its loading screen until every channel has programs, for up to 20 seconds.
+- Cable box: Q shows the banner instead of I, matching Information in the guides and menus. If you gave Q to another action while watching, the banner stays on I.
+- Cable box: Series Information, Favorite Lists Setup and Other Airtimes show six rows and no longer have buttons under the list. Up and down scroll through the whole list.
+- Cable box: Series Information opens from a program's information page, no longer from Other Airtimes.
+- Cable box: the small player in the guide, menus and program screens reaches the top of the window, with no gap above it.
+- Cable box: on phones and tablets, the message shown while the browser blocks sound says TAP FOR SOUND.
+- Cable box: on a channel's own screen, the Watch button comes before the listings button.
+- Cable box: the message in an empty Favorites guide also mentions Favorite Lists Setup.
+- Cable box: the Sleep Timer's description spells out the minutes left.
+- Audio tweaks: Hiss reduction is now a choice of Off, Light, Strong or Removed. If you had it on, it is set to Light, which sounds the same as before.
+- Audio tweaks: many tapes start faster, most noticeably long ones. The part of the file needed before playback loads in fewer requests.
+- Audio tweaks: 60 seconds of video are kept loaded ahead instead of 15, so playback rides out longer slow spells at archive.org. Changing the channel discards more downloaded video than before.
+
+### Fixed
+
+- Unhiding the channel that is playing brings its video back within a few seconds. It could stay on ONE MOMENT PLEASE for up to 40 seconds.
+- On phones, the clock in the top bar is no longer cut off at the right edge.
+- Tube and Audio tweaks: the site's mini-picture appears again when you scroll down to the guide on the Watch page. Open groups in a closed Tube or Audio panel had kept it away.
+- Tube: its picture fills the site's mini-picture instead of showing as a tiny square in the corner.
+- Tube: its picture no longer stays over the guide after leaving the player or turning Tube off.
+- Picture tweaks: a zoomed or moved picture no longer spills out of the site's mini-picture.
+- Cable box: the picture shows again. A change to the site's page had left only the sound.
+- Cable box: if the channel list fails to load, it is requested again up to five times. Before, the guide and channel keys stayed unavailable until the page was reloaded.
+- Cable box: the guide no longer stays on its loading screen when the site's schedule page doesn't load. After 20 seconds it shows the channels without programs, and opening it again retries.
+- Cable box: listings read from the site's schedule page are at the right times on the night the clocks go back.
+- Cable box: pointing at a reaction as the site removes its reaction buttons closes the Send Reactions box instead of causing an error.
+- Cable box: the sort arrows in Favorite Lists Setup and the channel arrows in TV Listings By Channel show again.
+- Cable box: Series Information keeps showing its airing times after TV Listings By Channel or Favorite Lists Setup has been opened.
+- Cable box: in a short, wide window the small picture no longer covers part of the row below it.
+- Cable box: channel numbers and names in the guides no longer have small gaps in some digits.
+
 ## [1.0.0] - 2026-12-25
 
 ### Added

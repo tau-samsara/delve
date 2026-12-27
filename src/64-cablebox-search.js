@@ -3,7 +3,7 @@
   // characters to pick with the menu keys, and on the right the matching program titles of the next 24 hours. Select on a title opens its program screen.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableTitleSearch({ schedule, seriesTitles, visibleChannels, showInfo }) {
+  function startCableTitleSearch({ keyLines, schedule, seriesTitles, visibleChannels, showInfo }) {
     const REFRESH_MS = 15000;
     const AHEAD_MS = 24 * 3600 * 1000;
     const RESULT_ROWS = 7;
@@ -19,7 +19,7 @@
         const SEARCH_CSS = `
 .delve-cablebox-search {
   --u: var(--cb-u); --search-columns: 6.3% 28.5% 1fr; --search-right: calc(var(--cb-width) * 0.082); --cb-tick-width: calc(var(--cb-u) * 0.8);
-  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important;
+  position: fixed; inset: var(--cb-top) var(--cb-right) var(--cb-bottom) var(--cb-left); z-index: 2147483645; visibility: visible !important;
   display: grid; grid-template-rows: 19.35% 17.65% 6.5% minmax(0, 1fr) 9.5%; background: #000;
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
 }
@@ -80,7 +80,11 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
 .delve-cablebox-search-result > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-search-result--movie { background: var(--cb-movie); }
 .delve-cablebox-search-result--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
-.delve-cablebox-search-more { padding: calc(var(--u) * 1.7) 0 0 36.7%; border-top: var(--cb-divider-width) solid var(--cb-divider); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); }
+.delve-cablebox-search-more {
+  position: relative; display: flex; align-items: flex-end; border-top: var(--cb-divider-width) solid var(--cb-divider); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
+}
+.delve-cablebox-search-more > .delve-cablebox-more-icon { position: absolute; top: calc(var(--u) * 1.2); left: 36.7%; }
+.delve-cablebox-search-more > .delve-cablebox-key-line { width: 100%; padding-bottom: calc(var(--u) * 0.8); background: none; }
 `;
 
     const node = (tag, className, text) => {
@@ -106,6 +110,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
         text: node('div', 'delve-cablebox-search-text'),
         results: node('div', 'delve-cablebox-search-results'),
         more: node('div', 'delve-cablebox-search-more'),
+        keyLine: node('div', 'delve-cablebox-key-line'),
       };
       const logo = node('img', 'delve-cablebox-search-logo');
       logo.src = LOGO_URL;
@@ -222,11 +227,17 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
         row.classList.toggle('delve-cablebox-search-result--movie', schedule.isMovieTitle(entry.channel, entry.title, render));
         row.classList.toggle('delve-cablebox-search-result--on', focus === 'results' && firstShown + offset === resultIndex);
         row.appendChild(node('span', '', seriesTitles.shown(entry.channel, entry.title, render).title));
-        return cableMouseTarget(row, { point: () => { focus = 'results'; highlightResult(firstShown + offset); render(); } });
+        return cableMouseTarget(row, { point: () => { focus = 'results'; highlightResult(firstShown + offset); render(); }, highlightsFirst: true });
       });
       if (!results.length && text.trim() && schedule.isReady()) shown.push(node('div', 'delve-cablebox-search-none', 'No titles found'));
       parts.results.replaceChildren(...shown);
-      parts.more.replaceChildren(...(firstShown + RESULT_ROWS < results.length ? [moreArrow()] : []));
+      parts.more.replaceChildren(...(firstShown + RESULT_ROWS < results.length ? [moreArrow()] : []), parts.keyLine);
+    }
+    // In the text box the letter keys type.
+    function drawKeyLine() {
+      const hints = focus === 'text' ? (results.length ? [['Results', [{ always: 'Enter' }]]] : [])
+        : [['Move', ['up', 'left', 'down', 'right']], ['Select', ['select'], 'left']];
+      keyLines.draw(parts.keyLine, { hints, escape: focus === 'text' ? 'Letters' : 'Back', hasPages: results.length > RESULT_ROWS, showsAllKeys: focus !== 'text' });
     }
     const moreArrow = () => cableMouseTarget(cableMoreIcon('M0 0h22.7L11.35 10.7z'), { press: () => turnPage(1) });
     function render() {
@@ -244,6 +255,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
         element.classList.toggle('delve-cablebox-search-key--on', element.dataset.key === highlightedKey));
       renderInfo();
       renderResults();
+      drawKeyLine();
     }
 
     function open() {
@@ -318,7 +330,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       if (pressedKey === 'Backspace') setText(text.slice(0, -1));
       else if (focus === 'text') keyInText(name, pressedKey);
       else if (name === 'Escape') { close(); return; }
-      else if (name === 'Enter' && focus === 'results') showInfo(results[resultIndex].channel, results[resultIndex].program);
+      else if ((name === 'Enter' || name === 'Info') && focus === 'results') showInfo(results[resultIndex].channel, results[resultIndex].program);
       else if (name === 'Enter') press(keyPage[keyRow][keyColumn]);
       else if (focus === 'results' && name === 'ArrowLeft') focus = 'letters';
       else if (focus === 'results' && name in RESULT_MOVES) highlightResult(resultIndex + RESULT_MOVES[name]);
@@ -326,7 +338,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       render();
     }
     schedule.onUpdate(refresh);
-    return { open, close, isOpen, isTyping, turnPage, key };
+    return { open, close, isOpen, isTyping, hasPages: () => results.length > RESULT_ROWS, turnPage, key };
   }
   // A filled magnifying glass, on a 24-unit square.
   function cableMagnifierPath() {

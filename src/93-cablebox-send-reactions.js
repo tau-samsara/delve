@@ -10,7 +10,7 @@
     const BOX_CSS = `
 .delve-cablebox-react {
   --u: var(--cb-u);
-  position: fixed; right: calc(var(--cb-left) + var(--u) * 5); bottom: calc(var(--cb-top) + var(--cb-react-lift, 0px) + var(--u) * 5); z-index: 2147483646; visibility: visible !important;
+  position: fixed; right: calc(var(--cb-right) + var(--u) * 5); bottom: calc(var(--cb-bottom) + var(--cb-react-lift, 0px) + var(--u) * 5); z-index: 2147483646; visibility: visible !important;
   display: flex; gap: calc(var(--u) * 1.2); padding: calc(var(--u) * 1.8) calc(var(--u) * 2.2);
   background: linear-gradient(var(--cb-info-light), var(--cb-info-dark)); border: calc(var(--u) * 0.5) solid var(--cb-line);
 }
@@ -53,7 +53,7 @@
       box.replaceChildren(...reactions.map(button => {
         const name = nameOf(button);
         const element = node('delve-cablebox-react-button' + (name === selectedName ? ' delve-cablebox-react-button--on' : ''), ...[...button.children].map(icon => icon.cloneNode(true)));
-        return cableMouseTarget(element, { point: () => { selectedName = name; keepOpen(); render(); } });
+        return cableMouseTarget(element, { point: () => { selectedName = name; keepOpen(); refresh(); } });
       }));
       const picture = document.querySelector('.stage-video-wrap');
       if (picture) root.style.setProperty('--cb-react-lift', cableCoveredHeight(picture, BARS) + 'px');

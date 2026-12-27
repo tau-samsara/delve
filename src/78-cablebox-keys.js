@@ -16,7 +16,7 @@
       { id: 'channelDown', group: WATCHING, name: 'Channel Down', keys: ['S', 'PageDown'] },
       { id: 'miniGuide', group: WATCHING, name: 'Mini-Guide', keys: ['E', 'Enter'] },
       { id: 'guide', group: WATCHING, name: 'Guide', keys: ['G', null] },
-      { id: 'banner', group: WATCHING, name: 'Banner', keys: ['I', null] },
+      { id: 'banner', group: WATCHING, name: 'Banner', keys: ['Q', null] },
       { id: 'nextFavorite', group: WATCHING, name: 'Next Favorite', keys: ['F', null] },
       { id: 'lastChannel', group: WATCHING, name: 'Last Channel', keys: ['Backspace', null] },
       { id: 'pause', group: WATCHING, name: 'Pause / Play', keys: ['P', ' '] },
@@ -53,6 +53,9 @@
       const keys = saved && typeof saved === 'object' ? saved[id] : null;
       if (Array.isArray(keys) && keys.length === 2 && keys.every(key => isKey(key, group)) && (!required || keys.some(Boolean))) changed[id] = keys.slice();
     }
+    // The banner was on I at first: it stays there for viewers who gave Q to something else.
+    const usesQ = ({ id, group }) => group !== 'Guides and Menus' && changed[id] && changed[id].includes('Q');
+    if (!changed.banner && cableKeyActions().some(usesQ)) changed.banner = ['I', null];
     return changed;
   }
   function cableKeyLabel(key) {

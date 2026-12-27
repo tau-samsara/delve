@@ -3,15 +3,15 @@
   // and a line of key hints. Opened from Favorites, or after the Favorites key, it lists only favorite channels. Listings come from startCableSchedule; keys come from 14-cablebox.js.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableGuide({ schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, keys, watch, showInfo }) {
+  function startCableGuide({ schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, keys, keyLines, watch, showInfo }) {
     const ROWS = 5;
-    const noFavoritesText = () => 'You have no favorite channels. To add one, open a program\'s information in the guide' + (keys.label('info') ? ' (' + keys.label('info') + ')' : '') + ', then choose the heart.';
+    const noFavoritesText = () => 'You have no favorite channels. To add one, open a program\'s information in the guide' + (keys.label('info') ? ' (' + keys.label('info') + ')' : '') + ' and choose the heart, or open Favorite Lists Setup in the Main Menu, under Setup.';
     const REFRESH_MS = 15000;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const GUIDE_CSS = `
 .delve-cablebox-guide {
   --u: var(--cb-u);
-  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important; background: #000;
+  position: fixed; inset: var(--cb-top) var(--cb-right) var(--cb-bottom) var(--cb-left); z-index: 2147483645; visibility: visible !important; background: #000;
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font);
   text-align: left;
 }
@@ -46,17 +46,13 @@
 .delve-cablebox-guide-about-text > .delve-cablebox-guide-about-number { display: flex; justify-content: space-between; }
 .delve-cablebox-guide-about-number svg { width: 1em; height: 1em; margin-right: .3em; vertical-align: -.12em; }
 .delve-cablebox-guide-about-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.delve-cablebox-guide-keys {
-  display: flex; align-items: center; padding-left: var(--cb-text-left); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
-  font-size: var(--cb-size-hint); white-space: pre;
-}
 /* On a tall window the rows have room to keep a cut-off third title line out of view. */
 @media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-guide .delve-cablebox-guide-cell > span { line-height: 1.2; padding-bottom: 0; } }
 .delve-cablebox-guide-empty { grid-row: 1 / -1; align-self: center; padding: 0 calc(var(--u) * 8); text-align: center; line-height: 1.3; }
 /* Until the channels and listings are in: only the top bar and the time row. */
 .delve-cablebox-guide--loading .delve-cablebox-guide-rows { background: var(--cb-bar); }
 .delve-cablebox-guide--loading .delve-cablebox-guide-info > * { visibility: hidden; }
-.delve-cablebox-guide--loading:not(.delve-cablebox-guide--no-favorites) .delve-cablebox-guide-keys { color: transparent; text-shadow: none; }
+.delve-cablebox-guide--loading:not(.delve-cablebox-guide--no-favorites) .delve-cablebox-guide-keys > * { visibility: hidden; }
 `;
 
     const node = (tag, className, text) => {
@@ -90,7 +86,7 @@
         about: node('div', 'delve-cablebox-guide-about'),
         desc: node('div', 'delve-cablebox-guide-info-desc'),
         info: node('div', 'delve-cablebox-guide-info'),
-        keys: node('div', 'delve-cablebox-guide-keys'),
+        keys: node('div', 'delve-cablebox-key-line delve-cablebox-guide-keys'),
       };
       const logo = node('img', 'delve-cablebox-guide-logo');
       logo.src = LOGO_URL;
@@ -111,17 +107,17 @@
       return guide;
     }
 
-    function keyHints() {
-      const hint = (ids, does) => (ids.every(keys.label) ? ids.map(keys.label).join('/') + ' - ' + does : '');
-      const channelKeys = noFavorites() ? [] : [hint(['up', 'left', 'down', 'right'], 'Move'), hint(['previousPage', 'nextPage'], 'Page'), hint(['select'], 'Watch')];
-      return [...channelKeys, hint(['favorites'], favoritesOnly ? 'All Channels' : 'Favorites'), 'Esc - Close'].filter(Boolean).join('    ');
+    function drawKeyLine() {
+      const switchList = [favoritesOnly ? 'All Channels' : 'Favorites', ['favorites']];
+      if (noFavorites()) keyLines.draw(parts.keys, { hints: [switchList], escape: 'Close' });
+      else keyLines.drawGuideKeys(parts.keys, { hintIfRoom: switchList, hasPages: rows.hasPages() });
     }
     function render() {
       if (!guide || guide.hidden) return;
       parts.clock.textContent = cableTimeNow();
       parts.heading.textContent = favoritesOnly ? 'Favorites' : 'TV Listings';
-      parts.keys.textContent = keyHints();
       rows.render();
+      drawKeyLine();
       if (noFavorites()) rows.list.replaceChildren(node('div', 'delve-cablebox-guide-empty', noFavoritesText()));
       guide.classList.toggle('delve-cablebox-guide--loading', rows.isLoading());
       guide.classList.toggle('delve-cablebox-guide--no-favorites', noFavorites());
@@ -149,9 +145,12 @@
       else parts.desc.textContent = details ? cableYearAndDescription(series.lead, details.year, details.description) : '';
     }
 
-    function open(options) {
+    // goBack: opens the screen Esc returns to; without it, Esc closes to the picture.
+    let goBack = null;
+    function open({ favoritesOnly: onlyFavorites = false, goBack: previous = null } = {}) {
       if (!ensureGuide()) return;
-      favoritesOnly = !!options && options.favoritesOnly;
+      favoritesOnly = onlyFavorites;
+      goBack = previous;
       rows.startNow();
       root.classList.add('delve-cablebox-guide-open');
       guide.hidden = false;
@@ -164,6 +163,10 @@
       clearInterval(refreshTimer);
       root.classList.remove('delve-cablebox-guide-open');
       if (guide) guide.hidden = true;
+    }
+    function leave() {
+      close();
+      if (goBack) goBack();
     }
     const isOpen = () => !!guide && !guide.hidden;
 
@@ -181,7 +184,7 @@
 
     // A key while the guide is open; true when the guide used it.
     function key(name) {
-      if (name === 'Escape') close();
+      if (name === 'Escape') leave();
       else if (name === 'Favorites' && !isLoading()) {
         favoritesOnly = !favoritesOnly;
         rows.changeList();
@@ -200,6 +203,6 @@
       return true;
     }
     schedule.onUpdate(render);
-    return { open, close, isOpen, isLoading, listedChannels, highlight, refreshChannels, key, render };
+    return { open, close, isOpen, isLoading, hasPages: rows.hasPages, listedChannels, highlight, refreshChannels, key, render };
   }
 

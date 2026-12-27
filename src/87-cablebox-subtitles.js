@@ -10,11 +10,11 @@
     const SITE_BUTTON = '#stage-key-cc', SITE_PANEL = '#stage-key-cc-panel';
     const SIZES = [['s', 'Small'], ['m', 'Medium'], ['l', 'Large'], ['xl', 'Extra Large']];
     const SUBTITLES_CSS = `
-html.delve-cablebox-subtitles:not(.delve-cablebox-guide-open, .delve-cablebox-main-open, .delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) .stage-video-wrap > .subtitles {
+html.delve-cablebox-subtitles:not(.delve-cablebox-guide-open, .delve-cablebox-main-open, .delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) :is(.stage-video-wrap, .stage-pic) > .subtitles {
   visibility: visible !important;
 }
-html.delve-cablebox .stage-video-wrap > .subtitles { left: 6%; right: 6%; bottom: calc(var(--cb-subtitles-lift, 0px) + var(--cb-u) * 6) !important; }
-html.delve-cablebox .stage-video-wrap > .subtitles > .subtitle-line {
+html.delve-cablebox :is(.stage-video-wrap, .stage-pic) > .subtitles { left: 6%; right: 6%; bottom: calc(var(--cb-subtitles-lift, 0px) + var(--cb-u) * 6) !important; }
+html.delve-cablebox :is(.stage-video-wrap, .stage-pic) > .subtitles > .subtitle-line {
   display: inline; padding: 0.08em 0.5em; background: #000; text-shadow: none;
   font: bold calc(var(--cb-u) * var(--cb-subtitles-size)) / 1.3 "Courier New", Courier, monospace !important; letter-spacing: normal;
 }

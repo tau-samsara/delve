@@ -1,24 +1,24 @@
   // ---------------------------------------------------------------------------
-  // Cable box mini-guide: the guide's time row and two channel rows (four at single height) along the bottom while the
-  // channel keeps playing. It closes after 10 seconds without a key. Keys come from 14-cablebox.js.
+  // Cable box mini-guide: the guide's time row and two channel rows (four at single height) and a key line along the
+  // bottom while the channel keeps playing. It closes after Mini-Guide Time without a key. Keys come from 14-cablebox.js.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableMiniGuide({ schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, watch, showInfo, isCovered }) {
+  function startCableMiniGuide({ schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, keyLines, screenTimes, watch, showInfo, isCovered }) {
     const ROWS = 2;
-    const IDLE_MS = 10000;
     const TICK_MS = 1000;
     const MINI_CSS = `
 .delve-cablebox-mini {
   --u: var(--cb-u);
-  position: fixed; left: var(--cb-left); right: var(--cb-left); bottom: var(--cb-top); z-index: 2147483646; visibility: visible !important;
+  position: fixed; left: var(--cb-left); right: var(--cb-right); bottom: var(--cb-bottom); z-index: 2147483646; visibility: visible !important;
   display: grid; grid-template-rows: calc(var(--u) * 5.7) calc(var(--u) * 17.93);
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
 }
+.delve-cablebox-mini > .delve-cablebox-key-line { height: calc(var(--u) * 6.6); }
 .delve-cablebox-mini[hidden], html:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) .delve-cablebox-mini { display: none; }
 `;
 
     const rows = createCableGuideRows({ doubleRowCount: ROWS, guideSetup, schedule, seriesTitles, visibleChannels, currentChannelId, favorites, hasReminder, onDetails: render });
-    let strip = null, idleSince = 0, tickTimer = 0;
+    let strip = null, keyLine = null, idleSince = 0, tickTimer = 0;
     function ensureStrip() {
       if (strip || !document.body) return strip;
       const style = document.createElement('style');
@@ -28,7 +28,9 @@
       strip = document.createElement('div');
       strip.className = 'delve-cablebox-mini';
       strip.hidden = true;
-      strip.append(rows.times, rows.list);
+      keyLine = document.createElement('div');
+      keyLine.className = 'delve-cablebox-key-line';
+      strip.append(rows.times, rows.list, keyLine);
       document.body.appendChild(strip);
       return strip;
     }
@@ -36,11 +38,13 @@
     const isOpen = () => !!strip && !strip.hidden;
     const keepOpen = () => { idleSince = Date.now(); };
     function render() {
-      if (isOpen()) rows.render();
+      if (!isOpen()) return;
+      rows.render();
+      keyLines.drawGuideKeys(keyLine, { hintIfRoom: ['Full Guide', ['guide']], hasPages: rows.hasPages() });
     }
     function tick() {
       if (isCovered()) keepOpen();
-      else if (Date.now() - idleSince >= IDLE_MS) close();
+      else if (Date.now() - idleSince >= screenTimes.miniGuideMs()) close();
       else render();
     }
     // Does nothing until the channels and listings are in.

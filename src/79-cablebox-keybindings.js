@@ -12,7 +12,7 @@
     const KEYBINDINGS_CSS = `
 .delve-cablebox-keybindings {
   --u: var(--cb-u); --columns: minmax(0, 1fr) 27% 27%;
-  position: fixed; inset: var(--cb-top) var(--cb-left); z-index: 2147483645; visibility: visible !important;
+  position: fixed; inset: var(--cb-top) var(--cb-right) var(--cb-bottom) var(--cb-left); z-index: 2147483645; visibility: visible !important;
   display: grid; grid-template-rows: var(--cb-header-height) 6.5% minmax(0, 1fr) var(--cb-actions-height); background: var(--cb-bar);
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
 }
@@ -100,7 +100,7 @@ ${cableButtonStripCss()}
         const isOn = isHighlighted && index === slot;
         const cell = node('span', 'delve-cablebox-keybindings-key' + (isOn ? ' delve-cablebox-keybindings-key--on' : ''),
           isOn && capturing ? 'Press a key' : key ? cableKeyLabel(key) : 'None');
-        return cableMouseTarget(cell, { point: () => point(rowIndex, index) });
+        return cableMouseTarget(cell, { point: () => point(rowIndex, index), highlightsFirst: true });
       });
       return node('div', 'delve-cablebox-keybindings-row', node('span', '', action.name), ...cells);
     }
@@ -171,5 +171,5 @@ ${cableButtonStripCss()}
       else if (name === 'Delete' && rows.isInRows()) message = keys.clear(selectedAction().id, slot);
       render();
     }
-    return { open, close, isOpen, isCapturing, capture, key };
+    return { open, close, isOpen, isCapturing, hasPages: () => rows.hasPages(), capture, key };
   }

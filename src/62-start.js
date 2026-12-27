@@ -223,7 +223,4 @@
   // Every second: the 24-hour clock.
   setInterval(ensureClock24, 1000);
   ensureButtons();
-  if (typeof GM_xmlhttpRequest === 'function' && VERSION_RE.test(installedVersion)) {
-    checkForUpdate();
-    setInterval(checkForUpdate, UPDATE_EVERY_MS);
-  } else console.warn('[delve] GM_xmlhttpRequest or script version not available; update check unavailable');
+  updateCheck.start();

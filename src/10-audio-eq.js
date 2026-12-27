@@ -1,5 +1,5 @@
   // ---------------------------------------------------------------------------
-  // Audio: equalizer. Five filters between the volume boost and the hiss shelf; a band at 0 dB passes the sound unchanged,
+  // Audio: equalizer. Five filters between the volume boost and hiss reduction; a band at 0 dB passes the sound unchanged,
   // as do all bands with Audio tweaks off. Bands and saved values are in EQ_BANDS (settings).
   // ---------------------------------------------------------------------------
   const EQ_PEAKING_Q = 0.9;   // about an octave and a half wide
@@ -88,7 +88,7 @@
 
   function syncEqualizerControls(panel) {
     const preset = activePresetName();
-    panel.querySelector('[data-eq-head]').setAttribute('aria-expanded', String(equalizerOpen));
+    panel.querySelector('[data-eq-head]').setAttribute('aria-expanded', String(equalizerOpen && !panel.hidden));   // a closed panel must not say so, see syncCrtGroups()
     panel.querySelector('[data-eq-body]').hidden = !equalizerOpen;
     panel.querySelector('.delve-eq-preset-name').textContent = preset || 'Custom';
     panel.querySelectorAll('[data-eq-preset]').forEach(button => {
