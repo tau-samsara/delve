@@ -2,9 +2,10 @@
   // Cable box channel banner: an Xfinity-style band across the bottom of the window for Banner Time when the box opens
   // and on each channel change. Program details come from the site's own (hidden) now-playing info; during the site's ad breaks
   // it shows the next program, whose description is looked up on data.spelunkr.tv, as the icons are for either.
+  // Its band of program lines is also the information panel's (993).
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableBanner(schedule, keyLines, favorites, seriesTitles, screenTimes) {
+  function startCableBanner(schedule, keyLines, favorites, seriesTitles, screenTimes, beforeShow) {
     const MESSAGE_MS = 5000;
     const REFRESH_MS = 250;   // the clock ticks, late program info fills in, and the tape is watched for
     const BANNER_CSS = `
@@ -34,48 +35,49 @@
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
 }
 .delve-cablebox-banner-keys { padding: calc(var(--u) * 1.8) var(--cb-text-left) calc(var(--u) * 2.6); font-size: var(--cb-size-hint); }
-.delve-cablebox-banner-expanded .delve-cablebox-banner-title { white-space: normal; overflow: visible; }
-.delve-cablebox-banner-expanded .delve-cablebox-banner-desc { display: block; overflow: visible; }
-.delve-cablebox-banner-expanded .delve-cablebox-banner-top { padding-block: calc(var(--u) * 1.6); }
 `;
 
-    let banner = null, keysText, titleText, channelText, clockText, slotText, icons, lockIcon, descText;
+    const node = (tag, className, ...content) => {
+      const element = document.createElement(tag);
+      element.className = className;
+      element.append(...content);
+      return element;
+    };
+    // The title, channel and clock over the time slot, icons and description, hidden until shown.
+    function createBand() {
+      const band = {
+        title: node('span', 'delve-cablebox-banner-title'),
+        channel: node('span', 'delve-cablebox-banner-channel'),
+        clock: node('span', 'delve-cablebox-banner-clock'),
+        slot: node('span', 'delve-cablebox-banner-slot'),
+        icons: createCableProgramIcons('delve-cablebox-banner-icons'),
+        lock: cableLockIcon('delve-cablebox-banner-lock'),
+        desc: node('div', 'delve-cablebox-banner-desc'),
+      };
+      band.icons.element.append(band.lock);
+      band.element = node('div', 'delve-cablebox-banner',
+        node('div', 'delve-cablebox-banner-top', band.title, band.channel, band.clock),
+        node('div', 'delve-cablebox-banner-body', node('div', 'delve-cablebox-banner-slot-line', band.slot, band.icons.element), band.desc));
+      band.element.hidden = true;
+      return band;
+    }
+    let banner = null, keysText;
     function ensureBanner() {
       if (banner || !document.body) return banner;
       const style = document.createElement('style');
       style.textContent = BANNER_CSS;
       root.appendChild(style);
-      const line = className => { const node = document.createElement('div'); node.className = className; return node; };
-      const top = line('delve-cablebox-banner-top');
-      titleText = document.createElement('span');
-      titleText.className = 'delve-cablebox-banner-title';
-      channelText = document.createElement('span');
-      channelText.className = 'delve-cablebox-banner-channel';
-      clockText = document.createElement('span');
-      clockText.className = 'delve-cablebox-banner-clock';
-      top.append(titleText, channelText, clockText);
-      slotText = document.createElement('span');
-      slotText.className = 'delve-cablebox-banner-slot';
-      icons = createCableProgramIcons('delve-cablebox-banner-icons');
-      lockIcon = cableLockIcon('delve-cablebox-banner-lock');
-      icons.element.append(lockIcon);
-      const slotLine = line('delve-cablebox-banner-slot-line');
-      slotLine.append(slotText, icons.element);
-      descText = line('delve-cablebox-banner-desc');
-      banner = line('delve-cablebox-banner');
-      banner.hidden = true;
-      const body = line('delve-cablebox-banner-body');
-      body.append(slotLine, descText);
-      keysText = line('delve-cablebox-banner-keys');
-      banner.append(top, body, keysText);
-      document.body.appendChild(banner);
+      banner = createBand();
+      keysText = node('div', 'delve-cablebox-banner-keys');
+      banner.element.append(keysText);
+      document.body.appendChild(banner.element);
       return banner;
     }
 
     const clockTime = cableClockTime;
     const textOf = (scope, selector) => {
-      const node = scope.querySelector(selector);
-      return node ? node.textContent.trim() : '';
+      const element = scope.querySelector(selector);
+      return element ? element.textContent.trim() : '';
     };
     // The site's "3:05 PM" or "15:05", on the day of `after` or the next.
     function siteTime(text, after) {
@@ -105,7 +107,7 @@
       const slot = start && end ? cableTimeSlot(start, end) : '';
       const details = schedule.programDetails(channel, title);
       const series = seriesTitles.shown(channel, title);
-      return { title: series.title, lead: series.lead, year, slot, description: textOf(info, '.player-info-desc'), details };
+      return { listedTitle: title, title: series.title, lead: series.lead, year, slot, description: textOf(info, '.player-info-desc'), details };
     }
 
     // During an ad break: the site's first UP NEXT program, with its details once looked up.
@@ -120,12 +122,11 @@
       const details = schedule.programDetails(channel, title);
       const series = seriesTitles.shown(channel, title);
       return {
-        title: 'Up Next: ' + series.title, lead: series.lead, year: details ? details.year : '',
+        listedTitle: title, title: 'Up Next: ' + series.title, lead: series.lead, year: details ? details.year : '',
         slot: start ? 'Starts at ' + clockTime(start) : '', description: details ? details.description : '', details,
       };
     }
 
-    const showKeyHint = action => keysText.replaceChildren(...keyLines.drawHint([action, ['banner'], 'middle']));
     let shownChannel = null, hideTimer = 0, refreshTimer = 0;
     // Banner Time counts from when the tape plays; after a channel change, the new channel's tape.
     let waitingForTape = false, waitingForNewTape = false, srcAtShow = null;
@@ -138,45 +139,40 @@
       return !waitingForNewTape && !wrap.classList.contains('switching') && !video.paused && video.readyState >= 3;
     }
     function tick() {
-      fill();
+      fillBand(banner, shownChannel);
       if (waitingForTape && tapePlaying()) {
         waitingForTape = false;
         const showMs = screenTimes.bannerMs();
         if (showMs !== Infinity) hideTimer = setTimeout(hide, showMs);
       }
     }
-    function fill() {
-      const number = cableChannelNumber(shownChannel);
-      channelText.textContent = number + ' ' + shownChannel.name;
-      if (favorites.has(shownChannel.id)) channelText.append(cableHeartMark('delve-cablebox-banner-heart'));
-      clockText.textContent = cableTimeNow();
-      const program = siteProgram(shownChannel) || siteNextProgram(shownChannel);
-      titleText.textContent = program ? program.title : '';
-      slotText.textContent = program ? program.slot : '';
-      icons.show(program && program.details);
-      lockIcon.toggleAttribute('hidden', !(program && program.details && program.details.locked));
-      descText.textContent = program ? cableYearAndDescription(program.lead, program.year, program.description) : '';
+    // Returns the program it shows, or null.
+    function fillBand(band, channel) {
+      band.channel.textContent = cableChannelNumber(channel) + ' ' + channel.name;
+      if (favorites.has(channel.id)) band.channel.append(cableHeartMark('delve-cablebox-banner-heart'));
+      band.clock.textContent = cableTimeNow();
+      const program = siteProgram(channel) || siteNextProgram(channel);
+      band.title.textContent = program ? program.title : '';
+      band.slot.textContent = program ? program.slot : '';
+      band.icons.show(program && program.details);
+      band.lock.toggleAttribute('hidden', !(program && program.details && program.details.locked));
+      band.desc.textContent = program ? cableYearAndDescription(program.lead, program.year, program.description) : '';
+      return program;
     }
+    const isOpen = () => !!banner && !banner.element.hidden;
+    const showsProgram = () => isOpen() && !!shownChannel;   // not a typed number or a message
     function hide() {
       clearTimeout(hideTimer);
       clearInterval(refreshTimer);
       shownChannel = null;
-      if (banner) banner.hidden = true;
-    }
-    // Stays until the next key: INFO again hides it, a channel change shows the normal banner.
-    function expand() {
-      clearTimeout(hideTimer);
-      waitingForTape = false;
-      banner.classList.add('delve-cablebox-banner-expanded');
-      showKeyHint('Close Banner');
+      if (banner) banner.element.hidden = true;
     }
     function show(channel, channelChanged) {
       if (!ensureBanner()) return;
+      beforeShow();
       shownChannel = channel;
-      fill();
-      banner.classList.remove('delve-cablebox-banner-expanded');
-      showKeyHint('Expand Banner');
-      banner.hidden = false;
+      keysText.replaceChildren(...keyLines.drawHint(['More Information', ['banner'], 'middle']));
+      banner.element.hidden = false;
       clearTimeout(hideTimer);
       clearInterval(refreshTimer);
       const video = document.querySelector('.stage-video');
@@ -186,29 +182,23 @@
       tick();
       refreshTimer = setInterval(tick, REFRESH_MS);
     }
-    // INFO: banner hidden shows it, banner showing expands it, expanded hides it.
-    function info(channel) {
-      if (!banner || banner.hidden || !shownChannel) show(channel);
-      else if (!banner.classList.contains('delve-cablebox-banner-expanded')) expand();
-      else hide();
-    }
     // A channel number being typed, or one with no channel.
     function showInput(number, message) {
       if (!ensureBanner()) return;
+      beforeShow();
       hide();
-      banner.classList.remove('delve-cablebox-banner-expanded');
-      channelText.textContent = number;
-      titleText.textContent = message;
-      clockText.textContent = cableTimeNow();
-      slotText.textContent = descText.textContent = '';
-      icons.show(null);
+      banner.channel.textContent = number;
+      banner.title.textContent = message;
+      banner.clock.textContent = cableTimeNow();
+      banner.slot.textContent = banner.desc.textContent = '';
+      banner.icons.show(null);
       keysText.textContent = '\u00A0';   // keeps the line's height
-      banner.hidden = false;
+      banner.element.hidden = false;
     }
     function showMessage(channel, message) {
       showInput(cableChannelNumber(channel) + ' ' + channel.name, message);
       hideTimer = setTimeout(hide, MESSAGE_MS);
     }
-    return { show, info, hide, showInput, showMessage };
+    return { show, hide, isOpen, showsProgram, showInput, showMessage, createBand, fillBand };
   }
 

@@ -75,6 +75,8 @@
 .delve-cablebox-guide-heart { width: 0.75em; height: 0.75em; margin-left: 0.3em; }
 .delve-cablebox-guide-blank { background: var(--cb-bar); margin-bottom: calc(var(--cb-line-width) * -1); }   /* below the last of fewer channels than rows, over the bottom line */
 .delve-cablebox-guide-end { background: var(--cb-program); }
+.delve-cablebox-guide-rows:has(> .delve-cablebox-guide-empty) { background: var(--cb-bar); }
+.delve-cablebox-guide-empty { grid-row: 1 / -1; align-self: center; padding: 0 calc(var(--u) * 8); text-align: center; line-height: 1.3; }
 `;
 
     const clockTime = cableClockTime;

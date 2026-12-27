@@ -77,15 +77,17 @@
       });
       line.replaceChildren(...shown, ...allKeys, ...(hasMore ? [cableMouseTarget(cableMoreIcon(), { press: turnPage })] : []));
     }
-    // The guides' keys. hintIfRoom is left out where the line is too narrow for it.
-    function drawGuideKeys(line, { hintIfRoom, hasPages }) {
-      const hints = [['Move', ['up', 'left', 'down', 'right']], ['Watch', ['select'], 'left'], ['Information', ['info'], 'middle']];
-      const drawHints = shown => draw(line, { hints: shown, escape: 'Close', hasPages });
-      drawHints([...hints, hintIfRoom]);
+    // The guides' keys. hintsIfRoom are left out, last first, where the line is too narrow for them.
+    function drawGuideKeys(line, { hints, hintsIfRoom, hasPages }) {
+      const drawWith = count => draw(line, { hints: [['Move', ['up', 'left', 'down', 'right']], ...hints, ...hintsIfRoom.slice(0, count)], escape: 'Close', hasPages });
       const rightOf = element => element.getBoundingClientRect().right;
-      const roomRight = rightOf(line) - parseFloat(getComputedStyle(line).paddingRight);
-      const isTooWide = rightOf(line.lastElementChild) > roomRight + 1;
-      if (isTooWide) drawHints(hints);
+      function isTooWide() {
+        const roomRight = rightOf(line) - parseFloat(getComputedStyle(line).paddingRight);
+        return rightOf(line.lastElementChild) > roomRight + 1;
+      }
+      let count = hintsIfRoom.length;
+      drawWith(count);
+      while (count > 0 && isTooWide()) drawWith(--count);
     }
     return { draw, drawGuideKeys, drawHint };
   }

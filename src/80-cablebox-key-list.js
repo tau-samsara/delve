@@ -4,7 +4,7 @@
   // ---------------------------------------------------------------------------
   // Each screen's lines: what a key does, then a key action's id (78) or, for a key that never changes, { always: its label },
   // then the mouse button that does the same (97).
-  function cableScreenKeys(menuHasPages) {
+  function cableScreenKeys({ menuHasPages, isOnMainMenu }) {
     const ESC = { always: 'Esc' }, DIGITS = { always: '0 to 9' };
     const VOLUME = [['Volume up', 'volumeUp'], ['Volume down', 'volumeDown'], ['Mute', 'mute']];
     const QUICK_MENU = ['Quick menu', 'quickMenu'], CLOSE = ['Close', ESC, 'right'];
@@ -12,17 +12,18 @@
     const MENU_PAGES = menuHasPages ? PAGES : [];
     const BUTTONS = [['Previous button', 'left'], ['Next button', 'right'], ['Press the button', 'select', 'left']];
     const GO_BACK = [['Go back', ESC, 'right'], QUICK_MENU, ...VOLUME];
-    const guideKeys = [['Previous channel', 'up'], ['Next channel', 'down'], ['Earlier / channel', 'left'], ['Later', 'right'], ...PAGES,
-      ['Jump to a channel', DIGITS], ['Watch', 'select', 'left'], ['Information', 'info', 'middle']];
+    const guideMoves = [['Previous channel', 'up'], ['Next channel', 'down'], ['Earlier / channel', 'left'], ['Later', 'right'], ...PAGES,
+      ['Jump to a channel', DIGITS]];
     return {
-      watching: { name: 'Watching', lines: [['Channel up', 'channelUp', 'wheel'], ['Channel down', 'channelDown', 'wheel'], ['Type a channel', DIGITS], ['Mini-guide', 'miniGuide'],
-        ['Guide', 'guide'], ['Banner', 'banner', 'middle'], ['Close the banner', ESC, 'right'], ['Next favorite', 'nextFavorite'], ['Last channel', 'lastChannel'], ['Pause / play', 'pause'], ['Back 15 seconds', 'rewind'],
+      watching: { name: 'Watching', lines: [['Channel up', 'channelUp', 'wheel'], ['Channel down', 'channelDown', 'wheel'], ['Type a channel', DIGITS], ['Hide banner / mini-guide', 'miniGuide'],
+        ['Guide', 'guide'], ['Banner / information', 'banner', 'middle'], ['Close the banner', ESC, 'right'], ['Next favorite', 'nextFavorite'], ['Last channel', 'lastChannel'], ['Pause / play', 'pause'], ['Back 15 seconds', 'rewind'],
         ['Forward 15 seconds', 'forward'], ['Go to start', 'start'], ['Go to live', 'live'], ['Hold level', 'holdLevel'], ['Subtitles', 'subtitles'], ['Send reactions', 'react'], ['Quick menu', 'quickMenu', 'left'], ...VOLUME] },
-      guide: { name: 'Guide', lines: [...guideKeys, ['Favorites / all', 'favorites'], CLOSE, QUICK_MENU, ...VOLUME] },
-      miniGuide: { name: 'Mini-Guide', lines: [...guideKeys, ['Full guide', 'guide'], CLOSE, QUICK_MENU, ...VOLUME] },
+      guide: { name: 'Guide', lines: [...guideMoves, ['Watch', 'select', 'left'], ['Information', 'info', 'middle'], ['Favorites / all', 'favorites'], ['Listings by channel', 'guide'], CLOSE, QUICK_MENU, ...VOLUME] },
+      miniGuide: { name: 'Mini-Guide', lines: [...guideMoves, ['Open the program', 'select', 'left'], ['Information', 'info', 'middle'], ['Favorites / all', 'favorites'], ['Full guide', 'guide'], CLOSE, QUICK_MENU, ...VOLUME] },
+      infoPanel: { name: 'Information', lines: [...BUTTONS, ['Channel up', 'channelUp', 'wheel'], ['Channel down', 'channelDown', 'wheel'], ['Close the panel', 'banner', 'middle'], CLOSE, QUICK_MENU, ...VOLUME] },
       reactions: { name: 'Reactions', lines: [['Previous reaction', 'left'], ['Next reaction', 'right'], ['Send', 'select', 'left'], CLOSE, QUICK_MENU, ...VOLUME] },
-      quickMenu: { name: 'Quick Menu', lines: [...BUTTONS, CLOSE, ...VOLUME] },
-      menu: { name: 'Menu', lines: [['Button above', 'up'], ['Button below', 'down'], ...BUTTONS, ...MENU_PAGES, ...GO_BACK] },
+      quickMenu: { name: 'Quick Menu', lines: [...BUTTONS, ['Main Menu', 'quickMenu'], CLOSE, ...VOLUME] },
+      menu: { name: 'Menu', lines: [['Button above', 'up'], ['Button below', 'down'], ...BUTTONS, ...MENU_PAGES, ...(isOnMainMenu ? [CLOSE, ['Close the menu', 'quickMenu'], ...VOLUME] : GO_BACK)] },
       settings: { name: 'Setup', lines: [['Previous setting', 'up'], ['Next setting', 'down'], ['Previous value', 'left', 'left'], ['Next value', 'right', 'left'], ...MENU_PAGES, ...GO_BACK] },
       settingsWithButton: { name: 'Setup', lines: [['Previous setting', 'up'], ['Next setting', 'down'], ['Previous value', 'left', 'left'], ['Next value', 'right', 'left'],
         ['Press the button', 'select', 'left'], ...MENU_PAGES, ...GO_BACK] },
@@ -31,7 +32,7 @@
       series: { name: 'Series Information', lines: [['Previous episode', 'up'], ['Next episode', 'down'], ...PAGES, ['Open the episode', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
       airtimes: { name: 'Other Airtimes', lines: [['Previous showing', 'up'], ['Next showing', 'down'], ...PAGES, ['Open the showing', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
       channelList: { name: 'TV Listings By Channel', lines: [['Previous program', 'up'], ['Next program', 'down'], ['Previous channel', 'left', 'left'], ['Next channel', 'right', 'left'],
-        ...PAGES, ['Jump to a channel', DIGITS], ['Open the program', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
+        ...PAGES, ['Jump to a channel', DIGITS], ['Open the program', 'select', 'left'], ['Information', 'info'], ['Grid guide', 'guide'], ...GO_BACK] },
       favoritesSetup: { name: 'Favorite Lists Setup', lines: [['Previous channel', 'up'], ['Next channel', 'down'], ['Previous sort', 'left', 'left'], ['Next sort', 'right', 'left'],
         ...PAGES, ['Jump to a channel', DIGITS], ['Add or remove', 'select', 'left'], ...GO_BACK] },
       keybindings: { name: 'Keybindings Page', lines: [['Previous action', 'up'], ['Next action', 'down'], ['Primary / previous', 'left'], ['Secondary / next', 'right'],
@@ -40,7 +41,7 @@
         ['Press / open', 'select', 'left'], ['Information', 'info'], ['Delete a character', { always: 'Backspace' }], ['Go back', ESC, 'right'], QUICK_MENU] },
     };
   }
-  function startCableKeyList({ keys, mouseInput, currentScreen, menuHasPages }) {
+  function startCableKeyList({ keys, mouseInput, currentScreen, mainMenu }) {
     const KEY_LIST_CSS = `
 .delve-cablebox-key-list {
   --u: var(--cb-u);
@@ -77,7 +78,7 @@
         box = node('delve-cablebox-key-list');
         document.body.appendChild(box);
       }
-      const { name, lines } = cableScreenKeys(menuHasPages())[currentScreen()];
+      const { name, lines } = cableScreenKeys({ menuHasPages: mainMenu.hasPages(), isOnMainMenu: mainMenu.isOnFirstPage() })[currentScreen()];
       const mouseIcons = button => (button && mouseInput.isOn() ? [cableMouseIcon(button)] : []);
       const shown = lines.filter(([, key, mouseButton]) => labels(key) || mouseIcons(mouseButton).length);
       const list = node('delve-cablebox-key-list-lines', ...shown.map(([does, key, mouseButton]) =>

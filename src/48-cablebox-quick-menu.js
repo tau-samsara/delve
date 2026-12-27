@@ -124,7 +124,7 @@
     function key(name) {
       if (name === 'Escape') close();
       else if (name === 'ArrowLeft' || name === 'ArrowRight') {
-        selected = Math.max(0, Math.min(shownButtons.length - 1, selected + (name === 'ArrowRight' ? 1 : -1)));
+        selected = (selected + (name === 'ArrowRight' ? 1 : -1) + shownButtons.length) % shownButtons.length;
         render();
       } else if (name === 'Enter') {
         close();

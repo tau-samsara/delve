@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box mouse: pointing highlights, a click selects, a right-click goes back, a middle-click opens
-  // information (the banner while watching), and the wheel turns pages or changes the channel. The screens mark what can be clicked with cableMouseTarget.
+  // information (the banner, then the information panel, while watching), and the wheel turns pages or changes the channel. The screens mark what can be clicked with cableMouseTarget.
   // With Mouse Input off (the default) none of that happens and the browser's own mouse works: links, selecting text, its right-click menu.
   // Fingers are taken by 98's touch input, whether Mouse Input is on or not.
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
@@ -28,9 +28,9 @@
       }],
     };
   }
-  function startCableMouse({ touchBar, mouseInput, sleepTimer, turnSoundOn, waitsForSound, currentScreen, pressKey, openQuickMenu, showBanner, hideBanner, changeChannel, cancelChannelInput, miniGuide, keybindings, titleSearch, turnPage }) {
+  function startCableMouse({ touchBar, mouseInput, sleepTimer, turnSoundOn, waitsForSound, currentScreen, pressKey, openQuickMenu, pressInfo, hideBanner, changeChannel, cancelChannelInput, miniGuide, keybindings, titleSearch, turnPage }) {
     // Screens that leave others in view around them: a click outside closes them, except a reminder's notice.
-    const BOXES = { keyList: '.delve-cablebox-key-list', quickMenu: '.delve-cablebox-quick', reactions: '.delve-cablebox-react', miniGuide: '.delve-cablebox-mini',
+    const BOXES = { keyList: '.delve-cablebox-key-list', quickMenu: '.delve-cablebox-quick', reactions: '.delve-cablebox-react', infoPanel: '.delve-cablebox-info-panel', miniGuide: '.delve-cablebox-mini',
       reminderChoice: '.delve-cablebox-reminder', reminderNotice: '.delve-cablebox-reminder' };
     const HIGHLIGHTED = '[class*="--on"]';
     const NOTCH = 50, NOTCH_GAP_MS = 300, CHANNEL_WAIT_MS = 300;
@@ -42,6 +42,7 @@
       while (element && !element.delveMouse) element = element.parentElement;
       return element && (!box || element.closest(box)) ? element : null;
     }
+    const isWatching = screen => screen === 'watching' || screen === 'infoPanel';
     const isHighlighted = element => element.matches(HIGHLIGHTED) || !!element.querySelector(HIGHLIGHTED);
 
     // Browsers also send mousemove when the page changes under a still mouse.
@@ -73,10 +74,10 @@
         else pressKey(action);
       } else if (BOXES[screen] && screen !== 'reminderNotice' && !pressed.closest(BOXES[screen])) pressKey('Escape');
     }
-    // Middle-click: the banner while watching, or the information of a program or channel in the guides.
+    // Middle-click: the banner or the information panel while watching, or the information of a program or channel in the guides.
     function openInfo(event) {
       const screen = currentScreen(), element = targetAt(event.target);
-      if (screen === 'watching') { cancelChannelInput(); showBanner(); return; }
+      if (isWatching(screen)) { cancelChannelInput(); pressInfo(); return; }
       if ((screen !== 'guide' && screen !== 'miniGuide') || !element || !element.delveMouse.point) return;
       cancelChannelInput();
       element.delveMouse.point();
@@ -107,7 +108,7 @@
       const isGuide = screen === 'guide' || screen === 'miniGuide';
       if (['keyList', 'quickMenu', 'reactions', 'reminderChoice', 'reminderNotice'].includes(screen) || (isSideways && !isGuide)) return;
       if (miniGuide.isOpen()) miniGuide.keepOpen();
-      if (screen === 'watching') {
+      if (isWatching(screen)) {
         if (Date.now() - channelChangedAt < CHANNEL_WAIT_MS) return;
         channelChangedAt = Date.now();
         cancelChannelInput();

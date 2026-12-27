@@ -4,6 +4,21 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.25] - 2026-12-27
+
+### Added
+
+- Cable box: an information panel over the picture, opened with Q while the channel banner is up. It shows the whole description and has buttons for Other Airtimes, Series Information, Favorites, the Internet Archive and IMDb where they apply. It replaces the expanded banner.
+- Cable box: G in the guide opens TV Listings By Channel on the highlighted channel, and G there returns to the guide.
+- Cable box: F in the mini-guide switches between all channels and your favorites.
+
+### Changed
+
+- Cable box: E closes the channel banner while it is up, and opens the mini-guide otherwise. While you type a channel number, E tunes it, as Enter does.
+- Cable box: E in the mini-guide opens the program's information instead of tuning. Watch there tunes a program that is on.
+- Cable box: Tab in the quick menu opens the Main Menu, and Tab on the Main Menu closes it.
+- Cable box: left and right loop around at the ends of the quick menu.
+
 ## [1.0.24] - 2026-12-27
 
 ### Fixed

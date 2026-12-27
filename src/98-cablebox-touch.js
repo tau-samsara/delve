@@ -59,8 +59,9 @@ ${TOUCH} .delve-cablebox-main-setting > span:not(:first-child) { padding: 0 calc
     const LABELS = { back: 'Back', menu: 'Menu', guide: 'Guide', info: 'Info', channelDown: 'Ch \u2212', channelUp: 'Ch +', previousPage: 'Page \u25b2', nextPage: 'Page \u25bc' };
     const PAGES = ['previousPage', 'nextPage'];
     const LIST = ['back', 'menu', 'info', ...PAGES], MENU = ['back', 'menu', 'guide', ...PAGES];
+    const WATCHING = ['menu', 'guide', 'info', 'channelDown', 'channelUp'];
     const SCREENS = {
-      watching: ['menu', 'guide', 'info', 'channelDown', 'channelUp'],
+      watching: WATCHING, infoPanel: WATCHING,
       guide: LIST, channelList: LIST, titleSearch: LIST, airtimes: LIST, series: LIST, marathon: LIST,
       menu: MENU, settings: MENU, settingsWithButton: MENU, favoritesSetup: MENU, keybindings: MENU, program: MENU,
     };

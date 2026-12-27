@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box List by Channel (TV Listings By Channel on the Main Menu): one channel's programs for the next 24 hours, a row
-  // each, under the guide's program panel and picture. It opens over the Main Menu, or from a
+  // each, under the guide's program panel and picture. It opens over the Main Menu, over the guide with the Guide key, or from a
   // channel's own screen.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
@@ -223,7 +223,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot {
       } else if ((name === 'Enter' || name === 'Info') && programs[selected]) showInfo(channel, programs[selected]);
     }
     schedule.onUpdate(refresh);
-    return { open, close, isOpen, highlight: showChannel, hasPages: () => programs.length > ROWS, turnPage, key };
+    return { open, close, isOpen, highlight: showChannel, shownChannel: () => channel, hasPages: () => programs.length > ROWS, turnPage, key };
   }
   // A start time and a title: a row here and in a marathon's line-up.
   function cableListRowCss() {

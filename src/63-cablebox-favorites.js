@@ -25,6 +25,11 @@
     }
     return { has, toggle };
   }
+  // The heart button's label.
+  function cableFavoriteLabel(favorites, channel) {
+    const channelName = channel.name || 'channel ' + cableChannelNumber(channel);
+    return favorites.has(channel.id) ? 'Remove ' + channelName + ' from favorites' : 'Add ' + channelName + ' to favorites';
+  }
   // The heart, on a 24-unit square.
   function cableHeartPath() {
     return 'M12 20s-8-4.6-8-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 8 2.4C20 15.4 12 20 12 20z';

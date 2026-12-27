@@ -1,9 +1,10 @@
   // ---------------------------------------------------------------------------
   // Cable box mini-guide: the guide's time row and two channel rows (four at single height) and a key line along the
-  // bottom while the channel keeps playing. It closes after Mini-Guide Time without a key. Keys come from 14-cablebox.js.
+  // bottom while the channel keeps playing. Select opens the highlighted program's information; the Favorites key switches
+  // between all channels and favorites. It closes after Mini-Guide Time without a key. Keys come from 14-cablebox.js.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableMiniGuide({ schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, keyLines, screenTimes, watch, showInfo, isCovered }) {
+  function startCableMiniGuide({ schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, keyLines, screenTimes, showInfo, isCovered }) {
     const ROWS = 2;
     const TICK_MS = 1000;
     const MINI_CSS = `
@@ -17,7 +18,10 @@
 .delve-cablebox-mini[hidden], html:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) .delve-cablebox-mini { display: none; }
 `;
 
-    const rows = createCableGuideRows({ doubleRowCount: ROWS, guideSetup, schedule, seriesTitles, visibleChannels, currentChannelId, favorites, hasReminder, onDetails: render });
+    let favoritesOnly = false;
+    const listedChannels = () => (favoritesOnly ? visibleChannels().filter(channel => favorites.has(channel.id)) : visibleChannels());
+    const noFavorites = () => favoritesOnly && visibleChannels().length > 0 && !listedChannels().length;
+    const rows = createCableGuideRows({ doubleRowCount: ROWS, guideSetup, schedule, seriesTitles, visibleChannels: listedChannels, currentChannelId, favorites, hasReminder, onDetails: render });
     let strip = null, keyLine = null, idleSince = 0, tickTimer = 0;
     function ensureStrip() {
       if (strip || !document.body) return strip;
@@ -40,7 +44,14 @@
     function render() {
       if (!isOpen()) return;
       rows.render();
-      keyLines.drawGuideKeys(keyLine, { hintIfRoom: ['Full Guide', ['guide']], hasPages: rows.hasPages() });
+      const switchList = [favoritesOnly ? 'All Channels' : 'Favorites', ['favorites']], fullGuide = ['Full Guide', ['guide']];
+      if (noFavorites()) {
+        const message = document.createElement('div');
+        message.className = 'delve-cablebox-guide-empty';
+        message.textContent = 'No favorite channels';
+        rows.list.replaceChildren(message);
+        keyLines.draw(keyLine, { hints: [switchList, fullGuide], escape: 'Close' });
+      } else keyLines.drawGuideKeys(keyLine, { hints: [['Information', ['select'], 'left']], hintsIfRoom: [switchList, fullGuide], hasPages: rows.hasPages() });
     }
     function tick() {
       if (isCovered()) keepOpen();
@@ -50,6 +61,7 @@
     // Does nothing until the channels and listings are in.
     function open() {
       if (!ensureStrip()) return false;
+      favoritesOnly = false;
       rows.startNow();
       if (rows.isLoading()) return false;
       strip.hidden = false;
@@ -69,17 +81,28 @@
       render();
     }
 
+    // After the program screen, where a favorite can be removed.
+    function refreshChannels() {
+      if (!isOpen() || rows.isLoading()) return;
+      rows.refreshChannels();
+      render();
+    }
+
     // True when the mini-guide used the key.
     function key(name) {
       const channel = rows.selectedChannel();
       if (name === 'Escape') close();
-      else if (name === 'Enter') { close(); watch(channel); }
-      else if (name === 'Info') showInfo(channel, rows.selectedProgram());
-      else if (rows.move(name)) render();
+      else if (name === 'Enter' || name === 'Info') {
+        if (channel) showInfo(channel, rows.selectedProgram());
+      } else if (name === 'Favorites') {
+        favoritesOnly = !favoritesOnly;
+        rows.changeList();
+        render();
+      } else if (rows.move(name)) render();
       else return false;
       return true;
     }
     schedule.onUpdate(render);
-    return { open, close, isOpen, keepOpen, highlight, key, render };
+    return { open, close, isOpen, keepOpen, listedChannels, highlight, refreshChannels, key, render };
   }
 

@@ -259,6 +259,7 @@
       if (menu) menu.hidden = true;
     }
     const isOpen = () => !!menu && !menu.hidden;
+    const isOnFirstPage = () => isOpen() && page === 'main';
 
     // A key while the menu is open: arrows move through the grid, Up and Down across sheets; Left and Right stay in the row.
     const MOVES = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS, ArrowDown: COLUMNS };
@@ -295,7 +296,7 @@
     const hasPages = () => PAGES[page].buttons.length > sheetSize();
     const hasButton = () => PAGES[page].buttons.some(button => button.press);
     const repeats = name => (name === 'ArrowLeft' || name === 'ArrowRight') && !!PAGES[page].buttons[selected].repeats;
-    return { open, openSubpage, close, isOpen, isSettingsPage, hasPages, hasButton, turnPage, repeats, key, render };
+    return { open, openSubpage, close, isOpen, isOnFirstPage, isSettingsPage, hasPages, hasButton, turnPage, repeats, key, render };
   }
   // Listing lines with a clock, on a 24-unit square.
   function cableListingsClockPath() {

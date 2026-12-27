@@ -48,7 +48,6 @@
 .delve-cablebox-guide-about-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* On a tall window the rows have room to keep a cut-off third title line out of view. */
 @media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-guide .delve-cablebox-guide-cell > span { line-height: 1.2; padding-bottom: 0; } }
-.delve-cablebox-guide-empty { grid-row: 1 / -1; align-self: center; padding: 0 calc(var(--u) * 8); text-align: center; line-height: 1.3; }
 /* Until the channels and listings are in: only the top bar and the time row. */
 .delve-cablebox-guide--loading .delve-cablebox-guide-rows { background: var(--cb-bar); }
 .delve-cablebox-guide--loading .delve-cablebox-guide-info > * { visibility: hidden; }
@@ -110,7 +109,7 @@
     function drawKeyLine() {
       const switchList = [favoritesOnly ? 'All Channels' : 'Favorites', ['favorites']];
       if (noFavorites()) keyLines.draw(parts.keys, { hints: [switchList], escape: 'Close' });
-      else keyLines.drawGuideKeys(parts.keys, { hintIfRoom: switchList, hasPages: rows.hasPages() });
+      else keyLines.drawGuideKeys(parts.keys, { hints: [['Watch', ['select'], 'left'], ['Information', ['info'], 'middle']], hintsIfRoom: [switchList], hasPages: rows.hasPages() });
     }
     function render() {
       if (!guide || guide.hidden) return;
@@ -203,6 +202,6 @@
       return true;
     }
     schedule.onUpdate(render);
-    return { open, close, isOpen, isLoading, hasPages: rows.hasPages, listedChannels, highlight, refreshChannels, key, render };
+    return { open, close, isOpen, isLoading, hasPages: rows.hasPages, listedChannels, selectedChannel, highlight, refreshChannels, key, render };
   }
 

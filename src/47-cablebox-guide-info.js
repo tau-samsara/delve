@@ -45,19 +45,6 @@
 ${cableMarathonCss()}
 ${cableSeriesInformationCss()}
 ${cableButtonStripCss()}`;
-    const SVG = 'http://www.w3.org/2000/svg';
-    const ICONS = {   // [tag, attributes] on a 24-unit square
-      back: [['path', { d: cableBackPath(), fill: 'currentColor', stroke: 'none' }]],
-      nextPage: [['path', { d: 'M2 7.5h20L12 17.5z', fill: 'currentColor', stroke: 'none' }]],
-      previousPage: [['path', { d: 'M2 16.5h20L12 6.5z', fill: 'currentColor', stroke: 'none' }]],
-      airtimes: [['path', { d: cableClockPath(), fill: 'currentColor', stroke: 'none' }]],
-      seriesInfo: [['path', { d: cableSeriesInfoPath(), fill: 'currentColor', stroke: 'none' }]],
-      listings: [['path', { d: cableListByChannelPath(), fill: 'currentColor', stroke: 'none' }]],
-      watch: [['path', { d: 'M1 12C4.8 7.9 8.3 6.2 12 6.2S19.2 7.9 23 12c-3.8 4.1-7.3 5.8-11 5.8S4.8 16.1 1 12zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z', fill: 'currentColor', 'fill-rule': 'evenodd', stroke: 'none' }]],
-      reminder: [['path', { d: cableBellPath(), fill: 'currentColor', stroke: 'none' }]],
-      favorite: [['path', { d: cableHeartPath(), fill: 'currentColor' }]],
-      ...cableLinkIcons(),
-    };
     let links = {}, hasSeries = false;   // the shown program's
     const ACTIONS = {
       back: { get label() { return shown.backLabel; }, press: () => leave() },
@@ -84,10 +71,7 @@ ${cableButtonStripCss()}`;
         press: () => reminders.toggle(shown.channel, shown.program),
       },
       favorite: {
-        get label() {
-          const { id, name } = shown.channel, channelName = name || 'channel ' + cableChannelNumber(shown.channel);
-          return favorites.has(id) ? 'Remove ' + channelName + ' from favorites' : 'Add ' + channelName + ' to favorites';
-        },
+        get label() { return cableFavoriteLabel(favorites, shown.channel); },
         press: () => { favorites.toggle(shown.channel.id); render(); },
       },
       ...cableLinkActions(() => links),
@@ -99,22 +83,6 @@ ${cableButtonStripCss()}`;
       if (text != null) element.textContent = text;
       return element;
     };
-    function icon(name) {
-      const svg = document.createElementNS(SVG, 'svg');
-      svg.setAttribute('viewBox', '0 0 24 24');
-      svg.setAttribute('fill', 'none');
-      svg.setAttribute('stroke', 'currentColor');
-      svg.setAttribute('stroke-width', '2.6');
-      svg.setAttribute('stroke-linecap', 'round');
-      svg.setAttribute('stroke-linejoin', 'round');
-      svg.setAttribute('aria-hidden', 'true');
-      for (const [tag, attributes] of ICONS[name]) {
-        const shape = document.createElementNS(SVG, tag);
-        for (const attribute in attributes) shape.setAttribute(attribute, attributes[attribute]);
-        svg.appendChild(shape);
-      }
-      return svg;
-    }
 
     let view = null, parts = null, shown = null, selected = 'back', refreshTimer = 0;
     function ensureView() {
@@ -203,7 +171,7 @@ ${cableButtonStripCss()}`;
       const onButtons = !lineup || !lineup.isInRows();
       parts.buttons.replaceChildren(...names.map(name => {
         const button = node('div', 'delve-cablebox-program-button' + (onButtons && name === selected ? ' delve-cablebox-program-button--on' : ''));
-        button.appendChild(icon(name));
+        button.appendChild(cableButtonIcon(name));
         return cableMouseTarget(button, { point: () => {
           if (lineup) lineup.leaveRows();
           selected = name;
@@ -280,9 +248,39 @@ ${cableButtonStripCss()}`;
         render();
       } else if (name === 'Enter') ACTIONS[selected].press();
     }
-    return { open, close, isOpen, showsMarathon, showsSeries, hasPages: () => !!shown && !!shown.lineup && shown.lineup.hasPages(), turnPage, key, render };
+    return { open, openSeries, close, isOpen, showsMarathon, showsSeries, hasPages: () => !!shown && !!shown.lineup && shown.lineup.hasPages(), turnPage, key, render };
   }
 
+  // An action button's icon, here and in the information panel (993).
+  function cableButtonIcon(name) {
+    const SVG = 'http://www.w3.org/2000/svg';
+    const ICONS = {   // [tag, attributes] on a 24-unit square
+      back: [['path', { d: cableBackPath(), fill: 'currentColor', stroke: 'none' }]],
+      nextPage: [['path', { d: 'M2 7.5h20L12 17.5z', fill: 'currentColor', stroke: 'none' }]],
+      previousPage: [['path', { d: 'M2 16.5h20L12 6.5z', fill: 'currentColor', stroke: 'none' }]],
+      airtimes: [['path', { d: cableClockPath(), fill: 'currentColor', stroke: 'none' }]],
+      seriesInfo: [['path', { d: cableSeriesInfoPath(), fill: 'currentColor', stroke: 'none' }]],
+      listings: [['path', { d: cableListByChannelPath(), fill: 'currentColor', stroke: 'none' }]],
+      watch: [['path', { d: 'M1 12C4.8 7.9 8.3 6.2 12 6.2S19.2 7.9 23 12c-3.8 4.1-7.3 5.8-11 5.8S4.8 16.1 1 12zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z', fill: 'currentColor', 'fill-rule': 'evenodd', stroke: 'none' }]],
+      reminder: [['path', { d: cableBellPath(), fill: 'currentColor', stroke: 'none' }]],
+      favorite: [['path', { d: cableHeartPath(), fill: 'currentColor' }]],
+      ...cableLinkIcons(),
+    };
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2.6');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    for (const [tag, attributes] of ICONS[name]) {
+      const shape = document.createElementNS(SVG, tag);
+      for (const attribute in attributes) shape.setAttribute(attribute, attributes[attribute]);
+      svg.appendChild(shape);
+    }
+    return svg;
+  }
   // The strip of action buttons under a program or a list, with the arrow for more rows.
   function cableButtonStripCss() {
     return `.delve-cablebox-program-more { position: absolute; left: max(50%, var(--u) * 80); top: calc(var(--u) * 6.15); transform: translate(-50%, -50%); }
