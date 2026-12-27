@@ -4,6 +4,17 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.23] - 2026-12-27
+
+### Changed
+
+- With Audio tweaks on, a video keeps playing what is already loaded while archive.org fails, and Delve keeps asking for the rest. Short failures no longer interrupt the picture.
+- If the loaded video runs out, the site shows its own tuning and PROGRAM UNAVAILABLE screens with the RETUNE button. The Cable box keeps trying by itself.
+
+### Fixed
+
+- With Audio tweaks on, a video no longer goes silent until the page is reloaded after archive.org fails or a file is missing.
+
 ## [1.0.22] - 2026-12-27
 
 ### Added

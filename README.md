@@ -225,10 +225,11 @@ All of these are remembered, and they apply to every channel: Delve does not res
 
 - **Faster channel changes.** Once a minute of the current video is loaded, Delve also loads the index (the part a video needs before it can start) of what is on now on the next channel, the previous channel and your favorite channels. This is usually 1 to 6 MB per channel, and can be over 30 MB for a very long tape. It loads one at a time, skips hidden channels, and checks for new programs every minute.
 - Other channels whose files store the index at the end (very large files) can take a little longer to start.
-- A failed request is retried twice. If a stream still can't be played this way, the site plays it as before, and the audio tweaks do nothing for that stream.
+- When requests to archive.org fail, the part already loaded (up to about a minute, sometimes more) plays on while Delve keeps trying, every three seconds after the first two tries. If it runs out, the site is told that the stream failed, as if its own had: it shows its tuning screen, tries again, and after about half a minute shows PROGRAM UNAVAILABLE with a RETUNE button. The Cable box hides those screens, so there Delve keeps trying by itself, with a frozen or black picture until the stream is back.
+- If the first stream after a page load can't be played this way, the site plays it as before, and the audio tweaks do nothing for that stream.
 - Once a stream has been swapped, switching Audio tweaks off keeps the swap until you reload the page, with the boost back at 100%.
 - Bumps and up-next cards join Delve's audio once the first stream has played, and stay in it until you reload (they pass unchanged with Audio tweaks off). Channels that play sound apart from the video (such as the music and projector hum on Vacation Slides) are handled the same way, and Leveling measures only the video and bumps. If one of these can't be loaded this way it plays as the site made it, without Audio tweaks. On iPhone and iPad the site already routes them itself, so Audio tweaks don't reach them there.
-- If a stream can't be swapped *after* another channel has already been, the browser plays it silent until you reload the page. When the cause is the connection (the download kept failing), Delve first tries the swap again up to three times, about three seconds apart, with the picture blank meanwhile, and only then gives up.
+- If a stream can't be swapped *after* another channel has already been, the browser plays it silent until you reload the page. This does not happen when the connection or archive.org's server fails, or when the file is missing.
 
 ### Watermark
 

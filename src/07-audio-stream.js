@@ -108,17 +108,8 @@
     };
     const fail = (reason, networkFailure) => {
       if (stopped) return;
-      const staleObjectUrl = objectUrl;
       stop();
       if (!networkFailure) tapeIndexes.delete(archiveFileKey(url));
-      if (networkFailure && audioGraph) {   // the graph would play the site's own stream as silence, so try the swap again first
-        if (swapRetries.url !== url) swapRetries = { url, count: 0 };
-        if (++swapRetries.count <= STREAM_SWAP_RETRIES) {
-          console.warn('[delve] ' + reason + '; trying the stream again (' + swapRetries.count + ' of ' + STREAM_SWAP_RETRIES + ')');
-          setTimeout(() => { if (video.src === staleObjectUrl && !audioStreamUrl) startAudioStream(video, url); }, STREAM_SWAP_RETRY_DELAY_MS);
-          return;
-        }
-      }
       console.warn('[delve] ' + reason + '; Audio tweaks unavailable for this stream');
       audioSkippedUrl = url;
       video.src = url;
@@ -154,10 +145,33 @@
       }, 100);
     };
 
-    const retryChunk = reason => {
+    // Chrome pauses a video whose stream fails, and the site would take that for the viewer's pause and not start it again.
+    const hidePauseUntilReload = () => {
+      const hidePause = event => event.stopImmediatePropagation();
+      video.addEventListener('pause', hidePause, true);
+      video.addEventListener('emptied', () => video.removeEventListener('pause', hidePause, true), { once: true });
+    };
+    // Ends the stream with a network error, which the site answers as it does for its own stream: it tries again, changes servers or shows PROGRAM UNAVAILABLE.
+    const failLikeSiteStream = reason => {
+      stop();
+      console.warn('[delve] ' + reason + '; reported to the site as a stream error');
+      hidePauseUntilReload();
+      mediaSource.endOfStream('network');
+    };
+    // The Cable box hides the site's message and RETUNE button, so there Delve goes on trying unless the file is missing.
+    const shouldTellSite = isFileMissing => {
+      const hasPlayedOut = video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA;
+      const canEndStream = mediaSource.readyState === 'open' && !Object.values(sourceBuffers).some(buffer => buffer.updating);
+      return hasPlayedOut && canEndStream && (isFileMissing || !root.classList.contains('delve-cablebox'));
+    };
+    const retryChunk = (reason, isFileMissing = false) => {
       index.end = 0;   // the rest of the index is then read in pieces
-      if (++failedRequests > STREAM_RETRIES) { fail(reason, true); return; }
-      const timer = setTimeout(() => { request = null; fetchNextChunk(); }, STREAM_RETRY_DELAY_MS);
+      failedRequests++;
+      const quickRetriesUsed = failedRequests > STREAM_RETRIES;
+      if (quickRetriesUsed && !audioGraph) { fail(reason, true); return; }   // later the site's own stream would be silent
+      if (quickRetriesUsed && shouldTellSite(isFileMissing)) { failLikeSiteStream(reason); return; }
+      if (failedRequests === STREAM_RETRIES + 1) console.warn('[delve] ' + reason + '; still trying');
+      const timer = setTimeout(() => { request = null; fetchNextChunk(); }, quickRetriesUsed ? STREAM_SLOW_RETRY_DELAY_MS : STREAM_RETRY_DELAY_MS);
       request = { abort: () => clearTimeout(timer) };   // holds off new requests while waiting
     };
 
@@ -184,7 +198,7 @@
           if (id !== requestId) return;
           request = null;
           const total = sizeOfRangedFile(response);
-          if (!total) { retryChunk('stream request returned HTTP ' + response.status + ' instead of a byte range'); return; }
+          if (!total) { retryChunk('stream request returned HTTP ' + response.status + ' instead of a byte range', [403, 404].includes(response.status)); return; }
           fileSize = total;
           const data = response.response;
           if (!data || !data.byteLength) { retryChunk('stream returned no data'); return; }
@@ -298,7 +312,7 @@
     // The site jumps to the live position on loadedmetadata, and onSeeking starts the fetching there. Without a jump it starts here.
     const onMetadata = () => setTimeout(() => { if (ready && !started && !stopped && !flushing && !video.seeking) fetchFromPlayhead(); }, 0);
     video.addEventListener('loadedmetadata', onMetadata);
-    const onLoaded = () => { swapRetries = { url: '', count: 0 }; ensureAudioGraph(video); };   // graph not before: a swapped video that can't play must still fall back to the site's stream
+    const onLoaded = () => ensureAudioGraph(video);   // graph not before: a swapped video that can't play must still fall back to the site's stream
     const onVideoError = () => fail('browser could not play the stream (' + (video.error && video.error.message) + ')');
     video.addEventListener('loadeddata', onLoaded, { once: true });
     video.addEventListener('error', onVideoError);

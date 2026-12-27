@@ -28,15 +28,13 @@
 `;
   const STREAM_CHUNK_BYTES = 2 * 1024 * 1024;
   const STREAM_BUFFER_AHEAD_SEC = 60;
-  const STREAM_RETRIES = 2;            // failed range requests retried before the site's own stream takes over
-  const STREAM_RETRY_DELAY_MS = 800;
+  const STREAM_RETRIES = 2;            // quick retries of a failed request, then slow ones (or the site's own stream, while there is no audio graph)
+  const STREAM_RETRY_DELAY_MS = 800, STREAM_SLOW_RETRY_DELAY_MS = 3000;
   const STREAM_TIMEOUT_MS = 20000;
-  const STREAM_SWAP_RETRIES = 3, STREAM_SWAP_RETRY_DELAY_MS = 3000;   // whole swap tried again after the requests kept failing, once the audio graph exists
   const STREAM_FULL_RETRY_MS = 1000;   // wait before appending again to a full buffer
   let audioGraph = null;          // { context, gain }
   let audioStreamUrl = '';        // the archive.org URL being fed through MediaSource, '' when none
   let audioSkippedUrl = '';       // a stream that failed to swap; the site's own playback is restored for it
-  let swapRetries = { url: '', count: 0 };
   let stopAudioStream = () => {};
   let resyncAudioStream = () => {};   // re-applies the audio sync setting to the running stream
   let isAudioStreamBusy = () => true;   // false once enough of the running stream is loaded ahead
