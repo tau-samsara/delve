@@ -218,6 +218,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       openSearch: () => switchTo(mainMenu, { page: 'search' }),
       openFavorites: () => switchTo(guide, { favoritesOnly: true }),
       openAudioSetup: () => switchTo(mainMenu, { page: 'audio' }),
+      openSignIn: () => location.assign('/profile'),   // the site's page with its sign-in button
+      isSignedIn: () => !!document.querySelector('.header-user'),   // the account button in the site's header
       exitCableBox: () => location.assign(location.pathname),   // the same channel on the normal site
     });
     const closeMenus = () => [sendReactions, programView, airtimes, titleSearch, channelList, favoritesSetup, keybindings, guide, mainMenu].forEach(screen => screen.close());

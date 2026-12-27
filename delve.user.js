@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.20
+// @version      1.0.21
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2007,6 +2007,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       openSearch: () => switchTo(mainMenu, { page: 'search' }),
       openFavorites: () => switchTo(guide, { favoritesOnly: true }),
       openAudioSetup: () => switchTo(mainMenu, { page: 'audio' }),
+      openSignIn: () => location.assign('/profile'),   // the site's page with its sign-in button
+      isSignedIn: () => !!document.querySelector('.header-user'),   // the account button in the site's header
       exitCableBox: () => location.assign(location.pathname),   // the same channel on the normal site
     });
     const closeMenus = () => [sendReactions, programView, airtimes, titleSearch, channelList, favoritesSetup, keybindings, guide, mainMenu].forEach(screen => screen.close());
@@ -8730,11 +8732,11 @@ ${cableButtonStripCss()}`;
   }
   // ---------------------------------------------------------------------------
   // Cable box quick menu (Tab): a strip across the bottom over any Cable box screen, with Main Menu, Guide, Search,
-  // Favorites, Audio Setup and Exit Cable Box buttons and the highlighted button's label.
-  // While a newer Delve is published, the title says so and an Update Available button comes before Exit.
+  // Favorites, Audio Setup, Sign In and Exit Cable Box buttons and the highlighted button's label.
+  // Sign In is left out for a signed-in viewer. While a newer Delve is published, the title says so and an Update Available button comes before Exit.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableQuickMenu({ openMainMenu, openGuide, openSearch, openFavorites, openAudioSetup, isUpdateAvailable, installUpdate, exitCableBox }) {
+  function startCableQuickMenu({ openMainMenu, openGuide, openSearch, openFavorites, openAudioSetup, openSignIn, isSignedIn, isUpdateAvailable, installUpdate, exitCableBox }) {
     const MENU_CSS = `
 .delve-cablebox-quick {
   --u: var(--cb-u);
@@ -8777,6 +8779,8 @@ ${cableButtonStripCss()}`;
       { name: 'Audio Setup', about: 'Adjust the sound of your programs.', press: () => openAudioSetup(),
         icon: [['path', { d: 'M2 9h4.5L12 4.5v15L6.5 15H2z', fill: 'currentColor', stroke: 'none' }],
           ['path', { d: 'M15.4 8.8a4.6 4.6 0 0 1 0 6.4M18.6 5.8a8.8 8.8 0 0 1 0 12.4', 'stroke-width': 2 }]] },
+      { name: 'Sign In', about: 'Sign in on the Spelunkr site.', press: () => openSignIn(), isShown: () => !isSignedIn(),
+        icon: [['path', { d: 'M12 2.5a4.8 4.8 0 1 1 0 9.6a4.8 4.8 0 0 1 0-9.6zM2.8 21.5c0-4.6 3.7-7.6 9.2-7.6s9.2 3 9.2 7.6z', fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Update Available', about: 'Install the new version of Delve.', press: () => installUpdate(), isShown: () => isUpdateAvailable(),
         icon: [['path', { d: 'M12 2.5v12M7.4 10.2L12 14.8l4.6-4.6M3.5 16v5h17v-5' }]] },
       { name: 'Exit Cable Box', about: 'Return to the Spelunkr site.', press: () => exitCableBox(),
@@ -15778,6 +15782,7 @@ ${TOUCH} .delve-cablebox-main-setting > span:not(:first-child) { padding: 0 calc
   ${TOUCH} .delve-cablebox-main-button { padding-block: calc(var(--cb-u) * 3.4); }
   ${TOUCH} .delve-cablebox-main-more { padding-block: calc(var(--cb-u) * 3); }
   ${TOUCH} :is(.delve-cablebox-program-button, .delve-cablebox-quick-button) { width: calc(var(--cb-u) * 15); height: calc(var(--cb-u) * 14.5); }
+  ${TOUCH} .delve-cablebox-quick-buttons { gap: calc(var(--cb-u) * 1); }
   ${TOUCH} .delve-cablebox-quick { grid-template-rows: calc(var(--cb-u) * 6.9) calc(var(--cb-u) * 31.5); }
   ${TOUCH} .delve-cablebox-search { --search-columns: 3% 52% 1fr; }
 }

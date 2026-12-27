@@ -4,6 +4,16 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.21] - 2026-12-27
+
+### Added
+
+- Cable box: a Sign In button in the quick menu opens the site's Profile page, where you sign in with Discord. It is hidden once you are signed in.
+
+### Changed
+
+- Cable box: on an upright phone or tablet, the quick menu's buttons are slightly closer together so that all of them fit.
+
 ## [1.0.20] - 2026-12-27
 
 ### Fixed

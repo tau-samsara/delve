@@ -1,10 +1,10 @@
   // ---------------------------------------------------------------------------
   // Cable box quick menu (Tab): a strip across the bottom over any Cable box screen, with Main Menu, Guide, Search,
-  // Favorites, Audio Setup and Exit Cable Box buttons and the highlighted button's label.
-  // While a newer Delve is published, the title says so and an Update Available button comes before Exit.
+  // Favorites, Audio Setup, Sign In and Exit Cable Box buttons and the highlighted button's label.
+  // Sign In is left out for a signed-in viewer. While a newer Delve is published, the title says so and an Update Available button comes before Exit.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableQuickMenu({ openMainMenu, openGuide, openSearch, openFavorites, openAudioSetup, isUpdateAvailable, installUpdate, exitCableBox }) {
+  function startCableQuickMenu({ openMainMenu, openGuide, openSearch, openFavorites, openAudioSetup, openSignIn, isSignedIn, isUpdateAvailable, installUpdate, exitCableBox }) {
     const MENU_CSS = `
 .delve-cablebox-quick {
   --u: var(--cb-u);
@@ -47,6 +47,8 @@
       { name: 'Audio Setup', about: 'Adjust the sound of your programs.', press: () => openAudioSetup(),
         icon: [['path', { d: 'M2 9h4.5L12 4.5v15L6.5 15H2z', fill: 'currentColor', stroke: 'none' }],
           ['path', { d: 'M15.4 8.8a4.6 4.6 0 0 1 0 6.4M18.6 5.8a8.8 8.8 0 0 1 0 12.4', 'stroke-width': 2 }]] },
+      { name: 'Sign In', about: 'Sign in on the Spelunkr site.', press: () => openSignIn(), isShown: () => !isSignedIn(),
+        icon: [['path', { d: 'M12 2.5a4.8 4.8 0 1 1 0 9.6a4.8 4.8 0 0 1 0-9.6zM2.8 21.5c0-4.6 3.7-7.6 9.2-7.6s9.2 3 9.2 7.6z', fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Update Available', about: 'Install the new version of Delve.', press: () => installUpdate(), isShown: () => isUpdateAvailable(),
         icon: [['path', { d: 'M12 2.5v12M7.4 10.2L12 14.8l4.6-4.6M3.5 16v5h17v-5' }]] },
       { name: 'Exit Cable Box', about: 'Return to the Spelunkr site.', press: () => exitCableBox(),

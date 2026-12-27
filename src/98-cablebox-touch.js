@@ -45,6 +45,7 @@ ${TOUCH} .delve-cablebox-main-setting > span:not(:first-child) { padding: 0 calc
   ${TOUCH} .delve-cablebox-main-button { padding-block: calc(var(--cb-u) * 3.4); }
   ${TOUCH} .delve-cablebox-main-more { padding-block: calc(var(--cb-u) * 3); }
   ${TOUCH} :is(.delve-cablebox-program-button, .delve-cablebox-quick-button) { width: calc(var(--cb-u) * 15); height: calc(var(--cb-u) * 14.5); }
+  ${TOUCH} .delve-cablebox-quick-buttons { gap: calc(var(--cb-u) * 1); }
   ${TOUCH} .delve-cablebox-quick { grid-template-rows: calc(var(--cb-u) * 6.9) calc(var(--cb-u) * 31.5); }
   ${TOUCH} .delve-cablebox-search { --search-columns: 3% 52% 1fr; }
 }
