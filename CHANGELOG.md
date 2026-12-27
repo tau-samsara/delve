@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.22] - 2026-12-27
+
+### Added
+
+- Cable box: Parental Control Setup in Setup locks programs rated TV-MA. It is off by default and is the site's own Hide TV-MA Tapes setting, so it also applies to the normal site.
+- Cable box: a locked program shows as "TV-MA Programming" without a description, and is left out of TV Title Search. A channel showing one has a black picture with a LOCKED box that says when the next program you can watch starts.
+
 ## [1.0.21] - 2026-12-27
 
 ### Added

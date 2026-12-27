@@ -163,6 +163,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       const now = Date.now(), byTitle = new Map();
       for (const channel of visibleChannels()) {
         for (const program of schedule.programs(channel.id, now, now + AHEAD_MS)) {
+          if (program.title === cableLockedTitle()) continue;
           const known = byTitle.get(program.title);
           if (!known || program.start < known.program.start) byTitle.set(program.title, { title: program.title, channel, program });
         }

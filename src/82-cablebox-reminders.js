@@ -39,6 +39,7 @@
     const isFor = (channelId, title, start) => reminder =>
       reminder.channel === channelId && reminder.title === title && minuteOf(reminder.start) === minuteOf(start);
     const channelOf = reminder => visibleChannels().find(channel => channel.id === reminder.channel);
+    const titleText = reminder => (schedule.isLockedAt(reminder.channel, reminder.start) ? cableLockedTitle() : reminder.title);
     const channelText = reminder => cableChannelNumber(channelOf(reminder)) + ' ' + channelOf(reminder).name;
 
     let reminders = [];   // in the order they were set
@@ -143,7 +144,7 @@
     }
     function showNotice(reminder) {
       beforeNotice();
-      showBox({ title: reminder.title, below: noticeText(reminder), choices: [
+      showBox({ title: titleText(reminder), below: noticeText(reminder), choices: [
         { label: reminder.autoTune ? 'Watch Now' : 'Watch', press: () => goTo(reminder) },
         { label: reminder.autoTune ? 'Cancel' : 'Dismiss', press: () => remove(reminder) },
       ] });
@@ -202,7 +203,7 @@
       if (!wantsPush || !canPush() || pushed.has(reminder)) return;
       pushed.add(reminder);
       try {
-        const notification = new Notification(reminder.title, { body: startsText(reminder) });
+        const notification = new Notification(titleText(reminder), { body: startsText(reminder) });
         notification.onclick = () => { window.focus(); notification.close(); };
       } catch (e) { console.warn('[delve] browser notification not shown; Cable box push notifications unavailable', e); }
     }

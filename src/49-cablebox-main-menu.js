@@ -7,7 +7,7 @@
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ keyLines, palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, screenTimeSettings, guideSettings, reminderSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, screenTimeSettings, guideSettings, reminderSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, parentalSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
@@ -85,6 +85,7 @@
         { name: 'Cable Box Setup', about: 'Configure the general settings for your cable box.', press: () => openSubpage('cableBox') },
         { name: 'Comments and Reactions', about: 'Choose what viewers add to the picture.', press: () => openSubpage('comments') },
         { name: 'Audio Setup', about: 'Adjust the sound of your programs.', press: () => openSubpage('audio') },
+        { name: 'Parental Control Setup', about: 'Choose which programs are locked.', press: () => openSubpage('parental') },
       ] },
       search: { heading: 'Search Menu', icon: cableMagnifierPath(), back: 'main', buttons: [
         { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableMagnifierPath(), press: () => openTitleSearch() },
@@ -112,6 +113,7 @@
       comments: { heading: 'Comments and Reactions', icon: WRENCH, back: 'setup', buttons: commentSettings },
       audio: { heading: 'Audio Setup', icon: WRENCH, back: 'setup', buttons: audioSettings },
       advancedAudio: { heading: 'Advanced Audio', icon: WRENCH, back: 'audio', buttons: advancedAudioSettings },
+      parental: { heading: 'Parental Control', icon: cableLockPath(), back: 'setup', buttons: parentalSettings },
       colors: { heading: 'Guide Colors Setup', back: 'setup',
         highlight: button => previewPalette(button.key), leave: () => previewPalette(keptPalette()),
         buttons: palettes.map(({ key, name }) => ({ key, name, about: `Change your guide's color palette to ${name}.`, press: () => keepPalette(key) })) },

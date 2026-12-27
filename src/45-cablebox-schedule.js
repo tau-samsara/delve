@@ -65,6 +65,7 @@
       if (onFound) waitingByProgram.set(key, (waitingByProgram.get(key) || new Set()).add(onFound));
     }
     function programDetails(channel, title, onFound) {
+      if (title === cableLockedTitle()) return cableLockedDetails();
       const key = channel.id + '\n' + title;
       const known = withOfflineText(detailsByProgram.get(key));
       if (known && known.definition !== null) return known;
@@ -122,12 +123,14 @@
     }
     // 'offline', 'mature' or '': for the guides' colors, without the details' requests to archive.org.
     function programNotice(channel, title, onFound) {
+      if (title === cableLockedTitle()) return 'mature';
       const item = lookUp('notice', channel, title, onFound, async version => ((await versionFile(version.manifest)).items || []).find(candidate => candidate.title === title));
       return !item ? '' : isOffline(item) ? 'offline' : item.mature === true ? 'mature' : '';
     }
     // { series, episode, number, episodes } of a program, or null until found.
     const seriesByVersion = new Map();
     function programSeries(channel, title, onFound) {
+      if (title === cableLockedTitle()) return null;
       return lookUp('series', channel, title, onFound, async version => {
         const [manifest, details] = await versionData(version);
         if (!seriesByVersion.has(version.manifest)) {
@@ -355,20 +358,29 @@
       return loading;
     }
 
+    // Reads the listings again now, after any read under way.
+    async function reload() {
+      await loading;
+      loadedAt = 0;
+      return load();
+    }
+
     // The channel's programs overlapping [from, to), in time order: { title, start, end, airEnd, shows };
     // shows is a grouped marathon's programs, else null.
     // end is the next one's start; airEnd leaves out the break before it. Inside a marathon the breaks are unknown.
     function programs(channelId, from, to, { groupMarathons = false } = {}) {
-      const list = [...(byChannel.get(channelId) || new Map()).values()].flatMap(({ title, start, end, shows }) => {
+      const list = [...(byChannel.get(channelId) || new Map()).values()].flatMap(({ title: siteTitle, start, end, shows }) => {
+        const title = cableProgramTitle(siteTitle);
         const isMarathon = !!shows && shows.length > 0;
-        if (!isMarathon || groupMarathons) return [{ title, start, airEnd: end, shows: isMarathon ? shows : null }];
-        return shows.map((show, index) => ({ ...show, airEnd: index === shows.length - 1 ? end : NaN, shows: null }));
+        if (!isMarathon || groupMarathons) return [{ title, start, airEnd: end, shows: isMarathon ? shows.map(show => ({ ...show, title: cableProgramTitle(show.title) })) : null }];
+        return shows.map((show, index) => ({ ...show, title: cableProgramTitle(show.title), airEnd: index === shows.length - 1 ? end : NaN, shows: null }));
       }).sort((a, b) => a.start - b.start);
       return list.map((program, index) => {
         const end = index + 1 < list.length ? list[index + 1].start : program.airEnd;
         return { ...program, end, airEnd: program.airEnd < end ? program.airEnd : end };
       }).filter(program => program.start < to && (program.end > from || Number.isNaN(program.end)));
     }
+    const isLockedAt = (channelId, time) => programs(channelId, time, time + 1).some(program => program.title === cableLockedTitle());
     // The upcoming airing of a title nearest to a time: null when there is none, undefined while that can't be told.
     function upcomingAiring(channelId, title, near) {
       const listings = [...(byChannel.get(channelId) || new Map()).values()];
@@ -379,10 +391,10 @@
         .sort((a, b) => Math.abs(a.start - near) - Math.abs(b.start - near));
       if (nearest) return nearest;
       const isInUnreadListing = listings.some(({ start, end, shows }) => !shows && start <= near && end > near);
-      return isInUnreadListing ? undefined : null;
+      return isInUnreadListing || isLockedAt(channelId, near) ? undefined : null;
     }
     // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;
-    return { load, isReady, programs, upcomingAiring, programDetails, programNotice, programSeries, isMovieTitle, onUpdate: listener => listeners.push(listener) };
+    return { load, reload, isReady, programs, isLockedAt, upcomingAiring, programDetails, programNotice, programSeries, isMovieTitle, onUpdate: listener => listeners.push(listener) };
   }
 

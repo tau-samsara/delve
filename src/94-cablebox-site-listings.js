@@ -5,7 +5,6 @@
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function createCableSiteListings() {
-    const HIDE_TVMA_KEY = 'spelunkr-hide-tvma';   // the site's Hide TV-MA Tapes setting
     const ANSWER_WAIT_MS = 15000;
 
     function addHelper() {
@@ -13,9 +12,6 @@
       script.textContent = '(' + cableSiteListingsHelper.toString() + ')();';
       (document.head || root).appendChild(script);
       script.remove();
-    }
-    function hidesMatureTapes() {
-      try { return localStorage.getItem(HIDE_TVMA_KEY) === '1'; } catch (e) { return false; }   // storage blocked
     }
 
     // channelId -> [{ title, start, end, shows }] of the programs overlapping [from, to); shows is a marathon's programs
@@ -39,7 +35,7 @@
           finish(() => (answer.error ? reject(new Error(answer.error)) : resolve(answer)));
         }
         document.addEventListener('delve-listings-answer', onAnswer);
-        const detail = JSON.stringify({ ...question, id, hideTvma: hidesMatureTapes() });
+        const detail = JSON.stringify({ ...question, id, hideTvma: cableLocksMature() });
         const isTaken = () => !document.dispatchEvent(new CustomEvent('delve-listings-request', { cancelable: true, detail }));   // the helper cancels each request it takes
         if (isTaken()) return;
         addHelper();

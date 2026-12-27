@@ -130,7 +130,7 @@
     function render() {
       if (location.pathname !== shownPath || !readProgram()) { hide(); return; }
       const percent = seconds => (program.length ? seconds / program.length * 100 : 0) + '%';
-      parts.title.textContent = siteText('.player-info-title');
+      parts.title.textContent = cableProgramTitle(siteText('.player-info-title'));
       parts.live.hidden = !siteStatus('live');
       parts.length.textContent = cableDuration(program.length);
       parts.aired.style.width = percent(livePosition());

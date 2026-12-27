@@ -27,6 +27,8 @@
 .delve-cablebox-banner-body { padding: calc(var(--u) * 0.4) var(--cb-text-left) 0; }
 .delve-cablebox-banner-slot-line { display: flex; align-items: center; justify-content: space-between; min-height: 1.25em; white-space: nowrap; }
 .delve-cablebox-banner-icons { flex: none; }
+.delve-cablebox-banner-lock { height: 1.12em; filter: drop-shadow(var(--cb-text-shadow)); }
+.delve-cablebox-banner-lock[hidden] { display: none; }
 .delve-cablebox-banner-desc {
   margin-top: calc(var(--u) * 1.4); line-height: 1.2; min-height: 2.4em;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
@@ -37,7 +39,7 @@
 .delve-cablebox-banner-expanded .delve-cablebox-banner-top { padding-block: calc(var(--u) * 1.6); }
 `;
 
-    let banner = null, keysText, titleText, channelText, clockText, slotText, icons, descText;
+    let banner = null, keysText, titleText, channelText, clockText, slotText, icons, lockIcon, descText;
     function ensureBanner() {
       if (banner || !document.body) return banner;
       const style = document.createElement('style');
@@ -55,6 +57,8 @@
       slotText = document.createElement('span');
       slotText.className = 'delve-cablebox-banner-slot';
       icons = createCableProgramIcons('delve-cablebox-banner-icons');
+      lockIcon = cableLockIcon('delve-cablebox-banner-lock');
+      icons.element.append(lockIcon);
       const slotLine = line('delve-cablebox-banner-slot-line');
       slotLine.append(slotText, icons.element);
       descText = line('delve-cablebox-banner-desc');
@@ -90,7 +94,7 @@
       const shownNumber = textOf(document, '.stage-player-header .player-channel-num').replace(/\D/g, '');
       const info = document.querySelector('.stage-player-info');
       if (!info || info.classList.contains('stage-player-info--break') || Number(shownNumber) !== channel.dial) return null;
-      const title = textOf(info, '.player-info-title');
+      const title = cableProgramTitle(textOf(info, '.player-info-title'));
       if (!title) return null;
       const year = (textOf(info, '.film-credits').match(/\b(1[89]\d\d|20\d\d)\b/) || [])[1] || '';
       const now = new Date();
@@ -110,7 +114,7 @@
       const info = document.querySelector('.stage-player-info.stage-player-info--break');
       if (!info || Number(shownNumber) !== channel.dial) return null;
       const next = info.querySelector('.player-upcoming-item');
-      const title = next ? textOf(next, '.player-upcoming-title') : '';
+      const title = next ? cableProgramTitle(textOf(next, '.player-upcoming-title')) : '';
       if (!title) return null;
       const start = siteTime(textOf(next, '.player-upcoming-time'), new Date());
       const details = schedule.programDetails(channel, title);
@@ -129,6 +133,7 @@
       const wrap = document.querySelector('.stage-video-wrap');
       const video = document.querySelector('.stage-video');
       if (!wrap || !video) return false;
+      if (!wrap.classList.contains('switching') && cableShowsLockedProgram()) return true;   // no tape will play
       if (wrap.classList.contains('switching') || video.getAttribute('src') !== srcAtShow) waitingForNewTape = false;
       return !waitingForNewTape && !wrap.classList.contains('switching') && !video.paused && video.readyState >= 3;
     }
@@ -149,6 +154,7 @@
       titleText.textContent = program ? program.title : '';
       slotText.textContent = program ? program.slot : '';
       icons.show(program && program.details);
+      lockIcon.toggleAttribute('hidden', !(program && program.details && program.details.locked));
       descText.textContent = program ? cableYearAndDescription(program.lead, program.year, program.description) : '';
     }
     function hide() {
