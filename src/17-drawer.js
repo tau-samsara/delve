@@ -82,7 +82,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     if (!s) {
       s = document.createElement('style');
       s.id = STYLE_ID;
-      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + WATCHERS_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + allPaletteCss() + MINIMAL_CSS;
+      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + allPaletteCss() + MINIMAL_CSS;
       (document.head || root).appendChild(s);
     }
   }
@@ -233,7 +233,6 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
         ensurePicture();
         ensureAudio();
         ensureClock24();
-        ensureWatchers();
         ensureTapes();
       });
       row.append(label, b);
@@ -294,7 +293,6 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       ensurePicture();
       ensureAudio();
       ensureClock24();
-      ensureWatchers();
       ensureTapes();
     });
     const newsBtn = document.createElement('button');

@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.18
+// @version      1.0.19
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -111,7 +111,6 @@
     sortOn: false,        // Sort drop-down
     theater: false,       // THEATER button on the player
     clock24: false,       // times shown as 13:00 instead of 1:00 PM
-    watchers: false,      // total watcher count beside the nav bar clock and as a card on the home page
     pictureOn: false,     // brightness and contrast sliders for the video
     brightness: 100,      // percent, PICTURE_SLIDERS
     contrast: 100,        // percent, PICTURE_SLIDERS
@@ -233,7 +232,7 @@
     tapesOn: false,       // tape stack: Check out tape on program cards, a TAPES tab, and a TAPES channel
   };
   const DRAWER_GROUPS = [['layout', 'Layout'], ['theme', 'Theme'], ['guide', 'Guide'], ['player', 'Player']];
-  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['clock24', '24-hour clock', 'guide'], ['watchers', 'Watcher count', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player']];
+  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['clock24', '24-hour clock', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player']];
   const AUTO_SPELUNK_INTERVALS = [[0, 'Off'], [15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min']];
   const WATERMARK_SLIDERS = [['watermarkSize', 'Size', { min: 4, max: 20, step: 1 }], ['watermarkOpacity', 'Opacity', { min: 1, max: 50, step: 1 }], ['watermarkAcross', 'In from the side', { min: 0, max: 50, step: 1 }], ['watermarkDown', 'In from the top/bottom', { min: 0, max: 50, step: 1 }]];
   const WATERMARK_CORNERS = [['top-left', '↖', 'Top left'], ['top-right', '↗', 'Top right'], ['bottom-left', '↙', 'Bottom left'], ['bottom-right', '↘', 'Bottom right']];
@@ -2676,7 +2675,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     if (!s) {
       s = document.createElement('style');
       s.id = STYLE_ID;
-      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + WATCHERS_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + allPaletteCss() + MINIMAL_CSS;
+      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + allPaletteCss() + MINIMAL_CSS;
       (document.head || root).appendChild(s);
     }
   }
@@ -2827,7 +2826,6 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
         ensurePicture();
         ensureAudio();
         ensureClock24();
-        ensureWatchers();
         ensureTapes();
       });
       row.append(label, b);
@@ -2888,7 +2886,6 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       ensurePicture();
       ensureAudio();
       ensureClock24();
-      ensureWatchers();
       ensureTapes();
     });
     const newsBtn = document.createElement('button');
@@ -3874,11 +3871,6 @@ html[data-delve-favorites] .grid-channel-fav { display: none; }
     clearTimeout(volumePopupHideTimer);
     volumePopupHideTimer = setTimeout(() => { volumePopup.hidden = true; }, 250);
   });
-
-  // The site hides its own watcher badge in this theme; Delve's copy uses the same class and shows itself.
-  const WATCHERS_CSS = `
-#delve-watchers { display: inline-flex !important; order: 7; margin-left: var(--space-2); }
-`;
 
   // ---------------------------------------------------------------------------
   // CRT (lite): ported from the CRT v3 script with a reduced effect set.
@@ -11912,44 +11904,6 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
     });
   }
 
-  // Watcher count. The number is copied from the site's own (hidden) header badge; the home page never loads it, so the
-  // last copy is kept until reload.
-  let siteWatchers = null;
-  function ensureWatchers() {
-    const siteBadge = document.querySelector('.header-viewers');
-    const siteNumber = siteBadge && siteBadge.querySelector('.header-viewers-num');
-    if (siteNumber && siteNumber.textContent) siteWatchers = { number: siteNumber.textContent, icon: (siteBadge.querySelector('svg') || { outerHTML: '' }).outerHTML };
-    const clock = document.querySelector('.prevue-header-clock');
-    const homeStats = document.querySelector('.hp-stats');
-    let badge = document.getElementById('delve-watchers');
-    let card = document.getElementById('delve-watchers-card');
-    if (!settings.watchers || !siteWatchers) {
-      if (badge) badge.remove();
-      if (card) card.remove();
-      return;
-    }
-    if (clock) {
-      if (!badge) {
-        badge = document.createElement('span');
-        badge.id = 'delve-watchers'; badge.className = 'header-viewers';
-        badge.title = 'Watching Spelunkr right now, on every channel';
-      }
-      const html = siteWatchers.icon + '<span class="header-viewers-num">' + siteWatchers.number + '</span>';
-      if (badge.innerHTML !== html) badge.innerHTML = html;
-      if (clock.nextElementSibling !== badge) clock.after(badge);
-    } else if (badge) badge.remove();
-    if (homeStats) {
-      if (!card) {
-        card = document.createElement('div');
-        card.id = 'delve-watchers-card'; card.className = 'hp-stat';
-        card.innerHTML = '<div class="hp-stat-val"></div><div class="hp-stat-label">Watching</div><div class="hp-stat-sub">Right Now</div>';
-      }
-      const valueEl = card.querySelector('.hp-stat-val');
-      if (valueEl.textContent !== siteWatchers.number) valueEl.textContent = siteWatchers.number;
-      if (card.parentElement !== homeStats) homeStats.append(card);
-    } else if (card) card.remove();
-  }
-
   let pending = false;
   const observer = new MutationObserver(() => {
     if (pending) return;
@@ -11966,7 +11920,6 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
       ensureWatermark();
       ensureCrt();
       ensureClock24();
-      ensureWatchers();
       ensureTapes();
       ensureGuide();
       ensureHiddenChannelGuard();

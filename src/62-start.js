@@ -146,44 +146,6 @@
     });
   }
 
-  // Watcher count. The number is copied from the site's own (hidden) header badge; the home page never loads it, so the
-  // last copy is kept until reload.
-  let siteWatchers = null;
-  function ensureWatchers() {
-    const siteBadge = document.querySelector('.header-viewers');
-    const siteNumber = siteBadge && siteBadge.querySelector('.header-viewers-num');
-    if (siteNumber && siteNumber.textContent) siteWatchers = { number: siteNumber.textContent, icon: (siteBadge.querySelector('svg') || { outerHTML: '' }).outerHTML };
-    const clock = document.querySelector('.prevue-header-clock');
-    const homeStats = document.querySelector('.hp-stats');
-    let badge = document.getElementById('delve-watchers');
-    let card = document.getElementById('delve-watchers-card');
-    if (!settings.watchers || !siteWatchers) {
-      if (badge) badge.remove();
-      if (card) card.remove();
-      return;
-    }
-    if (clock) {
-      if (!badge) {
-        badge = document.createElement('span');
-        badge.id = 'delve-watchers'; badge.className = 'header-viewers';
-        badge.title = 'Watching Spelunkr right now, on every channel';
-      }
-      const html = siteWatchers.icon + '<span class="header-viewers-num">' + siteWatchers.number + '</span>';
-      if (badge.innerHTML !== html) badge.innerHTML = html;
-      if (clock.nextElementSibling !== badge) clock.after(badge);
-    } else if (badge) badge.remove();
-    if (homeStats) {
-      if (!card) {
-        card = document.createElement('div');
-        card.id = 'delve-watchers-card'; card.className = 'hp-stat';
-        card.innerHTML = '<div class="hp-stat-val"></div><div class="hp-stat-label">Watching</div><div class="hp-stat-sub">Right Now</div>';
-      }
-      const valueEl = card.querySelector('.hp-stat-val');
-      if (valueEl.textContent !== siteWatchers.number) valueEl.textContent = siteWatchers.number;
-      if (card.parentElement !== homeStats) homeStats.append(card);
-    } else if (card) card.remove();
-  }
-
   let pending = false;
   const observer = new MutationObserver(() => {
     if (pending) return;
@@ -200,7 +162,6 @@
       ensureWatermark();
       ensureCrt();
       ensureClock24();
-      ensureWatchers();
       ensureTapes();
       ensureGuide();
       ensureHiddenChannelGuard();

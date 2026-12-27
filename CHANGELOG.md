@@ -4,6 +4,12 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.19] - 2026-12-27
+
+### Removed
+
+- The Watcher count switch, with its header badge and home page card. The site no longer provides the header figure they copied, and it now shows the total in the guide's time row.
+
 ## [1.0.18] - 2026-12-27
 
 ### Added

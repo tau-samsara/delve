@@ -47,7 +47,7 @@ Every feature has an On/Off switch and is **off by default**. Below the groups, 
 |---|---|
 | Layout | [View type](#view-type) |
 | Theme | [Skin](#skin) · [Palette](#palette) · [Mode](#mode) |
-| Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [24-hour clock](#24-hour-clock) · [Watcher count](#watcher-count) · [Tape stack](#tape-stack) |
+| Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [24-hour clock](#24-hour-clock) · [Tape stack](#tape-stack) |
 | Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Watermark](#watermark) · [Tube](#tube) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) |
 
 Two things work without a switch: [volume and mute](#volume-and-mute) and [updates](#updates). The [Cable box](#cable-box) has its own address instead of a switch.
@@ -137,10 +137,6 @@ When the order changes while you watch (for example a channel's viewer count ris
 ### 24-hour clock
 
 The header clock, guide time labels, Up Next times, and marathon tooltips show 19:00 instead of 7:00 PM. Switching it off restores the original text.
-
-### Watcher count
-
-The total number of people watching, copied from the site's own figure: a badge to the right of the header clock and a Watching card on the home page. The home page does not load the figure itself, so its card appears once the guide or a channel has been open since the page loaded. Off-screen on a phone, where the header has no room.
 
 ### Tape stack
 

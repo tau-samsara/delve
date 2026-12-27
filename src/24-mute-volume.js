@@ -143,8 +143,3 @@
     volumePopupHideTimer = setTimeout(() => { volumePopup.hidden = true; }, 250);
   });
 
-  // The site hides its own watcher badge in this theme; Delve's copy uses the same class and shows itself.
-  const WATCHERS_CSS = `
-#delve-watchers { display: inline-flex !important; order: 7; margin-left: var(--space-2); }
-`;
-
