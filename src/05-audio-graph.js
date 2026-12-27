@@ -1,5 +1,18 @@
+  // A hooked video plays through the audio graph for good, and is silent with the site's own stream.
+  const isVideoHooked = video => !!audioGraph && audioGraph.video === video;
+
+  // The site made a new video element, so the graph takes its sound from that one.
+  function hookNewVideo(video) {
+    audioGraph.source.disconnect();
+    audioGraph.video = video;
+    audioGraph.source = audioGraph.context.createMediaElementSource(video);
+    connectAudioSource(audioGraph.source, audioGraph.route);
+    video.addEventListener('play', audioGraph.resume);
+  }
+
   function ensureAudioGraph(video) {
-    if (audioGraph) return;
+    if (isVideoHooked(video)) return;
+    if (audioGraph) { hookNewVideo(video); return; }
     const context = new AudioContext();
     const gain = context.createGain();
     const monoBus = context.createGain();   // one channel in, played in both ears
@@ -33,7 +46,7 @@
     ['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, resume, true));
     video.addEventListener('play', resume);
     audioGraph = {
-      context, video, gain, humFilter, humMeter, humOn: false, equalizer, hiss, stereo, monoBus, levelGain, fade, nightCompressor, weightHighpass, meterLeft, meterRight,
+      context, video, resume, gain, humFilter, humMeter, humOn: false, equalizer, hiss, stereo, monoBus, levelGain, fade, nightCompressor, weightHighpass, meterLeft, meterRight,
       meterBufferLeft: new Float32Array(4096), meterBufferRight: new Float32Array(4096),
       source: context.createMediaElementSource(video), splitter: context.createChannelSplitter(2), route: '', leveling: false, night: false,
     };

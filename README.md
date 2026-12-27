@@ -229,7 +229,7 @@ All of these are remembered, and they apply to every channel: Delve does not res
 - If the first stream after a page load can't be played this way, the site plays it as before, and the audio tweaks do nothing for that stream.
 - Once a stream has been swapped, switching Audio tweaks off keeps the swap until you reload the page, with the boost back at 100%.
 - Bumps and up-next cards join Delve's audio once the first stream has played, and stay in it until you reload (they pass unchanged with Audio tweaks off). Channels that play sound apart from the video (such as the music and projector hum on Vacation Slides) are handled the same way, and Leveling measures only the video and bumps. If one of these can't be loaded this way it plays as the site made it, without Audio tweaks. On iPhone and iPad the site already routes them itself, so Audio tweaks don't reach them there.
-- If a stream can't be swapped *after* another channel has already been, the browser plays it silent until you reload the page. This does not happen when the connection or archive.org's server fails, or when the file is missing.
+- If a stream can't be swapped *after* another channel has already been, Delve has the site rebuild its video player, because the old one would play that stream silent. This adds a moment to the start and leaves the site's fullscreen. The stream then plays with the site's own sound, without the audio tweaks, and the next channel is swapped again.
 
 ### Watermark
 

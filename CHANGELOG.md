@@ -4,6 +4,14 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.24] - 2026-12-27
+
+### Fixed
+
+- With Audio tweaks on, a video that Delve can't process no longer plays silent after another channel was playing. It now plays with the site's own sound, without the audio tweaks. This leaves the site's fullscreen.
+- Delve no longer keeps downloading a video in the background after finding that it can't process it.
+- Audio tweaks keep working when the site replaces its video player.
+
 ## [1.0.23] - 2026-12-27
 
 ### Changed

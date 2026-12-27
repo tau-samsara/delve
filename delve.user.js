@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.23
+// @version      1.0.24
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -511,13 +511,14 @@
 `;
   const STREAM_CHUNK_BYTES = 2 * 1024 * 1024;
   const STREAM_BUFFER_AHEAD_SEC = 60;
-  const STREAM_RETRIES = 2;            // quick retries of a failed request, then slow ones (or the site's own stream, while there is no audio graph)
+  const STREAM_RETRIES = 2;            // quick retries of a failed request, then slow ones (or the site's own stream, while the video is not hooked)
   const STREAM_RETRY_DELAY_MS = 800, STREAM_SLOW_RETRY_DELAY_MS = 3000;
   const STREAM_TIMEOUT_MS = 20000;
   const STREAM_FULL_RETRY_MS = 1000;   // wait before appending again to a full buffer
   let audioGraph = null;          // { context, gain }
   let audioStreamUrl = '';        // the archive.org URL being fed through MediaSource, '' when none
   let audioSkippedUrl = '';       // a stream that failed to swap; the site's own playback is restored for it
+  let videoRebuild = 'idle';      // 'running' while the site makes a new video element, 'unavailable' once it kept the old one
   let stopAudioStream = () => {};
   let resyncAudioStream = () => {};   // re-applies the audio sync setting to the running stream
   let isAudioStreamBusy = () => true;   // false once enough of the running stream is loaded ahead
@@ -530,8 +531,21 @@
   const HISS_SHELF_HZ = 6000, HISS_CUT_DB = -6;   // Light
   const HISS_CUTOFF_HZ = 4800, HISS_CUTOFF_Q_DB = [-5.85, -4.42, -0.91, 8.17];   // Strong: four filters making one steep (48 dB per octave) cut
 
+  // A hooked video plays through the audio graph for good, and is silent with the site's own stream.
+  const isVideoHooked = video => !!audioGraph && audioGraph.video === video;
+
+  // The site made a new video element, so the graph takes its sound from that one.
+  function hookNewVideo(video) {
+    audioGraph.source.disconnect();
+    audioGraph.video = video;
+    audioGraph.source = audioGraph.context.createMediaElementSource(video);
+    connectAudioSource(audioGraph.source, audioGraph.route);
+    video.addEventListener('play', audioGraph.resume);
+  }
+
   function ensureAudioGraph(video) {
-    if (audioGraph) return;
+    if (isVideoHooked(video)) return;
+    if (audioGraph) { hookNewVideo(video); return; }
     const context = new AudioContext();
     const gain = context.createGain();
     const monoBus = context.createGain();   // one channel in, played in both ears
@@ -565,7 +579,7 @@
     ['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, resume, true));
     video.addEventListener('play', resume);
     audioGraph = {
-      context, video, gain, humFilter, humMeter, humOn: false, equalizer, hiss, stereo, monoBus, levelGain, fade, nightCompressor, weightHighpass, meterLeft, meterRight,
+      context, video, resume, gain, humFilter, humMeter, humOn: false, equalizer, hiss, stereo, monoBus, levelGain, fade, nightCompressor, weightHighpass, meterLeft, meterRight,
       meterBufferLeft: new Float32Array(4096), meterBufferRight: new Float32Array(4096),
       source: context.createMediaElementSource(video), splitter: context.createChannelSplitter(2), route: '', leveling: false, night: false,
     };
@@ -857,8 +871,7 @@
       stop();
       if (!networkFailure) tapeIndexes.delete(archiveFileKey(url));
       console.warn('[delve] ' + reason + '; Audio tweaks unavailable for this stream');
-      audioSkippedUrl = url;
-      video.src = url;
+      playWithoutSwap(video, url);
     };
     stopAudioStream = stop;
     audioStreamUrl = url;
@@ -914,7 +927,7 @@
       index.end = 0;   // the rest of the index is then read in pieces
       failedRequests++;
       const quickRetriesUsed = failedRequests > STREAM_RETRIES;
-      if (quickRetriesUsed && !audioGraph) { fail(reason, true); return; }   // later the site's own stream would be silent
+      if (quickRetriesUsed && !isVideoHooked(video)) { fail(reason, true); return; }   // later the site's own stream would be silent
       if (quickRetriesUsed && shouldTellSite(isFileMissing)) { failLikeSiteStream(reason); return; }
       if (failedRequests === STREAM_RETRIES + 1) console.warn('[delve] ' + reason + '; still trying');
       const timer = setTimeout(() => { request = null; fetchNextChunk(); }, quickRetriesUsed ? STREAM_SLOW_RETRY_DELAY_MS : STREAM_RETRY_DELAY_MS);
@@ -1025,7 +1038,7 @@
     };
 
     const fetchNextChunk = () => {
-      if (request) return;
+      if (request || stopped) return;
       if (ready) fetchTrackChunk(); else fetchIndexChunk();
     };
     const fetchFromPlayhead = () => {
@@ -1121,13 +1134,14 @@
   function swapStreamIfNeeded(video) {
     const url = video.src;
     if (!url) { stopAudioStream(); return; }
-    if (url.startsWith('blob:') || url === audioSkippedUrl) return;
-    if (!settings.audioOn && !audioGraph) return;
+    if (url.startsWith('blob:')) return;
+    if (url === audioSkippedUrl) { if (isVideoHooked(video)) playWithoutSwap(video, url); return; }
+    if (!settings.audioOn && !isVideoHooked(video)) return;
     startAudioStream(video, url);
   }
 
   function restoreSiteStream(video) {
-    if (!audioStreamUrl || audioGraph) return;
+    if (!audioStreamUrl || isVideoHooked(video)) return;
     const url = audioStreamUrl;
     stopAudioStream();
     stopIndexPreload();
@@ -16127,5 +16141,39 @@ html.delve-cablebox .stage-video-wrap:has(.hidden-slate) .stage-video { visibili
           get chosen() { return cableLocksMature() ? 1 : 0; }, change: index => changeLock(index === 1) },
       ],
     };
+  }
+  // ---------------------------------------------------------------------------
+  // Audio: a new video element for a stream that can't be swapped. A hooked video would play the site's own stream silently, so
+  // the site is made to build a new one.
+  // 02-tv-mode.js and 14-cablebox.js return before this file runs, so nothing here may sit outside a function.
+
+  function playWithoutSwap(video, url) {
+    audioSkippedUrl = url;
+    if (isVideoHooked(video) && videoRebuild !== 'unavailable') rebuildSiteVideo(video, url);
+    else if (video.src !== url) video.src = url;
+  }
+
+  // The site drops its video element on a page without a player and makes a new, unhooked one on the way back.
+  function rebuildSiteVideo(video, url) {
+    if (videoRebuild === 'running') return;
+    videoRebuild = 'running';
+    const PAGE_WITHOUT_PLAYER = '/about', GIVE_UP_MS = 2000, CHECK_MS = 50;
+    const address = location.pathname + location.search + location.hash, historyState = history.state;
+    const visit = to => {
+      history.replaceState(historyState, '', to);
+      window.dispatchEvent(new CustomEvent('spelunkr:navigate'));   // the site's router follows it
+    };
+    const giveUpAt = performance.now() + GIVE_UP_MS;
+    visit(PAGE_WITHOUT_PLAYER + location.search);
+    const timer = setInterval(() => {
+      const isGone = !video.isConnected;
+      if (!isGone && performance.now() < giveUpAt) return;
+      clearInterval(timer);
+      videoRebuild = isGone ? 'idle' : 'unavailable';
+      if (location.pathname === PAGE_WITHOUT_PLAYER) visit(address);
+      if (isGone) return;
+      console.warn('[delve] the site kept its video element; no sound on streams that cannot be swapped until the page is reloaded');
+      video.src = url;
+    }, CHECK_MS);
   }
 })();

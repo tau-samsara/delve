@@ -111,8 +111,7 @@
       stop();
       if (!networkFailure) tapeIndexes.delete(archiveFileKey(url));
       console.warn('[delve] ' + reason + '; Audio tweaks unavailable for this stream');
-      audioSkippedUrl = url;
-      video.src = url;
+      playWithoutSwap(video, url);
     };
     stopAudioStream = stop;
     audioStreamUrl = url;
@@ -168,7 +167,7 @@
       index.end = 0;   // the rest of the index is then read in pieces
       failedRequests++;
       const quickRetriesUsed = failedRequests > STREAM_RETRIES;
-      if (quickRetriesUsed && !audioGraph) { fail(reason, true); return; }   // later the site's own stream would be silent
+      if (quickRetriesUsed && !isVideoHooked(video)) { fail(reason, true); return; }   // later the site's own stream would be silent
       if (quickRetriesUsed && shouldTellSite(isFileMissing)) { failLikeSiteStream(reason); return; }
       if (failedRequests === STREAM_RETRIES + 1) console.warn('[delve] ' + reason + '; still trying');
       const timer = setTimeout(() => { request = null; fetchNextChunk(); }, quickRetriesUsed ? STREAM_SLOW_RETRY_DELAY_MS : STREAM_RETRY_DELAY_MS);
@@ -279,7 +278,7 @@
     };
 
     const fetchNextChunk = () => {
-      if (request) return;
+      if (request || stopped) return;
       if (ready) fetchTrackChunk(); else fetchIndexChunk();
     };
     const fetchFromPlayhead = () => {
@@ -375,13 +374,14 @@
   function swapStreamIfNeeded(video) {
     const url = video.src;
     if (!url) { stopAudioStream(); return; }
-    if (url.startsWith('blob:') || url === audioSkippedUrl) return;
-    if (!settings.audioOn && !audioGraph) return;
+    if (url.startsWith('blob:')) return;
+    if (url === audioSkippedUrl) { if (isVideoHooked(video)) playWithoutSwap(video, url); return; }
+    if (!settings.audioOn && !isVideoHooked(video)) return;
     startAudioStream(video, url);
   }
 
   function restoreSiteStream(video) {
-    if (!audioStreamUrl || audioGraph) return;
+    if (!audioStreamUrl || isVideoHooked(video)) return;
     const url = audioStreamUrl;
     stopAudioStream();
     stopIndexPreload();
