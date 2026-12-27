@@ -97,7 +97,7 @@ void main() {
       const position = gl.getAttribLocation(program, 'p');
       gl.enableVertexAttribArray(position);
       gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-      canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); crtGlFail('context lost'); });
+      canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); if (crtGl.canvas === canvas) crtGlFail('context lost'); });
       Object.assign(crtGl, { canvas, gl, uniforms, maskTexture: texture });
       return true;
     } catch (error) { crtGlFail(error.message || error); return false; }
@@ -108,6 +108,14 @@ void main() {
     crtGl.gl = null;
     if (crt) { crt.mapsKey = ''; crt.frameKey = ''; crt.layerKeys = {}; }   // drawn again by the 2D fallback
     requestCrtLayout();
+  }
+  // Forgotten before it is let go, so the lost context does not count as a failure.
+  function crtGlStop() {
+    const { canvas, gl } = crtGl;
+    Object.assign(crtGl, { canvas: null, gl: null, uniforms: null, maskTexture: null, maskTile: null });
+    if (!canvas) return;
+    if (gl) gl.getExtension('WEBGL_lose_context')?.loseContext();
+    canvas.width = canvas.height = 0;
   }
   // A layer's canvas is sized (which clears it) before WebGL draws it; the fallback leaves the old layer (and its size) until the new one is ready.
   function crtSizeLayer(element, width, height) {

@@ -116,6 +116,12 @@
     root.removeAttribute('data-delve-tube');
     document.getElementById('delve-crt-levels')?.remove();
   }
+  // Tube turned off: also drops what is kept while only the screen or the video changes.
+  function destroyCrt() {
+    unmountCrt();
+    crtGlStop();
+    crtPanel = crtSnowTiles = crtCrawlTile = null;
+  }
   function requestCrtLayout() {
     if (crtLayoutQueued) return;
     crtLayoutQueued = true;

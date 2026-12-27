@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.19
+// @version      1.0.20
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -4164,7 +4164,7 @@ void main() {
       const position = gl.getAttribLocation(program, 'p');
       gl.enableVertexAttribArray(position);
       gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-      canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); crtGlFail('context lost'); });
+      canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); if (crtGl.canvas === canvas) crtGlFail('context lost'); });
       Object.assign(crtGl, { canvas, gl, uniforms, maskTexture: texture });
       return true;
     } catch (error) { crtGlFail(error.message || error); return false; }
@@ -4175,6 +4175,14 @@ void main() {
     crtGl.gl = null;
     if (crt) { crt.mapsKey = ''; crt.frameKey = ''; crt.layerKeys = {}; }   // drawn again by the 2D fallback
     requestCrtLayout();
+  }
+  // Forgotten before it is let go, so the lost context does not count as a failure.
+  function crtGlStop() {
+    const { canvas, gl } = crtGl;
+    Object.assign(crtGl, { canvas: null, gl: null, uniforms: null, maskTexture: null, maskTile: null });
+    if (!canvas) return;
+    if (gl) gl.getExtension('WEBGL_lose_context')?.loseContext();
+    canvas.width = canvas.height = 0;
   }
   // A layer's canvas is sized (which clears it) before WebGL draws it; the fallback leaves the old layer (and its size) until the new one is ready.
   function crtSizeLayer(element, width, height) {
@@ -4597,6 +4605,12 @@ void main() {
     wrap.style.removeProperty('clip-path');
     root.removeAttribute('data-delve-tube');
     document.getElementById('delve-crt-levels')?.remove();
+  }
+  // Tube turned off: also drops what is kept while only the screen or the video changes.
+  function destroyCrt() {
+    unmountCrt();
+    crtGlStop();
+    crtPanel = crtSnowTiles = crtCrawlTile = null;
   }
   function requestCrtLayout() {
     if (crtLayoutQueued) return;
@@ -5434,7 +5448,7 @@ void main() {
       if (settings.crtOn && stage) warnMissing(video ? '.stage-volume-bar' : '.stage-video-wrap video', 'Tube');
       setCrtPanelOpen(false);
       document.querySelector('.delve-crt-ctl')?.remove();
-      unmountCrt();
+      if (settings.crtOn) unmountCrt(); else destroyCrt();
       return;
     }
     let ctl = document.querySelector('.delve-crt-ctl');

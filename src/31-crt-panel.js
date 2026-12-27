@@ -308,7 +308,7 @@
       if (settings.crtOn && stage) warnMissing(video ? '.stage-volume-bar' : '.stage-video-wrap video', 'Tube');
       setCrtPanelOpen(false);
       document.querySelector('.delve-crt-ctl')?.remove();
-      unmountCrt();
+      if (settings.crtOn) unmountCrt(); else destroyCrt();
       return;
     }
     let ctl = document.querySelector('.delve-crt-ctl');
