@@ -4,7 +4,7 @@
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableGuide({ schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, marksOf, keys, keyLines, watch, showInfo }) {
-    const ROWS = 5;
+    const ROW_COUNTS = { double: 5, single: 10 };
     const noFavoritesText = () => 'You have no favorite channels. To add one, open a program\'s information in the guide' + (keys.label('info') ? ' (' + keys.label('info') + ')' : '') + ' and choose the heart, or open Favorite Lists Setup in the Main Menu, under Setup.';
     const REFRESH_MS = 15000;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
@@ -65,7 +65,7 @@
     let favoritesOnly = false;
     const listedChannels = () => (favoritesOnly ? visibleChannels().filter(channel => favorites.has(channel.id)) : visibleChannels());
     const noFavorites = () => favoritesOnly && visibleChannels().length > 0 && !listedChannels().length;
-    const rows = createCableGuideRows({ doubleRowCount: ROWS, guideSetup, schedule, seriesTitles, visibleChannels: listedChannels, currentChannelId, favorites, isFavoritesOnly: () => favoritesOnly, onDetails: render });
+    const rows = createCableGuideRows({ rowCounts: ROW_COUNTS, isSingleHeight: guideSetup.isGridSingleHeight, guideSetup, schedule, seriesTitles, visibleChannels: listedChannels, currentChannelId, favorites, isFavoritesOnly: () => favoritesOnly, onDetails: render });
     const isLoading = () => rows.isLoading() && !noFavorites();
     const { selectedChannel, selectedProgram } = rows;
     let guide = null, parts = null, refreshTimer = 0;

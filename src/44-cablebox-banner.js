@@ -1,5 +1,5 @@
   // ---------------------------------------------------------------------------
-  // Cable box channel banner: an Xfinity-style band across the bottom of the window for Banner Time when the box opens
+  // Cable box channel banner: an Xfinity-style band across the bottom (or, with Banner Position, the top) of the window for Banner Time when the box opens
   // and on each channel change. Program details come from the site's own (hidden) now-playing info; during the site's ad breaks
   // it shows the next program, whose description is looked up on data.spelunkr.tv, as the icons are for either.
   // Its band of program lines is also the information panel's (993).

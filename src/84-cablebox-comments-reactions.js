@@ -99,7 +99,8 @@ html.delve-cablebox .popup-bubble-user { color: var(--cb-highlight); }
   // The height of whichever of these covers the bottom of the picture.
   function cableCoveredHeight(wrap, bars) {
     const pictureBottom = wrap.getBoundingClientRect().bottom;
-    const heights = [...document.querySelectorAll('body > :is(' + bars + ')')]
+    const isAtTop = bar => bar.matches('html.delve-cablebox-top-banner .delve-cablebox-banner');
+    const heights = [...document.querySelectorAll('body > :is(' + bars + ')')].filter(bar => !isAtTop(bar))
       .map(bar => bar.getBoundingClientRect()).filter(box => box.height > 0).map(box => pictureBottom - box.top);
     return Math.max(0, ...heights);
   }

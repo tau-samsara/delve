@@ -1,5 +1,6 @@
   // ---------------------------------------------------------------------------
-  // Cable box Guide Setup (a page of the Setup menu): cell height, grouped marathons, breaks, channel order and series titles, for the guide and mini-guide.
+  // Cable box Guide Setup (a page of the Setup menu): cell heights, grouped marathons, breaks, channel order and series titles, for the guide and mini-guide.
+  // The page's first settings come from the files of what they change (14-cablebox.js puts them together).
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableCellHeights() {
@@ -9,7 +10,8 @@
     const heights = cableCellHeights();
     const offOrOn = [{ key: false, name: 'Off' }, { key: true, name: 'On' }];
     const kept = {
-      cableBoxCellHeight: keptKey('cableBoxCellHeight', heights),
+      cableBoxGridCellHeight: keptKey('cableBoxGridCellHeight', heights),
+      cableBoxMiniGuideCellHeight: keptKey('cableBoxMiniGuideCellHeight', heights),
       cableBoxGroupMarathons: keptKey('cableBoxGroupMarathons', offOrOn, true),
       cableBoxShowBreaks: keptKey('cableBoxShowBreaks', offOrOn),
       cableBoxChannelSort: keptKey('cableBoxChannelSort', cableChannelSorts()),
@@ -24,13 +26,15 @@
       },
     });
     return {
-      isSingleHeight: () => kept.cableBoxCellHeight === 'single',
+      isGridSingleHeight: () => kept.cableBoxGridCellHeight === 'single',
+      isMiniGuideSingleHeight: () => kept.cableBoxMiniGuideCellHeight === 'single',
       groupsMarathons: () => kept.cableBoxGroupMarathons,
       showsBreaks: () => kept.cableBoxShowBreaks,
       usesSeriesTitles: () => kept.cableBoxSeriesTitles,
       channelComparison: () => comparisonBy(kept.cableBoxChannelSort),
       settings: [
-        setting('Cell Height', 'Single height shows twice as many channels.', 'cableBoxCellHeight', heights),
+        setting('Grid Cell Height', 'Single height shows twice as many channels.', 'cableBoxGridCellHeight', heights),
+        setting('Mini-Guide Cell Height', 'Single height shows three channels instead of two.', 'cableBoxMiniGuideCellHeight', heights),
         setting('Group Marathons', 'Show a marathon as one listing instead of its programs.', 'cableBoxGroupMarathons', offOrOn),
         setting('Show Breaks', 'Show the breaks between programs as gaps.', 'cableBoxShowBreaks', offOrOn),
         setting('Sort Channels', 'Choose the order of the channels in the guide.', 'cableBoxChannelSort', cableChannelSorts()),

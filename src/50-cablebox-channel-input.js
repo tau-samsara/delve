@@ -1,9 +1,23 @@
   // ---------------------------------------------------------------------------
   // Cable box channel number input: typed digits tune a channel, or highlight it in the guide. They show in the channel
   // banner while watching and in a box at the top center over the guide. Keys come from 14-cablebox.js.
-  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
-  function startCableChannelInput({ maxDigits, channelNumbered, watch, banner, guide }) {
+  // Channel Entry (Guide Setup): whether a number of one or two digits tunes by itself.
+  function cableChannelEntries() {
+    return [{ key: 'autoTune', name: 'Auto-Tune' }, { key: 'waitForSelect', name: 'Wait for Select' }];
+  }
+  function createCableChannelEntry({ keptKey, keepSetting }) {
+    const entries = cableChannelEntries();
+    let entry = keptKey('cableBoxChannelEntry', entries);
+    return {
+      waitsForSelect: () => entry === 'waitForSelect',
+      setting: { name: 'Channel Entry', about: 'Tune a short channel number after 2 seconds, or wait for Select.', choices: entries.map(({ name }) => name),
+        get chosen() { return entries.findIndex(({ key }) => key === entry); },
+        change: index => { entry = entries[index].key; keepSetting('cableBoxChannelEntry', entry); } },
+    };
+  }
+  function startCableChannelInput({ waitsForSelect, maxDigits, channelNumbered, watch, banner, guide }) {
     const ENTRY_MS = 2000;
     const MESSAGE_MS = 3000;
     const UNAVAILABLE = 'Channel not available';
@@ -57,7 +71,7 @@
       digits += digit;
       show(digits.padEnd(maxDigits, '-'), '');
       if (digits.length === maxDigits) finish();
-      else timer = setTimeout(finish, ENTRY_MS);
+      else if (!waitsForSelect()) timer = setTimeout(finish, ENTRY_MS);
     }
     function finish() {
       const number = digits, channel = channelNumbered(Number(number));

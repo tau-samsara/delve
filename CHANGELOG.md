@@ -4,6 +4,22 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.27] - 2026-12-27
+
+### Added
+
+- Cable box: Banner Position in Guide Setup shows the channel banner and the information panel at the bottom or the top of the picture.
+- Cable box: Channel Entry in Guide Setup can keep a typed channel number of one or two digits up until you press Select, instead of tuning after 2 seconds.
+
+### Changed
+
+- Cable box: Banner Time offers every second from 2 to 15. The default is now 3 seconds; a saved time is kept.
+- Cable box: Banner Time, Mini-Guide Time, Reminder Time and Push Notifications moved from Cable Box Setup to Guide Setup.
+- Cable box: Cell Height is now two settings, Grid Cell Height and Mini-Guide Cell Height. Both start with the height you had.
+- Cable box: a single-height mini-guide shows three channels in a shorter strip.
+- Cable box: the Setup menu has a new order.
+- Cable box: the Hold Level and CC status shows over the guide, the menus and the program screen too.
+
 ## [1.0.26] - 2026-12-27
 
 ### Added

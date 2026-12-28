@@ -4,7 +4,7 @@
   // make their own set.
   // 14-cablebox.js returns before this file runs; the guides call this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function createCableGuideRows({ doubleRowCount, guideSetup, schedule, seriesTitles, visibleChannels, currentChannelId, favorites, isFavoritesOnly, startsWithClock = false, onDetails }) {
+  function createCableGuideRows({ rowCounts, isSingleHeight, guideSetup, schedule, seriesTitles, visibleChannels, currentChannelId, favorites, isFavoritesOnly, startsWithClock = false, onDetails }) {
     const COLUMNS = 3;
     const COLUMN_MS = 30 * 60 * 1000;
     const WINDOW_MS = COLUMNS * COLUMN_MS;
@@ -117,7 +117,7 @@
     // windowStart: the first column's time; focus: a time inside the highlighted program;
     // onChannel: the channel cell is highlighted instead.
     let channels = [], top = 0, row = 0, windowStart = 0, focus = 0, onChannel = false;
-    const rowCount = () => doubleRowCount * (guideSetup.isSingleHeight() ? 2 : 1);
+    const rowCount = () => (isSingleHeight() ? rowCounts.single : rowCounts.double);
     const firstColumn = () => halfHourFloor(Date.now());
     const lastStart = () => firstColumn() + AHEAD_MS;
     const hasPages = () => channels.length > rowCount();
@@ -186,7 +186,7 @@
       if (drawnRowCount === rowCount()) return;
       drawnRowCount = rowCount();
       parts.rows.style.gridTemplateRows = 'repeat(' + drawnRowCount + ', minmax(0, 1fr))';
-      parts.rows.classList.toggle('delve-cablebox-guide-rows--single', guideSetup.isSingleHeight());
+      parts.rows.classList.toggle('delve-cablebox-guide-rows--single', isSingleHeight());
       const index = top + row;
       top = Math.min(top, lastTop());
       scrollTo(index);

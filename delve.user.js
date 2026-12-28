@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.26
+// @version      1.0.27
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -85,11 +85,14 @@
     sort: 'dial',        // 'dial' | 'name' | 'viewers' | 'favorites'
     volume: 0.5,         // remembered between page loads
     muted: true,         // remembered between page loads
-    cableBoxBannerTime: 5,   // seconds, a cableBannerTimes() key
+    cableBoxBannerPosition: 'bottom',   // a cableBannerPositions() key
+    cableBoxBannerTime: 3,   // seconds, a cableBannerTimes() key
+    cableBoxChannelEntry: 'autoTune',   // a cableChannelEntries() key
     cableBoxMiniGuideTime: 10,   // seconds, a cableMiniGuideTimes() key
     cableBoxPalette: 'topaz-blue',   // the Cable box's guide colors, a cableBoxPalettes() key
     cableBoxAspect: 'auto',   // the Cable box's screen shape, a cableBoxAspects() key
-    cableBoxCellHeight: 'double',   // the Cable box guide's rows, a cableCellHeights() key
+    cableBoxGridCellHeight: 'double',   // the Cable box guide's rows, a cableCellHeights() key
+    cableBoxMiniGuideCellHeight: 'double',
     cableBoxGroupMarathons: true,
     cableBoxShowBreaks: false,
     cableBoxSeriesTitles: false,
@@ -343,13 +346,19 @@
         if (typeof parsed.favOnly === 'boolean') out.favOnly = parsed.favOnly;
         if (cableBoxPalettes().some(palette => palette.key === parsed.cableBoxPalette)) out.cableBoxPalette = parsed.cableBoxPalette;
         if (cableBoxAspects().some(aspect => aspect.key === parsed.cableBoxAspect)) out.cableBoxAspect = parsed.cableBoxAspect;
-        if (cableCellHeights().some(height => height.key === parsed.cableBoxCellHeight)) out.cableBoxCellHeight = parsed.cableBoxCellHeight;
+        for (const name of ['cableBoxGridCellHeight', 'cableBoxMiniGuideCellHeight']) {
+          const height = name in parsed ? parsed[name] : parsed.cableBoxCellHeight;   // one setting for both until 1.0.26
+          if (cableCellHeights().some(({ key }) => key === height)) out[name] = height;
+        }
+        if ('cableBoxCellHeight' in parsed) resave = true;
         if (typeof parsed.cableBoxGroupMarathons === 'boolean') out.cableBoxGroupMarathons = parsed.cableBoxGroupMarathons;
         if (typeof parsed.cableBoxShowBreaks === 'boolean') out.cableBoxShowBreaks = parsed.cableBoxShowBreaks;
         if (typeof parsed.cableBoxSeriesTitles === 'boolean') out.cableBoxSeriesTitles = parsed.cableBoxSeriesTitles;
         if (cableChannelSorts().some(sort => sort.key === parsed.cableBoxChannelSort)) out.cableBoxChannelSort = parsed.cableBoxChannelSort;
         out.cableBoxReminders = cableValidReminders(parsed.cableBoxReminders);
         if (cableReminderTimes().some(time => time.key === parsed.cableBoxReminderTime)) out.cableBoxReminderTime = parsed.cableBoxReminderTime;
+        if (cableBannerPositions().some(({ key }) => key === parsed.cableBoxBannerPosition)) out.cableBoxBannerPosition = parsed.cableBoxBannerPosition;
+        if (cableChannelEntries().some(({ key }) => key === parsed.cableBoxChannelEntry)) out.cableBoxChannelEntry = parsed.cableBoxChannelEntry;
         if (cableBannerTimes().some(time => time.key === parsed.cableBoxBannerTime)) out.cableBoxBannerTime = parsed.cableBoxBannerTime;
         if (cableMiniGuideTimes().some(time => time.key === parsed.cableBoxMiniGuideTime)) out.cableBoxMiniGuideTime = parsed.cableBoxMiniGuideTime;
         if (typeof parsed.cableBoxReminderPush === 'boolean') out.cableBoxReminderPush = parsed.cableBoxReminderPush;
@@ -1952,6 +1961,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const mouseInput = startCableMouseInput({ keptKey, keepSetting, hideMouseChanged: () => showCursor() });
     const keyLines = createCableKeyLines({ keys, mouseInput, openKeyList: () => keyList.open() });
     const screenTimes = createCableScreenTimes({ keptKey, keepSetting });
+    const bannerPosition = startCableBannerPosition({ keptKey, keepSetting });
+    const channelEntry = createCableChannelEntry({ keptKey, keepSetting });
     // A program's icons that don't come from its details.
     const marksOf = (channel, program) => ({
       isFavorite: favorites.has(channel.id), hasReminder: [program, ...(program.shows || [])].some(each => reminders.find(channel, each)),
@@ -2027,7 +2038,9 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       changeAspect: key => { aspectKey = key; showAspect(key); keepSetting('cableBoxAspect', key); },
       isClock24: () => root.classList.contains('delve-cablebox-clock24'),
       changeClock24: on => { showClock24(on); keepSetting('clock24', on); },
-      sleepTimer, screenTimeSettings: screenTimes.settings, guideSettings: guideSetup.settings, reminderSettings: reminders.settings, commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, mouseSettings: mouseInput.settings, startupSettings: startupChannel.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings, parentalSettings: parentalControl.settings,
+      sleepTimer,
+      guideSettings: [bannerPosition.setting, screenTimes.bannerSetting, channelEntry.setting, screenTimes.miniGuideSetting, ...reminders.settings, ...guideSetup.settings],
+      commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, mouseSettings: mouseInput.settings, startupSettings: startupChannel.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings, parentalSettings: parentalControl.settings,
       openTitleSearch: () => titleSearch.open(), openGuide: goBack => switchTo(guide, { goBack }), openChannelList: () => channelList.open(),
       openFavoritesSetup: () => favoritesSetup.open(), openKeybindings: () => keybindings.open(),
     });
@@ -2166,7 +2179,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 
     const openListings = () => [favoritesSetup, channelList, miniGuide, guide].find(screen => screen.isOpen());
     const channelInput = startCableChannelInput({
-      maxDigits: SITE_DIAL_DIGITS, banner,
+      waitsForSelect: channelEntry.waitsForSelect, maxDigits: SITE_DIAL_DIGITS, banner,
       guide: {
         isOpen: () => !!openListings(),
         highlight: channel => openListings().highlight(channel),
@@ -7635,7 +7648,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
   }
 
   // ---------------------------------------------------------------------------
-  // Cable box channel banner: an Xfinity-style band across the bottom of the window for Banner Time when the box opens
+  // Cable box channel banner: an Xfinity-style band across the bottom (or, with Banner Position, the top) of the window for Banner Time when the box opens
   // and on each channel change. Program details come from the site's own (hidden) now-playing info; during the site's ad breaks
   // it shows the next program, whose description is looked up on data.spelunkr.tv, as the icons are for either.
   // Its band of program lines is also the information panel's (993).
@@ -8237,7 +8250,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableGuide({ schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, marksOf, keys, keyLines, watch, showInfo }) {
-    const ROWS = 5;
+    const ROW_COUNTS = { double: 5, single: 10 };
     const noFavoritesText = () => 'You have no favorite channels. To add one, open a program\'s information in the guide' + (keys.label('info') ? ' (' + keys.label('info') + ')' : '') + ' and choose the heart, or open Favorite Lists Setup in the Main Menu, under Setup.';
     const REFRESH_MS = 15000;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
@@ -8298,7 +8311,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     let favoritesOnly = false;
     const listedChannels = () => (favoritesOnly ? visibleChannels().filter(channel => favorites.has(channel.id)) : visibleChannels());
     const noFavorites = () => favoritesOnly && visibleChannels().length > 0 && !listedChannels().length;
-    const rows = createCableGuideRows({ doubleRowCount: ROWS, guideSetup, schedule, seriesTitles, visibleChannels: listedChannels, currentChannelId, favorites, isFavoritesOnly: () => favoritesOnly, onDetails: render });
+    const rows = createCableGuideRows({ rowCounts: ROW_COUNTS, isSingleHeight: guideSetup.isGridSingleHeight, guideSetup, schedule, seriesTitles, visibleChannels: listedChannels, currentChannelId, favorites, isFavoritesOnly: () => favoritesOnly, onDetails: render });
     const isLoading = () => rows.isLoading() && !noFavorites();
     const { selectedChannel, selectedProgram } = rows;
     let guide = null, parts = null, refreshTimer = 0;
@@ -8947,7 +8960,7 @@ ${cableButtonStripCss()}`;
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ keyLines, palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, screenTimeSettings, guideSettings, reminderSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, parentalSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, parentalSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
@@ -9020,12 +9033,12 @@ ${cableButtonStripCss()}`;
       setup: { heading: 'Setup', icon: WRENCH, back: 'main', buttons: [
         { name: 'Guide Setup', about: 'Configure the general settings for your program guide.', press: () => openSubpage('guide') },
         { name: 'Favorite Lists Setup', about: 'Add and remove your favorite channels.', press: () => openFavoritesSetup() },
-        { name: 'Guide Colors Setup', about: 'Choose the colors for your program guide.',
-          press: () => openSubpage('colors', palettes.findIndex(palette => palette.key === keptPalette())) },
         { name: 'Cable Box Setup', about: 'Configure the general settings for your cable box.', press: () => openSubpage('cableBox') },
-        { name: 'Comments and Reactions', about: 'Choose what viewers add to the picture.', press: () => openSubpage('comments') },
         { name: 'Audio Setup', about: 'Adjust the sound of your programs.', press: () => openSubpage('audio') },
         { name: 'Parental Control Setup', about: 'Choose which programs are locked.', press: () => openSubpage('parental') },
+        { name: 'Guide Colors Setup', about: 'Choose the colors for your program guide.',
+          press: () => openSubpage('colors', palettes.findIndex(palette => palette.key === keptPalette())) },
+        { name: 'Comments and Reactions', about: 'Choose what viewers add to the picture.', press: () => openSubpage('comments') },
       ] },
       search: { heading: 'Search Menu', icon: cableMagnifierPath(), back: 'main', buttons: [
         { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableMagnifierPath(), press: () => openTitleSearch() },
@@ -9043,11 +9056,9 @@ ${cableButtonStripCss()}`;
             return 'Turn off after a set time.' + (left ? ' ' + left + (left === 1 ? ' minute' : ' minutes') + ' left.' : '');
           },
           get chosen() { return sleepTimer.chosenIndex(); }, change: sleepTimer.choose },
-        ...screenTimeSettings,
         { name: 'Keybindings', about: 'Change the keys of your cable box.', pressLabel: 'Change', press: () => openKeybindings() },
         ...mouseSettings,
         ...startupSettings,
-        ...reminderSettings,
         ...subtitleSettings,
       ] },
       comments: { heading: 'Comments and Reactions', icon: WRENCH, back: 'setup', buttons: commentSettings },
@@ -9249,9 +9260,23 @@ ${cableButtonStripCss()}`;
   // ---------------------------------------------------------------------------
   // Cable box channel number input: typed digits tune a channel, or highlight it in the guide. They show in the channel
   // banner while watching and in a box at the top center over the guide. Keys come from 14-cablebox.js.
-  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
-  function startCableChannelInput({ maxDigits, channelNumbered, watch, banner, guide }) {
+  // Channel Entry (Guide Setup): whether a number of one or two digits tunes by itself.
+  function cableChannelEntries() {
+    return [{ key: 'autoTune', name: 'Auto-Tune' }, { key: 'waitForSelect', name: 'Wait for Select' }];
+  }
+  function createCableChannelEntry({ keptKey, keepSetting }) {
+    const entries = cableChannelEntries();
+    let entry = keptKey('cableBoxChannelEntry', entries);
+    return {
+      waitsForSelect: () => entry === 'waitForSelect',
+      setting: { name: 'Channel Entry', about: 'Tune a short channel number after 2 seconds, or wait for Select.', choices: entries.map(({ name }) => name),
+        get chosen() { return entries.findIndex(({ key }) => key === entry); },
+        change: index => { entry = entries[index].key; keepSetting('cableBoxChannelEntry', entry); } },
+    };
+  }
+  function startCableChannelInput({ waitsForSelect, maxDigits, channelNumbered, watch, banner, guide }) {
     const ENTRY_MS = 2000;
     const MESSAGE_MS = 3000;
     const UNAVAILABLE = 'Channel not available';
@@ -9305,7 +9330,7 @@ ${cableButtonStripCss()}`;
       digits += digit;
       show(digits.padEnd(maxDigits, '-'), '');
       if (digits.length === maxDigits) finish();
-      else timer = setTimeout(finish, ENTRY_MS);
+      else if (!waitsForSelect()) timer = setTimeout(finish, ENTRY_MS);
     }
     function finish() {
       const number = digits, channel = channelNumbered(Number(number));
@@ -9340,7 +9365,7 @@ ${cableButtonStripCss()}`;
   // make their own set.
   // 14-cablebox.js returns before this file runs; the guides call this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function createCableGuideRows({ doubleRowCount, guideSetup, schedule, seriesTitles, visibleChannels, currentChannelId, favorites, isFavoritesOnly, startsWithClock = false, onDetails }) {
+  function createCableGuideRows({ rowCounts, isSingleHeight, guideSetup, schedule, seriesTitles, visibleChannels, currentChannelId, favorites, isFavoritesOnly, startsWithClock = false, onDetails }) {
     const COLUMNS = 3;
     const COLUMN_MS = 30 * 60 * 1000;
     const WINDOW_MS = COLUMNS * COLUMN_MS;
@@ -9453,7 +9478,7 @@ ${cableButtonStripCss()}`;
     // windowStart: the first column's time; focus: a time inside the highlighted program;
     // onChannel: the channel cell is highlighted instead.
     let channels = [], top = 0, row = 0, windowStart = 0, focus = 0, onChannel = false;
-    const rowCount = () => doubleRowCount * (guideSetup.isSingleHeight() ? 2 : 1);
+    const rowCount = () => (isSingleHeight() ? rowCounts.single : rowCounts.double);
     const firstColumn = () => halfHourFloor(Date.now());
     const lastStart = () => firstColumn() + AHEAD_MS;
     const hasPages = () => channels.length > rowCount();
@@ -9522,7 +9547,7 @@ ${cableButtonStripCss()}`;
       if (drawnRowCount === rowCount()) return;
       drawnRowCount = rowCount();
       parts.rows.style.gridTemplateRows = 'repeat(' + drawnRowCount + ', minmax(0, 1fr))';
-      parts.rows.classList.toggle('delve-cablebox-guide-rows--single', guideSetup.isSingleHeight());
+      parts.rows.classList.toggle('delve-cablebox-guide-rows--single', isSingleHeight());
       const index = top + row;
       top = Math.min(top, lastTop());
       scrollTo(index);
@@ -9722,13 +9747,13 @@ ${cableButtonStripCss()}`;
   }
 
   // ---------------------------------------------------------------------------
-  // Cable box mini-guide: the guide's time row and two channel rows (four at single height) and a key line along the
+  // Cable box mini-guide: the guide's time row and two channel rows (three at single height) and a key line along the
   // bottom while the channel keeps playing. Select opens the highlighted program's information; the Favorites key switches
   // between all channels and favorites. It closes after Mini-Guide Time without a key. Keys come from 14-cablebox.js.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMiniGuide({ schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, keyLines, screenTimes, showInfo, isCovered }) {
-    const ROWS = 2;
+    const ROW_COUNTS = { double: 2, single: 3 };
     const TICK_MS = 1000;
     const MINI_CSS = `
 .delve-cablebox-mini {
@@ -9737,6 +9762,7 @@ ${cableButtonStripCss()}`;
   display: grid; grid-template-rows: calc(var(--u) * 5.7) calc(var(--u) * 17.93);
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
 }
+.delve-cablebox-mini:has(> .delve-cablebox-guide-rows--single) { grid-template-rows: calc(var(--u) * 5.7) calc(var(--u) * 13.45); }
 .delve-cablebox-mini > .delve-cablebox-key-line { height: calc(var(--u) * 6.6); }
 .delve-cablebox-mini[hidden], html:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) .delve-cablebox-mini { display: none; }
 `;
@@ -9744,7 +9770,7 @@ ${cableButtonStripCss()}`;
     let favoritesOnly = false;
     const listedChannels = () => (favoritesOnly ? visibleChannels().filter(channel => favorites.has(channel.id)) : visibleChannels());
     const noFavorites = () => favoritesOnly && visibleChannels().length > 0 && !listedChannels().length;
-    const rows = createCableGuideRows({ doubleRowCount: ROWS, guideSetup, schedule, seriesTitles, visibleChannels: listedChannels, currentChannelId, favorites, isFavoritesOnly: () => favoritesOnly, startsWithClock: true, onDetails: render });
+    const rows = createCableGuideRows({ rowCounts: ROW_COUNTS, isSingleHeight: guideSetup.isMiniGuideSingleHeight, guideSetup, schedule, seriesTitles, visibleChannels: listedChannels, currentChannelId, favorites, isFavoritesOnly: () => favoritesOnly, startsWithClock: true, onDetails: render });
     let strip = null, keyLine = null, idleSince = 0, tickTimer = 0;
     function ensureStrip() {
       if (strip || !document.body) return strip;
@@ -13170,7 +13196,8 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
     return 'v' + version.v + ' (' + parts.join('-') + ')';
   }
   // ---------------------------------------------------------------------------
-  // Cable box Guide Setup (a page of the Setup menu): cell height, grouped marathons, breaks, channel order and series titles, for the guide and mini-guide.
+  // Cable box Guide Setup (a page of the Setup menu): cell heights, grouped marathons, breaks, channel order and series titles, for the guide and mini-guide.
+  // The page's first settings come from the files of what they change (14-cablebox.js puts them together).
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableCellHeights() {
@@ -13180,7 +13207,8 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
     const heights = cableCellHeights();
     const offOrOn = [{ key: false, name: 'Off' }, { key: true, name: 'On' }];
     const kept = {
-      cableBoxCellHeight: keptKey('cableBoxCellHeight', heights),
+      cableBoxGridCellHeight: keptKey('cableBoxGridCellHeight', heights),
+      cableBoxMiniGuideCellHeight: keptKey('cableBoxMiniGuideCellHeight', heights),
       cableBoxGroupMarathons: keptKey('cableBoxGroupMarathons', offOrOn, true),
       cableBoxShowBreaks: keptKey('cableBoxShowBreaks', offOrOn),
       cableBoxChannelSort: keptKey('cableBoxChannelSort', cableChannelSorts()),
@@ -13195,13 +13223,15 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       },
     });
     return {
-      isSingleHeight: () => kept.cableBoxCellHeight === 'single',
+      isGridSingleHeight: () => kept.cableBoxGridCellHeight === 'single',
+      isMiniGuideSingleHeight: () => kept.cableBoxMiniGuideCellHeight === 'single',
       groupsMarathons: () => kept.cableBoxGroupMarathons,
       showsBreaks: () => kept.cableBoxShowBreaks,
       usesSeriesTitles: () => kept.cableBoxSeriesTitles,
       channelComparison: () => comparisonBy(kept.cableBoxChannelSort),
       settings: [
-        setting('Cell Height', 'Single height shows twice as many channels.', 'cableBoxCellHeight', heights),
+        setting('Grid Cell Height', 'Single height shows twice as many channels.', 'cableBoxGridCellHeight', heights),
+        setting('Mini-Guide Cell Height', 'Single height shows three channels instead of two.', 'cableBoxMiniGuideCellHeight', heights),
         setting('Group Marathons', 'Show a marathon as one listing instead of its programs.', 'cableBoxGroupMarathons', offOrOn),
         setting('Show Breaks', 'Show the breaks between programs as gaps.', 'cableBoxShowBreaks', offOrOn),
         setting('Sort Channels', 'Choose the order of the channels in the guide.', 'cableBoxChannelSort', cableChannelSorts()),
@@ -14845,7 +14875,8 @@ html.delve-cablebox .popup-bubble-user { color: var(--cb-highlight); }
   // The height of whichever of these covers the bottom of the picture.
   function cableCoveredHeight(wrap, bars) {
     const pictureBottom = wrap.getBoundingClientRect().bottom;
-    const heights = [...document.querySelectorAll('body > :is(' + bars + ')')]
+    const isAtTop = bar => bar.matches('html.delve-cablebox-top-banner .delve-cablebox-banner');
+    const heights = [...document.querySelectorAll('body > :is(' + bars + ')')].filter(bar => !isAtTop(bar))
       .map(bar => bar.getBoundingClientRect()).filter(box => box.height > 0).map(box => pictureBottom - box.top);
     return Math.max(0, ...heights);
   }
@@ -14862,7 +14893,7 @@ html.delve-cablebox .popup-bubble-user { color: var(--cb-highlight); }
   position: fixed; left: calc(var(--cb-left) + var(--u) * 3); top: calc(var(--cb-top) + var(--u) * 3); z-index: 2147483647;
   visibility: visible !important; pointer-events: none; color: #2f3; font: var(--cb-weight) calc(var(--u) * 5) / 1.2 var(--cb-font); text-align: left;
 }
-.delve-cablebox-status[hidden], html:is(.delve-cablebox-guide-open, .delve-cablebox-main-open, .delve-cablebox-program-open) .delve-cablebox-status { display: none; }
+.delve-cablebox-status[hidden] { display: none; }
 .delve-cablebox-status-detail { font-size: var(--cb-size-text); }
 `;
     const BOOSTS = Array.from({ length: 15 }, (_, step) => 50 + step * 25);   // percent
@@ -16147,14 +16178,14 @@ ${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(
   }
 
   // ---------------------------------------------------------------------------
-  // Cable box Banner Time and Mini-Guide Time (Cable Box Setup): how long the channel banner and the mini-guide stay up.
+  // Cable box Banner Time and Mini-Guide Time (Guide Setup): how long the channel banner and the mini-guide stay up.
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableScreenTimes(secondsChoices) {
     return [...secondsChoices.map(seconds => ({ key: seconds, name: seconds + ' Seconds' })), { key: 'untilClosed', name: 'Until Closed' }];
   }
-  function cableBannerTimes() { return cableScreenTimes([3, 5, 10, 15]); }
-  function cableDefaultBannerTime() { return 5; }
+  function cableBannerTimes() { return cableScreenTimes(Array.from({ length: 14 }, (_, index) => index + 2)); }
+  function cableDefaultBannerTime() { return 3; }
   function cableMiniGuideTimes() { return cableScreenTimes([5, 10, 15, 30]); }
   function cableDefaultMiniGuideTime() { return 10; }
 
@@ -16166,14 +16197,16 @@ ${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(
     return {
       bannerMs: () => inMs(bannerTime),
       miniGuideMs: () => inMs(miniGuideTime),
-      settings: [
-        { name: 'Banner Time', about: 'Choose how long the channel banner stays up.', choices: bannerTimes.map(time => time.name),
-          get chosen() { return bannerTimes.findIndex(time => time.key === bannerTime); },
-          change: index => { bannerTime = bannerTimes[index].key; keepSetting('cableBoxBannerTime', bannerTime); } },
-        { name: 'Mini-Guide Time', about: 'Choose how long the mini-guide stays open.', choices: miniGuideTimes.map(time => time.name),
-          get chosen() { return miniGuideTimes.findIndex(time => time.key === miniGuideTime); },
-          change: index => { miniGuideTime = miniGuideTimes[index].key; keepSetting('cableBoxMiniGuideTime', miniGuideTime); } },
-      ],
+      bannerSetting: {
+        name: 'Banner Time', about: 'Choose how long the channel banner stays up.', choices: bannerTimes.map(time => time.name),
+        get chosen() { return bannerTimes.findIndex(time => time.key === bannerTime); },
+        change: index => { bannerTime = bannerTimes[index].key; keepSetting('cableBoxBannerTime', bannerTime); },
+      },
+      miniGuideSetting: {
+        name: 'Mini-Guide Time', about: 'Choose how long the mini-guide stays open.', choices: miniGuideTimes.map(time => time.name),
+        get chosen() { return miniGuideTimes.findIndex(time => time.key === miniGuideTime); },
+        change: index => { miniGuideTime = miniGuideTimes[index].key; keepSetting('cableBoxMiniGuideTime', miniGuideTime); },
+      },
     };
   }
   // ---------------------------------------------------------------------------
@@ -16242,7 +16275,7 @@ html.delve-cablebox .stage-video-wrap:has(.hidden-slate) .stage-video { visibili
       box = line('delve-cablebox-locked', '');
       box.hidden = true;
       box.append(line('delve-cablebox-locked-title', 'LOCKED'), line('delve-cablebox-locked-reason', 'This program is rated TV-MA.'), backText);
-      document.body.appendChild(box);
+      document.body.insertBefore(box, document.querySelector('.delve-cablebox-banner'));   // a banner at the top draws over it
       return box;
     }
     // "Back at 5:58p with Tenchi Muyo!", or nothing until the listings are read.
@@ -16416,4 +16449,29 @@ html.delve-cablebox .stage-video-wrap:has(.hidden-slate) .stage-video { visibili
     return { open, close, isOpen, key };
   }
 
+  // ---------------------------------------------------------------------------
+  // Cable box Banner Position (Guide Setup): the channel banner and the information panel at the bottom or the top of the picture.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // ---------------------------------------------------------------------------
+  function cableBannerPositions() {
+    return [{ key: 'bottom', name: 'Bottom' }, { key: 'top', name: 'Top' }];
+  }
+  function startCableBannerPosition({ keptKey, keepSetting }) {
+    const TOP_CSS = `
+html.delve-cablebox-top-banner .delve-cablebox-banner { top: var(--cb-top); bottom: auto; }
+`;
+    const style = document.createElement('style');
+    style.textContent = TOP_CSS;
+    root.appendChild(style);
+
+    const positions = cableBannerPositions();
+    let position = keptKey('cableBoxBannerPosition', positions);
+    const apply = () => root.classList.toggle('delve-cablebox-top-banner', position === 'top');
+    apply();
+    return {
+      setting: { name: 'Banner Position', about: 'Choose where the channel banner shows.', choices: positions.map(({ name }) => name),
+        get chosen() { return positions.findIndex(({ key }) => key === position); },
+        change: index => { position = positions[index].key; keepSetting('cableBoxBannerPosition', position); apply(); } },
+    };
+  }
 })();

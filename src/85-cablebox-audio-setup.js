@@ -11,7 +11,7 @@
   position: fixed; left: calc(var(--cb-left) + var(--u) * 3); top: calc(var(--cb-top) + var(--u) * 3); z-index: 2147483647;
   visibility: visible !important; pointer-events: none; color: #2f3; font: var(--cb-weight) calc(var(--u) * 5) / 1.2 var(--cb-font); text-align: left;
 }
-.delve-cablebox-status[hidden], html:is(.delve-cablebox-guide-open, .delve-cablebox-main-open, .delve-cablebox-program-open) .delve-cablebox-status { display: none; }
+.delve-cablebox-status[hidden] { display: none; }
 .delve-cablebox-status-detail { font-size: var(--cb-size-text); }
 `;
     const BOOSTS = Array.from({ length: 15 }, (_, step) => 50 + step * 25);   // percent

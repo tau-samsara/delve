@@ -23,11 +23,14 @@
     sort: 'dial',        // 'dial' | 'name' | 'viewers' | 'favorites'
     volume: 0.5,         // remembered between page loads
     muted: true,         // remembered between page loads
-    cableBoxBannerTime: 5,   // seconds, a cableBannerTimes() key
+    cableBoxBannerPosition: 'bottom',   // a cableBannerPositions() key
+    cableBoxBannerTime: 3,   // seconds, a cableBannerTimes() key
+    cableBoxChannelEntry: 'autoTune',   // a cableChannelEntries() key
     cableBoxMiniGuideTime: 10,   // seconds, a cableMiniGuideTimes() key
     cableBoxPalette: 'topaz-blue',   // the Cable box's guide colors, a cableBoxPalettes() key
     cableBoxAspect: 'auto',   // the Cable box's screen shape, a cableBoxAspects() key
-    cableBoxCellHeight: 'double',   // the Cable box guide's rows, a cableCellHeights() key
+    cableBoxGridCellHeight: 'double',   // the Cable box guide's rows, a cableCellHeights() key
+    cableBoxMiniGuideCellHeight: 'double',
     cableBoxGroupMarathons: true,
     cableBoxShowBreaks: false,
     cableBoxSeriesTitles: false,
@@ -281,13 +284,19 @@
         if (typeof parsed.favOnly === 'boolean') out.favOnly = parsed.favOnly;
         if (cableBoxPalettes().some(palette => palette.key === parsed.cableBoxPalette)) out.cableBoxPalette = parsed.cableBoxPalette;
         if (cableBoxAspects().some(aspect => aspect.key === parsed.cableBoxAspect)) out.cableBoxAspect = parsed.cableBoxAspect;
-        if (cableCellHeights().some(height => height.key === parsed.cableBoxCellHeight)) out.cableBoxCellHeight = parsed.cableBoxCellHeight;
+        for (const name of ['cableBoxGridCellHeight', 'cableBoxMiniGuideCellHeight']) {
+          const height = name in parsed ? parsed[name] : parsed.cableBoxCellHeight;   // one setting for both until 1.0.26
+          if (cableCellHeights().some(({ key }) => key === height)) out[name] = height;
+        }
+        if ('cableBoxCellHeight' in parsed) resave = true;
         if (typeof parsed.cableBoxGroupMarathons === 'boolean') out.cableBoxGroupMarathons = parsed.cableBoxGroupMarathons;
         if (typeof parsed.cableBoxShowBreaks === 'boolean') out.cableBoxShowBreaks = parsed.cableBoxShowBreaks;
         if (typeof parsed.cableBoxSeriesTitles === 'boolean') out.cableBoxSeriesTitles = parsed.cableBoxSeriesTitles;
         if (cableChannelSorts().some(sort => sort.key === parsed.cableBoxChannelSort)) out.cableBoxChannelSort = parsed.cableBoxChannelSort;
         out.cableBoxReminders = cableValidReminders(parsed.cableBoxReminders);
         if (cableReminderTimes().some(time => time.key === parsed.cableBoxReminderTime)) out.cableBoxReminderTime = parsed.cableBoxReminderTime;
+        if (cableBannerPositions().some(({ key }) => key === parsed.cableBoxBannerPosition)) out.cableBoxBannerPosition = parsed.cableBoxBannerPosition;
+        if (cableChannelEntries().some(({ key }) => key === parsed.cableBoxChannelEntry)) out.cableBoxChannelEntry = parsed.cableBoxChannelEntry;
         if (cableBannerTimes().some(time => time.key === parsed.cableBoxBannerTime)) out.cableBoxBannerTime = parsed.cableBoxBannerTime;
         if (cableMiniGuideTimes().some(time => time.key === parsed.cableBoxMiniGuideTime)) out.cableBoxMiniGuideTime = parsed.cableBoxMiniGuideTime;
         if (typeof parsed.cableBoxReminderPush === 'boolean') out.cableBoxReminderPush = parsed.cableBoxReminderPush;

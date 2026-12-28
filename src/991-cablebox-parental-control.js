@@ -64,7 +64,7 @@ html.delve-cablebox .stage-video-wrap:has(.hidden-slate) .stage-video { visibili
       box = line('delve-cablebox-locked', '');
       box.hidden = true;
       box.append(line('delve-cablebox-locked-title', 'LOCKED'), line('delve-cablebox-locked-reason', 'This program is rated TV-MA.'), backText);
-      document.body.appendChild(box);
+      document.body.insertBefore(box, document.querySelector('.delve-cablebox-banner'));   // a banner at the top draws over it
       return box;
     }
     // "Back at 5:58p with Tenchi Muyo!", or nothing until the listings are read.
