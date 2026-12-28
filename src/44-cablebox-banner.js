@@ -5,7 +5,7 @@
   // Its band of program lines is also the information panel's (993).
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableBanner(schedule, keyLines, marksOf, seriesTitles, screenTimes, beforeShow) {
+  function startCableBanner(schedule, keyLines, marksOf, seriesTitles, screenTimes, tapeWontPlay, beforeShow) {
     const MESSAGE_MS = 5000;
     const REFRESH_MS = 250;   // the clock ticks, late program info fills in, and the tape is watched for
     const BANNER_CSS = `
@@ -141,7 +141,7 @@
       const wrap = document.querySelector('.stage-video-wrap');
       const video = document.querySelector('.stage-video');
       if (!wrap || !video) return false;
-      if (!wrap.classList.contains('switching') && cableShowsLockedProgram()) return true;   // no tape will play
+      if (!wrap.classList.contains('switching') && tapeWontPlay(shownChannel)) return true;
       if (wrap.classList.contains('switching') || video.getAttribute('src') !== srcAtShow) waitingForNewTape = false;
       return !waitingForNewTape && !wrap.classList.contains('switching') && !video.paused && video.readyState >= 3;
     }

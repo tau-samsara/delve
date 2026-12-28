@@ -4,6 +4,20 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.39] - 2026-12-28
+
+### Added
+
+- Cable box: a box over the picture says when a stream has not played for 5 seconds (ONE MOMENT PLEASE), when the internet connection is off (NETWORK ISSUE) and when a program can't be played (PROGRAM UNAVAILABLE).
+- Cable box: a hidden channel's number, typed while watching, or its address shows a NOT AUTHORIZED box. Changing the channel up or down still skips hidden channels.
+
+### Changed
+
+- Cable box: these boxes and the LOCKED box also show over the small picture beside the guides and menus.
+- Cable box: a channel number typed in the guide shows in a small black box with the channel's name.
+- Cable box: comments and reactions are hidden while a program is locked, unavailable or not playing.
+- Cable box: reactions have a black outline and no shadow.
+
 ## [1.0.38] - 2026-12-28
 
 ### Fixed

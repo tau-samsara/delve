@@ -97,6 +97,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       } catch (e) { return []; }
     }
 
+    const wasOpenedWithoutChannel = !currentChannelId();
     // Start on the site's Watch screen for the Startup Channel or the site's last one; replacing the address adds no history entry, so Back leaves.
     let siteLastChannel = null;
     try { siteLastChannel = localStorage.getItem(SITE_LAST_CHANNEL_KEY); } catch (e) { /* storage blocked */ }
@@ -149,7 +150,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const marksOf = (channel, program) => ({
       isFavorite: favorites.has(channel.id), hasReminder: [program, ...(program.shows || [])].some(each => reminders.find(channel, each)),
     });
-    const banner = startCableBanner(schedule, keyLines, marksOf, seriesTitles, screenTimes, () => infoPanel.close());
+    const banner = startCableBanner(schedule, keyLines, marksOf, seriesTitles, screenTimes, channel => pictureNotices.tapeWontPlay(channel), () => infoPanel.close());
     const videoControls = startCableVideoControls({ hideBanner });
     let dialOrder = null;   // [{ id, dial, name, versions, description, color, logomark, family }] in dial order
     const visibleChannels = () => (dialOrder ? dialOrder.filter(channel => hiddenChannelIds().indexOf(channel.id) === -1) : []);
@@ -213,8 +214,9 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const subtitles = startCableSubtitles({ showStatus: audioSetup.showStatus });
     const parentalControl = startCableParentalControl({
       schedule, seriesTitles, currentChannel: () => (dialOrder || []).find(channel => channel.id === currentChannelId()),
-      isOverPicture: () => isOverPicture(), onChange: () => mainMenu.render(),
+      onChange: () => mainMenu.render(),
     });
+    const pictureNotices = startCablePictureNotices({ hiddenChannelIds, currentChannelId, nextProgramText: parentalControl.whenBack });
     const screenSaver = startCableScreenSaver({
       keptKey, keepSetting,
       canCover: () => !isOverPicture() && !quickMenu.isOpen() && !reminders.isNotice() && !sleepTimer.isAsleep(),
@@ -313,7 +315,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         }
         guardHiddenChannel();
         const current = dialOrder.find(channel => channel.id === currentChannelId());
-        if (current && hiddenChannelIds().indexOf(current.id) === -1 && currentScreen() === 'watching') banner.show(current);
+        if (current && currentScreen() === 'watching') banner.show(current);
       })
       .catch(() => console.warn('[delve] data.spelunkr.tv lineup.json not loaded; Cable box channel keys unavailable'));
 
@@ -393,7 +395,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       },
       channelNumbered: number => {
         const listings = openListings();
-        return (listings === guide || listings === miniGuide ? listings.listedChannels() : visibleChannels()).find(channel => channel.dial === number);
+        return (!listings ? dialOrder : listings === guide || listings === miniGuide ? listings.listedChannels() : visibleChannels()).find(channel => channel.dial === number);
       },
       watch: watchChannel,
     });
@@ -406,7 +408,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return;
       }
       const current = dialOrder && dialOrder.find(channel => channel.id === currentChannelId());
-      if (!current || hiddenChannelIds().indexOf(current.id) !== -1) return;
+      if (!current) return;
       if (!banner.showsProgram()) banner.show(current);
       else {
         sendReactions.close();
@@ -415,8 +417,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       }
     }
 
-    // A hidden channel never plays: it moves on to the next visible one, or stays black when every channel is hidden.
-    let watchedVideo = null, movedOffChannel = '';
+    // A hidden channel never plays: its picture notice shows. Only a Cable box that was opened without a channel moves on to the next visible one.
+    let watchedVideo = null, movesOn = wasOpenedWithoutChannel;
     function guardHiddenChannel() {
       const video = document.querySelector('.stage-video');
       if (video && video !== watchedVideo) {
@@ -426,8 +428,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       const channel = currentChannelId();
       if (hiddenChannelIds().indexOf(channel) === -1) return;
       if (video && video.getAttribute('src')) { video.pause(); video.removeAttribute('src'); video.load(); }
-      if (!dialOrder || movedOffChannel === channel) return;
-      movedOffChannel = channel;
+      if (!dialOrder || !movesOn) return;
+      movesOn = false;
       changeChannel(1);
     }
     new MutationObserver(() => {

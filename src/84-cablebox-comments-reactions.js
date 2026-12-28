@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box Comments and Reactions (a page of the Setup menu): the site's own comment pop-ups, drawn as Cable box panels, and its
-  // floating reactions in the palette's reaction color, over the full picture. They sit above the banner, mini-guide, scrub bar, quick menu or Send Reactions box; comments stack, newest at the bottom.
+  // floating reactions in the palette's reaction color, over the full picture. They sit above the banner, mini-guide, scrub bar, quick menu or Send Reactions box; comments stack, newest at the bottom. Neither shows while no program is playing (1490).
   // Turning one on also shows it on the site, if it was hidden there.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
@@ -8,13 +8,14 @@
     const REFRESH_MS = 250;
     const HIDDEN_PARTS_KEY = 'spelunkr-hide-parts', POPUPS_KEY = 'spelunkr-popup-comments';   // the site's
     const PARTS_CSS = `
-html.delve-cablebox-comments:not(.delve-cablebox-guide-open, .delve-cablebox-main-open, .delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) :is(.stage-video-wrap, .stage-pic) > .popup-comments,
-html.delve-cablebox-reactions:not(.delve-cablebox-guide-open, .delve-cablebox-main-open, .delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) :is(.stage-video-wrap, .stage-pic) > .reaction-animator {
+html.delve-cablebox-comments:not(.delve-cablebox-no-program, .delve-cablebox-guide-open, .delve-cablebox-main-open, .delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) :is(.stage-video-wrap, .stage-pic) > .popup-comments,
+html.delve-cablebox-reactions:not(.delve-cablebox-no-program, .delve-cablebox-guide-open, .delve-cablebox-main-open, .delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) :is(.stage-video-wrap, .stage-pic) > .reaction-animator {
   visibility: visible !important;
 }
 html.delve-cablebox .reaction-animator { bottom: var(--cb-bars-height, 0px); }
 html.delve-cablebox .reaction-floater { color: var(--cb-reaction); filter: none; }
-html.delve-cablebox .reaction-floater svg { filter: drop-shadow(var(--cb-icon-shadow)); }
+html.delve-cablebox .reaction-floater svg { overflow: visible; }
+html.delve-cablebox .reaction-floater path { stroke: #000; stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; vector-effect: non-scaling-stroke; }   /* the icons' drawing scales differ */
 html.delve-cablebox .popup-comments {
   --u: var(--cb-u);
   display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--u) * 1.5);

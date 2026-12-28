@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box channel number input: typed digits tune a channel, or highlight it in the guide. They show in the channel
-  // banner while watching and in a box at the top center over the guide. Keys come from 14-cablebox.js.
+  // banner while watching and in a small box over the guide, with the name of the channel they make. Keys come from 14-cablebox.js.
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // Channel Entry (Guide Setup): whether a number of one or two digits tunes by itself.
@@ -24,13 +24,13 @@
     const INPUT_CSS = `
 .delve-cablebox-input {
   --u: var(--cb-u);
-  position: fixed; top: calc(var(--cb-top) + var(--u) * 4); left: var(--cb-center-x); transform: translateX(-50%); z-index: 2147483646; visibility: visible !important;
-  box-sizing: border-box; min-width: calc(var(--u) * 24); padding: calc(var(--u) * 1.6) calc(var(--u) * 3); white-space: nowrap; text-align: center;
-  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font);
-  background: linear-gradient(var(--cb-info-light), var(--cb-info-dark)); border: calc(var(--u) * 0.5) solid var(--cb-line);
+  position: fixed; top: calc(var(--cb-top) + var(--u) * 13); left: var(--cb-center-x); transform: translateX(-50%); z-index: 2147483646; visibility: visible !important;
+  box-sizing: border-box; min-width: calc(var(--u) * 20); padding: calc(var(--u) * 0.8) calc(var(--u) * 1.5);
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.35 var(--cb-font); text-align: center; white-space: nowrap;
+  background: var(--cb-divider); border: calc(var(--u) * 0.35) solid var(--cb-text); border-radius: calc(var(--u) * 0.6);
 }
 .delve-cablebox-input[hidden] { display: none; }
-.delve-cablebox-input-number { font-size: var(--cb-size-name); line-height: 1; text-shadow: var(--cb-large-shadow); }
+.delve-cablebox-input-message { min-height: 1.35em; font-size: var(--cb-size-hint); }   /* the site's long names on one line */
 `;
 
     let box = null, numberText, messageText;
@@ -44,6 +44,7 @@
         numberText = document.createElement('div');
         numberText.className = 'delve-cablebox-input-number';
         messageText = document.createElement('div');
+        messageText.className = 'delve-cablebox-input-message';
         box.append(numberText, messageText);
         document.body.appendChild(box);
       }
@@ -69,7 +70,9 @@
     function addDigit(digit) {
       clearTimeout(timer);
       digits += digit;
-      show(digits.padEnd(maxDigits, '-'), '');
+      const channel = channelNumbered(Number(digits));
+      if (guide.isOpen()) show(digits, channel ? channel.name : '');
+      else show(digits.padEnd(maxDigits, '-'), '');
       if (digits.length === maxDigits) finish();
       else if (!waitsForSelect()) timer = setTimeout(finish, ENTRY_MS);
     }

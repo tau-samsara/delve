@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box Parental Control (Setup): locks TV-MA programs with the site's own Hide TV-MA Tapes setting. A locked program is
-  // called "TV-MA Programming" on every screen, and a LOCKED box shows over the picture in place of the site's card.
+  // called "TV-MA Programming" on every screen, and a LOCKED notice (1490) shows over the picture in place of the site's card.
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableLocksMature() {
@@ -33,55 +33,16 @@
     return svg;
   }
 
-  function startCableParentalControl({ schedule, seriesTitles, currentChannel, isOverPicture, onChange }) {
+  function startCableParentalControl({ schedule, seriesTitles, currentChannel, onChange }) {
     const SITE_CHANGE_EVENT = 'spelunkr:this-tv', STORAGE_KEY = 'spelunkr-hide-tvma';
-    const REFRESH_MS = 250, AHEAD_MS = 24 * 3600e3;
-    const LOCKED_CSS = `
-.delve-cablebox-locked {
-  --u: var(--cb-u);
-  position: fixed; top: calc(var(--cb-top) + var(--cb-height) * 0.4); left: var(--cb-center-x); transform: translate(-50%, -50%); z-index: 2147483646; visibility: visible !important;
-  box-sizing: border-box; width: min(var(--cb-width) - var(--u) * 6, var(--u) * 84); padding: calc(var(--u) * 3); pointer-events: none;
-  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font); text-align: center; text-wrap: balance;
-  background: linear-gradient(var(--cb-info-light), var(--cb-info-dark)); border: calc(var(--u) * 0.5) solid var(--cb-line);
-}
-.delve-cablebox-locked[hidden] { display: none; }
-.delve-cablebox-locked-title { color: var(--cb-highlight); }
-html.delve-cablebox .stage-video-wrap:has(.hidden-slate) .stage-video { visibility: hidden !important; }
-`;
-    const style = document.createElement('style');
-    style.textContent = LOCKED_CSS;
-    root.appendChild(style);
+    const AHEAD_MS = 24 * 3600e3;
 
-    let box = null, backText = null;
-    function ensureBox() {
-      if (box || !document.body) return box;
-      const line = (className, text) => {
-        const element = document.createElement('div');
-        element.className = className;
-        element.textContent = text;
-        return element;
-      };
-      backText = line('delve-cablebox-locked-back', '');
-      box = line('delve-cablebox-locked', '');
-      box.hidden = true;
-      box.append(line('delve-cablebox-locked-title', 'LOCKED'), line('delve-cablebox-locked-reason', 'This program is rated TV-MA.'), backText);
-      document.body.insertBefore(box, document.querySelector('.delve-cablebox-banner'));   // a banner at the top draws over it
-      return box;
-    }
     // "Back at 5:58p with Tenchi Muyo!", or nothing until the listings are read.
     function whenBack() {
       const channel = currentChannel(), now = Date.now();
       const next = channel && schedule.programs(channel.id, now, now + AHEAD_MS).find(({ title, start }) => start > now && title !== cableLockedTitle());
       return next ? 'Back at ' + cableClockTime(new Date(next.start)) + ' with ' + seriesTitles.shown(channel, next.title).title : '';
     }
-    function refresh() {
-      const isLocked = cableShowsLockedProgram() && isOverPicture();
-      if (!isLocked && !box) return;
-      if (!ensureBox()) return;
-      box.hidden = !isLocked;
-      if (isLocked) backText.textContent = whenBack();
-    }
-    setInterval(refresh, REFRESH_MS);
 
     // The setting can also change on the site's Profile page in another tab.
     let wasLocking = cableLocksMature();
@@ -101,6 +62,7 @@ html.delve-cablebox .stage-video-wrap:has(.hidden-slate) .stage-video { visibili
       window.dispatchEvent(new CustomEvent(SITE_CHANGE_EVENT));   // the site re-reads it
     }
     return {
+      whenBack,
       settings: [
         { name: 'TV-MA Programs', about: 'Lock programs rated TV-MA and hide their titles.', choices: ['Unlocked', 'Locked'],
           get chosen() { return cableLocksMature() ? 1 : 0; }, change: index => changeLock(index === 1) },
