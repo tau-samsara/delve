@@ -29,6 +29,7 @@ The script only runs on `spelunkr.tv`. Outside requests:
 | `raw.githubusercontent.com` | The published version number, and the changelog | About once an hour; the changelog when you open **What's new**, or Messages in the Cable box |
 | `archive.org` | The video streams, the start of nearby and favorite channels' videos (see [Audio tweaks](#audio-tweaks)), and music the site plays from archive.org | Only with Audio tweaks on |
 | `archive.org` | A video file's height, for the picture size icon (LD to 8K) | In the Cable box, once for each tape whose details you look at; the answer is saved |
+| `query.wikidata.org` | Which programs are movies, and their genres. It is sent the IMDb IDs of long programs, or their titles | In the Cable box, once for each program of the channels you look at in the guides (all channels when you open Movies); the answers are saved |
 | `cdn.jsdelivr.net` | The MP4Box library (pinned to one version and checked against a hash by Tampermonkey) | Only with Audio tweaks on |
 
 ## The DELVE menu
@@ -308,6 +309,8 @@ One list is active at a time: the last one you opened, or a new one. The hearts 
 - When you rename a list, type the name and press **Enter**, or press **Down** or **Esc** to pick letters on the screen. Names have letters, digits and spaces, up to 20, and each word gets a capital.
 
 ### Cable box saved searches
+
+**Movies** are purple in the guides, TV Title Search and TV Listings By Channel. A program is a movie when Wikidata lists it as a film and it runs 40 minutes or more; a movie rated TV-MA stays dark red in the guides, and one Wikidata does not know under the same title and year stays blue. **Movies** on the Search Menu lists the genres that have movies in the next 14 days, and **E** opens one: its movies from A to Z, each with its next airing and channel. The first time, finding them all takes about a minute; the list fills in meanwhile.
 
 **Save** beside the letters in TV Title Search keeps what you typed, up to 16 searches; saving one you already have moves it to the top. **Saved Search** on the Search Menu lists them, newest first: **E** opens one in TV Title Search with its current results, and moving right leads to the X, which deletes the highlighted search at once. They are saved by Delve in this browser.
 

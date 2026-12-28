@@ -11,7 +11,7 @@
   function cableProgramTitle(title) { return title === '[TV-MA] HIDDEN' ? cableLockedTitle() : title; }
   // In place of schedule.programDetails()'s answer.
   function cableLockedDetails() {
-    return { item: {}, year: '', description: '', director: '', imdbId: '', stars: [], mature: true, locked: true, definition: '', movie: false };
+    return { item: {}, year: '', description: '', director: '', imdbId: '', stars: [], mature: true, locked: true, definition: '' };
   }
   // The site's card is up in place of a hidden program.
   function cableShowsLockedProgram() { return !!document.querySelector('.stage-video-wrap .hidden-slate'); }

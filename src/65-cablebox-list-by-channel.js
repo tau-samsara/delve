@@ -177,7 +177,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot {
       parts.desc.textContent = details ? cableDescription(series.lead, details) : '';
       parts.rows.replaceChildren(...programs.slice(firstShown, firstShown + ROWS).map((listed, offset) => {
         const row = cableListRow(listed.start, seriesTitles.shown(channel, listed.title, render).title);
-        row.classList.toggle('delve-cablebox-list-row--movie', schedule.isMovieTitle(channel, listed.title, render));
+        row.classList.toggle('delve-cablebox-list-row--movie', !!schedule.movieGenres(channel, listed.title, render));
         row.classList.toggle('delve-cablebox-list-row--on', firstShown + offset === selected);
         return cableMouseTarget(row, { point: () => { select(firstShown + offset); render(); }, highlightsFirst: true });
       }));

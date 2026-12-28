@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.30
+// @version      1.0.31
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -15,6 +15,7 @@
 // @connect      data.spelunkr.tv
 // @connect      raw.githubusercontent.com
 // @connect      archive.org
+// @connect      query.wikidata.org
 // @require      https://cdn.jsdelivr.net/npm/mp4box@0.5.3/dist/mp4box.all.min.js#sha384-RyFQqcBUUqiEfdv75igp1ok8+h4+91qRkmfKJKyQZkPUoJql/dyMfnO5BRJAEMQd
 // ==/UserScript==
 
@@ -2063,7 +2064,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       guideSettings: [bannerPosition.setting, screenTimes.bannerSetting, channelEntry.setting, screenTimes.miniGuideSetting, ...reminders.settings, ...guideSetup.settings],
       commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, mouseSettings: mouseInput.settings, startupSettings: startupChannel.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings, parentalSettings: parentalControl.settings,
       screenSaverSettings: screenSaver.settings,
-      openTitleSearch: () => titleSearch.open(), openSavedSearches: () => savedSearchPage.open(), openMessages: () => messages.open(), openGuide: (goBack, favoritesOnly) => switchTo(guide, { goBack, favoritesOnly }), favorites, openChannelList: () => channelList.open(),
+      openTitleSearch: () => titleSearch.open(), openMovies: () => movies.open(), openSavedSearches: () => savedSearchPage.open(), openMessages: () => messages.open(), openGuide: (goBack, favoritesOnly) => switchTo(guide, { goBack, favoritesOnly }), favorites, openChannelList: () => channelList.open(),
       openFavoriteListsSetup: () => favoriteListsSetup.open(), openKeybindings: () => keybindings.open(),
     });
     updateCheck.start();
@@ -2078,7 +2079,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       isSignedIn: () => !!document.querySelector('.header-user'),   // the account button in the site's header
       exitCableBox: () => location.assign(location.pathname),   // the same channel on the normal site
     });
-    const closeMenus = () => [sendReactions, programView, airtimes, titleSearch, savedSearchPage, messages, channelList, favoritesSetup, favoriteListsSetup, keybindings, guide, mainMenu].forEach(screen => screen.close());
+    const closeMenus = () => [sendReactions, programView, airtimes, movies, titleSearch, savedSearchPage, messages, channelList, favoritesSetup, favoriteListsSetup, keybindings, guide, mainMenu].forEach(screen => screen.close());
     function switchTo(screen, options) {
       closeMenus();
       screen.open(options);
@@ -2096,6 +2097,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     });
     const showInfoFromMenu = (channel, program, goBack) => programView.open(channel, program, { goBack });
     const titleSearch = startCableTitleSearch({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, savedSearches, showInfo: showInfoFromMenu });
+    const movies = startCableMovies({ keyLines, schedule, marksOf, visibleChannels, showInfo: showInfoFromMenu });
     const savedSearchPage = startCableSavedSearchPage({ savedSearches, openTitleSearch: text => titleSearch.open(text) });
     const channelList = startCableChannelList({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, currentChannelId, showInfo: showInfoFromMenu });
     const favoritesSetup = startCableFavoritesSetup({ keyLines, visibleChannels, favorites, comparisonBy, closed: () => favoriteListsSetup.render() });
@@ -2194,13 +2196,14 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     function currentScreen() {
       if (quickMenu.isOpen()) return 'quickMenu';
       if (programView.isOpen()) return programView.showsSeries() ? 'series' : programView.showsMarathon() ? 'marathon' : 'program';
-      if (mainMenu.isOpen() && ![airtimes, titleSearch, savedSearchPage, messages, keybindings, favoritesSetup, favoriteListsSetup, channelList].some(screen => screen.isOpen())) {
+      if (mainMenu.isOpen() && ![airtimes, movies, titleSearch, savedSearchPage, messages, keybindings, favoritesSetup, favoriteListsSetup, channelList].some(screen => screen.isOpen())) {
         return !mainMenu.isSettingsPage() ? 'menu' : mainMenu.hasButton() ? 'settingsWithButton' : 'settings';
       }
       if (favoriteListsSetup.isOpen() && !favoritesSetup.isOpen()) {
         if (favoriteListsSetup.isAskingToDelete()) return 'deleteList';
         return favoriteListsSetup.isNaming() ? 'nameList' : favoriteListsSetup.showsList() ? 'favoriteList' : 'favoriteListsSetup';
       }
+      if (movies.isOpen()) return movies.showsGenre() ? 'movies' : 'movieGenres';
       if (messages.isOpen()) return messages.showsMessage() ? 'message' : 'messages';
       const screens = { airtimes, titleSearch, savedSearches: savedSearchPage, keybindings, favoritesSetup, channelList, guide, miniGuide, reactions: sendReactions, infoPanel };
       return Object.keys(screens).find(name => screens[name].isOpen()) || 'watching';
@@ -2377,6 +2380,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         if (once || UP_DOWN_AND_PAGES.includes(name)) airtimes.key(name);
         return;
       }
+      if (movies.isOpen()) {
+        if (once || UP_DOWN_AND_PAGES.includes(name)) movies.key(name);
+        return;
+      }
       if (textScreen) {
         if (once || event.key === 'Backspace' || (isMove && !typesCharacter)) textScreen.key(name, event.key);
         return;
@@ -2444,22 +2451,22 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return;
       }
       const LISTINGS = { favoritesSetup, channelList, guide, miniGuide };
-      const SCREENS = { ...LISTINGS, favoriteListsSetup, favoriteList: favoriteListsSetup, nameList: favoriteListsSetup, deleteList: favoriteListsSetup, quickMenu, reactions: sendReactions, infoPanel, airtimes, titleSearch, savedSearches: savedSearchPage, messages, message: messages, keybindings,
+      const SCREENS = { ...LISTINGS, favoriteListsSetup, favoriteList: favoriteListsSetup, nameList: favoriteListsSetup, deleteList: favoriteListsSetup, quickMenu, reactions: sendReactions, infoPanel, airtimes, movies, movieGenres: movies, titleSearch, savedSearches: savedSearchPage, messages, message: messages, keybindings,
         program: programView, marathon: programView, series: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
       const current = currentScreen();
       if (name === 'Escape' && LISTINGS[current] && canTypeChannel() && channelInput.key(name)) return;
       if (SCREENS[current]) SCREENS[current].key(name, name);
     }
     const frontScreen = () => (reminders.isOpen() ? (reminders.isNotice() ? 'reminderNotice' : 'reminderChoice') : keyList.isOpen() ? 'keyList' : currentScreen());
-    const PAGED_SCREENS = { guide, channelList, titleSearch, savedSearches: savedSearchPage, messages, message: messages, airtimes, favoritesSetup, keybindings, series: programView, marathon: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
+    const PAGED_SCREENS = { guide, channelList, titleSearch, savedSearches: savedSearchPage, messages, message: messages, airtimes, movies, movieGenres: movies, favoritesSetup, keybindings, series: programView, marathon: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
     // The wheel. These screens have no page keys, or ones that move the highlight.
     function turnPage(direction) {
-      const OWN_PAGES = { menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu, channelList, titleSearch, airtimes, favoritesSetup, series: programView };
+      const OWN_PAGES = { menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu, channelList, titleSearch, airtimes, movies, movieGenres: movies, favoritesSetup, series: programView };
       const screen = OWN_PAGES[currentScreen()];
       if (screen) screen.turnPage(direction);
       else pressKey(direction > 0 ? 'PageDown' : 'PageUp');
     }
-    const isOverPicture = () => ![guide, mainMenu, programView, airtimes, titleSearch, savedSearchPage, messages, channelList, favoritesSetup, favoriteListsSetup, keybindings].some(screen => screen.isOpen());
+    const isOverPicture = () => ![guide, mainMenu, programView, airtimes, movies, titleSearch, savedSearchPage, messages, channelList, favoritesSetup, favoriteListsSetup, keybindings].some(screen => screen.isOpen());
     const touchBar = startCableTouchBar({
       currentScreen: frontScreen, isOverPicture,
       hasPages: () => { const screen = PAGED_SCREENS[currentScreen()]; return !!screen && screen.hasPages(); },
@@ -2691,6 +2698,318 @@ html.delve-cablebox-new-message ${CLOCK}::after {
     const hasPages = () => (shown ? textBox.scrollHeight > textBox.clientHeight : rows.hasPages());
     return { open, close, isOpen, showsMessage: () => !!shown, hasPages, key, render, indicatorSetting };
   }
+  // ---------------------------------------------------------------------------
+  // Cable box movie lookup: which programs are movies, and their genres, from Wikidata. Every answer is saved, so a program is asked about once.
+  // 14-cablebox.js returns before this file runs; its schedule calls these hoisted functions, so nothing here may sit outside them.
+  // ---------------------------------------------------------------------------
+  // The Movies page's genres, each from several of Wikidata's.
+  function cableMovieGenres() {
+    return [
+      { key: 'action', name: 'Action & Adventure', wikidata: ['Q188473', 'Q319221', 'Q15712918', 'Q1535153', 'Q846544', 'Q3990883', 'Q222639', 'Q20656232', 'Q3745429'] },
+      { key: 'christmas', name: 'Christmas', wikidata: ['Q28026639'] },
+      { key: 'comedy', name: 'Comedy', wikidata: ['Q157443', 'Q860626', 'Q224700', 'Q108466999', 'Q761469', 'Q859369', 'Q5778924', 'Q663106', 'Q15712927', 'Q7696995', 'Q16950433', 'Q622548', 'Q1747837'] },
+      { key: 'crime', name: 'Crime & Mystery', wikidata: ['Q959790', 'Q185867', 'Q1200678', 'Q19367312', 'Q496523', 'Q113485322', 'Q109733630', 'Q5035283', 'Q1332055'] },
+      { key: 'drama', name: 'Drama', wikidata: ['Q130232', 'Q63214877', 'Q859369', 'Q113485322', 'Q542475', 'Q1287716', 'Q15712927'] },
+      { key: 'family', name: 'Family', wikidata: ['Q1361932', 'Q2143665'] },
+      { key: 'fantasy', name: 'Fantasy', wikidata: ['Q157394', 'Q1957385', 'Q794912'] },
+      { key: 'horror', name: 'Horror', wikidata: ['Q200092', 'Q1065444', 'Q1342372', 'Q31888058', 'Q2137852', 'Q10663882', 'Q3072049', 'Q853630', 'Q109629396', 'Q5769663', 'Q224700', 'Q108466999',
+        'Q43911809', 'Q109626272', 'Q18355406', 'Q114413232', 'Q909586', 'Q604725', 'Q5258881', 'Q12767035', 'Q5769589', 'Q123291714', 'Q102260466', 'Q1332055', 'Q12049743', 'Q1747837'] },
+      { key: 'musical', name: 'Musical', wikidata: ['Q842256'] },
+      { key: 'romance', name: 'Romance', wikidata: ['Q1054574', 'Q860626', 'Q12049743'] },
+      { key: 'scifi', name: 'Sci-Fi', wikidata: ['Q471839', 'Q1065444', 'Q10663882', 'Q1341051', 'Q20443008', 'Q2447078', 'Q761469', 'Q5366020', 'Q174526', 'Q24925', 'Q4292083', 'Q858784', 'Q20656232', 'Q1077883'] },
+      { key: 'western', name: 'Western', wikidata: ['Q172980', 'Q4836991', 'Q212781', 'Q491158', 'Q775169'] },
+    ];
+  }
+  // What a program is looked up by: its IMDb ID, else its title and year; '' for one that can't be a movie.
+  function cableMovieKey(channel, item, detail) {
+    const MIN_MINUTES = 40;
+    const minutes = ((item.outS || item.duration) - (item.inS || 0)) / 60;
+    if (!(minutes >= MIN_MINUTES)) return '';
+    if (/^tt\d+$/.test(detail.imdbId)) return detail.imdbId;
+    const isRecording = channel.family === 'rewind' || item.offAir === true;   // holds several shows
+    const year = item.year || detail.year;
+    return !isRecording && year && typeof item.title === 'string' ? item.title + '\n' + year : '';
+  }
+  function createCableMovieLookup({ getJSON, answered }) {
+    const SAVED_AS = 'cableBoxMovies';   // { key: its Wikidata genres, or 0 for a program that is no film }
+    const SERVICE = 'https://query.wikidata.org/sparql?format=json&query=';
+    const IDS_AT_ONCE = 100, TITLES_AT_ONCE = 60;
+    const PAUSE_MS = 1500, RETRY_MS = 10000, ANSWER_WAIT_MS = 60000, TRIES = 3;
+    const isImdbId = key => /^tt\d+$/.test(key);
+    const idOf = ({ value }) => value.split('/').pop();
+
+    function savedAnswers() {
+      try {
+        const saved = GM_getValue(SAVED_AS, null);
+        if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+        const isAnswer = answer => answer === 0 || (Array.isArray(answer) && answer.every(genre => /^Q\d+$/.test(genre)));
+        return Object.fromEntries(Object.entries(saved).filter(([, answer]) => isAnswer(answer)));
+      } catch (e) { return {}; }
+    }
+    let answers = savedAnswers();
+    function save(found) {
+      answers = { ...savedAnswers(), ...answers, ...found };   // another tab may have saved some meanwhile
+      try { GM_setValue(SAVED_AS, answers); }
+      catch (e) { console.warn('[delve] could not save which programs are movies', e); }
+    }
+
+    const FILM_AND_GENRE = '?film wdt:P31/wdt:P279* wd:Q11424. OPTIONAL { ?film wdt:P136 ?genre }';
+    function queryFor(keys) {
+      if (isImdbId(keys[0])) {
+        return 'SELECT DISTINCT ?id ?genre WHERE { VALUES ?id {' + keys.map(key => '"' + key + '"').join(' ') + '} ?film wdt:P345 ?id. ' + FILM_AND_GENRE + ' }';
+      }
+      const titles = [...new Set(keys.map(key => key.split('\n')[0]))].map(title => JSON.stringify(title) + '@en').join(' ');
+      return 'SELECT DISTINCT ?title ?year ?genre WHERE { VALUES ?title {' + titles + '} ?film rdfs:label ?title; wdt:P577 ?date. BIND(YEAR(?date) AS ?year) ' + FILM_AND_GENRE + ' }';
+    }
+    async function ask(keys) {
+      const { results } = await cableWithinTime(getJSON(SERVICE + encodeURIComponent(queryFor(keys))), ANSWER_WAIT_MS);
+      const found = Object.fromEntries(keys.map(key => [key, 0]));
+      for (const { id, title, year, genre } of results.bindings) {
+        const key = id ? id.value : title.value + '\n' + year.value;
+        if (!(key in found)) continue;   // the same title in another year
+        found[key] = [...new Set([...(found[key] || []), ...(genre ? [idOf(genre)] : [])])].filter(each => /^Q\d+$/.test(each));
+      }
+      return found;
+    }
+
+    const waiting = new Set();
+    let isAsking = false, gaveUp = false;
+    function nextKeys() {
+      const keys = [...waiting], ids = keys.filter(isImdbId);
+      return ids.length ? ids.slice(0, IDS_AT_ONCE) : keys.slice(0, TITLES_AT_ONCE);
+    }
+    const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+    async function askAll() {
+      isAsking = true;
+      await pause(0);   // the channels read together are asked about together
+      for (let failures = 0; waiting.size && !gaveUp;) {
+        const keys = nextKeys();
+        try {
+          save(await ask(keys));
+          keys.forEach(key => waiting.delete(key));
+          failures = 0;
+          answered();
+          if (waiting.size) await pause(PAUSE_MS);
+        } catch (e) {
+          failures++;
+          gaveUp = failures === TRIES;
+          if (gaveUp) console.warn('[delve] query.wikidata.org not answering; Cable box movies unavailable for some programs');
+          else await pause(RETRY_MS);
+        }
+      }
+      isAsking = false;
+      answered();
+    }
+    function find(keys) {
+      if (gaveUp) return;
+      keys.filter(key => key && !Object.hasOwn(answers, key)).forEach(key => waiting.add(key));
+      if (waiting.size && !isAsking) askAll();
+    }
+    // The keys of cableMovieGenres() for a movie, false for another program, and null until known.
+    function genresOf(key) {
+      if (!key) return false;
+      if (!Object.hasOwn(answers, key)) return null;
+      const known = answers[key];
+      return known !== 0 && cableMovieGenres().filter(({ wikidata }) => known.some(genre => wikidata.includes(genre))).map(genre => genre.key);
+    }
+    return { find, genresOf, isAsking: () => isAsking };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Cable box Movies (from the Search Menu): the genres with movies in the next 14 days, and each genre's movies, A to Z, with
+  // their next airing and channel. 142-cablebox-movie-lookup.js finds the movies.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // ---------------------------------------------------------------------------
+  function startCableMovies({ keyLines, schedule, marksOf, visibleChannels, showInfo }) {
+    const REFRESH_MS = 15000, AHEAD_MS = cableListingsAheadMs(), ROWS = cableScrollingRowCount();
+    const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
+    const ALL = { key: 'all', name: 'All Movies' };
+    const MOVIES_CSS = `
+.delve-cablebox-movies {
+  --u: var(--cb-u);
+  position: fixed; inset: var(--cb-top) var(--cb-right) var(--cb-bottom) var(--cb-left); z-index: 2147483645; visibility: visible !important;
+  display: grid; grid-template-rows: var(--cb-header-height) 6.5% minmax(0, 1fr) 6.6%; background: var(--cb-bar);
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
+}
+.delve-cablebox-movies[hidden] { display: none; }
+.delve-cablebox-movies-channel { grid-column: 1 / 3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-movies-channel:empty { display: none; }
+.delve-cablebox-movies-desc { grid-column: 1 / 3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.delve-cablebox-movies-head {
+  display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); padding: 0 calc(var(--cb-width) * 0.075) 0 var(--cb-text-left);
+  border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: calc(var(--u) * 4); white-space: nowrap;
+}
+.delve-cablebox-movies-head svg { width: var(--cb-list-icon-size); height: var(--cb-list-icon-size); margin-right: var(--cb-list-icon-gap); vertical-align: -0.3em; }
+.delve-cablebox-movies-rows { display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); min-height: 0; }
+.delve-cablebox-movies-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) 30% 20%; align-items: center; gap: calc(var(--u) * 2); min-width: 0; min-height: 0;
+  padding: 0 calc(var(--u) * 2) 0 var(--cb-text-left); background: var(--cb-program); border-bottom: var(--cb-line-width) solid var(--cb-bar); white-space: nowrap;
+}
+.delve-cablebox-movies-row > span { overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-movies-row--genre { grid-template-columns: minmax(0, 1fr); }
+.delve-cablebox-movies-row--movie { background: var(--cb-movie); }
+.delve-cablebox-movies-row--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
+`;
+    const node = (tag, className, ...content) => {
+      const element = document.createElement(tag);
+      element.className = className;
+      element.append(...content);
+      return element;
+    };
+
+    let screen = null, parts = null, refreshTimer = 0;
+    function ensureScreen() {
+      if (screen || !document.body) return screen;
+      addCableProgramHeaderStyle();
+      const style = document.createElement('style');
+      style.textContent = MOVIES_CSS;
+      root.appendChild(style);
+      parts = {
+        clock: node('span', 'delve-cablebox-movies-clock'),
+        title: node('div', 'delve-cablebox-program-title'),
+        channel: node('div', 'delve-cablebox-movies-channel'),
+        slot: node('div', 'delve-cablebox-program-slot'),
+        icons: createCableProgramIcons('delve-cablebox-program-icons'),
+        desc: node('div', 'delve-cablebox-movies-desc'),
+        heading: node('span', 'delve-cablebox-movies-heading'),
+        count: node('span', 'delve-cablebox-movies-count'),
+        rows: node('div', 'delve-cablebox-movies-rows'),
+        keyLine: node('div', 'delve-cablebox-key-line'),
+      };
+      const logo = node('img', 'delve-cablebox-program-logo');
+      logo.src = LOGO_URL;
+      logo.alt = '';
+      const head = node('div', 'delve-cablebox-movies-head', node('span', '', cablePathIcon(cableFilmPath()), parts.heading), parts.count);
+      screen = node('div', 'delve-cablebox-movies',
+        node('div', 'delve-cablebox-program-panel',
+          node('div', 'delve-cablebox-program-bar', node('span', 'delve-cablebox-program-name', 'Spelunkr'), parts.clock, logo),
+          node('div', 'delve-cablebox-program-info', parts.title, parts.channel, parts.slot, parts.icons.element, parts.desc)),
+        head, parts.rows, parts.keyLine);
+      screen.hidden = true;
+      return screen;
+    }
+
+    let movies = [];   // [{ title, channel, program, genres }], A to Z, each title once with its current or next showing
+    let openGenre = null, genreRows = null, movieRows = null;
+    function readMovies() {
+      const now = Date.now(), byTitle = new Map();
+      for (const channel of visibleChannels()) {
+        const seen = new Set();
+        for (const program of schedule.programs(channel.id, now, now + AHEAD_MS)) {
+          const { title } = program;
+          if (seen.has(title)) continue;
+          seen.add(title);
+          const genres = schedule.movieGenres(channel, title, refresh);
+          const known = byTitle.get(title);
+          if (genres && (!known || program.start < known.program.start)) byTitle.set(title, { title, channel, program, genres });
+        }
+      }
+      movies = [...byTitle.values()].map(movie => ({ ...movie, sortKey: cableTitleSortKey(movie.title) })).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+    }
+    const isIn = (movie, genre) => genre.key === ALL.key || movie.genres.includes(genre.key);
+    const listedGenres = () => (movies.length ? [ALL, ...cableMovieGenres().filter(genre => movies.some(movie => isIn(movie, genre)))] : []);
+    const listedMovies = () => movies.filter(movie => isIn(movie, openGenre));
+    const rows = () => (openGenre ? movieRows : genreRows);
+    const highlightedMovie = () => (openGenre ? listedMovies()[movieRows.selected()] : null);
+
+    // New listings, newly found movies, or time passing: the highlight stays on its genre and movie.
+    function refresh() {
+      if (!isOpen()) return;
+      const genre = listedGenres()[genreRows.selected()], movie = highlightedMovie();
+      readMovies();
+      const keep = (list, items, isSame) => { const index = items.findIndex(isSame); list.select(index === -1 ? list.selected() : index); };
+      if (genre) keep(genreRows, listedGenres(), ({ key: each }) => each === genre.key);
+      if (movie) keep(movieRows, listedMovies(), ({ title }) => title === movie.title);
+      render();
+    }
+
+    function renderInfo() {
+      const movie = highlightedMovie(), genre = listedGenres()[genreRows.selected()];
+      const details = movie && schedule.programDetails(movie.channel, movie.title, render);
+      parts.icons.show(details, movie ? marksOf(movie.channel, movie.program) : {});
+      parts.title.textContent = movie ? movie.title : genre && !openGenre ? genre.name : '';
+      parts.channel.textContent = movie ? cableChannelNumber(movie.channel) + ' ' + movie.channel.name : '';
+      parts.slot.textContent = movie ? cableTimeSlot(movie.program.start, movie.program.end) : '';
+      parts.desc.textContent = details ? cableDescription('', details) : genre && !openGenre ? 'View the upcoming movies in this category.' : '';
+    }
+    function movieRow({ title, channel, program }) {
+      return node('div', 'delve-cablebox-movies-row delve-cablebox-movies-row--movie', node('span', '', title),
+        node('span', '', cableChannelNumber(channel) + ' ' + channel.name), node('span', '', cableClockTime(new Date(program.start)) + cableDateAfterTime(program.start)));
+    }
+    const genreRow = ({ name }) => node('div', 'delve-cablebox-movies-row delve-cablebox-movies-row--genre', node('span', '', name));
+    function render() {
+      if (!isOpen()) return;
+      const list = rows(), start = list.firstShown(), items = openGenre ? listedMovies() : listedGenres();
+      const isFinding = !schedule.isReady() || schedule.isFindingMovies();
+      parts.clock.textContent = cableTimeNow();
+      parts.heading.textContent = openGenre ? openGenre.name : 'Movies';
+      parts.count.textContent = isFinding ? 'Finding movies...' : !movies.length ? 'No movies found' : openGenre ? items.length + (items.length === 1 ? ' movie' : ' movies') : '';
+      renderInfo();
+      parts.rows.replaceChildren(...items.slice(start, start + ROWS).map((item, offset) => {
+        const row = openGenre ? movieRow(item) : genreRow(item);
+        row.classList.toggle('delve-cablebox-movies-row--on', start + offset === list.selected());
+        return cableMouseTarget(row, { point: () => { list.select(start + offset); render(); }, highlightsFirst: true });
+      }));
+      keyLines.draw(parts.keyLine, { hints: [['Move', ['up', 'down']], ['Open', ['select'], 'left']],
+        hasPages: list.hasPages(), hasMore: list.hasMore(), turnPage: () => turnPage(1) });
+    }
+
+    function show() {
+      document.body.appendChild(screen);   // over the Main Menu
+      screen.hidden = false;
+      refresh();
+      clearInterval(refreshTimer);
+      refreshTimer = setInterval(refresh, REFRESH_MS);
+    }
+    function open() {
+      if (!ensureScreen()) return;
+      movies = [];
+      openGenre = null;
+      genreRows = createCableScrollingRows({ count: () => listedGenres().length });
+      show();
+      schedule.load().then(refresh);
+    }
+    function close() {
+      clearInterval(refreshTimer);
+      if (screen) screen.hidden = true;
+    }
+    const isOpen = () => !!screen && !screen.hidden;
+
+    function select() {
+      if (openGenre) {
+        const movie = highlightedMovie();
+        if (!movie) return;
+        close();
+        showInfo(movie.channel, movie.program, show);   // back to the same place
+      } else if (listedGenres().length) {
+        openGenre = listedGenres()[genreRows.selected()];
+        movieRows = createCableScrollingRows({ count: () => listedMovies().length });
+      }
+    }
+    function goBack() {
+      if (openGenre) openGenre = null;
+      else close();
+    }
+    function turnPage(direction) {
+      rows().turnPage(direction);
+      render();
+    }
+    // A key while the screen is open.
+    function key(name) {
+      if (name === 'Escape') goBack();
+      else if (name in rows().moves) rows().moves[name]();
+      else if (name === 'Enter' || (name === 'Info' && openGenre)) select();
+      render();
+    }
+    schedule.onUpdate(refresh);
+    return { open, close, isOpen, showsGenre: () => !!openGenre, hasPages: () => rows().hasPages(), turnPage, key };
+  }
+  // A piece of film, on a 24-unit square.
+  function cableFilmPath() {
+    const holes = [5, 11, 17].flatMap(y => [4, 18].map(x => `M${x} ${y}v2h2v-2z`)).join('');
+    return 'M2 3h20v18H2z' + holes + 'M8 5v6h8V5zM8 13v6h8v-6z';
+  }
+
 
   function applyPicture() {
     if (!settings.pictureOn) { root.removeAttribute('data-delve-picture'); return; }
@@ -8089,14 +8408,12 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     const WAIT_MS = 20000, POLL_MS = 8;
     const MAX_MISSING_CARDS = 3;
 
-    const MOVIE_CELLS_ON = false;   // off until movies can be told apart more reliably
-    // The site has no program types: a movie is a long program outside a series, on a film channel or with a director.
-    const FILM_CHANNEL_MOVIE_MINUTES = 40, OTHER_MOVIE_MINUTES = 60;
-    function isMovie(channel, item, detail) {
+    // A guess for splitting titles only: a long program with a director, outside a series and the film channels.
+    const MOVIE_MINUTES = 60;
+    function looksLikeMovie(channel, item, detail) {
+      if (channel.family === 'film') return false;   // their split titles are hosted shows
       if (item.show || detail.season || detail.episode) return false;
-      const minutes = ((item.outS || item.duration) - (item.inS || 0)) / 60;
-      if (channel.family === 'film') return minutes >= FILM_CHANNEL_MOVIE_MINUTES;
-      return !!detail.director && minutes >= OTHER_MOVIE_MINUTES;
+      return !!detail.director && ((item.outS || item.duration) - (item.inS || 0)) / 60 >= MOVIE_MINUTES;
     }
 
     // Screens waiting for details; each is told once for all the programs found together.
@@ -8111,7 +8428,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       waitingByProgram.delete(key);
     }
 
-    // { item, year, description, director, stars, mature, offTv, isNew, subtitled, definition, movie } from the channel's data.spelunkr.tv details, or null until found.
+    // { item, year, description, director, stars, mature, offTv, isNew, subtitled, definition } from the channel's data.spelunkr.tv details, or null until found.
     // definition is a cableDefinitions() name or '' (unknown), and null while archive.org is asked.
     const detailsByProgram = new Map(), foundByProgram = new Map(), versionFiles = new Map();
     let warnedDetails = false;
@@ -8158,7 +8475,6 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
             imdbId: /^tt\d+$/.test(detail.imdbId) ? detail.imdbId : '',
             stars: Array.isArray(detail.stars) ? detail.stars.filter(star => typeof star === 'string') : [],
             mature: item.mature === true, offTv: item.offAir === true, ...marksOf(item), definition: height instanceof Promise ? null : definitionOf(height),
-            movie: isMovie(channel, item, detail),
           };
           detailsByProgram.set(key, program);
           tellWaiting(key);
@@ -8207,13 +8523,45 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
           seriesByVersion.set(version.manifest, cableSeriesByTitle(manifest.items || [], details.items || [], {
             channelSeries: cableChannelSeries(channel.id),
             isRewind: item => channel.family === 'rewind' || item.offAir === true,   // what the site labels REWIND
-            isMovie: (item, detail) => channel.family !== 'film' && isMovie(channel, item, detail),   // the film channels' split titles are hosted shows
+            isMovie: (item, detail) => looksLikeMovie(channel, item, detail),
           }));
         }
         return seriesByVersion.get(version.manifest).get(title);
       });
     }
-    const isMovieTitle = (channel, title, onFound) => MOVIE_CELLS_ON && (programDetails(channel, title, onFound) || { movie: false }).movie;
+    const MOVIES_ANSWERED = 'movies answered';
+    const movieLookup = createCableMovieLookup({ getJSON, answered: () => tellWaiting(MOVIES_ANSWERED) });
+    const movieKeysByVersion = new Map();
+    let lineupsBeingRead = 0;
+    // title -> what its program is looked up by. The whole line-up is looked up at once.
+    function movieKeysOf(channel, version) {
+      if (!movieKeysByVersion.has(version.manifest)) movieKeysByVersion.set(version.manifest, readMovieKeys(channel, version));
+      return movieKeysByVersion.get(version.manifest);
+    }
+    async function readMovieKeys(channel, version) {
+      lineupsBeingRead++;
+      try {
+        const [manifest, details] = await versionData(version);
+        const keysByTitle = new Map();
+        (manifest.items || []).forEach((item, index) => {
+          if (!keysByTitle.has(item.title)) keysByTitle.set(item.title, cableMovieKey(channel, item, (details.items || [])[index] || {}));
+        });
+        movieLookup.find([...keysByTitle.values()]);
+        return keysByTitle;
+      } finally { lineupsBeingRead--; }
+    }
+    // A movie's genres (keys of cableMovieGenres()), or null for any other program and until found.
+    function movieGenres(channel, title, onFound) {
+      if (title === cableLockedTitle()) return null;
+      const found = lookUp('movie', channel, title, onFound, async version => {
+        const keysByTitle = await movieKeysOf(channel, version);
+        return keysByTitle.has(title) && { key: keysByTitle.get(title) };
+      });
+      const genres = found && movieLookup.genresOf(found.key);
+      if (found && genres === null) tellWhenFound(MOVIES_ANSWERED, onFound);
+      return genres || null;
+    }
+    const isFindingMovies = () => lineupsBeingRead > 0 || movieLookup.isAsking();
 
     // Minutes after midnight of "4:43 PM", or null.
     function clockMinutes(text) {
@@ -8466,7 +8814,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     }
     // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;
-    return { load, reload, isReady, programs, isLockedAt, upcomingAiring, programDetails, programNotice, programSeries, isMovieTitle, onUpdate: listener => listeners.push(listener) };
+    return { load, reload, isReady, programs, isLockedAt, upcomingAiring, programDetails, programNotice, programSeries, movieGenres, isFindingMovies, onUpdate: listener => listeners.push(listener) };
   }
 
   // ---------------------------------------------------------------------------
@@ -9206,7 +9554,7 @@ ${cableButtonStripCss()}`;
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ keyLines, palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, parentalSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openKeybindings, openTitleSearch, openSavedSearches, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, parentalSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openKeybindings, openTitleSearch, openMovies, openSavedSearches, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
@@ -9307,6 +9655,7 @@ ${cableButtonStripCss()}`;
       ] },
       search: { heading: 'Search Menu', icon: cableMagnifierPath(), buttons: [
         { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableMagnifierPath(), press: () => openTitleSearch() },
+        { name: 'Movies', about: 'View upcoming movies by category.', icon: cableFilmPath(), press: () => openMovies() },
         LISTINGS_BY_CHANNEL,
         { name: 'Saved Search', about: 'View your saved searches.', icon: cableMagnifierPath(), press: () => openSavedSearches() },
       ] },
@@ -9864,7 +10213,7 @@ ${cableButtonStripCss()}`;
           cell.classList.toggle('delve-cablebox-guide-cell--past-end', place(cell, shown.start, programEnd));   // no line at the edge
           const finished = shown.end <= now;
           if (!finished) {
-            cell.classList.toggle('delve-cablebox-guide-cell--movie', schedule.isMovieTitle(rowChannel, shown.title, onDetails));
+            cell.classList.toggle('delve-cablebox-guide-cell--movie', !shown.shows && !!schedule.movieGenres(rowChannel, shown.title, onDetails));
             cell.classList.toggle('delve-cablebox-guide-cell--marathon', !!shown.shows);
             const notice = shown.shows ? '' : schedule.programNotice(rowChannel, shown.title, onDetails);
             if (notice) cell.classList.add('delve-cablebox-guide-cell--' + notice);
@@ -12665,8 +13014,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       return screen;
     }
 
-    const withoutAccents = title => title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const plainWords = title => withoutAccents(title).replace(/['\u2019]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ');
+    const withoutAccents = cableWithoutAccents, plainWords = cablePlainWords;
     // Punctuation kept, with curly quotes and long dashes as the keyboard types them.
     const exactWords = title => withoutAccents(title).replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"')
       .replace(/[\u2010-\u2015]/g, '-').replace(/\s+/g, ' ');
@@ -12682,7 +13030,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       }
       return [...byTitle.values()].map(entry => {
         const words = plainWords(entry.title).trim() + ' ';
-        return { ...entry, words, exact: exactWords(entry.title).trim() + ' ', sortKey: words.replace(/^(the|an|a) (?=.)/, '') };
+        return { ...entry, words, exact: exactWords(entry.title).trim() + ' ', sortKey: cableTitleSortKey(entry.title) };
       }).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
     }
 
@@ -12738,7 +13086,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     function renderResults() {
       const shown = results.slice(firstShown, firstShown + RESULT_ROWS).map((entry, offset) => {
         const row = node('div', 'delve-cablebox-search-result');
-        row.classList.toggle('delve-cablebox-search-result--movie', schedule.isMovieTitle(entry.channel, entry.title, render));
+        row.classList.toggle('delve-cablebox-search-result--movie', !!schedule.movieGenres(entry.channel, entry.title, render));
         row.classList.toggle('delve-cablebox-search-result--on', focus === 'results' && firstShown + offset === resultIndex);
         row.appendChild(node('span', '', seriesTitles.shown(entry.channel, entry.title, render).title));
         return cableMouseTarget(row, { point: () => { focus = 'results'; highlightResult(firstShown + offset); render(); }, highlightsFirst: true });
@@ -12868,6 +13216,16 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     }
     schedule.onUpdate(refresh);
     return { open, close, isOpen, isTyping, hasPages: () => results.length > RESULT_ROWS, turnPage, key, render };
+  }
+  function cableWithoutAccents(title) {
+    return title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  }
+  function cablePlainWords(title) {
+    return cableWithoutAccents(title).replace(/['\u2019]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ');
+  }
+  // For A to Z: without a leading The, An or A.
+  function cableTitleSortKey(title) {
+    return (cablePlainWords(title).trim() + ' ').replace(/^(the|an|a) (?=.)/, '');
   }
   // A filled magnifying glass, on a 24-unit square.
   function cableMagnifierPath() {
@@ -13064,7 +13422,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot {
       parts.desc.textContent = details ? cableDescription(series.lead, details) : '';
       parts.rows.replaceChildren(...programs.slice(firstShown, firstShown + ROWS).map((listed, offset) => {
         const row = cableListRow(listed.start, seriesTitles.shown(channel, listed.title, render).title);
-        row.classList.toggle('delve-cablebox-list-row--movie', schedule.isMovieTitle(channel, listed.title, render));
+        row.classList.toggle('delve-cablebox-list-row--movie', !!schedule.movieGenres(channel, listed.title, render));
         row.classList.toggle('delve-cablebox-list-row--on', firstShown + offset === selected);
         return cableMouseTarget(row, { point: () => { select(firstShown + offset); render(); }, highlightsFirst: true });
       }));
@@ -14654,6 +15012,8 @@ ${cableButtonStripCss()}
       marathon: { name: 'Marathon', lines: [['Previous program', 'up'], ['Next program', 'down'], ...BUTTONS.slice(0, 2), ...PAGES, ['Open / press', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
       series: { name: 'Series Information', lines: [['Previous episode', 'up'], ['Next episode', 'down'], ...PAGES, ['Open the episode', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
       airtimes: { name: 'Other Airtimes', lines: [['Previous showing', 'up'], ['Next showing', 'down'], ...PAGES, ['Open the showing', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
+      movieGenres: { name: 'Movies', lines: [['Previous category', 'up'], ['Next category', 'down'], ...PAGES, ['Open the category', 'select', 'left'], ...GO_BACK] },
+      movies: { name: 'Movies', lines: [['Previous movie', 'up'], ['Next movie', 'down'], ...PAGES, ['Open the movie', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
       channelList: { name: 'TV Listings By Channel', lines: [['Previous program', 'up'], ['Next program', 'down'], ['Previous channel', 'left', 'left'], ['Next channel', 'right', 'left'],
         ...PAGES, ...DAYS, ['Jump to a channel', DIGITS], ['Open the program', 'select', 'left'], ['Information', 'info'], ['Grid guide', 'guide'], ...GO_BACK] },
       favoriteListsSetup: { name: 'Favorite Lists Setup', lines: [['Previous list', 'up'], ['Next list / buttons', 'down'], ...BUTTONS.slice(0, 2), ['Open / press', 'select', 'left'], ...GO_BACK] },
@@ -16444,7 +16804,7 @@ ${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(
     const WATCHING = ['menu', 'guide', 'info', 'channelDown', 'channelUp'];
     const SCREENS = {
       watching: WATCHING, infoPanel: WATCHING,
-      guide: LIST, channelList: LIST, titleSearch: LIST, airtimes: LIST, series: LIST, marathon: LIST,
+      guide: LIST, channelList: LIST, titleSearch: LIST, airtimes: LIST, movies: LIST, movieGenres: MENU, series: LIST, marathon: LIST,
       menu: MENU, settings: MENU, settingsWithButton: MENU, favoritesSetup: MENU, favoriteListsSetup: MENU, favoriteList: MENU, savedSearches: MENU, messages: MENU, message: MENU, keybindings: MENU, program: MENU,
     };
     const PLACES = 5;
@@ -16646,7 +17006,7 @@ ${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(
   function cableProgramTitle(title) { return title === '[TV-MA] HIDDEN' ? cableLockedTitle() : title; }
   // In place of schedule.programDetails()'s answer.
   function cableLockedDetails() {
-    return { item: {}, year: '', description: '', director: '', imdbId: '', stars: [], mature: true, locked: true, definition: '', movie: false };
+    return { item: {}, year: '', description: '', director: '', imdbId: '', stars: [], mature: true, locked: true, definition: '' };
   }
   // The site's card is up in place of a hidden program.
   function cableShowsLockedProgram() { return !!document.querySelector('.stage-video-wrap .hidden-slate'); }

@@ -154,8 +154,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       return screen;
     }
 
-    const withoutAccents = title => title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const plainWords = title => withoutAccents(title).replace(/['\u2019]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ');
+    const withoutAccents = cableWithoutAccents, plainWords = cablePlainWords;
     // Punctuation kept, with curly quotes and long dashes as the keyboard types them.
     const exactWords = title => withoutAccents(title).replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"')
       .replace(/[\u2010-\u2015]/g, '-').replace(/\s+/g, ' ');
@@ -171,7 +170,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       }
       return [...byTitle.values()].map(entry => {
         const words = plainWords(entry.title).trim() + ' ';
-        return { ...entry, words, exact: exactWords(entry.title).trim() + ' ', sortKey: words.replace(/^(the|an|a) (?=.)/, '') };
+        return { ...entry, words, exact: exactWords(entry.title).trim() + ' ', sortKey: cableTitleSortKey(entry.title) };
       }).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
     }
 
@@ -227,7 +226,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     function renderResults() {
       const shown = results.slice(firstShown, firstShown + RESULT_ROWS).map((entry, offset) => {
         const row = node('div', 'delve-cablebox-search-result');
-        row.classList.toggle('delve-cablebox-search-result--movie', schedule.isMovieTitle(entry.channel, entry.title, render));
+        row.classList.toggle('delve-cablebox-search-result--movie', !!schedule.movieGenres(entry.channel, entry.title, render));
         row.classList.toggle('delve-cablebox-search-result--on', focus === 'results' && firstShown + offset === resultIndex);
         row.appendChild(node('span', '', seriesTitles.shown(entry.channel, entry.title, render).title));
         return cableMouseTarget(row, { point: () => { focus = 'results'; highlightResult(firstShown + offset); render(); }, highlightsFirst: true });
@@ -357,6 +356,16 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     }
     schedule.onUpdate(refresh);
     return { open, close, isOpen, isTyping, hasPages: () => results.length > RESULT_ROWS, turnPage, key, render };
+  }
+  function cableWithoutAccents(title) {
+    return title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  }
+  function cablePlainWords(title) {
+    return cableWithoutAccents(title).replace(/['\u2019]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ');
+  }
+  // For A to Z: without a leading The, An or A.
+  function cableTitleSortKey(title) {
+    return (cablePlainWords(title).trim() + ' ').replace(/^(the|an|a) (?=.)/, '');
   }
   // A filled magnifying glass, on a 24-unit square.
   function cableMagnifierPath() {

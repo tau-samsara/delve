@@ -4,6 +4,17 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.31] - 2026-12-28
+
+### Added
+
+- Cable box: Movies, on the Search Menu, lists the movies of the next 14 days by genre, each with its next airing and channel.
+- Cable box: movies are purple in the guides, TV Title Search and TV Listings By Channel.
+
+### Changed
+
+- Cable box: Delve asks query.wikidata.org which programs are movies, and saves the answers. Tampermonkey may ask you to allow it.
+
 ## [1.0.30] - 2026-12-28
 
 ### Added

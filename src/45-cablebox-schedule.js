@@ -20,14 +20,12 @@
     const WAIT_MS = 20000, POLL_MS = 8;
     const MAX_MISSING_CARDS = 3;
 
-    const MOVIE_CELLS_ON = false;   // off until movies can be told apart more reliably
-    // The site has no program types: a movie is a long program outside a series, on a film channel or with a director.
-    const FILM_CHANNEL_MOVIE_MINUTES = 40, OTHER_MOVIE_MINUTES = 60;
-    function isMovie(channel, item, detail) {
+    // A guess for splitting titles only: a long program with a director, outside a series and the film channels.
+    const MOVIE_MINUTES = 60;
+    function looksLikeMovie(channel, item, detail) {
+      if (channel.family === 'film') return false;   // their split titles are hosted shows
       if (item.show || detail.season || detail.episode) return false;
-      const minutes = ((item.outS || item.duration) - (item.inS || 0)) / 60;
-      if (channel.family === 'film') return minutes >= FILM_CHANNEL_MOVIE_MINUTES;
-      return !!detail.director && minutes >= OTHER_MOVIE_MINUTES;
+      return !!detail.director && ((item.outS || item.duration) - (item.inS || 0)) / 60 >= MOVIE_MINUTES;
     }
 
     // Screens waiting for details; each is told once for all the programs found together.
@@ -42,7 +40,7 @@
       waitingByProgram.delete(key);
     }
 
-    // { item, year, description, director, stars, mature, offTv, isNew, subtitled, definition, movie } from the channel's data.spelunkr.tv details, or null until found.
+    // { item, year, description, director, stars, mature, offTv, isNew, subtitled, definition } from the channel's data.spelunkr.tv details, or null until found.
     // definition is a cableDefinitions() name or '' (unknown), and null while archive.org is asked.
     const detailsByProgram = new Map(), foundByProgram = new Map(), versionFiles = new Map();
     let warnedDetails = false;
@@ -89,7 +87,6 @@
             imdbId: /^tt\d+$/.test(detail.imdbId) ? detail.imdbId : '',
             stars: Array.isArray(detail.stars) ? detail.stars.filter(star => typeof star === 'string') : [],
             mature: item.mature === true, offTv: item.offAir === true, ...marksOf(item), definition: height instanceof Promise ? null : definitionOf(height),
-            movie: isMovie(channel, item, detail),
           };
           detailsByProgram.set(key, program);
           tellWaiting(key);
@@ -138,13 +135,45 @@
           seriesByVersion.set(version.manifest, cableSeriesByTitle(manifest.items || [], details.items || [], {
             channelSeries: cableChannelSeries(channel.id),
             isRewind: item => channel.family === 'rewind' || item.offAir === true,   // what the site labels REWIND
-            isMovie: (item, detail) => channel.family !== 'film' && isMovie(channel, item, detail),   // the film channels' split titles are hosted shows
+            isMovie: (item, detail) => looksLikeMovie(channel, item, detail),
           }));
         }
         return seriesByVersion.get(version.manifest).get(title);
       });
     }
-    const isMovieTitle = (channel, title, onFound) => MOVIE_CELLS_ON && (programDetails(channel, title, onFound) || { movie: false }).movie;
+    const MOVIES_ANSWERED = 'movies answered';
+    const movieLookup = createCableMovieLookup({ getJSON, answered: () => tellWaiting(MOVIES_ANSWERED) });
+    const movieKeysByVersion = new Map();
+    let lineupsBeingRead = 0;
+    // title -> what its program is looked up by. The whole line-up is looked up at once.
+    function movieKeysOf(channel, version) {
+      if (!movieKeysByVersion.has(version.manifest)) movieKeysByVersion.set(version.manifest, readMovieKeys(channel, version));
+      return movieKeysByVersion.get(version.manifest);
+    }
+    async function readMovieKeys(channel, version) {
+      lineupsBeingRead++;
+      try {
+        const [manifest, details] = await versionData(version);
+        const keysByTitle = new Map();
+        (manifest.items || []).forEach((item, index) => {
+          if (!keysByTitle.has(item.title)) keysByTitle.set(item.title, cableMovieKey(channel, item, (details.items || [])[index] || {}));
+        });
+        movieLookup.find([...keysByTitle.values()]);
+        return keysByTitle;
+      } finally { lineupsBeingRead--; }
+    }
+    // A movie's genres (keys of cableMovieGenres()), or null for any other program and until found.
+    function movieGenres(channel, title, onFound) {
+      if (title === cableLockedTitle()) return null;
+      const found = lookUp('movie', channel, title, onFound, async version => {
+        const keysByTitle = await movieKeysOf(channel, version);
+        return keysByTitle.has(title) && { key: keysByTitle.get(title) };
+      });
+      const genres = found && movieLookup.genresOf(found.key);
+      if (found && genres === null) tellWhenFound(MOVIES_ANSWERED, onFound);
+      return genres || null;
+    }
+    const isFindingMovies = () => lineupsBeingRead > 0 || movieLookup.isAsking();
 
     // Minutes after midnight of "4:43 PM", or null.
     function clockMinutes(text) {
@@ -397,6 +426,6 @@
     }
     // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;
-    return { load, reload, isReady, programs, isLockedAt, upcomingAiring, programDetails, programNotice, programSeries, isMovieTitle, onUpdate: listener => listeners.push(listener) };
+    return { load, reload, isReady, programs, isLockedAt, upcomingAiring, programDetails, programNotice, programSeries, movieGenres, isFindingMovies, onUpdate: listener => listeners.push(listener) };
   }
 
