@@ -133,7 +133,7 @@
 
     function renderInfo() {
       const entry = focus === 'results' ? results[resultIndex] : null;
-      const details = entry && schedule.programDetails(entry.channel, entry.title, render);
+      const details = entry && schedule.programDetails(entry.channel, entry.program, render);
       parts.icons.show(details, entry ? marksOf(entry.channel, entry.program) : {});
       if (!entry) {
         parts.title.textContent = 'Title: ' + text;
@@ -152,7 +152,7 @@
     function renderResults() {
       const shown = results.slice(firstShown, firstShown + RESULT_ROWS).map((entry, offset) => {
         const row = node('div', 'delve-cablebox-search-result');
-        row.classList.toggle('delve-cablebox-search-result--movie', !!schedule.movieGenres(entry.channel, entry.title, render));
+        row.classList.toggle('delve-cablebox-search-result--movie', !!schedule.movieGenres(entry.channel, entry.program, render));
         row.classList.toggle('delve-cablebox-search-result--on', focus === 'results' && firstShown + offset === resultIndex);
         row.appendChild(node('span', '', seriesTitles.shown(entry.channel, entry.title, render).title));
         return cableMouseTarget(row, { point: () => { focus = 'results'; highlightResult(firstShown + offset); render(); }, highlightsFirst: true });

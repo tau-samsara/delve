@@ -138,7 +138,7 @@
       const series = channel && program && !program.shows ? seriesTitles.shown(channel, program.title, render) : null;
       parts.title.textContent = series ? series.title : program ? program.title : '';
       parts.slot.textContent = program && Number.isFinite(program.end) ? cableTimeSlot(program.start, program.end) : '';
-      const details = channel && program && !program.shows ? schedule.programDetails(channel, program.title, render) : null;
+      const details = channel && program && !program.shows ? schedule.programDetails(channel, program, render) : null;
       parts.icons.show(details, channel && program ? marksOf(channel, program) : {});
       if (program && program.shows) parts.desc.textContent = cableMarathonTitles(program);
       else parts.desc.textContent = details ? cableDescription(series.lead, details) : '';

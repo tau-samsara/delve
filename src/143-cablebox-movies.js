@@ -79,10 +79,10 @@
       for (const channel of visibleChannels()) {
         const seen = new Set();
         for (const program of schedule.programs(channel.id, now, now + AHEAD_MS)) {
-          const { title } = program;
-          if (seen.has(title)) continue;
-          seen.add(title);
-          const genres = schedule.movieGenres(channel, title, refresh);
+          const { title } = program, key = cableProgramKey(program);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const genres = schedule.movieGenres(channel, program, refresh);
           const known = byTitle.get(title);
           if (genres && (!known || program.start < known.program.start)) byTitle.set(title, { title, channel, program, genres });
         }
@@ -108,7 +108,7 @@
 
     function renderInfo() {
       const movie = highlightedMovie(), genre = listedGenres()[genreRows.selected()];
-      const details = movie && schedule.programDetails(movie.channel, movie.title, render);
+      const details = movie && schedule.programDetails(movie.channel, movie.program, render);
       parts.icons.show(details, movie ? marksOf(movie.channel, movie.program) : {});
       parts.title.textContent = movie ? movie.title : genre && !openGenre ? genre.name : '';
       parts.channel.textContent = movie ? cableChannelNumber(movie.channel) + ' ' + movie.channel.name : '';

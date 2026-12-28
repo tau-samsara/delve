@@ -116,7 +116,7 @@
     function render() {
       if (!isOpen()) return;
       const { channel, program } = airings[rows.selected()];
-      const details = schedule.programDetails(channel, program.title, render);
+      const details = schedule.programDetails(channel, program, render);
       parts.clock.textContent = cableTimeNow();
       const series = seriesTitles.shown(channel, program.title, render);
       parts.title.textContent = series.title;

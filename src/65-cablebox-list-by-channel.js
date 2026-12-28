@@ -166,7 +166,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot {
     function render() {
       if (!isOpen()) return;
       const program = programs[selected];
-      const details = program && schedule.programDetails(channel, program.title, render);
+      const details = program && schedule.programDetails(channel, program, render);
       parts.clock.textContent = cableTimeNow();
       const series = program ? seriesTitles.shown(channel, program.title, render) : { title: '', lead: '' };
       parts.title.textContent = series.title;
@@ -177,7 +177,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot {
       parts.desc.textContent = details ? cableDescription(series.lead, details) : '';
       parts.rows.replaceChildren(...programs.slice(firstShown, firstShown + ROWS).map((listed, offset) => {
         const row = cableListRow(listed.start, seriesTitles.shown(channel, listed.title, render).title);
-        row.classList.toggle('delve-cablebox-list-row--movie', !!schedule.movieGenres(channel, listed.title, render));
+        row.classList.toggle('delve-cablebox-list-row--movie', !!schedule.movieGenres(channel, listed, render));
         row.classList.toggle('delve-cablebox-list-row--on', firstShown + offset === selected);
         return cableMouseTarget(row, { point: () => { select(firstShown + offset); render(); }, highlightsFirst: true });
       }));

@@ -95,6 +95,9 @@
       return time;
     }
 
+    // The program with this title in the listings, or its title alone until they are read.
+    const listedProgram = (channel, title, until, isWanted) => schedule.programs(channel.id, Date.now(), until).find(program => program.title === title && isWanted(program)) || { title };
+
     // The site's now-playing info, once it shows the channel the banner is for.
     function siteProgram(channel) {
       const shownNumber = textOf(document, '.stage-player-header .player-channel-num').replace(/\D/g, '');
@@ -109,7 +112,7 @@
       const start = elapsed === null ? null : new Date(now - elapsed * 1000);
       const end = siteTime(textOf(info, '.player-upcoming-time'), now) || (remaining === null ? null : new Date(+now + remaining * 1000));
       const slot = start && end ? cableTimeSlot(start, end) : '';
-      const details = schedule.programDetails(channel, title);
+      const details = schedule.programDetails(channel, listedProgram(channel, title, +now + 1, () => true));
       const series = seriesTitles.shown(channel, title);
       return { listedTitle: title, title: series.title, lead: series.lead, start: start && +start, year, slot, description: textOf(info, '.player-info-desc'), details };
     }
@@ -123,7 +126,7 @@
       const title = next ? cableProgramTitle(textOf(next, '.player-upcoming-title')) : '';
       if (!title) return null;
       const start = siteTime(textOf(next, '.player-upcoming-time'), new Date());
-      const details = schedule.programDetails(channel, title);
+      const details = schedule.programDetails(channel, listedProgram(channel, title, Date.now() + cableListingsAheadMs(), program => program.start > Date.now()));
       const series = seriesTitles.shown(channel, title);
       return {
         listedTitle: title, title: 'Up Next: ' + series.title, lead: series.lead, start: start && +start, year: details ? details.year : '',

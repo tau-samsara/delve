@@ -101,29 +101,30 @@
     const typedWords = () => cablePlainWords(text).trim().split(' ').filter(Boolean);
     const searchableWords = (title, description) => ' ' + cablePlainWords(title + ' ' + description);
     const wordsByProgram = new Map();
-    const programKey = (channel, title) => channel.id + '\n' + title;
+    const programKey = (channel, program) => channel.id + '\n' + cableProgramKey(program);
     const upcoming = channel => {
       const now = Date.now();
       return schedule.programs(channel.id, now, now + AHEAD_MS).filter(({ title }) => title !== cableLockedTitle());
     };
     // Descriptions of the programs not read yet.
     const readWords = () => Promise.all(visibleChannels().map(async channel => {
-      const unread = [...new Set(upcoming(channel).map(({ title }) => title))].filter(title => !wordsByProgram.has(programKey(channel, title)));
+      const unread = upcoming(channel).filter(program => !wordsByProgram.has(programKey(channel, program)));
       const descriptions = unread.length ? await cableWithinTime(schedule.programDescriptions(channel, unread), DESCRIPTIONS_WAIT_MS).catch(() => null) : null;
-      if (descriptions) unread.forEach(title => wordsByProgram.set(programKey(channel, title), searchableWords(title, descriptions.get(title) || '')));
+      if (descriptions) unread.forEach(program => wordsByProgram.set(programKey(channel, program), searchableWords(program.title, descriptions.get(cableProgramKey(program)))));
     }));
     function findResults() {
       const wanted = typedWords().map(word => ' ' + word);
       results = visibleChannels().flatMap(channel => {
         const matches = new Map();
-        const isMatch = title => {
-          if (!matches.has(title)) {
-            const words = wordsByProgram.get(programKey(channel, title)) || searchableWords(title, '');
-            matches.set(title, wanted.every(word => words.includes(word)));
+        const isMatch = program => {
+          const key = programKey(channel, program);
+          if (!matches.has(key)) {
+            const words = wordsByProgram.get(key) || searchableWords(program.title, '');
+            matches.set(key, wanted.every(word => words.includes(word)));
           }
-          return matches.get(title);
+          return matches.get(key);
         };
-        return upcoming(channel).filter(({ title }) => isMatch(title)).map(program => ({ channel, program, title: program.title, sortKey: cableTitleSortKey(program.title) }));
+        return upcoming(channel).filter(isMatch).map(program => ({ channel, program, title: program.title, sortKey: cableTitleSortKey(program.title) }));
       }).sort(SORTS[sort]);
     }
     async function searchNow() {
@@ -165,7 +166,7 @@
 
     function renderInfo() {
       const entry = focus === 'results' ? results[resultIndex] : null;
-      const details = entry && schedule.programDetails(entry.channel, entry.title, render);
+      const details = entry && schedule.programDetails(entry.channel, entry.program, render);
       parts.icons.show(details, entry ? marksOf(entry.channel, entry.program) : {});
       const series = entry && seriesTitles.shown(entry.channel, entry.title, render);
       parts.title.textContent = entry ? series.title : 'Keyword: ' + text;
@@ -177,7 +178,7 @@
     function renderResults() {
       const shown = results.slice(firstShown, firstShown + RESULT_ROWS).map((entry, offset) => {
         const row = node('div', 'delve-cablebox-search-result', node('span', '', seriesTitles.shown(entry.channel, entry.title, render).title), node('span', '', airing(entry.program)));
-        row.classList.toggle('delve-cablebox-search-result--movie', !!schedule.movieGenres(entry.channel, entry.title, render));
+        row.classList.toggle('delve-cablebox-search-result--movie', !!schedule.movieGenres(entry.channel, entry.program, render));
         row.classList.toggle('delve-cablebox-search-result--on', focus === 'results' && firstShown + offset === resultIndex);
         return cableMouseTarget(row, { point: () => { focus = 'results'; highlightResult(firstShown + offset); render(); }, highlightsFirst: true });
       });

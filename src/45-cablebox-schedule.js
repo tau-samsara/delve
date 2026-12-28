@@ -5,6 +5,9 @@
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableListingsAheadMs() { return 14 * 24 * 3600 * 1000; }
+  // Tells apart a channel's programs with the same title: one archive item can hold several files, and one file several programs.
+  function cableProgramTape({ id, file, mp4, inS }) { return [id, file || mp4, inS || 0].join('\n'); }
+  function cableProgramKey({ title, tape = '' }) { return title + '\n' + tape; }
   function startCableSchedule(getJSON, subtitlesPath) {
     const DATA_BASE = 'https://data.spelunkr.tv/';
     const marksFor = createCableProgramMarks(getJSON, DATA_BASE, subtitlesPath);
@@ -63,53 +66,65 @@
     function tellWhenFound(key, onFound) {
       if (onFound) waitingByProgram.set(key, (waitingByProgram.get(key) || new Set()).add(onFound));
     }
-    function programDetails(channel, title, onFound) {
-      if (title === cableLockedTitle()) return cableLockedDetails();
-      const key = channel.id + '\n' + title;
+    // What `findIn` first gives for the program in the channel's line-ups; without its tape in any of them, for one with its title.
+    async function findProgram(channel, program, findIn) {
+      for (const wanted of program.tape ? [program, { title: program.title }] : [program]) {
+        for (const version of versionsToSearch(channel)) {
+          const found = await findIn(version, wanted);
+          if (found) return found;
+        }
+      }
+      return null;
+    }
+    const isProgram = (item, { title, tape }) => item.title === title && (!tape || cableProgramTape(item) === tape);
+    function programDetails(channel, program, onFound) {
+      if (program.title === cableLockedTitle()) return cableLockedDetails();
+      const key = channel.id + '\n' + cableProgramKey(program);
       const known = withOfflineText(detailsByProgram.get(key));
       if (known && known.definition !== null) return known;
       tellWhenFound(key, onFound);
       if (detailsByProgram.has(key)) return known;
       detailsByProgram.set(key, null);
       (async () => {
-        for (const version of versionsToSearch(channel)) {
+        const found = await findProgram(channel, program, async (version, wanted) => {
           const [[manifest, details], marksOf] = await Promise.all([versionData(version), marksFor(version)]);
-          const index = (manifest.items || []).findIndex(item => item.title === title);
-          if (index === -1) continue;
-          const item = manifest.items[index], detail = (details.items || [])[index] || {};
-          const year = item.year || detail.year;
-          const height = tapeHeight(item);
-          const program = {
-            item,
-            year: year ? String(year) : '',
-            description: typeof detail.description === 'string' ? detail.description : '',
-            director: typeof detail.director === 'string' ? detail.director : '',
-            imdbId: /^tt\d+$/.test(detail.imdbId) ? detail.imdbId : '',
-            stars: Array.isArray(detail.stars) ? detail.stars.filter(star => typeof star === 'string') : [],
-            mature: item.mature === true, offTv: item.offAir === true, ...marksOf(item), definition: height instanceof Promise ? null : definitionOf(height),
-          };
-          detailsByProgram.set(key, program);
-          tellWaiting(key);
-          program.definition = definitionOf(await height);
-          tellWaiting(key);
-          return;
-        }
+          const index = (manifest.items || []).findIndex(item => isProgram(item, wanted));
+          return index !== -1 && { item: manifest.items[index], detail: (details.items || [])[index] || {}, marksOf };
+        });
+        if (!found) return;
+        const { item, detail, marksOf } = found;
+        const year = item.year || detail.year;
+        const height = tapeHeight(item);
+        const programInfo = {
+          item,
+          year: year ? String(year) : '',
+          description: typeof detail.description === 'string' ? detail.description : '',
+          director: typeof detail.director === 'string' ? detail.director : '',
+          imdbId: /^tt\d+$/.test(detail.imdbId) ? detail.imdbId : '',
+          stars: Array.isArray(detail.stars) ? detail.stars.filter(star => typeof star === 'string') : [],
+          mature: item.mature === true, offTv: item.offAir === true, ...marksOf(item), definition: height instanceof Promise ? null : definitionOf(height),
+        };
+        detailsByProgram.set(key, programInfo);
+        tellWaiting(key);
+        programInfo.definition = definitionOf(await height);
+        tellWaiting(key);
       })().catch(warnNoDetails);
       return null;
     }
-    // title -> description of these programs of the channel, or null when they could not be read.
-    async function programDescriptions(channel, titles) {
-      const missing = new Set(titles), descriptions = new Map();
+    // cableProgramKey() -> description of these programs of the channel, or null when they could not be read.
+    async function programDescriptions(channel, programs) {
+      const byProgram = new Map();   // under its tape, and under the title alone for the first with that title
       try {
         for (const version of versionsToSearch(channel)) {
-          if (!missing.size) break;
           const [manifest, details] = await versionData(version);
-          (manifest.items || []).forEach(({ title }, index) => {
+          (manifest.items || []).forEach((item, index) => {
             const { description } = (details.items || [])[index] || {};
-            if (missing.delete(title) && typeof description === 'string') descriptions.set(title, description);
+            for (const key of [cableProgramKey({ title: item.title, tape: cableProgramTape(item) }), cableProgramKey({ title: item.title })]) {
+              if (!byProgram.has(key)) byProgram.set(key, typeof description === 'string' ? description : '');
+            }
           });
         }
-        return descriptions;
+        return new Map(programs.map(program => [cableProgramKey(program), byProgram.get(cableProgramKey(program)) ?? byProgram.get(cableProgramKey({ title: program.title })) ?? '']));
       } catch (err) {
         warnNoDetails();
         return null;
@@ -119,35 +134,31 @@
       if (!details || !isOffline(details.item)) return details;
       return { ...details, description: [OFFLINE_TEXT, details.description].filter(Boolean).join(' ') };
     }
-    // What `findIn` gives for the first of the channel's line-ups that has the title, or null until found.
-    function lookUp(kind, channel, title, onFound, findIn) {
-      const key = kind + '\n' + channel.id + '\n' + title;
+    // findProgram()'s answer, or null until found.
+    function lookUp(kind, channel, program, onFound, findIn) {
+      const key = kind + '\n' + channel.id + '\n' + cableProgramKey(program);
       if (foundByProgram.get(key)) return foundByProgram.get(key);
       tellWhenFound(key, onFound);
       if (foundByProgram.has(key)) return null;
       foundByProgram.set(key, null);
-      (async () => {
-        for (const version of versionsToSearch(channel)) {
-          const found = await findIn(version);
-          if (!found) continue;
-          foundByProgram.set(key, found);
-          tellWaiting(key);
-          return;
-        }
-      })().catch(warnNoDetails);
+      findProgram(channel, program, findIn).then(found => {
+        if (!found) return;
+        foundByProgram.set(key, found);
+        tellWaiting(key);
+      }).catch(warnNoDetails);
       return null;
     }
     // 'offline', 'mature' or '': for the guides' colors, without the details' requests to archive.org.
-    function programNotice(channel, title, onFound) {
-      if (title === cableLockedTitle()) return 'mature';
-      const item = lookUp('notice', channel, title, onFound, async version => ((await versionFile(version.manifest)).items || []).find(candidate => candidate.title === title));
+    function programNotice(channel, program, onFound) {
+      if (program.title === cableLockedTitle()) return 'mature';
+      const item = lookUp('notice', channel, program, onFound, async (version, wanted) => ((await versionFile(version.manifest)).items || []).find(candidate => isProgram(candidate, wanted)));
       return !item ? '' : isOffline(item) ? 'offline' : item.mature === true ? 'mature' : '';
     }
     // { series, episode, number, episodes } of a program, or null until found.
     const seriesByVersion = new Map();
     function programSeries(channel, title, onFound) {
       if (title === cableLockedTitle()) return null;
-      return lookUp('series', channel, title, onFound, async version => {
+      return lookUp('series', channel, { title }, onFound, async version => {
         const [manifest, details] = await versionData(version);
         if (!seriesByVersion.has(version.manifest)) {
           seriesByVersion.set(version.manifest, cableSeriesByTitle(manifest.items || [], details.items || [], {
@@ -163,7 +174,7 @@
     const movieLookup = createCableMovieLookup({ getJSON, answered: () => tellWaiting(MOVIES_ANSWERED) });
     const movieKeysByVersion = new Map();
     let lineupsBeingRead = 0;
-    // title -> what its program is looked up by. The whole line-up is looked up at once.
+    // cableProgramKey(), with and without the tape -> what the program is looked up by. The whole line-up is looked up at once.
     function movieKeysOf(channel, version) {
       if (!movieKeysByVersion.has(version.manifest)) movieKeysByVersion.set(version.manifest, readMovieKeys(channel, version));
       return movieKeysByVersion.get(version.manifest);
@@ -172,20 +183,23 @@
       lineupsBeingRead++;
       try {
         const [manifest, details] = await versionData(version);
-        const keysByTitle = new Map();
+        const movieKeys = new Map();
         (manifest.items || []).forEach((item, index) => {
-          if (!keysByTitle.has(item.title)) keysByTitle.set(item.title, cableMovieKey(channel, item, (details.items || [])[index] || {}));
+          const movieKey = cableMovieKey(channel, item, (details.items || [])[index] || {});
+          for (const key of [cableProgramKey({ title: item.title, tape: cableProgramTape(item) }), cableProgramKey({ title: item.title })]) {
+            if (!movieKeys.has(key)) movieKeys.set(key, movieKey);
+          }
         });
-        movieLookup.find([...keysByTitle.values()]);
-        return keysByTitle;
+        movieLookup.find([...movieKeys.values()]);
+        return movieKeys;
       } finally { lineupsBeingRead--; }
     }
     // A movie's genres (keys of cableMovieGenres()), or null for any other program and until found.
-    function movieGenres(channel, title, onFound) {
-      if (title === cableLockedTitle()) return null;
-      const found = lookUp('movie', channel, title, onFound, async version => {
-        const keysByTitle = await movieKeysOf(channel, version);
-        return keysByTitle.has(title) && { key: keysByTitle.get(title) };
+    function movieGenres(channel, program, onFound) {
+      if (program.title === cableLockedTitle()) return null;
+      const found = lookUp('movie', channel, program, onFound, async (version, wanted) => {
+        const movieKeys = await movieKeysOf(channel, version), key = cableProgramKey(wanted);
+        return movieKeys.has(key) && { key: movieKeys.get(key) };
       });
       const genres = found && movieLookup.genresOf(found.key);
       if (found && genres === null) tellWhenFound(MOVIES_ANSWERED, onFound);
@@ -238,8 +252,8 @@
       })();
     });
 
-    // channelId -> Map(start minute -> listing: { title, start, end, shows }); shows is a marathon's programs [{ title, start }],
-    // empty for a single program and null until its card was opened.
+    // channelId -> Map(start minute -> listing: { title, tape, start, end, shows }); shows is a marathon's programs [{ title, tape, start }],
+    // empty for a single program and null until its card was opened. Listings read from the grid have no tape.
     let byChannel = new Map(), loadedAt = 0, loading = null, firstReadDone = false;
     const listeners = [];
     const siteListings = createCableSiteListings();
@@ -413,14 +427,14 @@
       return load();
     }
 
-    // The channel's programs overlapping [from, to), in time order: { title, start, end, airEnd, shows };
+    // The channel's programs overlapping [from, to), in time order: { title, tape, start, end, airEnd, shows };
     // shows is a grouped marathon's programs, else null.
     // end is the next one's start; airEnd leaves out the break before it. Inside a marathon the breaks are unknown.
     function programs(channelId, from, to, { groupMarathons = false } = {}) {
-      const list = [...(byChannel.get(channelId) || new Map()).values()].flatMap(({ title: siteTitle, start, end, shows }) => {
+      const list = [...(byChannel.get(channelId) || new Map()).values()].flatMap(({ title: siteTitle, tape, start, end, shows }) => {
         const title = cableProgramTitle(siteTitle);
         const isMarathon = !!shows && shows.length > 0;
-        if (!isMarathon || groupMarathons) return [{ title, start, airEnd: end, shows: isMarathon ? shows.map(show => ({ ...show, title: cableProgramTitle(show.title) })) : null }];
+        if (!isMarathon || groupMarathons) return [{ title, tape, start, airEnd: end, shows: isMarathon ? shows.map(show => ({ ...show, title: cableProgramTitle(show.title) })) : null }];
         return shows.map((show, index) => ({ ...show, title: cableProgramTitle(show.title), airEnd: index === shows.length - 1 ? end : NaN, shows: null }));
       }).sort((a, b) => a.start - b.start);
       return list.map((program, index) => {

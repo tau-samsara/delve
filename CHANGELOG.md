@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.33] - 2026-12-28
+
+### Fixed
+
+- Cable box: programs on a channel that share a title each show their own description, year, icons and guide color. They all showed those of the first one.
+- Cable box: Keyword Search looks in each program's own description when several share a title.
+
 ## [1.0.32] - 2026-12-28
 
 ### Added

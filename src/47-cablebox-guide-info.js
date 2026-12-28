@@ -114,7 +114,7 @@ ${cableButtonStripCss()}`;
       if (!shown || !isOpen()) return;
       const { channel, program, lineup } = shown;
       const described = lineup ? lineup.selectedProgram() : program;
-      const details = (described && schedule.programDetails(channel, described.title, render)) || {};
+      const details = (described && schedule.programDetails(channel, described, render)) || {};
       links = program && !lineup ? cableProgramLinks(details) : {};
       const found = program && !lineup ? schedule.programSeries(channel, program.title, render) : null;
       hasSeries = !!found && !!found.series;

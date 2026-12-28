@@ -236,9 +236,9 @@
           cell.classList.toggle('delve-cablebox-guide-cell--past-end', place(cell, shown.start, programEnd));   // no line at the edge
           const finished = shown.end <= now;
           if (!finished) {
-            cell.classList.toggle('delve-cablebox-guide-cell--movie', !shown.shows && !!schedule.movieGenres(rowChannel, shown.title, onDetails));
+            cell.classList.toggle('delve-cablebox-guide-cell--movie', !shown.shows && !!schedule.movieGenres(rowChannel, shown, onDetails));
             cell.classList.toggle('delve-cablebox-guide-cell--marathon', !!shown.shows);
-            const notice = shown.shows ? '' : schedule.programNotice(rowChannel, shown.title, onDetails);
+            const notice = shown.shows ? '' : schedule.programNotice(rowChannel, shown, onDetails);
             if (notice) cell.classList.add('delve-cablebox-guide-cell--' + notice);
             cell.appendChild(node('span', '', shown.shows ? shown.title : seriesTitles.shown(rowChannel, shown.title, onDetails).title));
             cableMouseTarget(cell, { point: () => pointAt(offset, shown), highlightsFirst: true });

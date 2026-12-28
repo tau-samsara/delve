@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.32
+// @version      1.0.33
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2904,10 +2904,10 @@ html.delve-cablebox-new-message ${CLOCK}::after {
       for (const channel of visibleChannels()) {
         const seen = new Set();
         for (const program of schedule.programs(channel.id, now, now + AHEAD_MS)) {
-          const { title } = program;
-          if (seen.has(title)) continue;
-          seen.add(title);
-          const genres = schedule.movieGenres(channel, title, refresh);
+          const { title } = program, key = cableProgramKey(program);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const genres = schedule.movieGenres(channel, program, refresh);
           const known = byTitle.get(title);
           if (genres && (!known || program.start < known.program.start)) byTitle.set(title, { title, channel, program, genres });
         }
@@ -2933,7 +2933,7 @@ html.delve-cablebox-new-message ${CLOCK}::after {
 
     function renderInfo() {
       const movie = highlightedMovie(), genre = listedGenres()[genreRows.selected()];
-      const details = movie && schedule.programDetails(movie.channel, movie.title, render);
+      const details = movie && schedule.programDetails(movie.channel, movie.program, render);
       parts.icons.show(details, movie ? marksOf(movie.channel, movie.program) : {});
       parts.title.textContent = movie ? movie.title : genre && !openGenre ? genre.name : '';
       parts.channel.textContent = movie ? cableChannelNumber(movie.channel) + ' ' + movie.channel.name : '';
@@ -3121,29 +3121,30 @@ html.delve-cablebox-new-message ${CLOCK}::after {
     const typedWords = () => cablePlainWords(text).trim().split(' ').filter(Boolean);
     const searchableWords = (title, description) => ' ' + cablePlainWords(title + ' ' + description);
     const wordsByProgram = new Map();
-    const programKey = (channel, title) => channel.id + '\n' + title;
+    const programKey = (channel, program) => channel.id + '\n' + cableProgramKey(program);
     const upcoming = channel => {
       const now = Date.now();
       return schedule.programs(channel.id, now, now + AHEAD_MS).filter(({ title }) => title !== cableLockedTitle());
     };
     // Descriptions of the programs not read yet.
     const readWords = () => Promise.all(visibleChannels().map(async channel => {
-      const unread = [...new Set(upcoming(channel).map(({ title }) => title))].filter(title => !wordsByProgram.has(programKey(channel, title)));
+      const unread = upcoming(channel).filter(program => !wordsByProgram.has(programKey(channel, program)));
       const descriptions = unread.length ? await cableWithinTime(schedule.programDescriptions(channel, unread), DESCRIPTIONS_WAIT_MS).catch(() => null) : null;
-      if (descriptions) unread.forEach(title => wordsByProgram.set(programKey(channel, title), searchableWords(title, descriptions.get(title) || '')));
+      if (descriptions) unread.forEach(program => wordsByProgram.set(programKey(channel, program), searchableWords(program.title, descriptions.get(cableProgramKey(program)))));
     }));
     function findResults() {
       const wanted = typedWords().map(word => ' ' + word);
       results = visibleChannels().flatMap(channel => {
         const matches = new Map();
-        const isMatch = title => {
-          if (!matches.has(title)) {
-            const words = wordsByProgram.get(programKey(channel, title)) || searchableWords(title, '');
-            matches.set(title, wanted.every(word => words.includes(word)));
+        const isMatch = program => {
+          const key = programKey(channel, program);
+          if (!matches.has(key)) {
+            const words = wordsByProgram.get(key) || searchableWords(program.title, '');
+            matches.set(key, wanted.every(word => words.includes(word)));
           }
-          return matches.get(title);
+          return matches.get(key);
         };
-        return upcoming(channel).filter(({ title }) => isMatch(title)).map(program => ({ channel, program, title: program.title, sortKey: cableTitleSortKey(program.title) }));
+        return upcoming(channel).filter(isMatch).map(program => ({ channel, program, title: program.title, sortKey: cableTitleSortKey(program.title) }));
       }).sort(SORTS[sort]);
     }
     async function searchNow() {
@@ -3185,7 +3186,7 @@ html.delve-cablebox-new-message ${CLOCK}::after {
 
     function renderInfo() {
       const entry = focus === 'results' ? results[resultIndex] : null;
-      const details = entry && schedule.programDetails(entry.channel, entry.title, render);
+      const details = entry && schedule.programDetails(entry.channel, entry.program, render);
       parts.icons.show(details, entry ? marksOf(entry.channel, entry.program) : {});
       const series = entry && seriesTitles.shown(entry.channel, entry.title, render);
       parts.title.textContent = entry ? series.title : 'Keyword: ' + text;
@@ -3197,7 +3198,7 @@ html.delve-cablebox-new-message ${CLOCK}::after {
     function renderResults() {
       const shown = results.slice(firstShown, firstShown + RESULT_ROWS).map((entry, offset) => {
         const row = node('div', 'delve-cablebox-search-result', node('span', '', seriesTitles.shown(entry.channel, entry.title, render).title), node('span', '', airing(entry.program)));
-        row.classList.toggle('delve-cablebox-search-result--movie', !!schedule.movieGenres(entry.channel, entry.title, render));
+        row.classList.toggle('delve-cablebox-search-result--movie', !!schedule.movieGenres(entry.channel, entry.program, render));
         row.classList.toggle('delve-cablebox-search-result--on', focus === 'results' && firstShown + offset === resultIndex);
         return cableMouseTarget(row, { point: () => { focus = 'results'; highlightResult(firstShown + offset); render(); }, highlightsFirst: true });
       });
@@ -8619,6 +8620,9 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       return time;
     }
 
+    // The program with this title in the listings, or its title alone until they are read.
+    const listedProgram = (channel, title, until, isWanted) => schedule.programs(channel.id, Date.now(), until).find(program => program.title === title && isWanted(program)) || { title };
+
     // The site's now-playing info, once it shows the channel the banner is for.
     function siteProgram(channel) {
       const shownNumber = textOf(document, '.stage-player-header .player-channel-num').replace(/\D/g, '');
@@ -8633,7 +8637,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       const start = elapsed === null ? null : new Date(now - elapsed * 1000);
       const end = siteTime(textOf(info, '.player-upcoming-time'), now) || (remaining === null ? null : new Date(+now + remaining * 1000));
       const slot = start && end ? cableTimeSlot(start, end) : '';
-      const details = schedule.programDetails(channel, title);
+      const details = schedule.programDetails(channel, listedProgram(channel, title, +now + 1, () => true));
       const series = seriesTitles.shown(channel, title);
       return { listedTitle: title, title: series.title, lead: series.lead, start: start && +start, year, slot, description: textOf(info, '.player-info-desc'), details };
     }
@@ -8647,7 +8651,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       const title = next ? cableProgramTitle(textOf(next, '.player-upcoming-title')) : '';
       if (!title) return null;
       const start = siteTime(textOf(next, '.player-upcoming-time'), new Date());
-      const details = schedule.programDetails(channel, title);
+      const details = schedule.programDetails(channel, listedProgram(channel, title, Date.now() + cableListingsAheadMs(), program => program.start > Date.now()));
       const series = seriesTitles.shown(channel, title);
       return {
         listedTitle: title, title: 'Up Next: ' + series.title, lead: series.lead, start: start && +start, year: details ? details.year : '',
@@ -8743,6 +8747,9 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableListingsAheadMs() { return 14 * 24 * 3600 * 1000; }
+  // Tells apart a channel's programs with the same title: one archive item can hold several files, and one file several programs.
+  function cableProgramTape({ id, file, mp4, inS }) { return [id, file || mp4, inS || 0].join('\n'); }
+  function cableProgramKey({ title, tape = '' }) { return title + '\n' + tape; }
   function startCableSchedule(getJSON, subtitlesPath) {
     const DATA_BASE = 'https://data.spelunkr.tv/';
     const marksFor = createCableProgramMarks(getJSON, DATA_BASE, subtitlesPath);
@@ -8801,53 +8808,65 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     function tellWhenFound(key, onFound) {
       if (onFound) waitingByProgram.set(key, (waitingByProgram.get(key) || new Set()).add(onFound));
     }
-    function programDetails(channel, title, onFound) {
-      if (title === cableLockedTitle()) return cableLockedDetails();
-      const key = channel.id + '\n' + title;
+    // What `findIn` first gives for the program in the channel's line-ups; without its tape in any of them, for one with its title.
+    async function findProgram(channel, program, findIn) {
+      for (const wanted of program.tape ? [program, { title: program.title }] : [program]) {
+        for (const version of versionsToSearch(channel)) {
+          const found = await findIn(version, wanted);
+          if (found) return found;
+        }
+      }
+      return null;
+    }
+    const isProgram = (item, { title, tape }) => item.title === title && (!tape || cableProgramTape(item) === tape);
+    function programDetails(channel, program, onFound) {
+      if (program.title === cableLockedTitle()) return cableLockedDetails();
+      const key = channel.id + '\n' + cableProgramKey(program);
       const known = withOfflineText(detailsByProgram.get(key));
       if (known && known.definition !== null) return known;
       tellWhenFound(key, onFound);
       if (detailsByProgram.has(key)) return known;
       detailsByProgram.set(key, null);
       (async () => {
-        for (const version of versionsToSearch(channel)) {
+        const found = await findProgram(channel, program, async (version, wanted) => {
           const [[manifest, details], marksOf] = await Promise.all([versionData(version), marksFor(version)]);
-          const index = (manifest.items || []).findIndex(item => item.title === title);
-          if (index === -1) continue;
-          const item = manifest.items[index], detail = (details.items || [])[index] || {};
-          const year = item.year || detail.year;
-          const height = tapeHeight(item);
-          const program = {
-            item,
-            year: year ? String(year) : '',
-            description: typeof detail.description === 'string' ? detail.description : '',
-            director: typeof detail.director === 'string' ? detail.director : '',
-            imdbId: /^tt\d+$/.test(detail.imdbId) ? detail.imdbId : '',
-            stars: Array.isArray(detail.stars) ? detail.stars.filter(star => typeof star === 'string') : [],
-            mature: item.mature === true, offTv: item.offAir === true, ...marksOf(item), definition: height instanceof Promise ? null : definitionOf(height),
-          };
-          detailsByProgram.set(key, program);
-          tellWaiting(key);
-          program.definition = definitionOf(await height);
-          tellWaiting(key);
-          return;
-        }
+          const index = (manifest.items || []).findIndex(item => isProgram(item, wanted));
+          return index !== -1 && { item: manifest.items[index], detail: (details.items || [])[index] || {}, marksOf };
+        });
+        if (!found) return;
+        const { item, detail, marksOf } = found;
+        const year = item.year || detail.year;
+        const height = tapeHeight(item);
+        const programInfo = {
+          item,
+          year: year ? String(year) : '',
+          description: typeof detail.description === 'string' ? detail.description : '',
+          director: typeof detail.director === 'string' ? detail.director : '',
+          imdbId: /^tt\d+$/.test(detail.imdbId) ? detail.imdbId : '',
+          stars: Array.isArray(detail.stars) ? detail.stars.filter(star => typeof star === 'string') : [],
+          mature: item.mature === true, offTv: item.offAir === true, ...marksOf(item), definition: height instanceof Promise ? null : definitionOf(height),
+        };
+        detailsByProgram.set(key, programInfo);
+        tellWaiting(key);
+        programInfo.definition = definitionOf(await height);
+        tellWaiting(key);
       })().catch(warnNoDetails);
       return null;
     }
-    // title -> description of these programs of the channel, or null when they could not be read.
-    async function programDescriptions(channel, titles) {
-      const missing = new Set(titles), descriptions = new Map();
+    // cableProgramKey() -> description of these programs of the channel, or null when they could not be read.
+    async function programDescriptions(channel, programs) {
+      const byProgram = new Map();   // under its tape, and under the title alone for the first with that title
       try {
         for (const version of versionsToSearch(channel)) {
-          if (!missing.size) break;
           const [manifest, details] = await versionData(version);
-          (manifest.items || []).forEach(({ title }, index) => {
+          (manifest.items || []).forEach((item, index) => {
             const { description } = (details.items || [])[index] || {};
-            if (missing.delete(title) && typeof description === 'string') descriptions.set(title, description);
+            for (const key of [cableProgramKey({ title: item.title, tape: cableProgramTape(item) }), cableProgramKey({ title: item.title })]) {
+              if (!byProgram.has(key)) byProgram.set(key, typeof description === 'string' ? description : '');
+            }
           });
         }
-        return descriptions;
+        return new Map(programs.map(program => [cableProgramKey(program), byProgram.get(cableProgramKey(program)) ?? byProgram.get(cableProgramKey({ title: program.title })) ?? '']));
       } catch (err) {
         warnNoDetails();
         return null;
@@ -8857,35 +8876,31 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       if (!details || !isOffline(details.item)) return details;
       return { ...details, description: [OFFLINE_TEXT, details.description].filter(Boolean).join(' ') };
     }
-    // What `findIn` gives for the first of the channel's line-ups that has the title, or null until found.
-    function lookUp(kind, channel, title, onFound, findIn) {
-      const key = kind + '\n' + channel.id + '\n' + title;
+    // findProgram()'s answer, or null until found.
+    function lookUp(kind, channel, program, onFound, findIn) {
+      const key = kind + '\n' + channel.id + '\n' + cableProgramKey(program);
       if (foundByProgram.get(key)) return foundByProgram.get(key);
       tellWhenFound(key, onFound);
       if (foundByProgram.has(key)) return null;
       foundByProgram.set(key, null);
-      (async () => {
-        for (const version of versionsToSearch(channel)) {
-          const found = await findIn(version);
-          if (!found) continue;
-          foundByProgram.set(key, found);
-          tellWaiting(key);
-          return;
-        }
-      })().catch(warnNoDetails);
+      findProgram(channel, program, findIn).then(found => {
+        if (!found) return;
+        foundByProgram.set(key, found);
+        tellWaiting(key);
+      }).catch(warnNoDetails);
       return null;
     }
     // 'offline', 'mature' or '': for the guides' colors, without the details' requests to archive.org.
-    function programNotice(channel, title, onFound) {
-      if (title === cableLockedTitle()) return 'mature';
-      const item = lookUp('notice', channel, title, onFound, async version => ((await versionFile(version.manifest)).items || []).find(candidate => candidate.title === title));
+    function programNotice(channel, program, onFound) {
+      if (program.title === cableLockedTitle()) return 'mature';
+      const item = lookUp('notice', channel, program, onFound, async (version, wanted) => ((await versionFile(version.manifest)).items || []).find(candidate => isProgram(candidate, wanted)));
       return !item ? '' : isOffline(item) ? 'offline' : item.mature === true ? 'mature' : '';
     }
     // { series, episode, number, episodes } of a program, or null until found.
     const seriesByVersion = new Map();
     function programSeries(channel, title, onFound) {
       if (title === cableLockedTitle()) return null;
-      return lookUp('series', channel, title, onFound, async version => {
+      return lookUp('series', channel, { title }, onFound, async version => {
         const [manifest, details] = await versionData(version);
         if (!seriesByVersion.has(version.manifest)) {
           seriesByVersion.set(version.manifest, cableSeriesByTitle(manifest.items || [], details.items || [], {
@@ -8901,7 +8916,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     const movieLookup = createCableMovieLookup({ getJSON, answered: () => tellWaiting(MOVIES_ANSWERED) });
     const movieKeysByVersion = new Map();
     let lineupsBeingRead = 0;
-    // title -> what its program is looked up by. The whole line-up is looked up at once.
+    // cableProgramKey(), with and without the tape -> what the program is looked up by. The whole line-up is looked up at once.
     function movieKeysOf(channel, version) {
       if (!movieKeysByVersion.has(version.manifest)) movieKeysByVersion.set(version.manifest, readMovieKeys(channel, version));
       return movieKeysByVersion.get(version.manifest);
@@ -8910,20 +8925,23 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       lineupsBeingRead++;
       try {
         const [manifest, details] = await versionData(version);
-        const keysByTitle = new Map();
+        const movieKeys = new Map();
         (manifest.items || []).forEach((item, index) => {
-          if (!keysByTitle.has(item.title)) keysByTitle.set(item.title, cableMovieKey(channel, item, (details.items || [])[index] || {}));
+          const movieKey = cableMovieKey(channel, item, (details.items || [])[index] || {});
+          for (const key of [cableProgramKey({ title: item.title, tape: cableProgramTape(item) }), cableProgramKey({ title: item.title })]) {
+            if (!movieKeys.has(key)) movieKeys.set(key, movieKey);
+          }
         });
-        movieLookup.find([...keysByTitle.values()]);
-        return keysByTitle;
+        movieLookup.find([...movieKeys.values()]);
+        return movieKeys;
       } finally { lineupsBeingRead--; }
     }
     // A movie's genres (keys of cableMovieGenres()), or null for any other program and until found.
-    function movieGenres(channel, title, onFound) {
-      if (title === cableLockedTitle()) return null;
-      const found = lookUp('movie', channel, title, onFound, async version => {
-        const keysByTitle = await movieKeysOf(channel, version);
-        return keysByTitle.has(title) && { key: keysByTitle.get(title) };
+    function movieGenres(channel, program, onFound) {
+      if (program.title === cableLockedTitle()) return null;
+      const found = lookUp('movie', channel, program, onFound, async (version, wanted) => {
+        const movieKeys = await movieKeysOf(channel, version), key = cableProgramKey(wanted);
+        return movieKeys.has(key) && { key: movieKeys.get(key) };
       });
       const genres = found && movieLookup.genresOf(found.key);
       if (found && genres === null) tellWhenFound(MOVIES_ANSWERED, onFound);
@@ -8976,8 +8994,8 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       })();
     });
 
-    // channelId -> Map(start minute -> listing: { title, start, end, shows }); shows is a marathon's programs [{ title, start }],
-    // empty for a single program and null until its card was opened.
+    // channelId -> Map(start minute -> listing: { title, tape, start, end, shows }); shows is a marathon's programs [{ title, tape, start }],
+    // empty for a single program and null until its card was opened. Listings read from the grid have no tape.
     let byChannel = new Map(), loadedAt = 0, loading = null, firstReadDone = false;
     const listeners = [];
     const siteListings = createCableSiteListings();
@@ -9151,14 +9169,14 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       return load();
     }
 
-    // The channel's programs overlapping [from, to), in time order: { title, start, end, airEnd, shows };
+    // The channel's programs overlapping [from, to), in time order: { title, tape, start, end, airEnd, shows };
     // shows is a grouped marathon's programs, else null.
     // end is the next one's start; airEnd leaves out the break before it. Inside a marathon the breaks are unknown.
     function programs(channelId, from, to, { groupMarathons = false } = {}) {
-      const list = [...(byChannel.get(channelId) || new Map()).values()].flatMap(({ title: siteTitle, start, end, shows }) => {
+      const list = [...(byChannel.get(channelId) || new Map()).values()].flatMap(({ title: siteTitle, tape, start, end, shows }) => {
         const title = cableProgramTitle(siteTitle);
         const isMarathon = !!shows && shows.length > 0;
-        if (!isMarathon || groupMarathons) return [{ title, start, airEnd: end, shows: isMarathon ? shows.map(show => ({ ...show, title: cableProgramTitle(show.title) })) : null }];
+        if (!isMarathon || groupMarathons) return [{ title, tape, start, airEnd: end, shows: isMarathon ? shows.map(show => ({ ...show, title: cableProgramTitle(show.title) })) : null }];
         return shows.map((show, index) => ({ ...show, title: cableProgramTitle(show.title), airEnd: index === shows.length - 1 ? end : NaN, shows: null }));
       }).sort((a, b) => a.start - b.start);
       return list.map((program, index) => {
@@ -9325,7 +9343,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       const series = channel && program && !program.shows ? seriesTitles.shown(channel, program.title, render) : null;
       parts.title.textContent = series ? series.title : program ? program.title : '';
       parts.slot.textContent = program && Number.isFinite(program.end) ? cableTimeSlot(program.start, program.end) : '';
-      const details = channel && program && !program.shows ? schedule.programDetails(channel, program.title, render) : null;
+      const details = channel && program && !program.shows ? schedule.programDetails(channel, program, render) : null;
       parts.icons.show(details, channel && program ? marksOf(channel, program) : {});
       if (program && program.shows) parts.desc.textContent = cableMarathonTitles(program);
       else parts.desc.textContent = details ? cableDescription(series.lead, details) : '';
@@ -9510,7 +9528,7 @@ ${cableButtonStripCss()}`;
       if (!shown || !isOpen()) return;
       const { channel, program, lineup } = shown;
       const described = lineup ? lineup.selectedProgram() : program;
-      const details = (described && schedule.programDetails(channel, described.title, render)) || {};
+      const details = (described && schedule.programDetails(channel, described, render)) || {};
       links = program && !lineup ? cableProgramLinks(details) : {};
       const found = program && !lineup ? schedule.programSeries(channel, program.title, render) : null;
       hasSeries = !!found && !!found.series;
@@ -10581,9 +10599,9 @@ ${cableButtonStripCss()}`;
           cell.classList.toggle('delve-cablebox-guide-cell--past-end', place(cell, shown.start, programEnd));   // no line at the edge
           const finished = shown.end <= now;
           if (!finished) {
-            cell.classList.toggle('delve-cablebox-guide-cell--movie', !shown.shows && !!schedule.movieGenres(rowChannel, shown.title, onDetails));
+            cell.classList.toggle('delve-cablebox-guide-cell--movie', !shown.shows && !!schedule.movieGenres(rowChannel, shown, onDetails));
             cell.classList.toggle('delve-cablebox-guide-cell--marathon', !!shown.shows);
-            const notice = shown.shows ? '' : schedule.programNotice(rowChannel, shown.title, onDetails);
+            const notice = shown.shows ? '' : schedule.programNotice(rowChannel, shown, onDetails);
             if (notice) cell.classList.add('delve-cablebox-guide-cell--' + notice);
             cell.appendChild(node('span', '', shown.shows ? shown.title : seriesTitles.shown(rowChannel, shown.title, onDetails).title));
             cableMouseTarget(cell, { point: () => pointAt(offset, shown), highlightsFirst: true });
@@ -13361,7 +13379,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
 
     function renderInfo() {
       const entry = focus === 'results' ? results[resultIndex] : null;
-      const details = entry && schedule.programDetails(entry.channel, entry.title, render);
+      const details = entry && schedule.programDetails(entry.channel, entry.program, render);
       parts.icons.show(details, entry ? marksOf(entry.channel, entry.program) : {});
       if (!entry) {
         parts.title.textContent = 'Title: ' + text;
@@ -13380,7 +13398,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
     function renderResults() {
       const shown = results.slice(firstShown, firstShown + RESULT_ROWS).map((entry, offset) => {
         const row = node('div', 'delve-cablebox-search-result');
-        row.classList.toggle('delve-cablebox-search-result--movie', !!schedule.movieGenres(entry.channel, entry.title, render));
+        row.classList.toggle('delve-cablebox-search-result--movie', !!schedule.movieGenres(entry.channel, entry.program, render));
         row.classList.toggle('delve-cablebox-search-result--on', focus === 'results' && firstShown + offset === resultIndex);
         row.appendChild(node('span', '', seriesTitles.shown(entry.channel, entry.title, render).title));
         return cableMouseTarget(row, { point: () => { focus = 'results'; highlightResult(firstShown + offset); render(); }, highlightsFirst: true });
@@ -13785,7 +13803,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot {
     function render() {
       if (!isOpen()) return;
       const program = programs[selected];
-      const details = program && schedule.programDetails(channel, program.title, render);
+      const details = program && schedule.programDetails(channel, program, render);
       parts.clock.textContent = cableTimeNow();
       const series = program ? seriesTitles.shown(channel, program.title, render) : { title: '', lead: '' };
       parts.title.textContent = series.title;
@@ -13796,7 +13814,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot {
       parts.desc.textContent = details ? cableDescription(series.lead, details) : '';
       parts.rows.replaceChildren(...programs.slice(firstShown, firstShown + ROWS).map((listed, offset) => {
         const row = cableListRow(listed.start, seriesTitles.shown(channel, listed.title, render).title);
-        row.classList.toggle('delve-cablebox-list-row--movie', !!schedule.movieGenres(channel, listed.title, render));
+        row.classList.toggle('delve-cablebox-list-row--movie', !!schedule.movieGenres(channel, listed, render));
         row.classList.toggle('delve-cablebox-list-row--on', firstShown + offset === selected);
         return cableMouseTarget(row, { point: () => { select(firstShown + offset); render(); }, highlightsFirst: true });
       }));
@@ -14190,7 +14208,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
     function render() {
       if (!isOpen()) return;
       const { channel, program } = airings[rows.selected()];
-      const details = schedule.programDetails(channel, program.title, render);
+      const details = schedule.programDetails(channel, program, render);
       parts.clock.textContent = cableTimeNow();
       const series = seriesTitles.shown(channel, program.title, render);
       parts.title.textContent = series.title;
@@ -14400,9 +14418,9 @@ ${cableListRowCss()}`;
   // The list and its highlight, starting on the program on now; the highlight is in the rows or on the buttons under them.
   function createCableMarathonLineup(marathon) {
     const ROWS = cableMarathonRowCount();
-    const programs = marathon.shows.map(({ title, start }, index) => {
+    const programs = marathon.shows.map(({ title, tape, start }, index) => {
       const next = marathon.shows[index + 1];
-      return { title, start, end: next ? next.start : marathon.end, shows: null };
+      return { title, tape, start, end: next ? next.start : marathon.end, shows: null };
     });
     const onNow = programs.findIndex(program => program.start <= Date.now() && program.end > Date.now());
     const rows = createCablePagedRows({ rowsPerPage: ROWS, count: () => programs.length, selected: Math.max(0, onNow) });
@@ -16683,8 +16701,8 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
       script.remove();
     }
 
-    // channelId -> [{ title, start, end, shows }] of the programs overlapping [from, to); shows is a marathon's programs
-    // [{ title, start }], empty for a single program. Rejects when the site's functions can't be used.
+    // channelId -> [{ title, tape, start, end, shows }] of the programs overlapping [from, to); tape is its cableProgramTape(), and shows a
+    // marathon's programs [{ title, tape, start }], empty for a single program. Rejects when the site's functions can't be used.
     const read = (from, to) => ask({ from, to }).then(answer => answer.channels);
     // [{ id, file }]: what is on now (or next, during a break) on the channels before and after `channel`, then on the favorites.
     const readNearbyTapes = ({ channel, favorites, hidden }) => ask({ nearChannel: channel, favorites, hidden }).then(answer => answer.tapes);
@@ -16737,13 +16755,14 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
       const { channels, loadChannel, gridCells, cellTitle } = await findSiteParts();
       const onAir = channels.filter(channel => !channel.comingSoon);
       await Promise.allSettled(onAir.map(channel => loadChannel(channel)));
+      const tapeOf = ({ id, file, mp4, inS }) => [id, file || mp4, inS || 0].join('\n');   // as cableProgramTape()
       const listings = {};
       for (const channel of onAir) {
         if (!channel.playlist) continue;
         const cells = gridCells(channel.playlist, { startMs: from, endMs: to }, Date.now(), { hideTvma });
         listings[channel.id] = cells.map(cell => ({
-          title: cellTitle(cell, channel.name), start: cell.startMs, end: cell.endMs,
-          shows: cell.kind !== 'marathon' ? [] : cell.entries.map(({ item, startTime }) => ({ title: cellTitle({ kind: 'tape', item }), start: startTime.getTime() })),
+          title: cellTitle(cell, channel.name), tape: cell.kind === 'marathon' ? '' : tapeOf(cell.item), start: cell.startMs, end: cell.endMs,
+          shows: cell.kind !== 'marathon' ? [] : cell.entries.map(({ item, startTime }) => ({ title: cellTitle({ kind: 'tape', item }), tape: tapeOf(item), start: startTime.getTime() })),
         })).filter(({ title, start, end }) => title && start < end);
       }
       if (!Object.values(listings).some(programs => programs.length)) throw new Error('no programs');

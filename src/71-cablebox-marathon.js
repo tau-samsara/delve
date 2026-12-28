@@ -34,9 +34,9 @@ ${cableListRowCss()}`;
   // The list and its highlight, starting on the program on now; the highlight is in the rows or on the buttons under them.
   function createCableMarathonLineup(marathon) {
     const ROWS = cableMarathonRowCount();
-    const programs = marathon.shows.map(({ title, start }, index) => {
+    const programs = marathon.shows.map(({ title, tape, start }, index) => {
       const next = marathon.shows[index + 1];
-      return { title, start, end: next ? next.start : marathon.end, shows: null };
+      return { title, tape, start, end: next ? next.start : marathon.end, shows: null };
     });
     const onNow = programs.findIndex(program => program.start <= Date.now() && program.end > Date.now());
     const rows = createCablePagedRows({ rowsPerPage: ROWS, count: () => programs.length, selected: Math.max(0, onNow) });
