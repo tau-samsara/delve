@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
-  // Cable box scrolling rows: the highlight in a list with no buttons under it (Series Information, Favorite Lists Setup and
-  // Other Airtimes).
+  // Cable box scrolling rows: the highlight in a list with no buttons under it (Series Information, the Channel Selector,
+  // Other Airtimes, Movies and Messages).
   // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableScrollingRowCount() { return 6; }

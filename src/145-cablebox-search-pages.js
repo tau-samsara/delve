@@ -5,7 +5,7 @@
   // ---------------------------------------------------------------------------
   function cableSearchRowCount() { return 7; }
   // search: { className, heading, label, savedKind, textLength, createSide, resultsFor, load, find }. load reads what find needs; find gives the
-  // matching showings [{ channel, program }], of which each program's first is listed; resultsFor names what they are for. createSide gives the typing page's right side:
+  // matching showings [{ channel, program }], of which each title's first is listed; resultsFor names what they are for. createSide gives the typing page's right side:
   // { element, canFocus, draw(isOn), key(name), enterFromText, textChanged, textHint, info, focusAfterResults, hasPages, hasMore, turnPage, open, refresh }.
   function createCableSearchPages({ keyLines, schedule, seriesTitles, marksOf, savedSearches, showInfo }, search) {
     const REFRESH_MS = 15000, RESULT_ROWS = cableSearchRowCount();
@@ -24,8 +24,6 @@
 .delve-cablebox-search-pages .delve-cablebox-search-heads > span { border-left-color: transparent; }
 .delve-cablebox-search-pages .delve-cablebox-search-heads > span:last-child { display: flex; justify-content: space-between; padding-right: var(--search-right); }
 .delve-cablebox-search-pages .delve-cablebox-search-keys { grid-template-columns: 1fr 1fr; }
-.delve-cablebox-search-pages .delve-cablebox-search-result { justify-content: space-between; gap: calc(var(--u) * 2); padding-right: var(--search-right); }
-.delve-cablebox-search-pages .delve-cablebox-search-result > span:last-child { flex: none; }
 .delve-cablebox-keyword-button {
   padding: calc(var(--u) * 0.28) calc(var(--u) * 1); text-align: center; white-space: nowrap; background: var(--cb-button);
   border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px;
@@ -98,17 +96,16 @@
     let notice = '';   // after Save Search, until the next key
 
     const side = search.createSide({ text: () => text, render, showResults, focus: () => { focus = 'side'; } });
-    const programOf = ({ program }) => cableProgramKey(program);
-    function eachProgramOnce(showings) {
+    function eachTitleOnce(showings) {
       const firstShowings = new Map();
       for (const showing of showings) {
-        const known = firstShowings.get(programOf(showing));
-        if (!known || showing.program.start < known.program.start) firstShowings.set(programOf(showing), showing);
+        const { title, start } = showing.program, known = firstShowings.get(title);
+        if (!known || start < known.program.start) firstShowings.set(title, showing);
       }
       return [...firstShowings.values()];
     }
     function findResults() {
-      results = eachProgramOnce(search.find(text)).map(entry => ({ ...entry, title: entry.program.title, sortKey: cableTitleSortKey(entry.program.title) })).sort(SORTS[sort]);
+      results = eachTitleOnce(search.find(text)).map(entry => ({ ...entry, title: entry.program.title, sortKey: cableTitleSortKey(entry.program.title) })).sort(SORTS[sort]);
     }
     async function showResults() {
       const thisSearch = ++searchCount;
@@ -135,7 +132,7 @@
         if (thisSearch !== searchCount || !isOpen()) return;
         const highlighted = results[resultIndex];
         findResults();
-        const index = highlighted ? results.findIndex(result => programOf(result) === programOf(highlighted)) : 0;
+        const index = highlighted ? results.findIndex(({ title }) => title === highlighted.title) : 0;
         highlightResult(index === -1 ? resultIndex : index);
         if (!results.length) focus = 'buttons';
       } else if (!showsResults) side.refresh();
@@ -157,10 +154,9 @@
       parts.slot.textContent = entry ? cableTimeSlot(entry.program.start, entry.program.end) : info.slot;
       parts.desc.textContent = details ? cableDescription(series.lead, details) : entry ? '' : info.desc;
     }
-    const airing = ({ start }) => cableDateAfterTime(start).trim() || cableClockTime(new Date(start));
     function renderResults() {
       const shown = results.slice(firstShown, firstShown + RESULT_ROWS).map((entry, offset) => {
-        const row = node('div', 'delve-cablebox-search-result', node('span', '', seriesTitles.shown(entry.channel, entry.title, render).title), node('span', '', airing(entry.program)));
+        const row = node('div', 'delve-cablebox-search-result', node('span', '', seriesTitles.shown(entry.channel, entry.title, render).title));
         row.classList.toggle('delve-cablebox-search-result--movie', !!schedule.movieGenres(entry.channel, entry.program, render));
         row.classList.toggle('delve-cablebox-search-result--on', focus === 'results' && firstShown + offset === resultIndex);
         return cableMouseTarget(row, { point: () => { focus = 'results'; highlightResult(firstShown + offset); render(); }, highlightsFirst: true });

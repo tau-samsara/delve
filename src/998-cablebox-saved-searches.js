@@ -118,8 +118,8 @@
     return { open, close, isOpen, hasPages: () => rows.hasPages(), key, render };
   }
 
-  // A page of rows, or text, over a strip of buttons, drawn anew each time.
-  function createCableRowPage(headingIcon) {
+  // A page of rows, or text, over a strip of buttons or, for a page without any, the given key line (97); drawn anew each time.
+  function createCableRowPage(headingIcon, { keyLine = null } = {}) {
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const node = (tag, className, ...content) => {
       const element = document.createElement(tag);
@@ -136,11 +136,11 @@
     const clock = node('span', 'delve-cablebox-lists-clock'), heading = node('div', 'delve-cablebox-lists-heading');
     const name = node('div', 'delve-cablebox-lists-name'), text = node('div', 'delve-cablebox-lists-text'), body = node('div', 'delve-cablebox-lists-body');
     const buttonStrip = node('div', 'delve-cablebox-program-buttons'), label = node('div', 'delve-cablebox-program-label'), more = node('div', 'delve-cablebox-program-more');
-    const screen = node('div', 'delve-cablebox-lists',
+    const screen = node('div', 'delve-cablebox-lists' + (keyLine ? ' delve-cablebox-lists--key-line' : ''),
       node('div', 'delve-cablebox-lists-panel',
         node('div', 'delve-cablebox-lists-bar', node('span', 'delve-cablebox-lists-site', 'Spelunkr'), clock, logo),
         node('div', 'delve-cablebox-lists-info', heading, name, text)),
-      body, node('div', 'delve-cablebox-program-actions', buttonStrip, label, more));
+      body, keyLine || node('div', 'delve-cablebox-program-actions', buttonStrip, label, more));
     screen.hidden = true;
 
     const rowElement = ({ content, isOn, point }) => cableMouseTarget(
@@ -155,15 +155,13 @@
       text.textContent = shownText;
       body.className = 'delve-cablebox-lists-body delve-cablebox-lists-body--' + (rows.length ? 'rows' : 'text');
       body.replaceChildren(...(rows.length ? rows.map(rowElement) : [empty]));
-      drawStrip({ buttons, label: buttonLabel, hasMore, turnPage });
-    }
-    function drawStrip({ buttons, label: buttonLabel, hasMore, turnPage }) {
+      if (keyLine) return;
       buttonStrip.replaceChildren(...buttons.map(buttonElement));
       label.textContent = buttonLabel;
       more.replaceChildren(...(hasMore ? [cableMouseTarget(cableMoreIcon(), { press: turnPage })] : []));
     }
     return {
-      body, clock, draw, drawStrip,
+      body, clock, draw,
       show: () => { document.body.appendChild(screen); screen.hidden = false; },   // over the Main Menu
       hide: () => { screen.hidden = true; },
       isShown: () => !screen.hidden,

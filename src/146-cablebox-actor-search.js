@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box Actor/Director Search (from the Search Menu): the people in the programs of the next 14 days whose last name starts
-  // with the typed letters, last name first; Select on one lists their programs, each once. Its pages are in 145.
+  // with the typed letters, last name first; Select on one lists their programs, each title once. Its pages are in 145.
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function startCableActorSearch(shared) {

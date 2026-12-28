@@ -310,11 +310,11 @@ One list is active at a time: the last one you opened, or a new one. The hearts 
 
 ### Cable box saved searches
 
-**Movies** are purple in the guides, TV Title Search and TV Listings By Channel. A program is a movie when Wikidata lists it as a film and it runs 40 minutes or more; a movie rated TV-MA stays dark red in the guides, and one Wikidata does not know under the same title and year stays blue. **Movies** on the Search Menu lists the genres that have movies in the next 14 days, and **E** opens one: its movies from A to Z, each with its next airing and channel. The first time, finding them all takes about a minute; the list fills in meanwhile.
+**Movies** are purple in the guides, TV Title Search and TV Listings By Channel. A program is a movie when Wikidata lists it as a film and it runs 40 minutes or more; a movie rated TV-MA stays dark red in the guides, and one Wikidata does not know under the same title and year stays blue. **Movies** on the Search Menu lists the genres that have movies in the next 14 days, and **E** opens one: its movies' titles from A to Z, with the highlighted one's next airing and channel at the top. The first time, finding them all takes about a minute; the list fills in meanwhile.
 
-**Actor/Director Search** on the Search Menu finds programs by the people in them. Type the start of a last name and the matching names appear at the right, last name first; **E** on a name lists that person's programs in the next 14 days, each once with its current or next showing, sorted by title. The buttons at the left go back to the names, switch the sorting to date, and save the search. Only programs whose cast or director the site names can be found.
+**Actor/Director Search** on the Search Menu finds programs by the people in them. Type the start of a last name and the matching names appear at the right, last name first; **E** on a name lists that person's programs in the next 14 days, each title once, sorted by title; the highlighted one's current or next showing is at the top. The buttons at the left go back to the names, switch the sorting to date, and save the search. Only programs whose cast or director the site names can be found.
 
-**Keyword Search** on the Search Menu finds words in program titles and descriptions. Type a word and choose **Search Now** (or press **Enter** while typing). A part of a word finds the words that start with it, and with several words a program must have them all. The results list each program in the next 14 days once, with its current or next showing, sorted by title; the buttons at the left go back to the word, switch the sorting to date, and save the search.
+**Keyword Search** on the Search Menu finds words in program titles and descriptions. Type a word and choose **Search Now** (or press **Enter** while typing). A part of a word finds the words that start with it, and with several words a program must have them all. The results list each title in the next 14 days once, sorted by title, with the highlighted one's current or next showing at the top; the buttons at the left go back to the word, switch the sorting to date, and save the search.
 
 **Save** beside the letters in TV Title Search keeps what you typed, as **Save Search** does in Keyword Search and Actor/Director Search, up to 16 searches in all; saving one you already have moves it to the top. **Saved Search** on the Search Menu lists them, newest first: **E** opens one with its current results, a row's right side says whether it is a title, keyword or actor/director search (which opens on the list of names), and moving right leads to the X, which deletes the highlighted search at once. They are saved by Delve in this browser.
 
@@ -403,6 +403,10 @@ While they are locked, programs the site marks TV-MA are called "TV-MA Programmi
 ### Cable box subtitles
 
 The Cable box shows the site's own English subtitles, for the programs and ads that have them, as white typewriter text on black. The CC icon marks programs that have them, and many are machine-translated. **C** turns them on and off while you watch, and the Subtitles line in Cable Box Setup does the same or picks a size: Small, Medium, Large or Extra Large. On or off and the size are the site's own settings, so a change here also applies to the normal site after a reload, and they start on unless you turned them off there. They show only over the full picture, not beside the guide and menus.
+
+### Cable box factory reset
+
+**Factory Reset**, the last line of Cable Box Setup, puts the Cable box back to how it was when it was new, after asking you to confirm. It erases its settings, keys and guide colors, your own favorite lists, reminders and saved searches, then reloads. What the normal site also uses stays: the site's favorites, the audio settings, the clock, Parental Control, subtitles and the rest of Delve's settings.
 
 ### Cable box keys
 

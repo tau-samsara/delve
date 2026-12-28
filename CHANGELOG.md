@@ -4,6 +4,22 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.40] - 2026-12-28
+
+### Added
+
+- Cable box: Factory Reset, the last line of Cable Box Setup, erases the Cable box's settings, keys, your own favorite lists, reminders and saved searches after asking you to confirm. The site's favorites and the settings shared with the normal site stay.
+
+### Changed
+
+- Cable box: Movies, Actor/Director Search and Keyword Search list each title once, without a channel, time or date. The top of the screen shows them for the highlighted title.
+- Cable box: Messages has a line of keys at the bottom instead of buttons, and shows six messages at a time.
+- Cable box: Exit Cable Box in the quick menu has a solid icon like the other buttons.
+
+### Fixed
+
+- Cable box: holding up, down or a page key in Series Information keeps moving through the episodes.
+
 ## [1.0.39] - 2026-12-28
 
 ### Added

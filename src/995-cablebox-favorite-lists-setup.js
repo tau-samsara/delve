@@ -175,7 +175,7 @@
     const isNaming = () => isOpen() && nameBox.isOpen();
     return { open, close, isOpen, isNaming, isTyping: () => isNaming() && nameBox.isTyping(), isAskingToDelete, showsList: () => !!list, key, render };
   }
-  // The pages of rows over a strip of buttons: this one, Saved Search (998) and Messages (141).
+  // The pages of rows over a strip of buttons, this one and Saved Search (998), or over a key line: Messages (141).
   function cableRowPageCss() {
     return `.delve-cablebox-lists {
   --u: var(--cb-u);
@@ -201,6 +201,8 @@
 .delve-cablebox-lists-name { color: var(--cb-highlight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-lists-body { min-height: 0; border-top: var(--cb-divider-width) solid var(--cb-divider); }
 .delve-cablebox-lists-body--rows { display: grid; grid-template-rows: repeat(${cableFavoriteListLimit()}, minmax(0, 1fr)); }
+.delve-cablebox-lists--key-line { grid-template-rows: var(--cb-header-height) minmax(0, 1fr) 6.6%; }
+.delve-cablebox-lists--key-line > .delve-cablebox-lists-body--rows { grid-template-rows: repeat(${cableScrollingRowCount()}, minmax(0, 1fr)); }
 .delve-cablebox-lists-body--text { padding: calc(var(--u) * 1.4) calc(var(--cb-width) * 0.09) 0 var(--cb-text-left); }
 .delve-cablebox-lists-body--text > svg { width: 1.1em; height: 1em; vertical-align: -0.12em; }
 .delve-cablebox-lists-row {

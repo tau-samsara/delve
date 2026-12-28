@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box Keyword Search (from the Search Menu): the programs of the next 14 days whose title or description has words starting
-  // with the typed ones, each once, after Search Now. Its pages are in 145.
+  // with the typed ones, each title once, after Search Now. Its pages are in 145.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableKeywordSearch(shared) {

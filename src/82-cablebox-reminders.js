@@ -18,7 +18,7 @@
         ...(cableReminderTimes().some(time => time.key === minutesBefore) && { minutesBefore }),   // without one, Reminder Time applies
       }));
   }
-  // The box of the reminders, which also asks before a favorite list is deleted (995).
+  // The box of the reminders, which also asks before a favorite list is deleted (995) and before a factory reset (1491).
   function cableReminderBoxCss() {
     return `
 .delve-cablebox-reminder {

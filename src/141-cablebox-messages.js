@@ -20,8 +20,8 @@
   }
   function cableEnvelopePath() { return 'M2 5h20l-10 8zM2 7.4V19h20V7.4l-10 8z'; }
 
-  function startCableMessages({ installedVersion, keptKey, savedSetting, keepSetting }) {
-    const REFRESH_MS = 15000, ROWS = cableFavoriteListLimit();
+  function startCableMessages({ keyLines, installedVersion, keptKey, savedSetting, keepSetting }) {
+    const REFRESH_MS = 15000, ROWS = cableScrollingRowCount();
     const ENVELOPE_URL = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 5 20 14'%3E%3Cpath d='${cableEnvelopePath()}'/%3E%3C/svg%3E")`;
     const CLOCK = '[class^="delve-cablebox-"][class$="-clock"]:not(.delve-cablebox-banner-clock)';
     const MESSAGES_CSS = `
@@ -66,27 +66,27 @@ html.delve-cablebox-new-message ${CLOCK}::before { background: #000; translate: 
       refreshEnvelope();
     }
 
+    const keyLine = document.createElement('div');
+    keyLine.className = 'delve-cablebox-key-line';
     let page = null, rows = null, refreshTimer = 0;
     let messages = [], status = 'Loading...', shown = null, textBox = null;   // shown: the message being read
     const isOpen = () => !!page && page.isShown();
     const highlighted = () => messages[rows.selected()];
-    const backButton = { icon: 'back', point: () => { rows.leaveRows(); render(); } };
-    const BACK_LABEL = 'Go back to the previous screen';
 
     function drawRows() {
-      const isInRows = rows.isInRows(), start = rows.pageStart(), message = highlighted();
+      const start = rows.firstShown(), message = highlighted();
       page.draw({
         heading: 'Messages', name: message ? message.name : '', text: message ? 'Select this message to read it.' : '',
         rows: messages.slice(start, start + ROWS).map((each, offset) => {
           const date = document.createElement('span');
           date.className = 'delve-cablebox-message-date';
           date.textContent = each.date;
-          return { content: [each.name, date], isOn: isInRows && each === message, point: () => { rows.select(start + offset); render(); } };
+          return { content: [each.name, date], isOn: each === message, point: () => { rows.select(start + offset); render(); } };
         }),
         empty: status,
-        buttons: [{ ...backButton, isOn: !isInRows }], label: isInRows ? '' : BACK_LABEL,
-        hasMore: rows.hasMore(), turnPage: () => key('PageDown'),
       });
+      const hints = messages.length ? [['Move', ['up', 'down']], ['Open', ['select'], 'left']] : [];
+      keyLines.draw(keyLine, { hints, hasPages: hasPages(), hasMore: rows.hasMore(), turnPage: () => turnPage(1) });
     }
     const block = (className, ...content) => {
       const element = document.createElement('div');
@@ -100,17 +100,17 @@ html.delve-cablebox-new-message ${CLOCK}::before { background: #000; translate: 
         block('delve-cablebox-message-section', name), ...changes.map(change => block('delve-cablebox-message-change', change)),
       ]));
       markRead(message);
-      page.draw({ heading: 'Messages', name: message.name, text: message.date, rows: [], empty: textBox, buttons: [], label: '', hasMore: false });
-      drawMessageStrip();
+      page.draw({ heading: 'Messages', name: message.name, text: message.date, rows: [], empty: textBox });
+      drawMessageKeys();
     }
     const hasMoreText = () => textBox.scrollTop + textBox.clientHeight < textBox.scrollHeight - 1;
-    function drawMessageStrip() {
+    function drawMessageKeys() {
       page.clock.textContent = cableTimeNow();
-      page.drawStrip({ buttons: [{ icon: 'back', isOn: true }], label: BACK_LABEL, hasMore: hasMoreText(), turnPage: () => key('PageDown') });
+      keyLines.draw(keyLine, { hints: hasPages() ? [['Scroll', ['up', 'down']]] : [], hasPages: hasPages(), hasMore: hasMoreText(), turnPage: () => turnPage(1) });
     }
     function render() {
       if (!isOpen()) return;
-      if (shown) drawMessageStrip();
+      if (shown) drawMessageKeys();
       else drawRows();
     }
 
@@ -126,11 +126,11 @@ html.delve-cablebox-new-message ${CLOCK}::before { background: #000; translate: 
     }
     function open() {
       if (!document.body) return;
-      if (!page) page = createCableRowPage(cablePathIcon(cableEnvelopePath()));
+      if (!page) page = createCableRowPage(cablePathIcon(cableEnvelopePath()), { keyLine });
       page.show();
       shown = null;
-      rows = createCablePagedRows({ rowsPerPage: ROWS, count: () => messages.length });
-      if (!messages.length) { rows.leaveRows(); load(); }
+      rows = createCableScrollingRows({ count: () => messages.length });
+      if (!messages.length) load();
       render();
       clearInterval(refreshTimer);
       refreshTimer = setInterval(render, REFRESH_MS);
@@ -151,12 +151,17 @@ html.delve-cablebox-new-message ${CLOCK}::before { background: #000; translate: 
       render();
     }
     function key(name) {
-      if (name === 'Escape' || (name === 'Enter' && (shown || !rows.isInRows()))) { goBack(); return; }
-      if (name === 'Enter') { openMessage(highlighted()); return; }
+      if (name === 'Escape') { goBack(); return; }
+      if (name === 'Enter' && !shown && messages.length) { openMessage(highlighted()); return; }
       if (name in rows.moves && shown) scroll(name);
-      else if (name in rows.moves && messages.length) rows.moves[name]();
+      else if (name in rows.moves) rows.moves[name]();
+      render();
+    }
+    function turnPage(direction) {
+      if (shown) scroll(direction > 0 ? 'PageDown' : 'PageUp');
+      else rows.turnPage(direction);
       render();
     }
     const hasPages = () => (shown ? textBox.scrollHeight > textBox.clientHeight : rows.hasPages());
-    return { open, close, isOpen, showsMessage: () => !!shown, hasPages, key, render, indicatorSetting };
+    return { open, close, isOpen, showsMessage: () => !!shown, hasPages, turnPage, key, render, indicatorSetting };
   }

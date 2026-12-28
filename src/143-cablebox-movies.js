@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
-  // Cable box Movies (from the Search Menu): the genres with movies in the next 14 days, and each genre's movies, A to Z, with
-  // their next airing and channel. 142-cablebox-movie-lookup.js finds the movies.
+  // Cable box Movies (from the Search Menu): the genres with movies in the next 14 days, and each genre's movies, A to Z; the panel
+  // shows the highlighted movie's next airing and channel. 142-cablebox-movie-lookup.js finds the movies.
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function startCableMovies({ keyLines, schedule, marksOf, visibleChannels, showInfo }) {
@@ -25,11 +25,10 @@
 .delve-cablebox-movies-head svg { width: var(--cb-list-icon-size); height: var(--cb-list-icon-size); margin-right: var(--cb-list-icon-gap); vertical-align: -0.3em; }
 .delve-cablebox-movies-rows { display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); min-height: 0; }
 .delve-cablebox-movies-row {
-  display: grid; grid-template-columns: minmax(0, 1fr) 30% 20%; align-items: center; gap: calc(var(--u) * 2); min-width: 0; min-height: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-width: 0; min-height: 0;
   padding: 0 calc(var(--u) * 2) 0 var(--cb-text-left); background: var(--cb-program); border-bottom: var(--cb-line-width) solid var(--cb-bar); white-space: nowrap;
 }
 .delve-cablebox-movies-row > span { overflow: hidden; text-overflow: ellipsis; }
-.delve-cablebox-movies-row--genre { grid-template-columns: minmax(0, 1fr); }
 .delve-cablebox-movies-row--movie { background: var(--cb-movie); }
 .delve-cablebox-movies-row--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 `;
@@ -115,11 +114,8 @@
       parts.slot.textContent = movie ? cableTimeSlot(movie.program.start, movie.program.end) : '';
       parts.desc.textContent = details ? cableDescription('', details) : genre && !openGenre ? 'View the upcoming movies in this category.' : '';
     }
-    function movieRow({ title, channel, program }) {
-      return node('div', 'delve-cablebox-movies-row delve-cablebox-movies-row--movie', node('span', '', title),
-        node('span', '', cableChannelNumber(channel) + ' ' + channel.name), node('span', '', cableClockTime(new Date(program.start)) + cableDateAfterTime(program.start)));
-    }
-    const genreRow = ({ name }) => node('div', 'delve-cablebox-movies-row delve-cablebox-movies-row--genre', node('span', '', name));
+    const movieRow = ({ title }) => node('div', 'delve-cablebox-movies-row delve-cablebox-movies-row--movie', node('span', '', title));
+    const genreRow = ({ name }) => node('div', 'delve-cablebox-movies-row', node('span', '', name));
     function render() {
       if (!isOpen()) return;
       const list = rows(), start = list.firstShown(), items = openGenre ? listedMovies() : listedGenres();
