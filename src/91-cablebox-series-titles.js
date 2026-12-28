@@ -19,6 +19,8 @@
   function cableChannelSeries(channelId) {
     return { 'happy-trees': 'The Joy of Painting', 'computer-chronicles': 'Computer Chronicles' }[channelId] || '';
   }
+  // The same for a series, or an episode's title, as two channels write it.
+  function cableSeriesKey(name) { return cablePlainWords(name).trim(); }
   // One line-up's titles -> { title, series, episode, number, episodes }; series is '' for a title that stays whole, episodes are its series' entries.
   function cableSeriesByTitle(items, details, { isRewind, isMovie, channelSeries }) {
     const titles = new Set(items.map(item => item.title).filter(title => typeof title === 'string'));
@@ -70,7 +72,28 @@
       if (!found) return { title, lead: '' };
       return { title: found.series || title, lead: [found.episode && quoted(found.episode), found.number && found.number + ','].filter(Boolean).join(' ') };
     }
-    return { shown };
+    // A title's series, from the channel's current line-up, or an older or later one that has it; null until found.
+    function find(channel, title, onFound) {
+      const byTitle = schedule.channelSeries(channel, onFound);
+      return (byTitle && byTitle.get(title)) || schedule.programSeries(channel, title, onFound);
+    }
+    // Showings, { title, channel, program }, with each series once: its earliest showing, with the series as `series`. As they are with the setting off.
+    function eachSeriesOnce(showings, onFound) {
+      if (!isOn()) return showings;
+      const seriesByKey = new Map(), withoutSeries = [];
+      for (const showing of showings) {
+        const series = seriesOf(showing, onFound), key = cableSeriesKey(series), known = seriesByKey.get(key);
+        if (!series) withoutSeries.push(showing);
+        else if (!known || showing.program.start < known.program.start) seriesByKey.set(key, { ...showing, series });
+      }
+      return [...withoutSeries, ...seriesByKey.values()];
+    }
+    function seriesOf({ channel, title }, onFound) {
+      if (!schedule.channelSeries(channel, onFound)) return '';   // one request for the channel, not one for each title
+      const found = find(channel, title, onFound);
+      return found ? found.series : '';
+    }
+    return { shown, find, eachSeriesOnce };
   }
   // "Ann Hill, Bob Reyes, (1986), A night watchman finds a strange tape. (Directed by Carla Stone, 90 Mins.)", after an episode's lead.
   function cableDescription(lead, { item = {}, year, description, stars = [], director }, { allStars = false } = {}) {

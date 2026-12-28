@@ -5,7 +5,7 @@
   // its line-up version and buttons to its listings and its new programs. A marathon's screen has its programs to pick from instead of a description.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableProgramView({ keyLines, schedule, seriesTitles, favorites, marksOf, reminders, watch, openAirtimes, openListings, openWhatsNew, closed }) {
+  function startCableProgramView({ keyLines, schedule, seriesTitles, favorites, marksOf, visibleChannels, reminders, watch, openAirtimes, openListings, openWhatsNew, closed }) {
     const REFRESH_MS = 15000;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const VIEW_CSS = `
@@ -116,8 +116,9 @@ ${cableButtonStripCss()}`;
     const buttonNames = () => ['back', ...(shown.lineup && shown.lineup.hasPages() ? ['nextPage', 'previousPage'] : []), ...(shown.program ? [isLater(shown.program) && !isLocked(shown.program) && 'reminder', shown.program.start && !isLocked(shown.program) && 'airtimes', hasSeries && 'seriesInfo', 'watch'] : ['watch', 'listings', 'whatsNew']), 'favorite', ...Object.keys(links)].filter(Boolean);
     function render() {
       if (!shown || !isOpen()) return;
-      const { channel, program, lineup } = shown;
-      const described = lineup ? lineup.selectedProgram() : program;
+      const { program, lineup } = shown;
+      if (showsSeries()) lineup.readEpisodes(render);
+      const { channel, program: described } = highlighted();
       const details = (described && schedule.programDetails(channel, described, render)) || {};
       links = program && !lineup ? cableProgramLinks(details) : {};
       const found = program && !lineup ? schedule.programSeries(channel, program.title, render) : null;
@@ -163,9 +164,16 @@ ${cableButtonStripCss()}`;
       }));
       parts.label.textContent = onButtons ? ACTIONS[selected].label : '';
     }
+    // The program with its channel: the screen's own, or the highlighted one of a marathon or series.
+    function highlighted() {
+      const { channel, program, lineup } = shown;
+      if (showsSeries()) return lineup.selectedAiring();
+      return { channel, program: lineup ? lineup.selectedProgram() : program };
+    }
     function openSeries(channel, program, goBack) {
-      const { episodes } = schedule.programSeries(channel, program.title, render);
-      open(channel, program, { goBack, lineup: createCableSeriesLineup({ schedule, channel, title: program.title, episodes }) });
+      const { series, episodes } = seriesTitles.find(channel, program.title, render);
+      const otherChannels = visibleChannels().filter(({ id }) => id !== channel.id);
+      open(channel, program, { goBack, lineup: createCableSeriesLineup({ schedule, channel, title: program.title, series, episodes, otherChannels }) });
     }
     // goBack: opens the screen this one replaced; without it, the screen underneath shows again.
     function open(channel, program, { goBack = null, button = 'back', lineup = program && program.shows ? createCableMarathonLineup(program) : null } = {}) {
@@ -209,7 +217,7 @@ ${cableButtonStripCss()}`;
     }
     // A key while a marathon's line-up or a series' episodes are open; true when it was for the rows.
     function lineupKey(name) {
-      const { channel, lineup } = shown;
+      const { lineup } = shown;
       if (name in lineup.moves) {
         const wasInRows = lineup.isInRows();
         lineup.moves[name]();
@@ -218,7 +226,10 @@ ${cableButtonStripCss()}`;
         return true;
       }
       if (!lineup.isInRows()) return false;
-      if (name === 'Enter' || name === 'Info') open(channel, lineup.selectedProgram(), { goBack: closeForNow() });
+      if (name === 'Enter' || name === 'Info') {
+        const { channel, program } = highlighted();
+        open(channel, program, { goBack: closeForNow() });
+      }
       return name !== 'Escape';
     }
     // A key while the view is open.

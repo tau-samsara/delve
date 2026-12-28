@@ -34,6 +34,7 @@
     // The word MENU over two columns of lines.
     const MENU_WORD = 'M2 11.4V2h5v9.4M4.5 2v7M12.2 2H9.4v8.6h2.8M9.4 6.3h2.4M14.2 11.4V1.2M14.2 2h.9l1.9 8.6h.8M17.6 11.4V1.2M20 1.2v9.4h2.6V1.2';
     const MENU_LINES = 'M2 13.6h9.3v2.2H2zM12.7 13.6H22v2.2h-9.3zM2 17.2h9.3v2.2H2zM12.7 17.2H22v2.2h-9.3zM2 20.8h9.3V23H2zM12.7 20.8H22V23h-9.3z';
+    const ARROW_DOWN = 'M9.9 2H14.1V8.4H18.6L12 15.6 5.4 8.4H9.9z', TRAY = 'M2 14.5H5.4V18.6H18.6V14.5H22V22H2z';
     const OPEN_DOOR = 'M2 4L11.4 1.6V22.4L2 20zM8.6 10.6a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8z', ARROW_OUT = 'M12.8 9.9H16.6V6.2L22.8 12 16.6 17.8V14.1H12.8z';
     const BUTTONS = [   // icon shapes as [tag, attributes] on a 24-unit square
       { name: 'Main Menu', about: 'Go to the Main Menu.', press: () => openMainMenu(),
@@ -53,7 +54,7 @@
       { name: 'Sign In', about: 'Sign in on the Spelunkr site.', press: () => openSignIn(), isShown: () => !isSignedIn(),
         icon: [['path', { d: 'M12 2.5a4.8 4.8 0 1 1 0 9.6a4.8 4.8 0 0 1 0-9.6zM2.8 21.5c0-4.6 3.7-7.6 9.2-7.6s9.2 3 9.2 7.6z', fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Update Available', about: 'Install the new version of Delve.', press: () => installUpdate(), isShown: () => isUpdateAvailable(),
-        icon: [['path', { d: 'M12 2.5v12M7.4 10.2L12 14.8l4.6-4.6M3.5 16v5h17v-5' }]] },
+        icon: [['path', { d: ARROW_DOWN + TRAY, fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Exit Cable Box', about: 'Return to the Spelunkr site.', press: () => exitCableBox(),
         icon: [['path', { d: OPEN_DOOR + ARROW_OUT, 'fill-rule': 'evenodd', fill: 'currentColor', stroke: 'none' }]] },
     ];

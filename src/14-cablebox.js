@@ -255,7 +255,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       screen.open(options);
     }
     const programView = startCableProgramView({
-      keyLines, schedule, seriesTitles, favorites, marksOf, reminders, openAirtimes: (airing, goBack) => airtimes.open(airing, goBack),
+      keyLines, schedule, seriesTitles, favorites, marksOf, visibleChannels, reminders, openAirtimes: (airing, goBack) => airtimes.open(airing, goBack),
       openListings: (channel, goBack) => channelList.open({ channel, goBack }), openWhatsNew: (channel, goBack) => whatsNew.open({ channel, goBack }), closed: () => {
         [guide, miniGuide].forEach(screen => screen.refreshChannels());
         [titleSearch, keywordSearch, actorSearch, channelList].forEach(screen => screen.render());   // the heart and bell can have changed

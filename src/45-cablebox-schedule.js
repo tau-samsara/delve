@@ -160,17 +160,31 @@
     const seriesByVersion = new Map();
     function programSeries(channel, title, onFound) {
       if (title === cableLockedTitle()) return null;
-      return lookUp('series', channel, { title }, onFound, async version => {
-        const [manifest, details] = await versionData(version);
-        if (!seriesByVersion.has(version.manifest)) {
-          seriesByVersion.set(version.manifest, cableSeriesByTitle(manifest.items || [], details.items || [], {
-            channelSeries: cableChannelSeries(channel.id),
-            isRewind: item => channel.family === 'rewind' || item.offAir === true,   // what the site labels REWIND
-            isMovie: (item, detail) => looksLikeMovie(channel, item, detail),
-          }));
-        }
-        return seriesByVersion.get(version.manifest).get(title);
-      });
+      return lookUp('series', channel, { title }, onFound, async version => (await readSeries(channel, version)).get(title));
+    }
+    async function readSeries(channel, version) {
+      const [manifest, details] = await versionData(version);
+      if (!seriesByVersion.has(version.manifest)) {
+        seriesByVersion.set(version.manifest, cableSeriesByTitle(manifest.items || [], details.items || [], {
+          channelSeries: cableChannelSeries(channel.id),
+          isRewind: item => channel.family === 'rewind' || item.offAir === true,   // what the site labels REWIND
+          isMovie: (item, detail) => looksLikeMovie(channel, item, detail),
+        }));
+      }
+      return seriesByVersion.get(version.manifest);
+    }
+    // The channel's current line-up as cableSeriesByTitle() gives it, or null until read: one lookup for all its titles.
+    const lineupsReadForSeries = new Set();
+    function channelSeries(channel, onFound) {
+      const [version] = versionsToSearch(channel);
+      if (!version) return null;
+      if (seriesByVersion.has(version.manifest)) return seriesByVersion.get(version.manifest);
+      const key = 'channel series\n' + version.manifest;
+      tellWhenFound(key, onFound);
+      if (lineupsReadForSeries.has(version.manifest)) return null;
+      lineupsReadForSeries.add(version.manifest);
+      readSeries(channel, version).then(() => tellWaiting(key)).catch(warnNoDetails);
+      return null;
     }
     const MOVIES_ANSWERED = 'movies answered';
     const movieLookup = createCableMovieLookup({ getJSON, answered: () => tellWaiting(MOVIES_ANSWERED) });
@@ -460,6 +474,6 @@
     }
     // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;
-    return { load, reload, isReady, programs, isLockedAt, upcomingAiring, programDetails, programFacts, programNotice, programSeries, movieGenres, isFindingMovies, newPrograms, onUpdate: listener => listeners.push(listener) };
+    return { load, reload, isReady, programs, isLockedAt, upcomingAiring, programDetails, programFacts, programNotice, programSeries, channelSeries, movieGenres, isFindingMovies, newPrograms, onUpdate: listener => listeners.push(listener) };
   }
 

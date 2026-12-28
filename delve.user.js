@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.40
+// @version      1.0.41
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2094,7 +2094,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       screen.open(options);
     }
     const programView = startCableProgramView({
-      keyLines, schedule, seriesTitles, favorites, marksOf, reminders, openAirtimes: (airing, goBack) => airtimes.open(airing, goBack),
+      keyLines, schedule, seriesTitles, favorites, marksOf, visibleChannels, reminders, openAirtimes: (airing, goBack) => airtimes.open(airing, goBack),
       openListings: (channel, goBack) => channelList.open({ channel, goBack }), openWhatsNew: (channel, goBack) => whatsNew.open({ channel, goBack }), closed: () => {
         [guide, miniGuide].forEach(screen => screen.refreshChannels());
         [titleSearch, keywordSearch, actorSearch, channelList].forEach(screen => screen.render());   // the heart and bell can have changed
@@ -9533,17 +9533,31 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     const seriesByVersion = new Map();
     function programSeries(channel, title, onFound) {
       if (title === cableLockedTitle()) return null;
-      return lookUp('series', channel, { title }, onFound, async version => {
-        const [manifest, details] = await versionData(version);
-        if (!seriesByVersion.has(version.manifest)) {
-          seriesByVersion.set(version.manifest, cableSeriesByTitle(manifest.items || [], details.items || [], {
-            channelSeries: cableChannelSeries(channel.id),
-            isRewind: item => channel.family === 'rewind' || item.offAir === true,   // what the site labels REWIND
-            isMovie: (item, detail) => looksLikeMovie(channel, item, detail),
-          }));
-        }
-        return seriesByVersion.get(version.manifest).get(title);
-      });
+      return lookUp('series', channel, { title }, onFound, async version => (await readSeries(channel, version)).get(title));
+    }
+    async function readSeries(channel, version) {
+      const [manifest, details] = await versionData(version);
+      if (!seriesByVersion.has(version.manifest)) {
+        seriesByVersion.set(version.manifest, cableSeriesByTitle(manifest.items || [], details.items || [], {
+          channelSeries: cableChannelSeries(channel.id),
+          isRewind: item => channel.family === 'rewind' || item.offAir === true,   // what the site labels REWIND
+          isMovie: (item, detail) => looksLikeMovie(channel, item, detail),
+        }));
+      }
+      return seriesByVersion.get(version.manifest);
+    }
+    // The channel's current line-up as cableSeriesByTitle() gives it, or null until read: one lookup for all its titles.
+    const lineupsReadForSeries = new Set();
+    function channelSeries(channel, onFound) {
+      const [version] = versionsToSearch(channel);
+      if (!version) return null;
+      if (seriesByVersion.has(version.manifest)) return seriesByVersion.get(version.manifest);
+      const key = 'channel series\n' + version.manifest;
+      tellWhenFound(key, onFound);
+      if (lineupsReadForSeries.has(version.manifest)) return null;
+      lineupsReadForSeries.add(version.manifest);
+      readSeries(channel, version).then(() => tellWaiting(key)).catch(warnNoDetails);
+      return null;
     }
     const MOVIES_ANSWERED = 'movies answered';
     const movieLookup = createCableMovieLookup({ getJSON, answered: () => tellWaiting(MOVIES_ANSWERED) });
@@ -9833,7 +9847,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     }
     // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;
-    return { load, reload, isReady, programs, isLockedAt, upcomingAiring, programDetails, programFacts, programNotice, programSeries, movieGenres, isFindingMovies, newPrograms, onUpdate: listener => listeners.push(listener) };
+    return { load, reload, isReady, programs, isLockedAt, upcomingAiring, programDetails, programFacts, programNotice, programSeries, channelSeries, movieGenres, isFindingMovies, newPrograms, onUpdate: listener => listeners.push(listener) };
   }
 
   // ---------------------------------------------------------------------------
@@ -10052,7 +10066,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
   // its line-up version and buttons to its listings and its new programs. A marathon's screen has its programs to pick from instead of a description.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableProgramView({ keyLines, schedule, seriesTitles, favorites, marksOf, reminders, watch, openAirtimes, openListings, openWhatsNew, closed }) {
+  function startCableProgramView({ keyLines, schedule, seriesTitles, favorites, marksOf, visibleChannels, reminders, watch, openAirtimes, openListings, openWhatsNew, closed }) {
     const REFRESH_MS = 15000;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const VIEW_CSS = `
@@ -10163,8 +10177,9 @@ ${cableButtonStripCss()}`;
     const buttonNames = () => ['back', ...(shown.lineup && shown.lineup.hasPages() ? ['nextPage', 'previousPage'] : []), ...(shown.program ? [isLater(shown.program) && !isLocked(shown.program) && 'reminder', shown.program.start && !isLocked(shown.program) && 'airtimes', hasSeries && 'seriesInfo', 'watch'] : ['watch', 'listings', 'whatsNew']), 'favorite', ...Object.keys(links)].filter(Boolean);
     function render() {
       if (!shown || !isOpen()) return;
-      const { channel, program, lineup } = shown;
-      const described = lineup ? lineup.selectedProgram() : program;
+      const { program, lineup } = shown;
+      if (showsSeries()) lineup.readEpisodes(render);
+      const { channel, program: described } = highlighted();
       const details = (described && schedule.programDetails(channel, described, render)) || {};
       links = program && !lineup ? cableProgramLinks(details) : {};
       const found = program && !lineup ? schedule.programSeries(channel, program.title, render) : null;
@@ -10210,9 +10225,16 @@ ${cableButtonStripCss()}`;
       }));
       parts.label.textContent = onButtons ? ACTIONS[selected].label : '';
     }
+    // The program with its channel: the screen's own, or the highlighted one of a marathon or series.
+    function highlighted() {
+      const { channel, program, lineup } = shown;
+      if (showsSeries()) return lineup.selectedAiring();
+      return { channel, program: lineup ? lineup.selectedProgram() : program };
+    }
     function openSeries(channel, program, goBack) {
-      const { episodes } = schedule.programSeries(channel, program.title, render);
-      open(channel, program, { goBack, lineup: createCableSeriesLineup({ schedule, channel, title: program.title, episodes }) });
+      const { series, episodes } = seriesTitles.find(channel, program.title, render);
+      const otherChannels = visibleChannels().filter(({ id }) => id !== channel.id);
+      open(channel, program, { goBack, lineup: createCableSeriesLineup({ schedule, channel, title: program.title, series, episodes, otherChannels }) });
     }
     // goBack: opens the screen this one replaced; without it, the screen underneath shows again.
     function open(channel, program, { goBack = null, button = 'back', lineup = program && program.shows ? createCableMarathonLineup(program) : null } = {}) {
@@ -10256,7 +10278,7 @@ ${cableButtonStripCss()}`;
     }
     // A key while a marathon's line-up or a series' episodes are open; true when it was for the rows.
     function lineupKey(name) {
-      const { channel, lineup } = shown;
+      const { lineup } = shown;
       if (name in lineup.moves) {
         const wasInRows = lineup.isInRows();
         lineup.moves[name]();
@@ -10265,7 +10287,10 @@ ${cableButtonStripCss()}`;
         return true;
       }
       if (!lineup.isInRows()) return false;
-      if (name === 'Enter' || name === 'Info') open(channel, lineup.selectedProgram(), { goBack: closeForNow() });
+      if (name === 'Enter' || name === 'Info') {
+        const { channel, program } = highlighted();
+        open(channel, program, { goBack: closeForNow() });
+      }
       return name !== 'Escape';
     }
     // A key while the view is open.
@@ -10469,6 +10494,7 @@ ${cableButtonStripCss()}`;
     // The word MENU over two columns of lines.
     const MENU_WORD = 'M2 11.4V2h5v9.4M4.5 2v7M12.2 2H9.4v8.6h2.8M9.4 6.3h2.4M14.2 11.4V1.2M14.2 2h.9l1.9 8.6h.8M17.6 11.4V1.2M20 1.2v9.4h2.6V1.2';
     const MENU_LINES = 'M2 13.6h9.3v2.2H2zM12.7 13.6H22v2.2h-9.3zM2 17.2h9.3v2.2H2zM12.7 17.2H22v2.2h-9.3zM2 20.8h9.3V23H2zM12.7 20.8H22V23h-9.3z';
+    const ARROW_DOWN = 'M9.9 2H14.1V8.4H18.6L12 15.6 5.4 8.4H9.9z', TRAY = 'M2 14.5H5.4V18.6H18.6V14.5H22V22H2z';
     const OPEN_DOOR = 'M2 4L11.4 1.6V22.4L2 20zM8.6 10.6a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8z', ARROW_OUT = 'M12.8 9.9H16.6V6.2L22.8 12 16.6 17.8V14.1H12.8z';
     const BUTTONS = [   // icon shapes as [tag, attributes] on a 24-unit square
       { name: 'Main Menu', about: 'Go to the Main Menu.', press: () => openMainMenu(),
@@ -10488,7 +10514,7 @@ ${cableButtonStripCss()}`;
       { name: 'Sign In', about: 'Sign in on the Spelunkr site.', press: () => openSignIn(), isShown: () => !isSignedIn(),
         icon: [['path', { d: 'M12 2.5a4.8 4.8 0 1 1 0 9.6a4.8 4.8 0 0 1 0-9.6zM2.8 21.5c0-4.6 3.7-7.6 9.2-7.6s9.2 3 9.2 7.6z', fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Update Available', about: 'Install the new version of Delve.', press: () => installUpdate(), isShown: () => isUpdateAvailable(),
-        icon: [['path', { d: 'M12 2.5v12M7.4 10.2L12 14.8l4.6-4.6M3.5 16v5h17v-5' }]] },
+        icon: [['path', { d: ARROW_DOWN + TRAY, fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Exit Cable Box', about: 'Return to the Spelunkr site.', press: () => exitCableBox(),
         icon: [['path', { d: OPEN_DOOR + ARROW_OUT, 'fill-rule': 'evenodd', fill: 'currentColor', stroke: 'none' }]] },
     ];
@@ -13888,6 +13914,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   // ---------------------------------------------------------------------------
   // Cable box Title Search (from the Search Menu): letters type while the text box is selected; below it, letters or special
   // characters to pick with the menu keys, and on the right the matching program titles of the next 14 days. Select on a title opens its program screen.
+  // With Series Titles on, a series is one result, found by its own name and not its episodes', and opens its earliest showing.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableTitleSearch({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, savedSearches, showInfo }) {
@@ -13971,8 +13998,8 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
     // Punctuation kept, with curly quotes and long dashes as the keyboard types them.
     const exactWords = title => withoutAccents(title).replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"')
       .replace(/[\u2010-\u2015]/g, '-').replace(/\s+/g, ' ');
-    // Every title once, with its current or next showing: [{ title, words, sortKey, channel, program }], A to Z.
-    function readTitles() {
+    // Every title once, with its current or next showing: [{ title, channel, program }].
+    function readShowings() {
       const now = Date.now(), byTitle = new Map();
       for (const channel of visibleChannels()) {
         for (const program of schedule.programs(channel.id, now, now + AHEAD_MS)) {
@@ -13981,20 +14008,35 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
           if (!known || program.start < known.program.start) byTitle.set(program.title, { title: program.title, channel, program });
         }
       }
-      return [...byTitle.values()].map(entry => {
-        const words = plainWords(entry.title).trim() + ' ';
-        return { ...entry, words, exact: exactWords(entry.title).trim() + ' ', sortKey: cableTitleSortKey(entry.title) };
+      return [...byTitle.values()];
+    }
+    // What can be found, by its name: the series with Series Titles on, else the title. A to Z.
+    function nameShowings() {
+      return seriesTitles.eachSeriesOnce(showings, seriesFound).map(entry => {
+        const name = entry.series || entry.title;
+        return { ...entry, name, words: plainWords(name).trim() + ' ', exact: exactWords(name).trim() + ' ', sortKey: cableTitleSortKey(name) };
       }).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
     }
 
-    let text = '', titles = [], results = [];
+    let text = '', showings = [], named = [], results = [];
     let notice = '';   // after Save, until the next key
     let focus = 'text';   // or 'letters' or 'results'
     let resultIndex = 0, firstShown = 0, keyPage = LETTER_PAGE, keyRow = 1, keyColumn = 0;
     function findResults() {
       const hasSymbol = /[^\p{L}\p{N} ]/u.test(text);
       const wanted = (hasSymbol ? exactWords : plainWords)(text).trimStart();
-      results = wanted ? titles.filter(entry => (hasSymbol ? entry.exact : entry.words).includes(wanted)) : [];
+      results = wanted ? named.filter(entry => (hasSymbol ? entry.exact : entry.words).includes(wanted)) : [];
+    }
+    // More line-ups are read. The highlighted title, or its series, stays highlighted while it is listed.
+    function seriesFound() {
+      if (!isOpen()) return;
+      const highlighted = results[resultIndex];
+      named = nameShowings();
+      findResults();
+      const index = highlighted ? results.findIndex(({ name, title }) => name === highlighted.name || title === highlighted.title) : 0;
+      highlightResult(index === -1 ? resultIndex : index);
+      if (!results.length && focus === 'results') focus = 'letters';
+      render();
     }
     function setText(changed) {
       text = changed.slice(0, cableSearchLength());
@@ -14002,16 +14044,11 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
       resultIndex = firstShown = 0;
       findResults();
     }
-    // New listings, or time passing: the highlighted title stays highlighted while it is listed.
+    // New listings, or time passing.
     function refresh() {
       if (!isOpen()) return;
-      const highlighted = results[resultIndex];
-      titles = readTitles();
-      findResults();
-      const index = highlighted ? results.findIndex(entry => entry.title === highlighted.title) : 0;
-      highlightResult(index === -1 ? resultIndex : index);
-      if (!results.length && focus === 'results') focus = 'letters';
-      render();
+      showings = readShowings();
+      seriesFound();
     }
     function highlightResult(index) {
       resultIndex = Math.max(0, Math.min(results.length - 1, index));
@@ -14083,7 +14120,8 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
       keyRow = 1;
       keyColumn = 0;
       focus = 'text';
-      titles = readTitles();
+      showings = readShowings();
+      named = nameShowings();
       notice = '';
       setText(startText);
       render();
@@ -17110,6 +17148,8 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
   function cableChannelSeries(channelId) {
     return { 'happy-trees': 'The Joy of Painting', 'computer-chronicles': 'Computer Chronicles' }[channelId] || '';
   }
+  // The same for a series, or an episode's title, as two channels write it.
+  function cableSeriesKey(name) { return cablePlainWords(name).trim(); }
   // One line-up's titles -> { title, series, episode, number, episodes }; series is '' for a title that stays whole, episodes are its series' entries.
   function cableSeriesByTitle(items, details, { isRewind, isMovie, channelSeries }) {
     const titles = new Set(items.map(item => item.title).filter(title => typeof title === 'string'));
@@ -17161,7 +17201,28 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
       if (!found) return { title, lead: '' };
       return { title: found.series || title, lead: [found.episode && quoted(found.episode), found.number && found.number + ','].filter(Boolean).join(' ') };
     }
-    return { shown };
+    // A title's series, from the channel's current line-up, or an older or later one that has it; null until found.
+    function find(channel, title, onFound) {
+      const byTitle = schedule.channelSeries(channel, onFound);
+      return (byTitle && byTitle.get(title)) || schedule.programSeries(channel, title, onFound);
+    }
+    // Showings, { title, channel, program }, with each series once: its earliest showing, with the series as `series`. As they are with the setting off.
+    function eachSeriesOnce(showings, onFound) {
+      if (!isOn()) return showings;
+      const seriesByKey = new Map(), withoutSeries = [];
+      for (const showing of showings) {
+        const series = seriesOf(showing, onFound), key = cableSeriesKey(series), known = seriesByKey.get(key);
+        if (!series) withoutSeries.push(showing);
+        else if (!known || showing.program.start < known.program.start) seriesByKey.set(key, { ...showing, series });
+      }
+      return [...withoutSeries, ...seriesByKey.values()];
+    }
+    function seriesOf({ channel, title }, onFound) {
+      if (!schedule.channelSeries(channel, onFound)) return '';   // one request for the channel, not one for each title
+      const found = find(channel, title, onFound);
+      return found ? found.series : '';
+    }
+    return { shown, find, eachSeriesOnce };
   }
   // "Ann Hill, Bob Reyes, (1986), A night watchman finds a strange tape. (Directed by Carla Stone, 90 Mins.)", after an episode's lead.
   function cableDescription(lead, { item = {}, year, description, stars = [], director }, { allStars = false } = {}) {
@@ -17176,8 +17237,8 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
     return seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : 0;
   }
   // ---------------------------------------------------------------------------
-  // Cable box Series Information (the table button on the program screen): every episode of a program's series in the channel's
-  // line-up, with its number and next airing. The program screen (47) shows it in place of a description.
+  // Cable box Series Information (the table button on the program screen): every episode of a program's series in all
+  // channels' line-ups, once each, with its number and next airing on any of them. The program screen (47) shows it in place of a description.
   // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableSeriesButtonLabel() { return 'View every episode of this series'; }
@@ -17200,20 +17261,54 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
     };
     return episodes.map(entry => ({ entry, at: position(entry) })).sort((a, b) => (a.at === b.at ? 0 : a.at - b.at)).map(({ entry }) => entry);
   }
-  function createCableSeriesLineup({ schedule, channel, title, episodes }) {
+  // channel, title and episodes: the program it was opened from. The other channels' episodes join as their line-ups are read.
+  function createCableSeriesLineup({ schedule, channel, title, series, episodes, otherChannels }) {
     const AHEAD_MS = cableListingsAheadMs();
     const ROWS = cableScrollingRowCount();
-    const listed = cableSortedEpisodes(episodes), hasNumbers = listed.some(({ number }) => number);
-    const rows = createCableScrollingRows({ count: () => listed.length, selected: Math.max(0, listed.findIndex(episode => episode.title === title)) });
-    function nextAirings() {
-      const now = Date.now(), byTitle = new Map();
-      for (const program of schedule.programs(channel.id, now, now + AHEAD_MS)) if (!byTitle.has(program.title)) byTitle.set(program.title, program);
-      return byTitle;
+    let listed = [], channelsWithSeries = [];   // listed: { title, episode, number, channel, key }
+    const rows = createCableScrollingRows({ count: () => listed.length });
+    const episodesByLineup = new Map();
+    function episodesOn(otherChannel, onFound) {
+      const byTitle = schedule.channelSeries(otherChannel, onFound);
+      if (!byTitle) return [];
+      const isOfSeries = entry => !!entry.series && cableSeriesKey(entry.series) === cableSeriesKey(series);
+      if (!episodesByLineup.has(byTitle)) episodesByLineup.set(byTitle, [...byTitle.values()].filter(isOfSeries));
+      return episodesByLineup.get(byTitle);
     }
-    // The highlighted episode's next airing, or its title alone when there is none.
-    function selectedProgram() {
-      const { title: selectedTitle } = listed[rows.selected()];
-      return nextAirings().get(selectedTitle) || { title: selectedTitle };
+    function readEpisodes(onFound) {
+      const highlightedKey = listed.length ? listed[rows.selected()].key : cableSeriesKey(title);
+      const byKey = new Map();
+      channelsWithSeries = [];
+      for (const source of [channel, ...otherChannels]) {
+        const found = source === channel ? episodes : episodesOn(source, onFound);
+        if (found.length) channelsWithSeries.push(source);
+        const ownKeys = new Set();
+        for (const entry of found) {
+          const plainKey = cableSeriesKey(entry.title), key = ownKeys.has(plainKey) ? entry.title : plainKey;   // one line-up's titles stay apart
+          ownKeys.add(key);
+          const known = byKey.get(key);
+          if (!known) byKey.set(key, { title: entry.title, episode: entry.episode, number: entry.number, channel: source, key });
+          else if (!known.number) known.number = entry.number;
+        }
+      }
+      listed = cableSortedEpisodes([...byKey.values()]);
+      rows.select(listed.findIndex(({ key }) => key === highlightedKey));
+    }
+    // Each episode's key -> its next airing on any channel, as { channel, program }.
+    function nextAirings() {
+      const now = Date.now(), byKey = new Map(), listedKeys = new Map(listed.map(({ title: listedTitle, key }) => [listedTitle, key]));
+      for (const source of channelsWithSeries) {
+        for (const program of schedule.programs(source.id, now, now + AHEAD_MS)) {
+          const key = listedKeys.get(program.title) || cableSeriesKey(program.title), known = byKey.get(key);
+          if (!known || program.start < known.program.start) byKey.set(key, { channel: source, program });
+        }
+      }
+      return byKey;
+    }
+    // The highlighted episode's next airing, or its title alone when there is none, and its channel.
+    function selectedAiring() {
+      const { title: selectedTitle, channel: selectedChannel, key } = listed[rows.selected()];
+      return nextAirings().get(key) || { channel: selectedChannel, program: { title: selectedTitle } };
     }
     function draw(onPoint) {
       const cell = (className, text) => {
@@ -17223,14 +17318,14 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
         outer.append(inner);
         return outer;
       };
-      const airings = nextAirings();
+      const airings = nextAirings(), hasNumbers = listed.some(({ number }) => number);
       const head = document.createElement('div');
       head.className = 'delve-cablebox-marathon-head';
       const name = cell('delve-cablebox-marathon-name', 'Series Information');
       name.prepend(cablePathIcon(cableListPath()));
       head.append(name, cell('delve-cablebox-marathon-length', listed.length + (listed.length === 1 ? ' episode' : ' episodes')));
-      return [head, ...listed.slice(rows.firstShown(), rows.firstShown() + ROWS).map(({ title: rowTitle, episode, number }, offset) => {
-        const airing = airings.get(rowTitle);
+      return [head, ...listed.slice(rows.firstShown(), rows.firstShown() + ROWS).map(({ episode, number, key }, offset) => {
+        const { program: airing } = airings.get(key) || {};
         const row = document.createElement('div');
         row.className = 'delve-cablebox-list-row delve-cablebox-series-row' + (hasNumbers ? '' : ' delve-cablebox-series-row--plain');
         row.append(...(hasNumbers ? [cell('delve-cablebox-list-time', number)] : []), cell('delve-cablebox-list-title', episode),
@@ -17239,7 +17334,8 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
         return cableMouseTarget(row, { point: () => { rows.select(rows.firstShown() + offset); onPoint(); }, highlightsFirst: true });
       })];
     }
-    return { ...rows, isSeries: true, isInRows: () => true, draw, selectedProgram };
+    readEpisodes();
+    return { ...rows, isSeries: true, isInRows: () => true, draw, readEpisodes, selectedAiring, selectedProgram: () => selectedAiring().program };
   }
   // ---------------------------------------------------------------------------
   // Cable box Send Reactions (R while watching): a small box in the lower right with the site's reactions. Select presses the

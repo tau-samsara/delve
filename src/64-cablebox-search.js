@@ -1,6 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box Title Search (from the Search Menu): letters type while the text box is selected; below it, letters or special
   // characters to pick with the menu keys, and on the right the matching program titles of the next 14 days. Select on a title opens its program screen.
+  // With Series Titles on, a series is one result, found by its own name and not its episodes', and opens its earliest showing.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableTitleSearch({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, savedSearches, showInfo }) {
@@ -84,8 +85,8 @@
     // Punctuation kept, with curly quotes and long dashes as the keyboard types them.
     const exactWords = title => withoutAccents(title).replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"')
       .replace(/[\u2010-\u2015]/g, '-').replace(/\s+/g, ' ');
-    // Every title once, with its current or next showing: [{ title, words, sortKey, channel, program }], A to Z.
-    function readTitles() {
+    // Every title once, with its current or next showing: [{ title, channel, program }].
+    function readShowings() {
       const now = Date.now(), byTitle = new Map();
       for (const channel of visibleChannels()) {
         for (const program of schedule.programs(channel.id, now, now + AHEAD_MS)) {
@@ -94,20 +95,35 @@
           if (!known || program.start < known.program.start) byTitle.set(program.title, { title: program.title, channel, program });
         }
       }
-      return [...byTitle.values()].map(entry => {
-        const words = plainWords(entry.title).trim() + ' ';
-        return { ...entry, words, exact: exactWords(entry.title).trim() + ' ', sortKey: cableTitleSortKey(entry.title) };
+      return [...byTitle.values()];
+    }
+    // What can be found, by its name: the series with Series Titles on, else the title. A to Z.
+    function nameShowings() {
+      return seriesTitles.eachSeriesOnce(showings, seriesFound).map(entry => {
+        const name = entry.series || entry.title;
+        return { ...entry, name, words: plainWords(name).trim() + ' ', exact: exactWords(name).trim() + ' ', sortKey: cableTitleSortKey(name) };
       }).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
     }
 
-    let text = '', titles = [], results = [];
+    let text = '', showings = [], named = [], results = [];
     let notice = '';   // after Save, until the next key
     let focus = 'text';   // or 'letters' or 'results'
     let resultIndex = 0, firstShown = 0, keyPage = LETTER_PAGE, keyRow = 1, keyColumn = 0;
     function findResults() {
       const hasSymbol = /[^\p{L}\p{N} ]/u.test(text);
       const wanted = (hasSymbol ? exactWords : plainWords)(text).trimStart();
-      results = wanted ? titles.filter(entry => (hasSymbol ? entry.exact : entry.words).includes(wanted)) : [];
+      results = wanted ? named.filter(entry => (hasSymbol ? entry.exact : entry.words).includes(wanted)) : [];
+    }
+    // More line-ups are read. The highlighted title, or its series, stays highlighted while it is listed.
+    function seriesFound() {
+      if (!isOpen()) return;
+      const highlighted = results[resultIndex];
+      named = nameShowings();
+      findResults();
+      const index = highlighted ? results.findIndex(({ name, title }) => name === highlighted.name || title === highlighted.title) : 0;
+      highlightResult(index === -1 ? resultIndex : index);
+      if (!results.length && focus === 'results') focus = 'letters';
+      render();
     }
     function setText(changed) {
       text = changed.slice(0, cableSearchLength());
@@ -115,16 +131,11 @@
       resultIndex = firstShown = 0;
       findResults();
     }
-    // New listings, or time passing: the highlighted title stays highlighted while it is listed.
+    // New listings, or time passing.
     function refresh() {
       if (!isOpen()) return;
-      const highlighted = results[resultIndex];
-      titles = readTitles();
-      findResults();
-      const index = highlighted ? results.findIndex(entry => entry.title === highlighted.title) : 0;
-      highlightResult(index === -1 ? resultIndex : index);
-      if (!results.length && focus === 'results') focus = 'letters';
-      render();
+      showings = readShowings();
+      seriesFound();
     }
     function highlightResult(index) {
       resultIndex = Math.max(0, Math.min(results.length - 1, index));
@@ -196,7 +207,8 @@
       keyRow = 1;
       keyColumn = 0;
       focus = 'text';
-      titles = readTitles();
+      showings = readShowings();
+      named = nameShowings();
       notice = '';
       setText(startText);
       render();
