@@ -225,7 +225,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       guideSettings: [bannerPosition.setting, screenTimes.bannerSetting, channelEntry.setting, screenTimes.miniGuideSetting, ...reminders.settings, ...guideSetup.settings],
       commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, mouseSettings: mouseInput.settings, startupSettings: startupChannel.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings, parentalSettings: parentalControl.settings,
       screenSaverSettings: screenSaver.settings,
-      openTitleSearch: () => titleSearch.open(), openMovies: () => movies.open(), openSavedSearches: () => savedSearchPage.open(), openMessages: () => messages.open(), openGuide: (goBack, favoritesOnly) => switchTo(guide, { goBack, favoritesOnly }), favorites, openChannelList: () => channelList.open(),
+      openTitleSearch: () => titleSearch.open(), openKeywordSearch: () => keywordSearch.open(), openMovies: () => movies.open(), openSavedSearches: () => savedSearchPage.open(), openMessages: () => messages.open(), openGuide: (goBack, favoritesOnly) => switchTo(guide, { goBack, favoritesOnly }), favorites, openChannelList: () => channelList.open(),
       openFavoriteListsSetup: () => favoriteListsSetup.open(), openKeybindings: () => keybindings.open(),
     });
     updateCheck.start();
@@ -240,7 +240,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       isSignedIn: () => !!document.querySelector('.header-user'),   // the account button in the site's header
       exitCableBox: () => location.assign(location.pathname),   // the same channel on the normal site
     });
-    const closeMenus = () => [sendReactions, programView, airtimes, movies, titleSearch, savedSearchPage, messages, channelList, favoritesSetup, favoriteListsSetup, keybindings, guide, mainMenu].forEach(screen => screen.close());
+    const closeMenus = () => [sendReactions, programView, airtimes, movies, titleSearch, keywordSearch, savedSearchPage, messages, channelList, favoritesSetup, favoriteListsSetup, keybindings, guide, mainMenu].forEach(screen => screen.close());
     function switchTo(screen, options) {
       closeMenus();
       screen.open(options);
@@ -249,17 +249,18 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       keyLines, schedule, seriesTitles, favorites, marksOf, reminders, openAirtimes: (airing, goBack) => airtimes.open(airing, goBack),
       openListings: (channel, goBack) => channelList.open({ channel, goBack }), closed: () => {
         [guide, miniGuide].forEach(screen => screen.refreshChannels());
-        [titleSearch, channelList].forEach(screen => screen.render());   // the heart and bell can have changed
+        [titleSearch, keywordSearch, channelList].forEach(screen => screen.render());   // the heart and bell can have changed
       },
       watch: channel => {
-        [guide, miniGuide, titleSearch, savedSearchPage, channelList, mainMenu].forEach(screen => screen.close());
+        [guide, miniGuide, titleSearch, keywordSearch, savedSearchPage, channelList, mainMenu].forEach(screen => screen.close());
         watchChannel(channel);
       },
     });
     const showInfoFromMenu = (channel, program, goBack) => programView.open(channel, program, { goBack });
     const titleSearch = startCableTitleSearch({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, savedSearches, showInfo: showInfoFromMenu });
+    const keywordSearch = startCableKeywordSearch({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, savedSearches, showInfo: showInfoFromMenu });
     const movies = startCableMovies({ keyLines, schedule, marksOf, visibleChannels, showInfo: showInfoFromMenu });
-    const savedSearchPage = startCableSavedSearchPage({ savedSearches, openTitleSearch: text => titleSearch.open(text) });
+    const savedSearchPage = startCableSavedSearchPage({ savedSearches, openTitleSearch: text => titleSearch.open(text), openKeywordSearch: text => keywordSearch.open(text) });
     const channelList = startCableChannelList({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, currentChannelId, showInfo: showInfoFromMenu });
     const favoritesSetup = startCableFavoritesSetup({ keyLines, visibleChannels, favorites, comparisonBy, closed: () => favoriteListsSetup.render() });
     const favoriteListsSetup = startCableFavoriteListsSetup({ favorites, openChannelSelector: list => favoritesSetup.open(list) });
@@ -357,7 +358,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     function currentScreen() {
       if (quickMenu.isOpen()) return 'quickMenu';
       if (programView.isOpen()) return programView.showsSeries() ? 'series' : programView.showsMarathon() ? 'marathon' : 'program';
-      if (mainMenu.isOpen() && ![airtimes, movies, titleSearch, savedSearchPage, messages, keybindings, favoritesSetup, favoriteListsSetup, channelList].some(screen => screen.isOpen())) {
+      if (mainMenu.isOpen() && ![airtimes, movies, titleSearch, keywordSearch, savedSearchPage, messages, keybindings, favoritesSetup, favoriteListsSetup, channelList].some(screen => screen.isOpen())) {
         return !mainMenu.isSettingsPage() ? 'menu' : mainMenu.hasButton() ? 'settingsWithButton' : 'settings';
       }
       if (favoriteListsSetup.isOpen() && !favoritesSetup.isOpen()) {
@@ -365,6 +366,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return favoriteListsSetup.isNaming() ? 'nameList' : favoriteListsSetup.showsList() ? 'favoriteList' : 'favoriteListsSetup';
       }
       if (movies.isOpen()) return movies.showsGenre() ? 'movies' : 'movieGenres';
+      if (keywordSearch.isOpen()) return keywordSearch.showsResults() ? 'keywordResults' : 'keywordSearch';
       if (messages.isOpen()) return messages.showsMessage() ? 'message' : 'messages';
       const screens = { airtimes, titleSearch, savedSearches: savedSearchPage, keybindings, favoritesSetup, channelList, guide, miniGuide, reactions: sendReactions, infoPanel };
       return Object.keys(screens).find(name => screens[name].isOpen()) || 'watching';
@@ -482,7 +484,9 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     // The screen in front that takes typed text.
     function textScreenInUse() {
       if ([programView, airtimes, quickMenu].some(screen => screen.isOpen())) return null;
-      return favoriteListsSetup.isNaming() ? favoriteListsSetup : titleSearch.isOpen() ? titleSearch : null;
+      if (favoriteListsSetup.isNaming()) return favoriteListsSetup;
+      if (keywordSearch.isOpen() && !keywordSearch.showsResults()) return keywordSearch;
+      return titleSearch.isOpen() ? titleSearch : null;
     }
     const BROWSER_NAVIGATION_KEYS = ['BrowserBack', 'BrowserForward'];
     function blockKey(event) {
@@ -543,6 +547,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       }
       if (movies.isOpen()) {
         if (once || UP_DOWN_AND_PAGES.includes(name)) movies.key(name);
+        return;
+      }
+      if (keywordSearch.showsResults()) {
+        if (once || UP_DOWN_AND_PAGES.includes(name)) keywordSearch.key(name);
         return;
       }
       if (textScreen) {
@@ -612,22 +620,22 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return;
       }
       const LISTINGS = { favoritesSetup, channelList, guide, miniGuide };
-      const SCREENS = { ...LISTINGS, favoriteListsSetup, favoriteList: favoriteListsSetup, nameList: favoriteListsSetup, deleteList: favoriteListsSetup, quickMenu, reactions: sendReactions, infoPanel, airtimes, movies, movieGenres: movies, titleSearch, savedSearches: savedSearchPage, messages, message: messages, keybindings,
+      const SCREENS = { ...LISTINGS, favoriteListsSetup, favoriteList: favoriteListsSetup, nameList: favoriteListsSetup, deleteList: favoriteListsSetup, quickMenu, reactions: sendReactions, infoPanel, airtimes, movies, movieGenres: movies, titleSearch, keywordSearch, keywordResults: keywordSearch, savedSearches: savedSearchPage, messages, message: messages, keybindings,
         program: programView, marathon: programView, series: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
       const current = currentScreen();
       if (name === 'Escape' && LISTINGS[current] && canTypeChannel() && channelInput.key(name)) return;
       if (SCREENS[current]) SCREENS[current].key(name, name);
     }
     const frontScreen = () => (reminders.isOpen() ? (reminders.isNotice() ? 'reminderNotice' : 'reminderChoice') : keyList.isOpen() ? 'keyList' : currentScreen());
-    const PAGED_SCREENS = { guide, channelList, titleSearch, savedSearches: savedSearchPage, messages, message: messages, airtimes, movies, movieGenres: movies, favoritesSetup, keybindings, series: programView, marathon: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
+    const PAGED_SCREENS = { guide, channelList, titleSearch, keywordResults: keywordSearch, savedSearches: savedSearchPage, messages, message: messages, airtimes, movies, movieGenres: movies, favoritesSetup, keybindings, series: programView, marathon: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
     // The wheel. These screens have no page keys, or ones that move the highlight.
     function turnPage(direction) {
-      const OWN_PAGES = { menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu, channelList, titleSearch, airtimes, movies, movieGenres: movies, favoritesSetup, series: programView };
+      const OWN_PAGES = { menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu, channelList, titleSearch, keywordResults: keywordSearch, airtimes, movies, movieGenres: movies, favoritesSetup, series: programView };
       const screen = OWN_PAGES[currentScreen()];
       if (screen) screen.turnPage(direction);
       else pressKey(direction > 0 ? 'PageDown' : 'PageUp');
     }
-    const isOverPicture = () => ![guide, mainMenu, programView, airtimes, movies, titleSearch, savedSearchPage, messages, channelList, favoritesSetup, favoriteListsSetup, keybindings].some(screen => screen.isOpen());
+    const isOverPicture = () => ![guide, mainMenu, programView, airtimes, movies, titleSearch, keywordSearch, savedSearchPage, messages, channelList, favoritesSetup, favoriteListsSetup, keybindings].some(screen => screen.isOpen());
     const touchBar = startCableTouchBar({
       currentScreen: frontScreen, isOverPicture,
       hasPages: () => { const screen = PAGED_SCREENS[currentScreen()]; return !!screen && screen.hasPages(); },

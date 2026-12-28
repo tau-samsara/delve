@@ -4,6 +4,21 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.32] - 2026-12-28
+
+### Added
+
+- Cable box: Keyword Search, on the Search Menu, finds words in program titles and descriptions and lists every showing in the next 14 days, sorted by title or date.
+- Cable box: keyword searches can be saved. The Saved Search page shows whether each search is a title or a keyword search.
+
+### Changed
+
+- Cable box: the Search Menu's order is now Movies, TV Title Search, Keyword Search, Saved Search.
+
+### Removed
+
+- Cable box: TV Listings By Channel is no longer on the Search Menu. It stays on the Main Menu.
+
 ## [1.0.31] - 2026-12-28
 
 ### Added

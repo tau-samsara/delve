@@ -7,7 +7,7 @@
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ keyLines, palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, parentalSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openKeybindings, openTitleSearch, openMovies, openSavedSearches, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, parentalSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openKeybindings, openTitleSearch, openKeywordSearch, openMovies, openSavedSearches, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
@@ -107,9 +107,9 @@
         { name: 'Comments and Reactions', about: 'Choose what viewers add to the picture.', press: () => openSubpage('comments') },
       ] },
       search: { heading: 'Search Menu', icon: cableMagnifierPath(), buttons: [
-        { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableMagnifierPath(), press: () => openTitleSearch() },
         { name: 'Movies', about: 'View upcoming movies by category.', icon: cableFilmPath(), press: () => openMovies() },
-        LISTINGS_BY_CHANNEL,
+        { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableMagnifierPath(), press: () => openTitleSearch() },
+        { name: 'Keyword Search', about: 'Find a program by any word in its title or description.', icon: cableMagnifierPath(), press: () => openKeywordSearch() },
         { name: 'Saved Search', about: 'View your saved searches.', icon: cableMagnifierPath(), press: () => openSavedSearches() },
       ] },
       screenSaver: { heading: 'Screen Saver Setup', icon: WRENCH, buttons: screenSaverSettings },

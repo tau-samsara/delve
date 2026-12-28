@@ -1,13 +1,21 @@
   // ---------------------------------------------------------------------------
-  // Cable box saved searches: what Save in Title Search (64) keeps, and the Saved Search page (from the Search Menu) that opens
+  // Cable box saved searches: what Save in Title Search (64) and Keyword Search (144) keeps, and the Saved Search page (from the Search Menu) that opens
   // or deletes them, in the look of Favorite Lists Setup (995).
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableSavedSearchLimit() { return 16; }
   function cableSearchLength() { return 40; }
+  // A title search is saved as its text, a keyword search as { keyword }.
+  function cableSavedSearchText(search) { return search && typeof search === 'object' ? search.keyword : search; }
+  function cableIsSameSearch(a, b) { return typeof a === typeof b && cableSavedSearchText(a) === cableSavedSearchText(b); }
   function cableValidSavedSearches(saved) {
-    const isSearch = search => typeof search === 'string' && !!search.trim() && search.length <= cableSearchLength();
-    return Array.isArray(saved) ? [...new Set(saved.filter(isSearch))].slice(0, cableSavedSearchLimit()) : [];
+    if (!Array.isArray(saved)) return [];
+    const isValid = search => {
+      const text = cableSavedSearchText(search);
+      return typeof text === 'string' && !!text.trim() && text.length <= cableSearchLength();
+    };
+    return saved.filter(isValid).map(search => (typeof search === 'string' ? search : { keyword: search.keyword }))
+      .filter((search, index, all) => all.findIndex(other => cableIsSameSearch(other, search)) === index).slice(0, cableSavedSearchLimit());
   }
   function createCableSavedSearches({ savedSetting, keepSetting }) {
     let searches = cableValidSavedSearches(savedSetting('cableBoxSavedSearches'));
@@ -15,18 +23,19 @@
       searches = changed;
       keepSetting('cableBoxSavedSearches', searches);
     }
-    const without = text => searches.filter(search => search !== text);
+    const without = removed => searches.filter(search => !cableIsSameSearch(search, removed));
     // Newest first; false when the list is full.
-    function save(text) {
-      const others = without(text);
+    function save(text, kind = 'title') {
+      const search = kind === 'keyword' ? { keyword: text } : text;
+      const others = without(search);
       if (others.length >= cableSavedSearchLimit()) return false;
-      keep([text, ...others]);
+      keep([search, ...others]);
       return true;
     }
-    return { all: () => searches, save, remove: text => keep(without(text)) };
+    return { all: () => searches, save, remove: search => keep(without(search)) };
   }
 
-  function startCableSavedSearchPage({ savedSearches, openTitleSearch }) {
+  function startCableSavedSearchPage({ savedSearches, openTitleSearch, openKeywordSearch }) {
     const REFRESH_MS = 15000, ROWS = cableFavoriteListLimit();
     const BUTTONS = {
       back: { label: 'Go back to the previous screen', press: () => close() },
@@ -34,6 +43,13 @@
     };
     let page = null, rows = null, button = 'back', refreshTimer = 0;
     const highlighted = () => savedSearches.all()[rows.selected()];
+    const isKeyword = search => typeof search === 'object';
+    function kindOf(search) {
+      const kind = document.createElement('span');
+      kind.className = 'delve-cablebox-saved-kind';
+      kind.textContent = isKeyword(search) ? 'Keyword' : 'Title';
+      return kind;
+    }
     const buttonNames = () => (highlighted() ? ['back', 'deleteList'] : ['back']);
 
     function render() {
@@ -41,10 +57,10 @@
       const isInRows = rows.isInRows(), start = rows.pageStart(), search = highlighted();
       page.draw({
         heading: 'Saved Search',
-        name: search || '',
+        name: search ? cableSavedSearchText(search) : '',
         text: search ? 'Select this search to restart it.' : '',
         rows: savedSearches.all().slice(start, start + ROWS).map((each, offset) => ({
-          content: [each], isOn: isInRows && each === search, point: () => { rows.select(start + offset); render(); },
+          content: [cableSavedSearchText(each), kindOf(each)], isOn: isInRows && each === search, point: () => { rows.select(start + offset); render(); },
         })),
         empty: 'You have no saved searches.',
         buttons: buttonNames().map(name => ({ icon: name, isOn: !isInRows && name === button, point: () => { rows.leaveRows(); button = name; render(); } })),
@@ -91,7 +107,7 @@
       } else if ((name === 'ArrowLeft' || name === 'ArrowRight') && !rows.isInRows()) {
         button = names[names.indexOf(button) + (name === 'ArrowRight' ? 1 : -1)] || button;
       } else if (name === 'Enter') {
-        if (rows.isInRows()) openTitleSearch(highlighted());
+        if (rows.isInRows()) (isKeyword(highlighted()) ? openKeywordSearch : openTitleSearch)(cableSavedSearchText(highlighted()));
         else BUTTONS[button].press();
         return;
       }

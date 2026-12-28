@@ -206,6 +206,7 @@
 .delve-cablebox-lists-row {
   display: flex; align-items: center; padding: 0 var(--cb-text-left); background: var(--cb-program); border-bottom: var(--cb-line-width) solid var(--cb-line);
 }
+.delve-cablebox-saved-kind { margin-left: auto; }
 .delve-cablebox-lists-row--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 .delve-cablebox-lists .delve-cablebox-program-button { font-size: var(--cb-size-hint); font-weight: bold; }
 ${cableButtonStripCss()}

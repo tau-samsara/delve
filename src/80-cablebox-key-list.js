@@ -50,6 +50,10 @@
         ...PAGES, ['Change / press', 'select', 'left'], ['Clear the key', { always: 'Delete' }], ...GO_BACK] },
       titleSearch: { name: 'Title Search', lines: [['Up / text box', 'up'], ['Down', 'down'], ['Left', 'left'], ['Right / results', 'right'], ...PAGES,
         ['Press / open', 'select', 'left'], ['Information', 'info'], ['Delete a character', { always: 'Backspace' }], ['Go back', ESC, 'right'], QUICK_MENU] },
+      keywordSearch: { name: 'Keyword Search', lines: [['Up / text box', 'up'], ['Down', 'down'], ['Left', 'left'], ['Right / Search Now', 'right'], ['Press', 'select', 'left'],
+        ['Search while typing', { always: 'Enter' }], ['Delete a character', { always: 'Backspace' }], ['Go back', ESC, 'right'], QUICK_MENU] },
+      keywordResults: { name: 'Keyword Search', lines: [['Previous result / button', 'up'], ['Next result / button', 'down'], ['Buttons', 'left'], ['Results', 'right'], ...PAGES,
+        ['Open / press', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
     };
   }
   function startCableKeyList({ keys, mouseInput, currentScreen, mainMenu }) {

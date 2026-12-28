@@ -46,7 +46,7 @@
     cableBoxStartupChannel: '',   // the channel id the Cable box opens on, '' for the last one
     cableBoxFavoriteLists: [],   // the Cable box's own favorite lists, see cableValidFavoriteLists()
     cableBoxActiveFavoriteList: '',   // one's id, '' for the site's list
-    cableBoxSavedSearches: [],   // the Cable box's saved title searches, newest first
+    cableBoxSavedSearches: [],   // the Cable box's saved searches, newest first, see cableValidSavedSearches()
     cableBoxScreenSaver: true,
     cableBoxScreenSaverTime: 3,   // minutes, a cableScreenSaverTimes() key
     cableBoxMessageIndicator: true,   // an envelope for a new Cable box message

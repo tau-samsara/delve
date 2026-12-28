@@ -43,7 +43,7 @@ ${TOUCH} .delve-cablebox-program.delve-cablebox-program--series { grid-template-
 ${TOUCH} .delve-cablebox-main-setting > span:not(:first-child) { padding: 0 calc(var(--cb-u) * 2.5); }
 ${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(var(--cb-u) * 2.5); }
 @media (orientation: portrait) {
-  ${TOUCH} .delve-cablebox-main-button { padding-block: calc(var(--cb-u) * 3.4); }
+  ${TOUCH} :is(.delve-cablebox-main-button, .delve-cablebox-keyword-button) { padding-block: calc(var(--cb-u) * 3.4); }
   ${TOUCH} .delve-cablebox-reminder-button { padding-block: calc(var(--cb-u) * 3.4); }
   ${TOUCH} .delve-cablebox-main-more { padding-block: calc(var(--cb-u) * 3); }
   ${TOUCH} :is(.delve-cablebox-program-button, .delve-cablebox-quick-button) { width: calc(var(--cb-u) * 15); height: calc(var(--cb-u) * 14.5); }
@@ -64,7 +64,7 @@ ${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(
     const WATCHING = ['menu', 'guide', 'info', 'channelDown', 'channelUp'];
     const SCREENS = {
       watching: WATCHING, infoPanel: WATCHING,
-      guide: LIST, channelList: LIST, titleSearch: LIST, airtimes: LIST, movies: LIST, movieGenres: MENU, series: LIST, marathon: LIST,
+      guide: LIST, channelList: LIST, titleSearch: LIST, keywordSearch: MENU, keywordResults: LIST, airtimes: LIST, movies: LIST, movieGenres: MENU, series: LIST, marathon: LIST,
       menu: MENU, settings: MENU, settingsWithButton: MENU, favoritesSetup: MENU, favoriteListsSetup: MENU, favoriteList: MENU, savedSearches: MENU, messages: MENU, message: MENU, keybindings: MENU, program: MENU,
     };
     const PLACES = 5;

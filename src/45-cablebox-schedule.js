@@ -97,6 +97,24 @@
       })().catch(warnNoDetails);
       return null;
     }
+    // title -> description of these programs of the channel, or null when they could not be read.
+    async function programDescriptions(channel, titles) {
+      const missing = new Set(titles), descriptions = new Map();
+      try {
+        for (const version of versionsToSearch(channel)) {
+          if (!missing.size) break;
+          const [manifest, details] = await versionData(version);
+          (manifest.items || []).forEach(({ title }, index) => {
+            const { description } = (details.items || [])[index] || {};
+            if (missing.delete(title) && typeof description === 'string') descriptions.set(title, description);
+          });
+        }
+        return descriptions;
+      } catch (err) {
+        warnNoDetails();
+        return null;
+      }
+    }
     function withOfflineText(details) {
       if (!details || !isOffline(details.item)) return details;
       return { ...details, description: [OFFLINE_TEXT, details.description].filter(Boolean).join(' ') };
@@ -426,6 +444,6 @@
     }
     // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;
-    return { load, reload, isReady, programs, isLockedAt, upcomingAiring, programDetails, programNotice, programSeries, movieGenres, isFindingMovies, onUpdate: listener => listeners.push(listener) };
+    return { load, reload, isReady, programs, isLockedAt, upcomingAiring, programDetails, programDescriptions, programNotice, programSeries, movieGenres, isFindingMovies, onUpdate: listener => listeners.push(listener) };
   }
 
