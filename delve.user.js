@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.33
+// @version      1.0.34
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2064,7 +2064,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       guideSettings: [bannerPosition.setting, screenTimes.bannerSetting, channelEntry.setting, screenTimes.miniGuideSetting, ...reminders.settings, ...guideSetup.settings],
       commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, mouseSettings: mouseInput.settings, startupSettings: startupChannel.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings, parentalSettings: parentalControl.settings,
       screenSaverSettings: screenSaver.settings,
-      openTitleSearch: () => titleSearch.open(), openKeywordSearch: () => keywordSearch.open(), openMovies: () => movies.open(), openSavedSearches: () => savedSearchPage.open(), openMessages: () => messages.open(), openGuide: (goBack, favoritesOnly) => switchTo(guide, { goBack, favoritesOnly }), favorites, openChannelList: () => channelList.open(),
+      openTitleSearch: () => titleSearch.open(), openActorSearch: () => actorSearch.open(), openKeywordSearch: () => keywordSearch.open(), openMovies: () => movies.open(), openSavedSearches: () => savedSearchPage.open(), openMessages: () => messages.open(), openGuide: (goBack, favoritesOnly) => switchTo(guide, { goBack, favoritesOnly }), favorites, openChannelList: () => channelList.open(),
       openFavoriteListsSetup: () => favoriteListsSetup.open(), openKeybindings: () => keybindings.open(),
     });
     updateCheck.start();
@@ -2079,7 +2079,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       isSignedIn: () => !!document.querySelector('.header-user'),   // the account button in the site's header
       exitCableBox: () => location.assign(location.pathname),   // the same channel on the normal site
     });
-    const closeMenus = () => [sendReactions, programView, airtimes, movies, titleSearch, keywordSearch, savedSearchPage, messages, channelList, favoritesSetup, favoriteListsSetup, keybindings, guide, mainMenu].forEach(screen => screen.close());
+    const closeMenus = () => [sendReactions, programView, airtimes, movies, titleSearch, keywordSearch, actorSearch, savedSearchPage, messages, channelList, favoritesSetup, favoriteListsSetup, keybindings, guide, mainMenu].forEach(screen => screen.close());
     function switchTo(screen, options) {
       closeMenus();
       screen.open(options);
@@ -2088,18 +2088,22 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       keyLines, schedule, seriesTitles, favorites, marksOf, reminders, openAirtimes: (airing, goBack) => airtimes.open(airing, goBack),
       openListings: (channel, goBack) => channelList.open({ channel, goBack }), closed: () => {
         [guide, miniGuide].forEach(screen => screen.refreshChannels());
-        [titleSearch, keywordSearch, channelList].forEach(screen => screen.render());   // the heart and bell can have changed
+        [titleSearch, keywordSearch, actorSearch, channelList].forEach(screen => screen.render());   // the heart and bell can have changed
       },
       watch: channel => {
-        [guide, miniGuide, titleSearch, keywordSearch, savedSearchPage, channelList, mainMenu].forEach(screen => screen.close());
+        [guide, miniGuide, titleSearch, keywordSearch, actorSearch, savedSearchPage, channelList, mainMenu].forEach(screen => screen.close());
         watchChannel(channel);
       },
     });
     const showInfoFromMenu = (channel, program, goBack) => programView.open(channel, program, { goBack });
     const titleSearch = startCableTitleSearch({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, savedSearches, showInfo: showInfoFromMenu });
     const keywordSearch = startCableKeywordSearch({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, savedSearches, showInfo: showInfoFromMenu });
+    const actorSearch = startCableActorSearch({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, savedSearches, showInfo: showInfoFromMenu });
     const movies = startCableMovies({ keyLines, schedule, marksOf, visibleChannels, showInfo: showInfoFromMenu });
-    const savedSearchPage = startCableSavedSearchPage({ savedSearches, openTitleSearch: text => titleSearch.open(text), openKeywordSearch: text => keywordSearch.open(text) });
+    const savedSearchPage = startCableSavedSearchPage({ savedSearches, openSearch: (kind, text) => {
+      if (kind === 'keyword') keywordSearch.open(text, { opensResults: true });
+      else (kind === 'person' ? actorSearch : titleSearch).open(text);
+    } });
     const channelList = startCableChannelList({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, currentChannelId, showInfo: showInfoFromMenu });
     const favoritesSetup = startCableFavoritesSetup({ keyLines, visibleChannels, favorites, comparisonBy, closed: () => favoriteListsSetup.render() });
     const favoriteListsSetup = startCableFavoriteListsSetup({ favorites, openChannelSelector: list => favoritesSetup.open(list) });
@@ -2197,7 +2201,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     function currentScreen() {
       if (quickMenu.isOpen()) return 'quickMenu';
       if (programView.isOpen()) return programView.showsSeries() ? 'series' : programView.showsMarathon() ? 'marathon' : 'program';
-      if (mainMenu.isOpen() && ![airtimes, movies, titleSearch, keywordSearch, savedSearchPage, messages, keybindings, favoritesSetup, favoriteListsSetup, channelList].some(screen => screen.isOpen())) {
+      if (mainMenu.isOpen() && ![airtimes, movies, titleSearch, keywordSearch, actorSearch, savedSearchPage, messages, keybindings, favoritesSetup, favoriteListsSetup, channelList].some(screen => screen.isOpen())) {
         return !mainMenu.isSettingsPage() ? 'menu' : mainMenu.hasButton() ? 'settingsWithButton' : 'settings';
       }
       if (favoriteListsSetup.isOpen() && !favoritesSetup.isOpen()) {
@@ -2206,6 +2210,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       }
       if (movies.isOpen()) return movies.showsGenre() ? 'movies' : 'movieGenres';
       if (keywordSearch.isOpen()) return keywordSearch.showsResults() ? 'keywordResults' : 'keywordSearch';
+      if (actorSearch.isOpen()) return actorSearch.showsResults() ? 'actorResults' : 'actorSearch';
       if (messages.isOpen()) return messages.showsMessage() ? 'message' : 'messages';
       const screens = { airtimes, titleSearch, savedSearches: savedSearchPage, keybindings, favoritesSetup, channelList, guide, miniGuide, reactions: sendReactions, infoPanel };
       return Object.keys(screens).find(name => screens[name].isOpen()) || 'watching';
@@ -2324,8 +2329,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     function textScreenInUse() {
       if ([programView, airtimes, quickMenu].some(screen => screen.isOpen())) return null;
       if (favoriteListsSetup.isNaming()) return favoriteListsSetup;
-      if (keywordSearch.isOpen() && !keywordSearch.showsResults()) return keywordSearch;
-      return titleSearch.isOpen() ? titleSearch : null;
+      return [keywordSearch, actorSearch].find(screen => screen.isOpen() && !screen.showsResults()) || (titleSearch.isOpen() ? titleSearch : null);
     }
     const BROWSER_NAVIGATION_KEYS = ['BrowserBack', 'BrowserForward'];
     function blockKey(event) {
@@ -2388,8 +2392,9 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         if (once || UP_DOWN_AND_PAGES.includes(name)) movies.key(name);
         return;
       }
-      if (keywordSearch.showsResults()) {
-        if (once || UP_DOWN_AND_PAGES.includes(name)) keywordSearch.key(name);
+      const searchResults = [keywordSearch, actorSearch].find(screen => screen.showsResults());
+      if (searchResults) {
+        if (once || UP_DOWN_AND_PAGES.includes(name)) searchResults.key(name);
         return;
       }
       if (textScreen) {
@@ -2459,22 +2464,22 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return;
       }
       const LISTINGS = { favoritesSetup, channelList, guide, miniGuide };
-      const SCREENS = { ...LISTINGS, favoriteListsSetup, favoriteList: favoriteListsSetup, nameList: favoriteListsSetup, deleteList: favoriteListsSetup, quickMenu, reactions: sendReactions, infoPanel, airtimes, movies, movieGenres: movies, titleSearch, keywordSearch, keywordResults: keywordSearch, savedSearches: savedSearchPage, messages, message: messages, keybindings,
+      const SCREENS = { ...LISTINGS, favoriteListsSetup, favoriteList: favoriteListsSetup, nameList: favoriteListsSetup, deleteList: favoriteListsSetup, quickMenu, reactions: sendReactions, infoPanel, airtimes, movies, movieGenres: movies, titleSearch, keywordSearch, keywordResults: keywordSearch, actorSearch, actorResults: actorSearch, savedSearches: savedSearchPage, messages, message: messages, keybindings,
         program: programView, marathon: programView, series: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
       const current = currentScreen();
       if (name === 'Escape' && LISTINGS[current] && canTypeChannel() && channelInput.key(name)) return;
       if (SCREENS[current]) SCREENS[current].key(name, name);
     }
     const frontScreen = () => (reminders.isOpen() ? (reminders.isNotice() ? 'reminderNotice' : 'reminderChoice') : keyList.isOpen() ? 'keyList' : currentScreen());
-    const PAGED_SCREENS = { guide, channelList, titleSearch, keywordResults: keywordSearch, savedSearches: savedSearchPage, messages, message: messages, airtimes, movies, movieGenres: movies, favoritesSetup, keybindings, series: programView, marathon: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
+    const PAGED_SCREENS = { guide, channelList, titleSearch, keywordResults: keywordSearch, actorSearch, actorResults: actorSearch, savedSearches: savedSearchPage, messages, message: messages, airtimes, movies, movieGenres: movies, favoritesSetup, keybindings, series: programView, marathon: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
     // The wheel. These screens have no page keys, or ones that move the highlight.
     function turnPage(direction) {
-      const OWN_PAGES = { menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu, channelList, titleSearch, keywordResults: keywordSearch, airtimes, movies, movieGenres: movies, favoritesSetup, series: programView };
+      const OWN_PAGES = { menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu, channelList, titleSearch, keywordResults: keywordSearch, actorSearch, actorResults: actorSearch, airtimes, movies, movieGenres: movies, favoritesSetup, series: programView };
       const screen = OWN_PAGES[currentScreen()];
       if (screen) screen.turnPage(direction);
       else pressKey(direction > 0 ? 'PageDown' : 'PageUp');
     }
-    const isOverPicture = () => ![guide, mainMenu, programView, airtimes, movies, titleSearch, keywordSearch, savedSearchPage, messages, channelList, favoritesSetup, favoriteListsSetup, keybindings].some(screen => screen.isOpen());
+    const isOverPicture = () => ![guide, mainMenu, programView, airtimes, movies, titleSearch, keywordSearch, actorSearch, savedSearchPage, messages, channelList, favoritesSetup, favoriteListsSetup, keybindings].some(screen => screen.isOpen());
     const touchBar = startCableTouchBar({
       currentScreen: frontScreen, isOverPicture,
       hasPages: () => { const screen = PAGED_SCREENS[currentScreen()]; return !!screen && screen.hasPages(); },
@@ -3019,40 +3024,117 @@ html.delve-cablebox-new-message ${CLOCK}::after {
   }
 
   // ---------------------------------------------------------------------------
-  // Cable box Keyword Search (from the Search Menu): letters to type and Search Now, then a page with every showing in the next
-  // 14 days whose title or description has words starting with the typed ones. It shares Title Search's look (64).
+  // Cable box Keyword Search (from the Search Menu): the programs of the next 14 days whose title or description has words starting
+  // with the typed ones, each once, after Search Now. Its pages are in 145.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableKeywordSearch({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, savedSearches, showInfo }) {
-    const REFRESH_MS = 15000, AHEAD_MS = cableListingsAheadMs(), RESULT_ROWS = 7, DESCRIPTIONS_WAIT_MS = 15000;
+  function startCableKeywordSearch(shared) {
+    const { schedule, visibleChannels } = shared;
+    const FACTS_WAIT_MS = 15000;
+    const TIPS = ['Enter a partial word (ex.: AMER) for more results.', 'Enter a complete word (ex.: AMERICAN) or multiple words for fewer results.'];
+    const KEYWORD_CSS = `
+.delve-cablebox-keyword-now { padding: calc(var(--u) * 1.6) var(--search-right) 0 calc(var(--u) * 3.2); min-width: 0; }
+.delve-cablebox-keyword-button--off { color: color-mix(in srgb, currentColor, transparent 60%); text-shadow: none; }
+.delve-cablebox-keyword-tips { margin-top: calc(var(--u) * 1.6); }
+.delve-cablebox-keyword-tips > div:first-child { text-align: center; }
+.delve-cablebox-keyword-tips > div:not(:first-child) { padding-left: 0.8em; text-indent: -0.8em; }
+`;
+    const node = (tag, className, ...content) => {
+      const element = document.createElement(tag);
+      element.className = className;
+      element.append(...content);
+      return element;
+    };
+
+    const typedWords = text => cablePlainWords(text).trim().split(' ').filter(Boolean);
+    const searchableWords = (title, description) => ' ' + cablePlainWords(title + ' ' + description);
+    const wordsByProgram = new Map();   // programKey() -> words
+    const programKey = (channel, program) => channel.id + '\n' + cableProgramKey(program);
+    // Titles and descriptions of the programs not read yet.
+    const load = () => Promise.all(visibleChannels().map(async channel => {
+      const unread = cableUnlockedPrograms(schedule, channel).filter(program => !wordsByProgram.has(programKey(channel, program)));
+      const facts = unread.length ? await cableWithinTime(schedule.programFacts(channel, unread), FACTS_WAIT_MS).catch(() => null) : null;
+      if (facts) unread.forEach(program => wordsByProgram.set(programKey(channel, program), searchableWords(program.title, facts.get(cableProgramKey(program)).description)));
+    }));
+    function find(text) {
+      const wanted = typedWords(text).map(word => ' ' + word);
+      return visibleChannels().flatMap(channel => {
+        const seen = new Set();
+        return cableUnlockedPrograms(schedule, channel).flatMap(program => {
+          const key = programKey(channel, program);
+          if (seen.has(key)) return [];
+          seen.add(key);
+          const words = wordsByProgram.get(key) || searchableWords(program.title, '');
+          return wanted.every(word => words.includes(word)) ? [{ channel, program }] : [];
+        });
+      });
+    }
+
+    // Search Now and the Search Tips.
+    function createSide({ text, render, showResults, focus }) {
+      const style = document.createElement('style');
+      style.textContent = KEYWORD_CSS;
+      root.appendChild(style);
+      const searchNow = () => { if (typedWords(text()).length) showResults(); };
+      const button = cableMouseTarget(node('div', 'delve-cablebox-keyword-button', cablePathIcon(cableMagnifierPath()), 'Search Now'), { point: () => { focus(); render(); } });
+      return {
+        element: node('div', 'delve-cablebox-keyword-now', button,
+          node('div', 'delve-cablebox-keyword-tips', node('div', '', 'Search Tips:'), ...TIPS.map(tip => node('div', '', '\u2022 ' + tip)))),
+        canFocus: () => true, focusAfterResults: 'text',
+        draw(isOn) {
+          button.classList.toggle('delve-cablebox-keyword-button--on', isOn);
+          button.classList.toggle('delve-cablebox-keyword-button--off', !typedWords(text()).length);
+        },
+        key: name => { if (name === 'Enter') searchNow(); },
+        enterFromText: searchNow, textHint: () => [['Search Now', [{ always: 'Enter' }]]],
+        info: () => ({ slot: 'Enter a word, then select Search Now.', desc: '' }),
+        textChanged() {}, open() {}, refresh() {}, turnPage() {}, hasPages: () => false, hasMore: () => false,
+      };
+    }
+    return createCableSearchPages(shared, {
+      className: 'delve-cablebox-keyword', heading: 'Keyword Search', label: 'Keyword', savedKind: 'keyword', textLength: cableSearchLength(),
+      createSide, resultsFor: text => text, load, find,
+    });
+  }
+  // The channel's programs of the next 14 days, without those Parental Control locks.
+  function cableUnlockedPrograms(schedule, channel) {
+    const now = Date.now();
+    return schedule.programs(channel.id, now, now + cableListingsAheadMs()).filter(({ title }) => title !== cableLockedTitle());
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box search pages, shared by Keyword Search (144) and Actor/Director Search (146): a page to type on, with letters to pick, and a
+  // results page with Go Back, Sort Results and Save Search. They have Title Search's look (64).
+  // 14-cablebox.js returns before this file runs; its searches call these hoisted functions, so nothing here may sit outside them.
+  // ---------------------------------------------------------------------------
+  function cableSearchRowCount() { return 7; }
+  // search: { className, heading, label, savedKind, textLength, createSide, resultsFor, load, find }. load reads what find needs; find gives the
+  // matching showings [{ channel, program }], of which each program's first is listed; resultsFor names what they are for. createSide gives the typing page's right side:
+  // { element, canFocus, draw(isOn), key(name), enterFromText, textChanged, textHint, info, focusAfterResults, hasPages, hasMore, turnPage, open, refresh }.
+  function createCableSearchPages({ keyLines, schedule, seriesTitles, marksOf, savedSearches, showInfo }, search) {
+    const REFRESH_MS = 15000, RESULT_ROWS = cableSearchRowCount();
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const DELETE = 'Delete', SPACE = 'Space';
     const KEYS = [[DELETE, SPACE], ...['ABCDEF', 'GHIJKL', 'MNOPQR', 'STUVWX', 'YZ1234', '567890'].map(letters => [...letters])];
     const LETTERS_PER_WIDE_KEY = 3;
-    const TIPS = ['Enter a partial word (ex.: AMER) for more results.', 'Enter a complete word (ex.: AMERICAN) or multiple words for fewer results.'];
     const SORTS = { title: (a, b) => a.sortKey.localeCompare(b.sortKey) || a.program.start - b.program.start, date: (a, b) => a.program.start - b.program.start };
     const BUTTONS = [
       { name: 'Go Back', press: () => goBack() },
       { name: 'Sort Results', press: () => sortResults() },
       { name: 'Save Search', press: () => saveSearch() },
     ];
-    const KEYWORD_CSS = `
-.delve-cablebox-keyword .delve-cablebox-search-heads > span { border-left-color: transparent; }
-.delve-cablebox-keyword .delve-cablebox-search-heads > span:last-child { display: flex; justify-content: space-between; padding-right: var(--search-right); }
-.delve-cablebox-keyword .delve-cablebox-search-keys { grid-template-columns: 1fr 1fr; }
-.delve-cablebox-keyword .delve-cablebox-search-result { justify-content: space-between; gap: calc(var(--u) * 2); padding-right: var(--search-right); }
-.delve-cablebox-keyword .delve-cablebox-search-result > span:last-child { flex: none; }
-.delve-cablebox-keyword-now { padding: calc(var(--u) * 1.6) var(--search-right) 0 calc(var(--u) * 3.2); min-width: 0; }
+    const STYLE_ID = 'delve-cablebox-search-pages-style';
+    const PAGES_CSS = `
+.delve-cablebox-search-pages .delve-cablebox-search-heads > span { border-left-color: transparent; }
+.delve-cablebox-search-pages .delve-cablebox-search-heads > span:last-child { display: flex; justify-content: space-between; padding-right: var(--search-right); }
+.delve-cablebox-search-pages .delve-cablebox-search-keys { grid-template-columns: 1fr 1fr; }
+.delve-cablebox-search-pages .delve-cablebox-search-result { justify-content: space-between; gap: calc(var(--u) * 2); padding-right: var(--search-right); }
+.delve-cablebox-search-pages .delve-cablebox-search-result > span:last-child { flex: none; }
 .delve-cablebox-keyword-button {
   padding: calc(var(--u) * 0.28) calc(var(--u) * 1); text-align: center; white-space: nowrap; background: var(--cb-button);
   border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px;
 }
 .delve-cablebox-keyword-button > svg { width: 1em; height: 1em; margin-right: 0.4em; vertical-align: -0.12em; }
 .delve-cablebox-keyword-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
-.delve-cablebox-keyword-button--off { color: color-mix(in srgb, currentColor, transparent 60%); text-shadow: none; }
-.delve-cablebox-keyword-tips { margin-top: calc(var(--u) * 1.6); }
-.delve-cablebox-keyword-tips > div:first-child { text-align: center; }
-.delve-cablebox-keyword-tips > div:not(:first-child) { padding-left: 0.8em; text-indent: -0.8em; }
 .delve-cablebox-keyword-buttons { display: grid; align-content: start; gap: calc(var(--u) * 1.4); padding: calc(var(--u) * 1.4) calc(var(--u) * 0.8); }
 .delve-cablebox-keyword-buttons > .delve-cablebox-keyword-button { padding-inline: 0; font-size: 0.85em; }
 `;
@@ -3067,9 +3149,12 @@ html.delve-cablebox-new-message ${CLOCK}::after {
     function ensureScreen() {
       if (screen || !document.body) return screen;
       addCableSearchStyle();
-      const style = document.createElement('style');
-      style.textContent = KEYWORD_CSS;
-      root.appendChild(style);
+      if (!document.getElementById(STYLE_ID)) {
+        const style = document.createElement('style');
+        style.id = STYLE_ID;
+        style.textContent = PAGES_CSS;
+        root.appendChild(style);
+      }
       parts = {
         clock: node('span', 'delve-cablebox-search-clock'),
         title: node('div', 'delve-cablebox-search-info-title'),
@@ -3080,7 +3165,6 @@ html.delve-cablebox-new-message ${CLOCK}::after {
         count: node('span', 'delve-cablebox-keyword-count'),
         sort: node('span', 'delve-cablebox-keyword-sort'),
         text: cableMouseTarget(node('div', 'delve-cablebox-search-text'), { press: () => { if (!showsResults) { focus = 'text'; render(); } } }),
-        now: cableMouseTarget(node('div', 'delve-cablebox-keyword-button', cablePathIcon(cableMagnifierPath()), 'Search Now'), { point: () => { focus = 'now'; render(); } }),
         results: node('div', 'delve-cablebox-search-results'),
         more: node('div', 'delve-cablebox-search-more'),
         keyLine: node('div', 'delve-cablebox-key-line'),
@@ -3098,13 +3182,11 @@ html.delve-cablebox-new-message ${CLOCK}::after {
       parts.letters = node('div', 'delve-cablebox-search-letters', ...letterRows.flat().map(keyElement));
       parts.buttons = node('div', 'delve-cablebox-keyword-buttons', ...BUTTONS.map(({ name }, index) =>
         cableMouseTarget(node('div', 'delve-cablebox-keyword-button', name), { point: () => { focus = 'buttons'; button = index; render(); } })));
-      parts.tips = node('div', 'delve-cablebox-keyword-now', parts.now,
-        node('div', 'delve-cablebox-keyword-tips', node('div', '', 'Search Tips:'), ...TIPS.map(tip => node('div', '', '\u2022 ' + tip))));
       parts.entry = node('div', 'delve-cablebox-search-entry');
       parts.body = node('div', 'delve-cablebox-search-body', parts.entry);
-      screen = node('div', 'delve-cablebox-search delve-cablebox-keyword',
+      screen = node('div', 'delve-cablebox-search delve-cablebox-search-pages ' + search.className,
         node('div', 'delve-cablebox-search-bar', node('span', 'delve-cablebox-search-name', 'Spelunkr'),
-          node('span', 'delve-cablebox-search-heading', cablePathIcon(cableMagnifierPath()), 'Keyword Search'), parts.clock, logo),
+          node('span', 'delve-cablebox-search-heading', cablePathIcon(cableMagnifierPath()), search.heading), parts.clock, logo),
         node('div', 'delve-cablebox-search-info', parts.title, parts.channel, parts.slot, parts.icons.element, parts.desc),
         node('div', 'delve-cablebox-search-heads', node('div', ''), node('span', ''), node('span', '', parts.count, parts.sort)),
         parts.body, parts.more);
@@ -3112,44 +3194,27 @@ html.delve-cablebox-new-message ${CLOCK}::after {
       return screen;
     }
 
-    let text = '', focus = 'text';   // or 'letters' and 'now'; on the results page 'results' and 'buttons'
+    let text = '', focus = 'text';   // or 'letters' and 'side'; on the results page 'results' and 'buttons'
     let keyRow = 1, keyColumn = 0;
     let showsResults = false, isFromSavedSearch = false, isSearching = false, searchCount = 0;
     let results = [], sort = 'title', button = 0, resultIndex = 0, firstShown = 0;
     let notice = '';   // after Save Search, until the next key
 
-    const typedWords = () => cablePlainWords(text).trim().split(' ').filter(Boolean);
-    const searchableWords = (title, description) => ' ' + cablePlainWords(title + ' ' + description);
-    const wordsByProgram = new Map();
-    const programKey = (channel, program) => channel.id + '\n' + cableProgramKey(program);
-    const upcoming = channel => {
-      const now = Date.now();
-      return schedule.programs(channel.id, now, now + AHEAD_MS).filter(({ title }) => title !== cableLockedTitle());
-    };
-    // Descriptions of the programs not read yet.
-    const readWords = () => Promise.all(visibleChannels().map(async channel => {
-      const unread = upcoming(channel).filter(program => !wordsByProgram.has(programKey(channel, program)));
-      const descriptions = unread.length ? await cableWithinTime(schedule.programDescriptions(channel, unread), DESCRIPTIONS_WAIT_MS).catch(() => null) : null;
-      if (descriptions) unread.forEach(program => wordsByProgram.set(programKey(channel, program), searchableWords(program.title, descriptions.get(cableProgramKey(program)))));
-    }));
-    function findResults() {
-      const wanted = typedWords().map(word => ' ' + word);
-      results = visibleChannels().flatMap(channel => {
-        const matches = new Map();
-        const isMatch = program => {
-          const key = programKey(channel, program);
-          if (!matches.has(key)) {
-            const words = wordsByProgram.get(key) || searchableWords(program.title, '');
-            matches.set(key, wanted.every(word => words.includes(word)));
-          }
-          return matches.get(key);
-        };
-        return upcoming(channel).filter(isMatch).map(program => ({ channel, program, title: program.title, sortKey: cableTitleSortKey(program.title) }));
-      }).sort(SORTS[sort]);
+    const side = search.createSide({ text: () => text, render, showResults, focus: () => { focus = 'side'; } });
+    const programOf = ({ program }) => cableProgramKey(program);
+    function eachProgramOnce(showings) {
+      const firstShowings = new Map();
+      for (const showing of showings) {
+        const known = firstShowings.get(programOf(showing));
+        if (!known || showing.program.start < known.program.start) firstShowings.set(programOf(showing), showing);
+      }
+      return [...firstShowings.values()];
     }
-    async function searchNow() {
-      if (!typedWords().length) return;
-      const search = ++searchCount;
+    function findResults() {
+      results = eachProgramOnce(search.find(text)).map(entry => ({ ...entry, title: entry.program.title, sortKey: cableTitleSortKey(entry.program.title) })).sort(SORTS[sort]);
+    }
+    async function showResults() {
+      const thisSearch = ++searchCount;
       showsResults = isSearching = true;
       results = [];
       sort = 'title';
@@ -3157,26 +3222,26 @@ html.delve-cablebox-new-message ${CLOCK}::after {
       button = resultIndex = firstShown = 0;
       render();
       await schedule.load();
-      await readWords();
-      if (search !== searchCount) return;
+      await search.load();
+      if (thisSearch !== searchCount) return;
       isSearching = false;
       findResults();
       if (!results.length) focus = 'buttons';
       render();
     }
-    // New listings, or time passing: the highlighted showing stays highlighted while it is listed.
+    // New listings, or time passing: the highlighted program stays highlighted while it is listed.
     async function refresh() {
       if (!isOpen()) return;
       if (showsResults && !isSearching) {
-        const search = searchCount;
-        await readWords();
-        if (search !== searchCount || !isOpen()) return;
+        const thisSearch = searchCount;
+        await search.load();
+        if (thisSearch !== searchCount || !isOpen()) return;
         const highlighted = results[resultIndex];
         findResults();
-        const index = highlighted ? results.findIndex(({ channel, program }) => channel.id === highlighted.channel.id && program.start === highlighted.program.start) : 0;
+        const index = highlighted ? results.findIndex(result => programOf(result) === programOf(highlighted)) : 0;
         highlightResult(index === -1 ? resultIndex : index);
         if (!results.length) focus = 'buttons';
-      }
+      } else if (!showsResults) side.refresh();
       render();
     }
     function highlightResult(index) {
@@ -3189,10 +3254,11 @@ html.delve-cablebox-new-message ${CLOCK}::after {
       const details = entry && schedule.programDetails(entry.channel, entry.program, render);
       parts.icons.show(details, entry ? marksOf(entry.channel, entry.program) : {});
       const series = entry && seriesTitles.shown(entry.channel, entry.title, render);
-      parts.title.textContent = entry ? series.title : 'Keyword: ' + text;
+      const info = showsResults ? { slot: notice, desc: '' } : side.info(isTyping());
+      parts.title.textContent = entry ? series.title : search.label + ': ' + (showsResults ? search.resultsFor(text) : text);
       parts.channel.textContent = entry ? cableChannelNumber(entry.channel) + ' ' + entry.channel.name : '';
-      parts.slot.textContent = entry ? cableTimeSlot(entry.program.start, entry.program.end) : showsResults ? notice : 'Enter a word, then select Search Now.';
-      parts.desc.textContent = details ? cableDescription(series.lead, details) : '';
+      parts.slot.textContent = entry ? cableTimeSlot(entry.program.start, entry.program.end) : info.slot;
+      parts.desc.textContent = details ? cableDescription(series.lead, details) : entry ? '' : info.desc;
     }
     const airing = ({ start }) => cableDateAfterTime(start).trim() || cableClockTime(new Date(start));
     function renderResults() {
@@ -3212,27 +3278,27 @@ html.delve-cablebox-new-message ${CLOCK}::after {
       const highlightedKey = focus === 'letters' ? KEYS[keyRow][keyColumn] : null;
       parts.entry.querySelectorAll('.delve-cablebox-search-key').forEach(element =>
         element.classList.toggle('delve-cablebox-search-key--on', element.dataset.key === highlightedKey));
-      parts.now.classList.toggle('delve-cablebox-keyword-button--on', focus === 'now');
-      parts.now.classList.toggle('delve-cablebox-keyword-button--off', !typedWords().length);
+      side.draw(focus === 'side');
       parts.count.textContent = parts.sort.textContent = '';
     }
     // In the text box the letter keys type.
     function drawKeyLine() {
-      const typing = isTyping(), hasMore = showsResults && firstShown + RESULT_ROWS < results.length;
-      const hints = typing ? [['Search Now', [{ always: 'Enter' }]]] : [['Move', ['up', 'left', 'down', 'right']], ['Select', ['select'], 'left']];
+      const typing = isTyping(), hasMore = showsResults ? firstShown + RESULT_ROWS < results.length : side.hasMore();
+      const hints = typing ? side.textHint() : [['Move', ['up', 'left', 'down', 'right']], ['Select', ['select'], 'left']];
       keyLines.draw(parts.keyLine, { hints, escape: typing ? 'Letters' : 'Back', hasPages: hasPages(), showsAllKeys: !typing });
       const moreArrow = () => cableMouseTarget(cableMoreIcon('M0 0h22.7L11.35 10.7z'), { press: () => turnPage(1) });
       parts.more.replaceChildren(...(hasMore ? [moreArrow()] : []), parts.keyLine);
     }
     function render() {
       if (!isOpen()) return;
+      if (focus === 'side' && !side.canFocus()) focus = 'letters';   // its names are gone
       parts.clock.textContent = cableTimeNow();
       parts.text.classList.toggle('delve-cablebox-search-text--on', isTyping());
       parts.text.replaceChildren(node('span', '', text), ...(isTyping() ? [node('span', 'delve-cablebox-search-cursor', '_')] : []));
       const left = showsResults ? [parts.text, parts.buttons] : [parts.text, parts.wideKeys, parts.letters];
       if (parts.entry.childElementCount !== left.length) {
         parts.entry.replaceChildren(...left);
-        parts.body.replaceChildren(parts.entry, showsResults ? parts.results : parts.tips);
+        parts.body.replaceChildren(parts.entry, showsResults ? parts.results : side.element);
       }
       parts.text.scrollLeft = parts.text.scrollWidth;   // a long entry shows its end
       if (showsResults) renderResults();
@@ -3241,23 +3307,24 @@ html.delve-cablebox-new-message ${CLOCK}::after {
       drawKeyLine();
     }
 
-    // With a saved keyword, straight to its results.
-    function open(savedKeyword = '') {
+    // With a saved search's text; when that opens on its results, Esc there closes the page.
+    function open(savedText = '', { opensResults = false } = {}) {
       if (!ensureScreen()) return;
       document.body.appendChild(screen);   // over the Saved Search page
       root.classList.add('delve-cablebox-search-open');
       screen.hidden = false;
-      text = savedKeyword;
-      isFromSavedSearch = !!savedKeyword;
+      text = savedText;
+      isFromSavedSearch = opensResults;
       showsResults = false;
       focus = 'text';
       keyRow = 1;
       keyColumn = 0;
       notice = '';
+      side.open();
       render();
       clearInterval(refreshTimer);
       refreshTimer = setInterval(refresh, REFRESH_MS);
-      if (savedKeyword) searchNow();
+      if (opensResults) showResults();
     }
     function close() {
       clearInterval(refreshTimer);
@@ -3268,14 +3335,14 @@ html.delve-cablebox-new-message ${CLOCK}::after {
     }
     const isOpen = () => !!screen && !screen.hidden;
     const isTyping = () => focus === 'text';
-    const hasPages = () => showsResults && results.length > RESULT_ROWS;
+    const hasPages = () => (showsResults ? results.length > RESULT_ROWS : side.hasPages());
 
-    // From the results to the typed word, or to the Saved Search page they were opened from.
+    // From the results to the typing page, or to the Saved Search page they were opened from.
     function goBack() {
       if (!showsResults || isFromSavedSearch) { close(); return; }
       searchCount++;
       showsResults = false;
-      focus = 'text';
+      focus = side.focusAfterResults;
     }
     function sortResults() {
       if (isSearching) return;
@@ -3284,10 +3351,13 @@ html.delve-cablebox-new-message ${CLOCK}::after {
       resultIndex = firstShown = 0;
     }
     function saveSearch() {
-      notice = savedSearches.save(text.trim(), 'keyword') ? 'Search saved.' : 'Your list of saved searches is full.';
+      notice = savedSearches.save(text.trim(), search.savedKind) ? 'Search saved.' : 'Your list of saved searches is full.';
     }
 
-    const setText = changed => { text = changed.slice(0, cableSearchLength()); };
+    function setText(changed) {
+      text = changed.slice(0, search.textLength);
+      side.textChanged();
+    }
     function press(name) {
       if (name === DELETE) setText(text.slice(0, -1));
       else setText(text + (name === SPACE ? ' ' : name));
@@ -3312,27 +3382,28 @@ html.delve-cablebox-new-message ${CLOCK}::after {
       ArrowUp: () => { if (keyRow === 0) focus = 'text'; else moveToRow(keyRow - 1); },
       ArrowDown: () => moveToRow(Math.min(KEYS.length - 1, keyRow + 1)),
       ArrowLeft: () => { keyColumn = Math.max(0, keyColumn - 1); },
-      ArrowRight: () => { if (keyColumn + 1 < KEYS[keyRow].length) keyColumn++; else focus = 'now'; },
+      ArrowRight: () => { if (keyColumn + 1 < KEYS[keyRow].length) keyColumn++; else if (side.canFocus()) focus = 'side'; },
     };
     // In the text box the keyboard types, so Enter and Down keep their own meaning there whatever the menu keys are.
     function keyInText(name, pressedKey) {
       if (pressedKey.length === 1) type(pressedKey);
-      else if (pressedKey === 'Enter') searchNow();
+      else if (pressedKey === 'Enter') side.enterFromText();
       else if (pressedKey === 'ArrowDown' || name === 'ArrowDown' || name === 'Escape') focus = 'letters';
     }
     function keyInEntry(name, pressedKey) {
       if (pressedKey === 'Backspace') press(DELETE);
       else if (isTyping()) keyInText(name, pressedKey);
       else if (name === 'Escape') goBack();
-      else if (name === 'Enter' && focus === 'now') searchNow();
+      else if (focus === 'side' && name === 'ArrowLeft') focus = 'letters';
+      else if (focus === 'side') side.key(name);
       else if (name === 'Enter') press(KEYS[keyRow][keyColumn]);
-      else if (focus === 'now' && name === 'ArrowLeft') focus = 'letters';
       else if (focus === 'letters' && name in LETTER_MOVES) LETTER_MOVES[name]();
     }
 
     // Another page of results, with the highlight on the same row.
     function turnPage(direction) {
       if (!hasPages()) return;
+      if (!showsResults) { side.turnPage(direction); render(); return; }
       const row = resultIndex - firstShown;
       firstShown = Math.max(0, Math.min(firstShown + direction * RESULT_ROWS, results.length - RESULT_ROWS));
       highlightResult(firstShown + row);
@@ -3360,6 +3431,136 @@ html.delve-cablebox-new-message ${CLOCK}::after {
     }
     schedule.onUpdate(refresh);
     return { open, close, isOpen, isTyping, showsResults: () => isOpen() && showsResults, hasPages, turnPage, key, render };
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box Actor/Director Search (from the Search Menu): the people in the programs of the next 14 days whose last name starts
+  // with the typed letters, last name first; Select on one lists their programs, each once. Its pages are in 145.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // ---------------------------------------------------------------------------
+  function startCableActorSearch(shared) {
+    const { schedule, visibleChannels } = shared;
+    const NAME_LENGTH = 25, FACTS_WAIT_MS = 15000, ROWS = cableSearchRowCount();
+    let people = new Map();   // key -> { key, name, words, showings: [{ channel, program }] }
+    let chosen = null, isLoading = false;
+
+    const factsByChannel = new Map();   // channel ID -> schedule.programFacts()
+    const load = async () => {
+      await Promise.all(visibleChannels().map(async channel => {
+        const known = factsByChannel.get(channel.id) || new Map();
+        const unread = cableUnlockedPrograms(schedule, channel).filter(program => !known.has(cableProgramKey(program)));
+        const facts = unread.length ? await cableWithinTime(schedule.programFacts(channel, unread), FACTS_WAIT_MS).catch(() => null) : null;
+        if (facts) factsByChannel.set(channel.id, new Map([...known, ...facts]));
+      }));
+      readPeople();
+    };
+    function readPeople() {
+      people = new Map();
+      for (const channel of visibleChannels()) {
+        const facts = factsByChannel.get(channel.id);
+        if (!facts) continue;
+        for (const program of cableUnlockedPrograms(schedule, channel)) {
+          const { names } = facts.get(cableProgramKey(program)) || { names: [] };
+          names.forEach(name => addShowing(name, { channel, program }));
+        }
+      }
+    }
+    function addShowing(fullName, showing) {
+      const name = cableLastNameFirst(fullName), key = cablePlainWords(name).trim();
+      if (!key) return;
+      if (!people.has(key)) people.set(key, { key, name, words: key + ' ', showings: [] });
+      people.get(key).showings.push(showing);
+    }
+    const find = () => (people.has(chosen.key) ? people.get(chosen.key).showings : []);
+
+    // The matching names.
+    function createSide({ text, render, showResults, focus }) {
+      const element = document.createElement('div');
+      element.className = 'delve-cablebox-search-results';
+      let names = [], selected = 0, firstShown = 0;
+      function highlight(index) {
+        selected = Math.max(0, Math.min(names.length - 1, index));
+        firstShown = Math.max(selected - ROWS + 1, Math.min(firstShown, selected));
+      }
+      function findNames() {
+        const wanted = cablePlainWords(text()).trimStart();
+        names = wanted ? [...people.values()].filter(({ words }) => words.startsWith(wanted)).sort((a, b) => a.words.localeCompare(b.words)) : [];
+      }
+      function textChanged() {
+        findNames();
+        selected = firstShown = 0;
+      }
+      // New listings, or time passing: the highlighted name stays highlighted while it is listed.
+      async function refresh() {
+        await load();
+        isLoading = false;
+        const highlighted = names[selected];
+        findNames();
+        const index = highlighted ? names.findIndex(({ key }) => key === highlighted.key) : 0;
+        highlight(index === -1 ? selected : index);
+        render();
+      }
+      function open() {
+        isLoading = true;
+        textChanged();
+        schedule.load().then(refresh);
+      }
+      function showPrograms() {
+        if (!names[selected]) return;
+        chosen = names[selected];
+        showResults();
+      }
+      function row({ name }, index, isOn) {
+        const line = document.createElement('div'), label = document.createElement('span');
+        line.className = 'delve-cablebox-search-result' + (isOn ? ' delve-cablebox-search-result--on' : '');
+        label.textContent = name;
+        line.append(label);
+        return cableMouseTarget(line, { point: () => { highlight(index); focus(); render(); }, highlightsFirst: true });
+      }
+      function draw(isOn) {
+        const rows = names.slice(firstShown, firstShown + ROWS).map((person, offset) => row(person, firstShown + offset, isOn && firstShown + offset === selected));
+        if (!rows.length && text().trim()) {
+          const none = document.createElement('div');
+          none.className = 'delve-cablebox-search-none';
+          none.textContent = isLoading ? 'Searching...' : 'No names found';
+          rows.push(none);
+        }
+        element.replaceChildren(...rows);
+      }
+      const MOVES = { ArrowUp: -1, ArrowDown: 1, PageUp: -ROWS, PageDown: ROWS };
+      return {
+        element, draw, textChanged, refresh, open, canFocus: () => names.length > 0, focusAfterResults: 'side',
+        key(name) {
+          if (name in MOVES) highlight(selected + MOVES[name]);
+          else if (name === 'Enter') showPrograms();
+        },
+        enterFromText: () => { if (names.length) focus(); },
+        textHint: () => (names.length ? [['Names', [{ always: 'Enter' }]]] : []),
+        info: isTyping => (names.length ? { slot: 'Select an actor/director to see a list of', desc: 'upcoming programs.' } : { slot: isTyping ? 'Type a last name.' : 'Select a letter.', desc: '' }),
+        hasPages: () => names.length > ROWS, hasMore: () => firstShown + ROWS < names.length,
+        // Another page of names, with the highlight on the same row.
+        turnPage(direction) {
+          const offset = selected - firstShown;
+          firstShown = Math.max(0, Math.min(firstShown + direction * ROWS, names.length - ROWS));
+          highlight(firstShown + offset);
+        },
+      };
+    }
+    return createCableSearchPages(shared, {
+      className: 'delve-cablebox-actor', heading: 'Search by Actor/Director', label: 'Search by Actor/Director', savedKind: 'person', textLength: NAME_LENGTH,
+      createSide, resultsFor: () => chosen.name, load, find,
+    });
+  }
+  // "Lon Chaney Jr." -> "Chaney, Lon Jr."; "Dick Van Dyke" -> "Van Dyke, Dick". A single name or a group stays as it is.
+  function cableLastNameFirst(fullName) {
+    const [, name, suffix = ''] = /^(.+?)(?:,? ((?:Jr|Sr)\.?|I{2,3}|IV|['"(][^'"()]*['")]))?$/.exec(fullName.trim().replace(/\s+/g, ' ')) || [];
+    if (!name || !name.includes(' ') || /^The | and /.test(name)) return fullName.trim();
+    const [, first, last] = /^(.+?) ((?:(?:von|van|der|den|de|del|della|di|da|du|la|le|st\.) )*\S+)$/i.exec(name);
+    return last + ', ' + first + (suffix && ' ' + suffix);
+  }
+  // The people in a program's details, a list of directors taken apart.
+  function cableCreditedNames({ stars, director }) {
+    const directors = typeof director === 'string' ? director.split(/,(?!\s*(?:Jr|Sr)\b)\s*/) : [];
+    return [...new Set([...(Array.isArray(stars) ? stars : []), ...directors].filter(name => typeof name === 'string' && name.trim()).map(name => name.replace(/&apos;/g, "'")))];   // the site's data has a few &apos;
   }
 
   function applyPicture() {
@@ -8853,20 +9054,21 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       })().catch(warnNoDetails);
       return null;
     }
-    // cableProgramKey() -> description of these programs of the channel, or null when they could not be read.
-    async function programDescriptions(channel, programs) {
+    // cableProgramKey() -> { description, names } of these programs of the channel, or null when they could not be read.
+    async function programFacts(channel, programs) {
       const byProgram = new Map();   // under its tape, and under the title alone for the first with that title
       try {
         for (const version of versionsToSearch(channel)) {
           const [manifest, details] = await versionData(version);
           (manifest.items || []).forEach((item, index) => {
-            const { description } = (details.items || [])[index] || {};
+            const detail = (details.items || [])[index] || {};
+            const facts = { description: typeof detail.description === 'string' ? detail.description : '', names: cableCreditedNames(detail) };
             for (const key of [cableProgramKey({ title: item.title, tape: cableProgramTape(item) }), cableProgramKey({ title: item.title })]) {
-              if (!byProgram.has(key)) byProgram.set(key, typeof description === 'string' ? description : '');
+              if (!byProgram.has(key)) byProgram.set(key, facts);
             }
           });
         }
-        return new Map(programs.map(program => [cableProgramKey(program), byProgram.get(cableProgramKey(program)) ?? byProgram.get(cableProgramKey({ title: program.title })) ?? '']));
+        return new Map(programs.map(program => [cableProgramKey(program), byProgram.get(cableProgramKey(program)) ?? byProgram.get(cableProgramKey({ title: program.title })) ?? { description: '', names: [] }]));
       } catch (err) {
         warnNoDetails();
         return null;
@@ -9200,7 +9402,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     }
     // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;
-    return { load, reload, isReady, programs, isLockedAt, upcomingAiring, programDetails, programDescriptions, programNotice, programSeries, movieGenres, isFindingMovies, onUpdate: listener => listeners.push(listener) };
+    return { load, reload, isReady, programs, isLockedAt, upcomingAiring, programDetails, programFacts, programNotice, programSeries, movieGenres, isFindingMovies, onUpdate: listener => listeners.push(listener) };
   }
 
   // ---------------------------------------------------------------------------
@@ -9940,7 +10142,7 @@ ${cableButtonStripCss()}`;
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ keyLines, palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, parentalSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openKeybindings, openTitleSearch, openKeywordSearch, openMovies, openSavedSearches, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, parentalSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openKeybindings, openTitleSearch, openActorSearch, openKeywordSearch, openMovies, openSavedSearches, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
@@ -10042,6 +10244,7 @@ ${cableButtonStripCss()}`;
       search: { heading: 'Search Menu', icon: cableMagnifierPath(), buttons: [
         { name: 'Movies', about: 'View upcoming movies by category.', icon: cableFilmPath(), press: () => openMovies() },
         { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableMagnifierPath(), press: () => openTitleSearch() },
+        { name: 'Actor/Director Search', about: 'Find programs by an actor or director.', icon: cableMagnifierPath(), press: () => openActorSearch() },
         { name: 'Keyword Search', about: 'Find a program by any word in its title or description.', icon: cableMagnifierPath(), press: () => openKeywordSearch() },
         { name: 'Saved Search', about: 'View your saved searches.', icon: cableMagnifierPath(), press: () => openSavedSearches() },
       ] },
@@ -13530,7 +13733,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
     schedule.onUpdate(refresh);
     return { open, close, isOpen, isTyping, hasPages: () => results.length > RESULT_ROWS, turnPage, key, render };
   }
-  // Title Search's look, which Keyword Search (144) shares.
+  // Title Search's look, which the other searches' pages (145) share.
   function addCableSearchStyle() {
     const ID = 'delve-cablebox-search-style';
     if (document.getElementById(ID)) return;
@@ -15422,6 +15625,10 @@ ${cableButtonStripCss()}
         ...PAGES, ['Change / press', 'select', 'left'], ['Clear the key', { always: 'Delete' }], ...GO_BACK] },
       titleSearch: { name: 'Title Search', lines: [['Up / text box', 'up'], ['Down', 'down'], ['Left', 'left'], ['Right / results', 'right'], ...PAGES,
         ['Press / open', 'select', 'left'], ['Information', 'info'], ['Delete a character', { always: 'Backspace' }], ['Go back', ESC, 'right'], QUICK_MENU] },
+      actorSearch: { name: 'Actor/Director Search', lines: [['Up / text box', 'up'], ['Down', 'down'], ['Left', 'left'], ['Right / names', 'right'], ...PAGES, ['Press / open', 'select', 'left'],
+        ['Names while typing', { always: 'Enter' }], ['Delete a character', { always: 'Backspace' }], ['Go back', ESC, 'right'], QUICK_MENU] },
+      actorResults: { name: 'Actor/Director Search', lines: [['Previous result / button', 'up'], ['Next result / button', 'down'], ['Buttons', 'left'], ['Results', 'right'], ...PAGES,
+        ['Open / press', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
       keywordSearch: { name: 'Keyword Search', lines: [['Up / text box', 'up'], ['Down', 'down'], ['Left', 'left'], ['Right / Search Now', 'right'], ['Press', 'select', 'left'],
         ['Search while typing', { always: 'Enter' }], ['Delete a character', { always: 'Backspace' }], ['Go back', ESC, 'right'], QUICK_MENU] },
       keywordResults: { name: 'Keyword Search', lines: [['Previous result / button', 'up'], ['Next result / button', 'down'], ['Buttons', 'left'], ['Results', 'right'], ...PAGES,
@@ -17187,6 +17394,9 @@ ${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(
   ${TOUCH} .delve-cablebox-quick-buttons { gap: calc(var(--cb-u) * 1); }
   ${TOUCH} .delve-cablebox-quick { grid-template-rows: calc(var(--cb-u) * 6.9) calc(var(--cb-u) * 31.5); }
   ${TOUCH} .delve-cablebox-search { --search-columns: 3% 52% 1fr; }
+  /* Its long heading only fits between the name and the clock without the icon. */
+  ${TOUCH} .delve-cablebox-actor .delve-cablebox-search-heading { left: 53.5%; }
+  ${TOUCH} .delve-cablebox-actor .delve-cablebox-search-heading > svg { display: none; }
 }
 `;
   }
@@ -17201,7 +17411,7 @@ ${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(
     const WATCHING = ['menu', 'guide', 'info', 'channelDown', 'channelUp'];
     const SCREENS = {
       watching: WATCHING, infoPanel: WATCHING,
-      guide: LIST, channelList: LIST, titleSearch: LIST, keywordSearch: MENU, keywordResults: LIST, airtimes: LIST, movies: LIST, movieGenres: MENU, series: LIST, marathon: LIST,
+      guide: LIST, channelList: LIST, titleSearch: LIST, keywordSearch: MENU, keywordResults: LIST, actorSearch: MENU, actorResults: LIST, airtimes: LIST, movies: LIST, movieGenres: MENU, series: LIST, marathon: LIST,
       menu: MENU, settings: MENU, settingsWithButton: MENU, favoritesSetup: MENU, favoriteListsSetup: MENU, favoriteList: MENU, savedSearches: MENU, messages: MENU, message: MENU, keybindings: MENU, program: MENU,
     };
     const PLACES = 5;
@@ -18100,22 +18310,24 @@ html.delve-cablebox-touch .delve-cablebox-name {   /* keys a finger can hit */
     };
   }
   // ---------------------------------------------------------------------------
-  // Cable box saved searches: what Save in Title Search (64) and Keyword Search (144) keeps, and the Saved Search page (from the Search Menu) that opens
+  // Cable box saved searches: what Save in Title Search (64), Keyword Search (144) and Actor/Director Search (146) keeps, and the Saved Search page (from the Search Menu) that opens
   // or deletes them, in the look of Favorite Lists Setup (995).
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableSavedSearchLimit() { return 16; }
   function cableSearchLength() { return 40; }
-  // A title search is saved as its text, a keyword search as { keyword }.
-  function cableSavedSearchText(search) { return search && typeof search === 'object' ? search.keyword : search; }
-  function cableIsSameSearch(a, b) { return typeof a === typeof b && cableSavedSearchText(a) === cableSavedSearchText(b); }
+  // A title search is saved as its text, a keyword search as { keyword }, an Actor/Director search as { person }.
+  function cableSavedSearchKind(search) { return !search || typeof search !== 'object' ? 'title' : 'person' in search ? 'person' : 'keyword'; }
+  function cableSavedSearch(text, kind) { return kind === 'title' ? text : { [kind]: text }; }
+  function cableSavedSearchText(search) { return cableSavedSearchKind(search) === 'title' ? search : search[cableSavedSearchKind(search)]; }
+  function cableIsSameSearch(a, b) { return cableSavedSearchKind(a) === cableSavedSearchKind(b) && cableSavedSearchText(a) === cableSavedSearchText(b); }
   function cableValidSavedSearches(saved) {
     if (!Array.isArray(saved)) return [];
     const isValid = search => {
       const text = cableSavedSearchText(search);
       return typeof text === 'string' && !!text.trim() && text.length <= cableSearchLength();
     };
-    return saved.filter(isValid).map(search => (typeof search === 'string' ? search : { keyword: search.keyword }))
+    return saved.filter(isValid).map(search => cableSavedSearch(cableSavedSearchText(search), cableSavedSearchKind(search)))
       .filter((search, index, all) => all.findIndex(other => cableIsSameSearch(other, search)) === index).slice(0, cableSavedSearchLimit());
   }
   function createCableSavedSearches({ savedSetting, keepSetting }) {
@@ -18127,7 +18339,7 @@ html.delve-cablebox-touch .delve-cablebox-name {   /* keys a finger can hit */
     const without = removed => searches.filter(search => !cableIsSameSearch(search, removed));
     // Newest first; false when the list is full.
     function save(text, kind = 'title') {
-      const search = kind === 'keyword' ? { keyword: text } : text;
+      const search = cableSavedSearch(text, kind);
       const others = without(search);
       if (others.length >= cableSavedSearchLimit()) return false;
       keep([search, ...others]);
@@ -18136,7 +18348,8 @@ html.delve-cablebox-touch .delve-cablebox-name {   /* keys a finger can hit */
     return { all: () => searches, save, remove: search => keep(without(search)) };
   }
 
-  function startCableSavedSearchPage({ savedSearches, openTitleSearch, openKeywordSearch }) {
+  function startCableSavedSearchPage({ savedSearches, openSearch }) {
+    const KIND_NAMES = { title: 'Title', keyword: 'Keyword', person: 'Actor/Director' };
     const REFRESH_MS = 15000, ROWS = cableFavoriteListLimit();
     const BUTTONS = {
       back: { label: 'Go back to the previous screen', press: () => close() },
@@ -18144,11 +18357,10 @@ html.delve-cablebox-touch .delve-cablebox-name {   /* keys a finger can hit */
     };
     let page = null, rows = null, button = 'back', refreshTimer = 0;
     const highlighted = () => savedSearches.all()[rows.selected()];
-    const isKeyword = search => typeof search === 'object';
     function kindOf(search) {
       const kind = document.createElement('span');
       kind.className = 'delve-cablebox-saved-kind';
-      kind.textContent = isKeyword(search) ? 'Keyword' : 'Title';
+      kind.textContent = KIND_NAMES[cableSavedSearchKind(search)];
       return kind;
     }
     const buttonNames = () => (highlighted() ? ['back', 'deleteList'] : ['back']);
@@ -18208,7 +18420,7 @@ html.delve-cablebox-touch .delve-cablebox-name {   /* keys a finger can hit */
       } else if ((name === 'ArrowLeft' || name === 'ArrowRight') && !rows.isInRows()) {
         button = names[names.indexOf(button) + (name === 'ArrowRight' ? 1 : -1)] || button;
       } else if (name === 'Enter') {
-        if (rows.isInRows()) (isKeyword(highlighted()) ? openKeywordSearch : openTitleSearch)(cableSavedSearchText(highlighted()));
+        if (rows.isInRows()) openSearch(cableSavedSearchKind(highlighted()), cableSavedSearchText(highlighted()));
         else BUTTONS[button].press();
         return;
       }

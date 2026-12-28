@@ -1,20 +1,22 @@
   // ---------------------------------------------------------------------------
-  // Cable box saved searches: what Save in Title Search (64) and Keyword Search (144) keeps, and the Saved Search page (from the Search Menu) that opens
+  // Cable box saved searches: what Save in Title Search (64), Keyword Search (144) and Actor/Director Search (146) keeps, and the Saved Search page (from the Search Menu) that opens
   // or deletes them, in the look of Favorite Lists Setup (995).
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableSavedSearchLimit() { return 16; }
   function cableSearchLength() { return 40; }
-  // A title search is saved as its text, a keyword search as { keyword }.
-  function cableSavedSearchText(search) { return search && typeof search === 'object' ? search.keyword : search; }
-  function cableIsSameSearch(a, b) { return typeof a === typeof b && cableSavedSearchText(a) === cableSavedSearchText(b); }
+  // A title search is saved as its text, a keyword search as { keyword }, an Actor/Director search as { person }.
+  function cableSavedSearchKind(search) { return !search || typeof search !== 'object' ? 'title' : 'person' in search ? 'person' : 'keyword'; }
+  function cableSavedSearch(text, kind) { return kind === 'title' ? text : { [kind]: text }; }
+  function cableSavedSearchText(search) { return cableSavedSearchKind(search) === 'title' ? search : search[cableSavedSearchKind(search)]; }
+  function cableIsSameSearch(a, b) { return cableSavedSearchKind(a) === cableSavedSearchKind(b) && cableSavedSearchText(a) === cableSavedSearchText(b); }
   function cableValidSavedSearches(saved) {
     if (!Array.isArray(saved)) return [];
     const isValid = search => {
       const text = cableSavedSearchText(search);
       return typeof text === 'string' && !!text.trim() && text.length <= cableSearchLength();
     };
-    return saved.filter(isValid).map(search => (typeof search === 'string' ? search : { keyword: search.keyword }))
+    return saved.filter(isValid).map(search => cableSavedSearch(cableSavedSearchText(search), cableSavedSearchKind(search)))
       .filter((search, index, all) => all.findIndex(other => cableIsSameSearch(other, search)) === index).slice(0, cableSavedSearchLimit());
   }
   function createCableSavedSearches({ savedSetting, keepSetting }) {
@@ -26,7 +28,7 @@
     const without = removed => searches.filter(search => !cableIsSameSearch(search, removed));
     // Newest first; false when the list is full.
     function save(text, kind = 'title') {
-      const search = kind === 'keyword' ? { keyword: text } : text;
+      const search = cableSavedSearch(text, kind);
       const others = without(search);
       if (others.length >= cableSavedSearchLimit()) return false;
       keep([search, ...others]);
@@ -35,7 +37,8 @@
     return { all: () => searches, save, remove: search => keep(without(search)) };
   }
 
-  function startCableSavedSearchPage({ savedSearches, openTitleSearch, openKeywordSearch }) {
+  function startCableSavedSearchPage({ savedSearches, openSearch }) {
+    const KIND_NAMES = { title: 'Title', keyword: 'Keyword', person: 'Actor/Director' };
     const REFRESH_MS = 15000, ROWS = cableFavoriteListLimit();
     const BUTTONS = {
       back: { label: 'Go back to the previous screen', press: () => close() },
@@ -43,11 +46,10 @@
     };
     let page = null, rows = null, button = 'back', refreshTimer = 0;
     const highlighted = () => savedSearches.all()[rows.selected()];
-    const isKeyword = search => typeof search === 'object';
     function kindOf(search) {
       const kind = document.createElement('span');
       kind.className = 'delve-cablebox-saved-kind';
-      kind.textContent = isKeyword(search) ? 'Keyword' : 'Title';
+      kind.textContent = KIND_NAMES[cableSavedSearchKind(search)];
       return kind;
     }
     const buttonNames = () => (highlighted() ? ['back', 'deleteList'] : ['back']);
@@ -107,7 +109,7 @@
       } else if ((name === 'ArrowLeft' || name === 'ArrowRight') && !rows.isInRows()) {
         button = names[names.indexOf(button) + (name === 'ArrowRight' ? 1 : -1)] || button;
       } else if (name === 'Enter') {
-        if (rows.isInRows()) (isKeyword(highlighted()) ? openKeywordSearch : openTitleSearch)(cableSavedSearchText(highlighted()));
+        if (rows.isInRows()) openSearch(cableSavedSearchKind(highlighted()), cableSavedSearchText(highlighted()));
         else BUTTONS[button].press();
         return;
       }

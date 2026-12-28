@@ -284,7 +284,7 @@
     schedule.onUpdate(refresh);
     return { open, close, isOpen, isTyping, hasPages: () => results.length > RESULT_ROWS, turnPage, key, render };
   }
-  // Title Search's look, which Keyword Search (144) shares.
+  // Title Search's look, which the other searches' pages (145) share.
   function addCableSearchStyle() {
     const ID = 'delve-cablebox-search-style';
     if (document.getElementById(ID)) return;

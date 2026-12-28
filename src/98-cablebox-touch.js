@@ -50,6 +50,9 @@ ${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(
   ${TOUCH} .delve-cablebox-quick-buttons { gap: calc(var(--cb-u) * 1); }
   ${TOUCH} .delve-cablebox-quick { grid-template-rows: calc(var(--cb-u) * 6.9) calc(var(--cb-u) * 31.5); }
   ${TOUCH} .delve-cablebox-search { --search-columns: 3% 52% 1fr; }
+  /* Its long heading only fits between the name and the clock without the icon. */
+  ${TOUCH} .delve-cablebox-actor .delve-cablebox-search-heading { left: 53.5%; }
+  ${TOUCH} .delve-cablebox-actor .delve-cablebox-search-heading > svg { display: none; }
 }
 `;
   }
@@ -64,7 +67,7 @@ ${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(
     const WATCHING = ['menu', 'guide', 'info', 'channelDown', 'channelUp'];
     const SCREENS = {
       watching: WATCHING, infoPanel: WATCHING,
-      guide: LIST, channelList: LIST, titleSearch: LIST, keywordSearch: MENU, keywordResults: LIST, airtimes: LIST, movies: LIST, movieGenres: MENU, series: LIST, marathon: LIST,
+      guide: LIST, channelList: LIST, titleSearch: LIST, keywordSearch: MENU, keywordResults: LIST, actorSearch: MENU, actorResults: LIST, airtimes: LIST, movies: LIST, movieGenres: MENU, series: LIST, marathon: LIST,
       menu: MENU, settings: MENU, settingsWithButton: MENU, favoritesSetup: MENU, favoriteListsSetup: MENU, favoriteList: MENU, savedSearches: MENU, messages: MENU, message: MENU, keybindings: MENU, program: MENU,
     };
     const PLACES = 5;

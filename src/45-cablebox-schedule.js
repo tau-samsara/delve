@@ -111,20 +111,21 @@
       })().catch(warnNoDetails);
       return null;
     }
-    // cableProgramKey() -> description of these programs of the channel, or null when they could not be read.
-    async function programDescriptions(channel, programs) {
+    // cableProgramKey() -> { description, names } of these programs of the channel, or null when they could not be read.
+    async function programFacts(channel, programs) {
       const byProgram = new Map();   // under its tape, and under the title alone for the first with that title
       try {
         for (const version of versionsToSearch(channel)) {
           const [manifest, details] = await versionData(version);
           (manifest.items || []).forEach((item, index) => {
-            const { description } = (details.items || [])[index] || {};
+            const detail = (details.items || [])[index] || {};
+            const facts = { description: typeof detail.description === 'string' ? detail.description : '', names: cableCreditedNames(detail) };
             for (const key of [cableProgramKey({ title: item.title, tape: cableProgramTape(item) }), cableProgramKey({ title: item.title })]) {
-              if (!byProgram.has(key)) byProgram.set(key, typeof description === 'string' ? description : '');
+              if (!byProgram.has(key)) byProgram.set(key, facts);
             }
           });
         }
-        return new Map(programs.map(program => [cableProgramKey(program), byProgram.get(cableProgramKey(program)) ?? byProgram.get(cableProgramKey({ title: program.title })) ?? '']));
+        return new Map(programs.map(program => [cableProgramKey(program), byProgram.get(cableProgramKey(program)) ?? byProgram.get(cableProgramKey({ title: program.title })) ?? { description: '', names: [] }]));
       } catch (err) {
         warnNoDetails();
         return null;
@@ -458,6 +459,6 @@
     }
     // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;
-    return { load, reload, isReady, programs, isLockedAt, upcomingAiring, programDetails, programDescriptions, programNotice, programSeries, movieGenres, isFindingMovies, onUpdate: listener => listeners.push(listener) };
+    return { load, reload, isReady, programs, isLockedAt, upcomingAiring, programDetails, programFacts, programNotice, programSeries, movieGenres, isFindingMovies, onUpdate: listener => listeners.push(listener) };
   }
 

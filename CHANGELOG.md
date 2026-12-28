@@ -4,6 +4,17 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.34] - 2026-12-28
+
+### Added
+
+- Cable box: Actor/Director Search, on the Search Menu, lists the people whose last name starts with the typed letters. Selecting a name lists that person's programs in the next 14 days, sorted by title or date.
+- Cable box: actor and director searches can be saved. A saved one opens the list of names again.
+
+### Changed
+
+- Cable box: Keyword Search lists each program once, with its current or next showing, instead of every showing.
+
 ## [1.0.33] - 2026-12-28
 
 ### Fixed
