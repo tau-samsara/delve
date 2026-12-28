@@ -177,11 +177,12 @@
       listTab.hidden = !list;
       if (list) listTab.replaceChildren(cablePathIcon(cableFavoriteListingsPath()), list.name);
     }
+    const drawKeys = () => keysText.replaceChildren(...keyLines.drawHint(['More Information', ['banner'], 'middle']));
     function show(channel, channelChanged, favoriteList = null) {
       if (!ensureBanner()) return;
       beforeShow();
       shownChannel = channel;
-      keysText.replaceChildren(...keyLines.drawHint(['More Information', ['banner'], 'middle']));
+      drawKeys();
       showListTab(favoriteList);
       banner.element.hidden = false;
       clearTimeout(hideTimer);
@@ -212,6 +213,6 @@
       showListTab(favoriteList);
       hideTimer = setTimeout(hide, MESSAGE_MS);
     }
-    return { show, hide, isOpen, showsProgram, showInput, showMessage, createBand, fillBand };
+    return { show, hide, isOpen, showsProgram, redrawKeys: () => { if (showsProgram()) drawKeys(); }, showInput, showMessage, createBand, fillBand };
   }
 

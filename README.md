@@ -357,6 +357,30 @@ When a guide or menu screen is left open without a key press or mouse movement, 
 
 **Hide Mouse** in Cable Box Setup is on by default: the mouse pointer hides after 3 seconds without movement and comes back when the mouse moves. Turned off, the pointer always stays visible. It works whether Mouse Input is on or off.
 
+### Cable box gamepad
+
+**Gamepad Input** in Cable Box Setup is off by default. Turned on, a controller works the Cable box while its window is in front. The buttons are named here as on an Xbox controller, and they can't be changed:
+
+| Button | While watching | In the guides and menus |
+|---|---|---|
+| D-pad or left stick | Up and down change the channel, left and right rewind and fast forward | Move |
+| A | Mini-guide | Select |
+| B | Close the banner | Go back |
+| X | Banner, then the information panel | Information |
+| Y | Guide | Switch between the guide and TV Listings By Channel |
+| LB, RB | Last channel, pause or play | Previous and next page |
+| LT, RT | Go to start, go to live | A day earlier, a day later |
+| View | Next favorite | Favorites or all channels |
+| Menu | Quick menu, and again for the Main Menu | The same |
+| Right stick | Up and down change the volume, a click mutes | The same |
+| Left stick click | The key list | The same |
+
+- After a gamepad button, the key lines and the key list name the gamepad's buttons. A key or a click brings the keyboard's back.
+- Holding the D-pad or a stick repeats, as holding a key does.
+- A button wakes the screen saver or the site's sleep screens and does nothing else.
+- Channel numbers can't be typed, and Hold Level, Subtitles and Send Reactions stay on the keyboard.
+- The controller needs the browser's standard button layout. One without it is ignored, with a message in the browser console.
+
 ### Cable box reminders
 
 The information page of a program that has not started has a bell button that sets a reminder. A bell among a program's icons shows that it has one, and pressing the button again removes it. The button opens a box; up and down pick a choice, and Select takes it:

@@ -95,6 +95,11 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       return true;
     }
 
+    // A gamepad button isn't a key the site hears, so it gets one that does nothing else.
+    function wake() {
+      ['keydown', 'keyup'].forEach(type => document.dispatchEvent(new KeyboardEvent(type, { key: 'Shift', bubbles: true, cancelable: true })));
+    }
+
     // The Cable box keeps input from the site, so its four-hour wait is restarted with a wheel event, which does nothing else there.
     function countAsActivity(event) {
       if (['keydown', 'pointerdown', 'wheel'].includes(event.type)) window.dispatchEvent(new Event('wheel'));
@@ -106,6 +111,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       choose: index => { chosen = CHOICES[index]; setSiteTimer(); },
       minutesLeft: () => (running && running === chosen ? Math.max(1, Math.ceil((endsAt - Date.now()) / 60000)) : 0),
       isAsleep,
+      wake,
       takesInput,
       countAsActivity,
     };

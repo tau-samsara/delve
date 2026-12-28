@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.41
+// @version      1.0.42
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -104,6 +104,7 @@
     cableBoxComments: false,   // viewers' comments over the Cable box's picture
     cableBoxReactions: false,
     cableBoxMouse: false,   // the mouse controls the Cable box
+    cableBoxGamepad: false,   // so does a gamepad
     cableBoxMuted: false,
     cableBoxHideMouse: true,   // the Cable box hides a still mouse pointer
     cableBoxStartupChannel: '',   // the channel id the Cable box opens on, '' for the last one
@@ -373,6 +374,7 @@
         if (typeof parsed.cableBoxComments === 'boolean') out.cableBoxComments = parsed.cableBoxComments;
         if (typeof parsed.cableBoxReactions === 'boolean') out.cableBoxReactions = parsed.cableBoxReactions;
         if (typeof parsed.cableBoxMouse === 'boolean') out.cableBoxMouse = parsed.cableBoxMouse;
+        if (typeof parsed.cableBoxGamepad === 'boolean') out.cableBoxGamepad = parsed.cableBoxGamepad;
         if (typeof parsed.cableBoxMuted === 'boolean') out.cableBoxMuted = parsed.cableBoxMuted;
         if (typeof parsed.cableBoxHideMouse === 'boolean') out.cableBoxHideMouse = parsed.cableBoxHideMouse;
         if (typeof parsed.cableBoxStartupChannel === 'string') out.cableBoxStartupChannel = parsed.cableBoxStartupChannel;
@@ -1981,7 +1983,13 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const favorites = createCableFavorites({ savedSetting, keepSetting });
     const seriesTitles = createCableSeriesTitles({ schedule, isOn: () => guideSetup.usesSeriesTitles() });
     const mouseInput = startCableMouseInput({ keptKey, keepSetting, hideMouseChanged: () => showCursor() });
-    const keyLines = createCableKeyLines({ keys, mouseInput, openKeyList: () => keyList.open() });
+    const [mouseInputSetting, hideMouseSetting] = mouseInput.settings;
+    const gamepad = startCableGamepad({
+      keptKey, keepSetting, wakes: gamepadWakes, press: usePress,
+      release: () => videoControls.watchHeldKey({ type: 'keyup' }),
+      inUseChanged: () => { keyLines.redraw(); banner.redrawKeys(); keyList.render(); },
+    });
+    const keyLines = createCableKeyLines({ keys, mouseInput, gamepad, openKeyList: () => keyList.open() });
     const screenTimes = createCableScreenTimes({ keptKey, keepSetting });
     const bannerPosition = startCableBannerPosition({ keptKey, keepSetting });
     const channelEntry = createCableChannelEntry({ keptKey, keepSetting });
@@ -2071,7 +2079,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       changeClock24: on => { showClock24(on); keepSetting('clock24', on); },
       sleepTimer,
       guideSettings: [bannerPosition.setting, screenTimes.bannerSetting, channelEntry.setting, screenTimes.miniGuideSetting, ...reminders.settings, ...guideSetup.settings],
-      commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, mouseSettings: mouseInput.settings, startupSettings: startupChannel.settings, resetSettings: factoryReset.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings, parentalSettings: parentalControl.settings,
+      commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, mouseSettings: [mouseInputSetting, gamepad.setting, hideMouseSetting], startupSettings: startupChannel.settings, resetSettings: factoryReset.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings, parentalSettings: parentalControl.settings,
       screenSaverSettings: screenSaver.settings,
       openTitleSearch: () => titleSearch.open(), openActorSearch: () => actorSearch.open(), openKeywordSearch: () => keywordSearch.open(), openMovies: () => movies.open(), openSavedSearches: () => savedSearchPage.open(), openMessages: () => messages.open(), openWhatsNew: () => whatsNew.open(), openGuide: (goBack, favoritesOnly) => switchTo(guide, { goBack, favoritesOnly }), favorites, openChannelList: () => channelList.open(),
       openFavoriteListsSetup: () => favoriteListsSetup.open(), openKeybindings: () => keybindings.open(),
@@ -2207,7 +2215,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     }
 
     const sendReactions = startCableSendReactions();
-    const keyList = startCableKeyList({ keys, mouseInput, currentScreen, mainMenu });
+    const keyList = startCableKeyList({ keys, mouseInput, gamepad, currentScreen, mainMenu });
     function currentScreen() {
       if (quickMenu.isOpen()) return 'quickMenu';
       if (factoryReset.isOpen()) return 'factoryReset';
@@ -2354,23 +2362,43 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       if (browserShortcut) return;
       event.preventDefault();
       if (event.type !== 'keydown' || isForScreenSaver) return;
-      const once = !event.repeat;
-      const textScreen = textScreenInUse();
-      const typesCharacter = !!textScreen && textScreen.isTyping() && event.key.length === 1;
-      if (reminders.isOpen()) {
-        if (typesCharacter || volume.key(keys.actionFor('Everywhere', event), once)) return;
-        turnSoundOn();
-        if (once) reminders.key(keys.menuKey(event));
+      if (keybindings.isCapturing()) {
+        if (!event.repeat) keybindings.capture(event);
         return;
       }
-      if (keybindings.isCapturing()) {
-        if (once) keybindings.capture(event);
+      usePress({
+        name: keys.menuKey(event), key: event.key, once: !event.repeat, isTypable: true,
+        watchingAction: keys.actionFor('Watching', event), everywhereAction: keys.actionFor('Everywhere', event),
+      });
+    }
+    // True when the gamepad button only woke the site or the screen.
+    function gamepadWakes(once) {
+      if (sleepTimer.isAsleep()) {
+        if (once) sleepTimer.wake();
+        return true;
+      }
+      const keyPress = { type: 'keydown', repeat: !once };
+      sleepTimer.countAsActivity(keyPress);
+      return screenSaver.takesInput(keyPress);
+    }
+    // A key or a gamepad button: its menu name, the key itself, and its actions. A typable one is a character in a text box.
+    function usePress({ name, key, once, isTypable = false, watchingAction: action, everywhereAction: pressedEverywhereAction }) {
+      if (!isTypable) videoControls.watchHeldKey({ type: 'keydown', key });
+      const textScreen = textScreenInUse();
+      const typesCharacter = isTypable && !!textScreen && textScreen.isTyping() && key.length === 1;
+      if (reminders.isOpen()) {
+        if (typesCharacter || volume.key(pressedEverywhereAction, once)) return;
+        turnSoundOn();
+        if (once) reminders.key(name);
+        return;
+      }
+      if (keybindings.isCapturing()) {   // the new key comes from the keyboard
+        if (once && name === 'Escape') keybindings.capture({ key: 'Escape' });
         return;
       }
       if (miniGuide.isOpen()) miniGuide.keepOpen();
-      const name = keys.menuKey(event);
-      const everywhereAction = typesCharacter ? '' : keys.actionFor('Everywhere', event);
-      if (!textScreen && volume.key(everywhereAction, once)) return;
+      const everywhereAction = typesCharacter ? '' : pressedEverywhereAction;
+      if (!(textScreen && isTypable) && volume.key(everywhereAction, once)) return;
       turnSoundOn();
       if (keyList.isOpen()) {
         if (once && (everywhereAction === 'showKeys' || name === 'Escape')) keyList.close();
@@ -2417,11 +2445,11 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return;
       }
       if (textScreen) {
-        if (once || event.key === 'Backspace' || (isMove && !typesCharacter)) textScreen.key(name, event.key);
+        if (once || key === 'Backspace' || (isMove && !typesCharacter)) textScreen.key(name, key);
         return;
       }
       if (favoriteListsSetup.isOpen() && !favoritesSetup.isOpen()) {
-        if (once || UP_DOWN_AND_PAGES.includes(name)) favoriteListsSetup.key(name, event.key);
+        if (once || UP_DOWN_AND_PAGES.includes(name)) favoriteListsSetup.key(name, key);
         return;
       }
       const rowPage = [savedSearchPage, messages].find(screen => screen.isOpen());
@@ -2437,9 +2465,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         if (once || mainMenu.repeats(name)) mainMenu.key(name);
         return;
       }
-      const action = keys.actionFor('Watching', event);
       const wasBannerOpen = banner.isOpen();   // a key drops a typed number and its banner
-      const watchingKey = action === 'miniGuide' ? 'Enter' : event.key;   // the Mini-guide key tunes a typed number too
+      const watchingKey = action === 'miniGuide' ? 'Enter' : key;   // the Mini-guide key tunes a typed number too
       if (once && canTypeChannel() && channelInput.key(openListings() ? name : watchingKey)) return;
       if (favoritesSetup.isOpen()) {
         if (once || UP_DOWN_AND_PAGES.includes(name)) favoritesSetup.key(name);
@@ -2465,7 +2492,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       if (sendReactions.isOpen() && action !== 'react' && sendReactions.key(name, once)) return;
       if (infoPanel.isOpen() && name !== 'Info' && infoPanel.key(name, once)) return;   // the Banner key closes it while watching
       if (once && name === 'Escape') banner.hide();
-      if (videoControls.key(action, event.key, once)) return;
+      if (videoControls.key(action, key, once)) return;
       if (action === 'channelUp' || action === 'channelDown') changeChannel(action === 'channelUp' ? 1 : -1);
       else if (once && action === 'miniGuide' && wasBannerOpen) banner.hide();
       else if (once && WATCHING_ACTIONS[action]) WATCHING_ACTIONS[action]();
@@ -3991,6 +4018,153 @@ html.delve-cablebox.delve-cablebox-unauthorized :is(.stage-video-wrap, .stage-pi
     }
     const setting = { name: 'Factory Reset', about: 'Erase your cable box settings and lists.', pressLabel: 'Reset', press: open };
     return { open, close, isOpen, key, settings: [setting] };
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box gamepad: a controller with the standard button layout works the Cable box like a remote, with the Gamepad Input setting
+  // on and the window in front. While it was used last, the key line (97) and the key list (80) name its buttons.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // ---------------------------------------------------------------------------
+  // Each button's action ids (78) while watching, in the guides and menus, and everywhere; `fixedKey` is a key with no action of its own.
+  function cableGamepadButtons() {
+    return [
+      { label: 'A', index: 0, watching: 'miniGuide', menus: 'select', fixedKey: 'Enter' },
+      { label: 'B', index: 1, fixedKey: 'Escape' },
+      { label: 'X', index: 2, watching: 'banner', menus: 'info' },
+      { label: 'Y', index: 3, watching: 'guide' },
+      { label: 'LB', index: 4, watching: 'lastChannel', menus: 'previousPage' },
+      { label: 'RB', index: 5, watching: 'pause', menus: 'nextPage' },
+      { label: 'LT', index: 6, watching: 'start', menus: 'previousDay' },
+      { label: 'RT', index: 7, watching: 'live', menus: 'nextDay' },
+      { label: 'View', index: 8, watching: 'nextFavorite', menus: 'favorites' },
+      { label: 'Menu', index: 9, everywhere: 'quickMenu' },
+      { label: 'LS Click', index: 10, everywhere: 'showKeys' },
+      { label: 'RS Click', index: 11, everywhere: 'mute' },
+      { label: 'D-pad Up', index: 12, stick: 'left', side: 'up', watching: 'channelUp', menus: 'up' },
+      { label: 'D-pad Down', index: 13, stick: 'left', side: 'down', watching: 'channelDown', menus: 'down' },
+      { label: 'D-pad Left', index: 14, stick: 'left', side: 'left', watching: 'rewind', menus: 'left' },
+      { label: 'D-pad Right', index: 15, stick: 'left', side: 'right', watching: 'forward', menus: 'right' },
+      { label: 'RS Up', stick: 'right', side: 'up', everywhere: 'volumeUp' },
+      { label: 'RS Down', stick: 'right', side: 'down', everywhere: 'volumeDown' },
+    ];
+  }
+  // The button for an action's id or a { always: label } key; '' when only the keyboard has it.
+  function cableGamepadLabel(key) {
+    const FIXED_KEYS = { Esc: 'Escape', Enter: 'Enter' };
+    const button = cableGamepadButtons().find(({ watching, menus, everywhere, fixedKey }) =>
+      (key.always ? !!fixedKey && fixedKey === FIXED_KEYS[key.always] : [watching, menus, everywhere].includes(key)));
+    return button ? button.label : '';
+  }
+  // A key line hint's buttons, the D-pad's kept short.
+  function cableGamepadHintLabels(keys) {
+    const DIRECTIONS = ['up', 'down', 'left', 'right'];
+    if (DIRECTIONS.every(direction => keys.includes(direction))) return ['D-pad'];
+    return keys.map(key => cableGamepadLabel(key).replace('D-pad ', ''));
+  }
+  // The side a stick is pushed to, or ''. A pushed stick lets go nearer the middle, so it can't flicker.
+  function cableStickSide(x, y, isPushed) {
+    const PUSHED = 0.6, LET_GO = 0.4;
+    if (Math.max(Math.abs(x), Math.abs(y)) < (isPushed ? LET_GO : PUSHED)) return '';
+    if (Math.abs(x) > Math.abs(y)) return x < 0 ? 'left' : 'right';
+    return y < 0 ? 'up' : 'down';
+  }
+  // press gets each press as 14 uses it, and again while the button is held; wakes is true when a press only woke the screen.
+  function startCableGamepad({ keptKey, keepSetting, wakes, press, release, inUseChanged }) {
+    const HOLD_DELAY_MS = 450, REPEAT_MS = 100;
+    const TRIGGER_PRESSED = 0.5;
+    const TRIGGERS = [6, 7];
+    const STICK_AXES = { left: [0, 1], right: [2, 3] };
+    const buttons = cableGamepadButtons();
+    const actions = cableKeyActions();
+    let isOn = keptKey('cableBoxGamepad', [{ key: false }, { key: true }]);
+
+    let isInUse = false;
+    function setInUse(inUse) {
+      if (inUse === isInUse) return;
+      isInUse = inUse;
+      inUseChanged();
+    }
+    ['keydown', 'pointerdown'].forEach(type => window.addEventListener(type, event => { if (event.isTrusted) setInUse(false); }, true));
+
+    let warnedLayout = false;
+    function connectedPads() {
+      const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(pad => pad && pad.connected) : [];
+      const standard = pads.filter(pad => pad.mapping === 'standard');
+      if (standard.length < pads.length && !warnedLayout) {
+        warnedLayout = true;
+        console.warn('[delve] a gamepad without the standard button layout; Gamepad Input unavailable for it');
+      }
+      return standard;
+    }
+
+    let held = [], repeating = null;   // { button, at }
+    function isPressed(button, pad) {
+      const own = pad.buttons[button.index];
+      if (own && (TRIGGERS.includes(button.index) ? own.value > TRIGGER_PRESSED : own.pressed)) return true;
+      if (!button.stick) return false;
+      const [x, y] = STICK_AXES[button.stick].map(axis => pad.axes[axis] || 0);
+      return cableStickSide(x, y, held.some(({ stick }) => stick === button.stick)) === button.side;
+    }
+    function use(button, once) {
+      const menuAction = actions.find(({ id }) => id === button.menus);
+      const name = menuAction ? menuAction.as : button.fixedKey || '';
+      setInUse(true);
+      if (wakes(once)) {
+        repeating = null;
+        return;
+      }
+      press({ name, key: name, once, watchingAction: button.watching || '', everywhereAction: button.everywhere || '' });
+    }
+    function letGo() {
+      if (held.length) release();
+      held = [];
+      repeating = null;
+    }
+    function readButtons(pads) {
+      const isInFront = document.hasFocus(), now = performance.now();
+      const pressed = buttons.filter(button => pads.some(pad => isPressed(button, pad)));
+      const added = pressed.filter(button => !held.includes(button));
+      if (held.some(button => !pressed.includes(button))) release();
+      held = pressed;
+      if (repeating && (!isInFront || !pressed.includes(repeating.button))) repeating = null;
+      if (!isInFront) return;
+      for (const button of added) {
+        repeating = { button, at: now + HOLD_DELAY_MS };
+        use(button, true);
+      }
+      if (repeating && now >= repeating.at) {
+        repeating.at = now + REPEAT_MS;
+        use(repeating.button, false);
+      }
+    }
+
+    let isReading = false;
+    function read() {
+      const pads = isOn ? connectedPads() : [];
+      isReading = pads.length > 0;
+      if (!isReading) {
+        letGo();
+        setInUse(false);
+        return;
+      }
+      requestAnimationFrame(read);   // first, so an error in a press doesn't end the reading
+      readButtons(pads);
+    }
+    function start() {
+      if (!isOn || isReading) return;
+      isReading = true;
+      requestAnimationFrame(read);
+    }
+    window.addEventListener('gamepadconnected', start);
+    start();
+
+    return {
+      isInUse: () => isInUse,
+      setting: {
+        name: 'Gamepad Input', about: 'Control your cable box with a gamepad.', choices: ['Off', 'On'],
+        get chosen() { return isOn ? 1 : 0; },
+        change: index => { isOn = index === 1; keepSetting('cableBoxGamepad', isOn); start(); },
+      },
+    };
   }
 
   function applyPicture() {
@@ -9333,11 +9507,12 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       listTab.hidden = !list;
       if (list) listTab.replaceChildren(cablePathIcon(cableFavoriteListingsPath()), list.name);
     }
+    const drawKeys = () => keysText.replaceChildren(...keyLines.drawHint(['More Information', ['banner'], 'middle']));
     function show(channel, channelChanged, favoriteList = null) {
       if (!ensureBanner()) return;
       beforeShow();
       shownChannel = channel;
-      keysText.replaceChildren(...keyLines.drawHint(['More Information', ['banner'], 'middle']));
+      drawKeys();
       showListTab(favoriteList);
       banner.element.hidden = false;
       clearTimeout(hideTimer);
@@ -9368,7 +9543,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       showListTab(favoriteList);
       hideTimer = setTimeout(hide, MESSAGE_MS);
     }
-    return { show, hide, isOpen, showsProgram, showInput, showMessage, createBand, fillBand };
+    return { show, hide, isOpen, showsProgram, redrawKeys: () => { if (showsProgram()) drawKeys(); }, showInput, showMessage, createBand, fillBand };
   }
 
   // ---------------------------------------------------------------------------
@@ -14685,6 +14860,11 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       return true;
     }
 
+    // A gamepad button isn't a key the site hears, so it gets one that does nothing else.
+    function wake() {
+      ['keydown', 'keyup'].forEach(type => document.dispatchEvent(new KeyboardEvent(type, { key: 'Shift', bubbles: true, cancelable: true })));
+    }
+
     // The Cable box keeps input from the site, so its four-hour wait is restarted with a wheel event, which does nothing else there.
     function countAsActivity(event) {
       if (['keydown', 'pointerdown', 'wheel'].includes(event.type)) window.dispatchEvent(new Event('wheel'));
@@ -14696,6 +14876,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       choose: index => { chosen = CHOICES[index]; setSiteTimer(); },
       minutesLeft: () => (running && running === chosen ? Math.max(1, Math.ceil((endsAt - Date.now()) / 60000)) : 0),
       isAsleep,
+      wake,
       takesInput,
       countAsActivity,
     };
@@ -16058,7 +16239,7 @@ ${cableButtonStripCss()}
     return { open, close, isOpen, isCapturing, hasPages: () => rows.hasPages(), capture, key };
   }
   // ---------------------------------------------------------------------------
-  // Cable box key list: a box over any screen that lists the keys that work there, as they are set now.
+  // Cable box key list: a box over any screen that lists the keys that work there, as they are set now, or the gamepad's buttons after a gamepad press.
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // Each screen's lines: what a key does, then a key action's id (78) or, for a key that never changes, { always: its label },
@@ -16122,7 +16303,7 @@ ${cableButtonStripCss()}
         ['Open / press', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
     };
   }
-  function startCableKeyList({ keys, mouseInput, currentScreen, mainMenu }) {
+  function startCableKeyList({ keys, mouseInput, gamepad, currentScreen, mainMenu }) {
     const KEY_LIST_CSS = `
 .delve-cablebox-key-list {
   --u: var(--cb-u);
@@ -16149,7 +16330,8 @@ ${cableButtonStripCss()}
     };
     let box = null;
     const isOpen = () => !!box && !box.hidden;
-    const labels = key => (key.always ? key.always : keys.keysOf(key).filter(Boolean).map(cableKeyLabel).join(' or '));
+    const keyboardLabels = key => (key.always ? key.always : keys.keysOf(key).filter(Boolean).map(cableKeyLabel).join(' or '));
+    const labels = key => (gamepad.isInUse() ? cableGamepadLabel(key) : keyboardLabels(key));
 
     function open() {
       if (!box) {
@@ -16160,18 +16342,19 @@ ${cableButtonStripCss()}
         document.body.appendChild(box);
       }
       const { name, lines } = cableScreenKeys({ menuHasPages: mainMenu.hasPages(), isOnMainMenu: mainMenu.isOnFirstPage() })[currentScreen()];
-      const mouseIcons = button => (button && mouseInput.isOn() ? [cableMouseIcon(button)] : []);
+      const mouseIcons = button => (button && mouseInput.isOn() && !gamepad.isInUse() ? [cableMouseIcon(button)] : []);
       const shown = lines.filter(([, key, mouseButton]) => labels(key) || mouseIcons(mouseButton).length);
       const list = node('delve-cablebox-key-list-lines', ...shown.map(([does, key, mouseButton]) =>
         node('delve-cablebox-key-list-line', node('', does), node('delve-cablebox-key-list-keys', labels(key), ...mouseIcons(mouseButton)))));
       list.style.gridTemplateRows = 'repeat(' + Math.ceil(shown.length / 2) + ', auto)';
-      box.replaceChildren(node('delve-cablebox-key-list-name', name + ' Keys'), list, node('delve-cablebox-key-list-close', node('delve-cablebox-key-list-keys', keys.label('showKeys') + ' or Esc', ...mouseIcons('right')), ' - Close'));
+      const closeKeys = gamepad.isInUse() ? cableGamepadLabel('showKeys') + ' or ' + cableGamepadLabel({ always: 'Esc' }) : keys.label('showKeys') + ' or Esc';
+      box.replaceChildren(node('delve-cablebox-key-list-name', name + ' Keys'), list, node('delve-cablebox-key-list-close', node('delve-cablebox-key-list-keys', closeKeys, ...mouseIcons('right')), ' - Close'));
       box.hidden = false;
     }
     function close() {
       if (box) box.hidden = true;
     }
-    return { open, close, isOpen };
+    return { open, close, isOpen, render: () => { if (isOpen()) open(); } };
   }
   // ---------------------------------------------------------------------------
   // Cable box mouse: pointing highlights, a click selects, a right-click goes back, a middle-click opens
@@ -17798,7 +17981,7 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
   }
   // ---------------------------------------------------------------------------
   // Cable box key line: the few most useful keys at the bottom of a screen, drawn as keycaps. With Mouse Input on, a mouse symbol
-  // after a key shows the button that does the same.
+  // after a key shows the button that does the same. After a gamepad press the line names the gamepad's buttons instead.
   // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableKeyLineCss() {
@@ -17846,7 +18029,7 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
     svg.append(path('delve-cablebox-mouse-body', 'M7 1A6 6 0 0 1 13 7V11A6 6 0 0 1 1 11V7A6 6 0 0 1 7 1z'), path('delve-cablebox-mouse-lit', LIT[button]));
     return svg;
   }
-  function createCableKeyLines({ keys, mouseInput, openKeyList }) {
+  function createCableKeyLines({ keys, mouseInput, gamepad, openKeyList }) {
     const style = document.createElement('style');
     style.textContent = cableKeyLineCss();
     document.documentElement.appendChild(style);
@@ -17859,14 +18042,17 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
     };
     // hint: [what it does, its keys, the mouse button that does the same]. A key is an action's id or, when it never changes, { always: its label }.
     function drawHint([does, hintKeys, mouseButton]) {
-      const labels = hintKeys.map(key => key.always || keys.label(key));
-      const mouseIcons = mouseButton && mouseInput.isOn() ? [cableMouseIcon(mouseButton)] : [];
+      const labels = gamepad.isInUse() ? cableGamepadHintLabels(hintKeys) : hintKeys.map(key => key.always || keys.label(key));
+      const mouseIcons = mouseButton && mouseInput.isOn() && !gamepad.isInUse() ? [cableMouseIcon(mouseButton)] : [];
       const hasKeys = labels.length > 0 && labels.every(Boolean);
       if (!hasKeys && !mouseIcons.length) return [];
       return [node('delve-cablebox-key-hint', ...(hasKeys ? labels.map(label => node('delve-cablebox-keycap', label)) : []), ...mouseIcons, node('delve-cablebox-key-does', does))];
     }
+    const redraws = new Map();   // each line's last drawing
     // escape: what Esc does; turnPage: goes to the next page, for the arrow shown when there are more rows.
-    function draw(line, { hints, escape = 'Back', hasPages = false, hasMore = false, turnPage, showsAllKeys = true }) {
+    function draw(line, options) {
+      const { hints, escape = 'Back', hasPages = false, hasMore = false, turnPage, showsAllKeys = true } = options;
+      redraws.set(line, () => draw(line, options));
       const shown = [...hints, ...(hasPages ? [['Page', [], 'wheel']] : []), [escape, [{ always: 'Esc' }], 'right']].flatMap(drawHint);
       const allKeys = showsAllKeys ? drawHint(['All Keys', ['showKeys']]) : [];
       allKeys.forEach(hint => {
@@ -17876,7 +18062,8 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
       line.replaceChildren(...shown, ...allKeys, ...(hasMore ? [cableMouseTarget(cableMoreIcon(), { press: turnPage })] : []));
     }
     // The guides' keys. hintsIfRoom are left out, last first, where the line is too narrow for them.
-    function drawGuideKeys(line, { hints, hintsIfRoom, hasPages }) {
+    function drawGuideKeys(line, options) {
+      const { hints, hintsIfRoom, hasPages } = options;
       const drawWith = count => draw(line, { hints: [['Move', ['up', 'left', 'down', 'right']], ...hints, ...hintsIfRoom.slice(0, count)], escape: 'Close', hasPages });
       const rightOf = element => element.getBoundingClientRect().right;
       function isTooWide() {
@@ -17886,8 +18073,16 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
       let count = hintsIfRoom.length;
       drawWith(count);
       while (count > 0 && isTooWide()) drawWith(--count);
+      redraws.set(line, () => drawGuideKeys(line, options));
     }
-    return { draw, drawGuideKeys, drawHint };
+    // After a change between the keyboard and the gamepad.
+    function redraw() {
+      for (const [line, drawAgain] of [...redraws]) {
+        if (line.isConnected) drawAgain();
+        else redraws.delete(line);
+      }
+    }
+    return { draw, drawGuideKeys, drawHint, redraw };
   }
   // ---------------------------------------------------------------------------
   // Cable box touch: on a device used by finger, a bar of five buttons that change with the screen, in place of the key line;

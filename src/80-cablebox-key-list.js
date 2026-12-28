@@ -1,5 +1,5 @@
   // ---------------------------------------------------------------------------
-  // Cable box key list: a box over any screen that lists the keys that work there, as they are set now.
+  // Cable box key list: a box over any screen that lists the keys that work there, as they are set now, or the gamepad's buttons after a gamepad press.
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // Each screen's lines: what a key does, then a key action's id (78) or, for a key that never changes, { always: its label },
@@ -63,7 +63,7 @@
         ['Open / press', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
     };
   }
-  function startCableKeyList({ keys, mouseInput, currentScreen, mainMenu }) {
+  function startCableKeyList({ keys, mouseInput, gamepad, currentScreen, mainMenu }) {
     const KEY_LIST_CSS = `
 .delve-cablebox-key-list {
   --u: var(--cb-u);
@@ -90,7 +90,8 @@
     };
     let box = null;
     const isOpen = () => !!box && !box.hidden;
-    const labels = key => (key.always ? key.always : keys.keysOf(key).filter(Boolean).map(cableKeyLabel).join(' or '));
+    const keyboardLabels = key => (key.always ? key.always : keys.keysOf(key).filter(Boolean).map(cableKeyLabel).join(' or '));
+    const labels = key => (gamepad.isInUse() ? cableGamepadLabel(key) : keyboardLabels(key));
 
     function open() {
       if (!box) {
@@ -101,16 +102,17 @@
         document.body.appendChild(box);
       }
       const { name, lines } = cableScreenKeys({ menuHasPages: mainMenu.hasPages(), isOnMainMenu: mainMenu.isOnFirstPage() })[currentScreen()];
-      const mouseIcons = button => (button && mouseInput.isOn() ? [cableMouseIcon(button)] : []);
+      const mouseIcons = button => (button && mouseInput.isOn() && !gamepad.isInUse() ? [cableMouseIcon(button)] : []);
       const shown = lines.filter(([, key, mouseButton]) => labels(key) || mouseIcons(mouseButton).length);
       const list = node('delve-cablebox-key-list-lines', ...shown.map(([does, key, mouseButton]) =>
         node('delve-cablebox-key-list-line', node('', does), node('delve-cablebox-key-list-keys', labels(key), ...mouseIcons(mouseButton)))));
       list.style.gridTemplateRows = 'repeat(' + Math.ceil(shown.length / 2) + ', auto)';
-      box.replaceChildren(node('delve-cablebox-key-list-name', name + ' Keys'), list, node('delve-cablebox-key-list-close', node('delve-cablebox-key-list-keys', keys.label('showKeys') + ' or Esc', ...mouseIcons('right')), ' - Close'));
+      const closeKeys = gamepad.isInUse() ? cableGamepadLabel('showKeys') + ' or ' + cableGamepadLabel({ always: 'Esc' }) : keys.label('showKeys') + ' or Esc';
+      box.replaceChildren(node('delve-cablebox-key-list-name', name + ' Keys'), list, node('delve-cablebox-key-list-close', node('delve-cablebox-key-list-keys', closeKeys, ...mouseIcons('right')), ' - Close'));
       box.hidden = false;
     }
     function close() {
       if (box) box.hidden = true;
     }
-    return { open, close, isOpen };
+    return { open, close, isOpen, render: () => { if (isOpen()) open(); } };
   }

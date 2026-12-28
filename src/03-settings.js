@@ -41,6 +41,7 @@
     cableBoxComments: false,   // viewers' comments over the Cable box's picture
     cableBoxReactions: false,
     cableBoxMouse: false,   // the mouse controls the Cable box
+    cableBoxGamepad: false,   // so does a gamepad
     cableBoxMuted: false,
     cableBoxHideMouse: true,   // the Cable box hides a still mouse pointer
     cableBoxStartupChannel: '',   // the channel id the Cable box opens on, '' for the last one
@@ -310,6 +311,7 @@
         if (typeof parsed.cableBoxComments === 'boolean') out.cableBoxComments = parsed.cableBoxComments;
         if (typeof parsed.cableBoxReactions === 'boolean') out.cableBoxReactions = parsed.cableBoxReactions;
         if (typeof parsed.cableBoxMouse === 'boolean') out.cableBoxMouse = parsed.cableBoxMouse;
+        if (typeof parsed.cableBoxGamepad === 'boolean') out.cableBoxGamepad = parsed.cableBoxGamepad;
         if (typeof parsed.cableBoxMuted === 'boolean') out.cableBoxMuted = parsed.cableBoxMuted;
         if (typeof parsed.cableBoxHideMouse === 'boolean') out.cableBoxHideMouse = parsed.cableBoxHideMouse;
         if (typeof parsed.cableBoxStartupChannel === 'string') out.cableBoxStartupChannel = parsed.cableBoxStartupChannel;

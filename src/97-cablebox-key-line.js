@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box key line: the few most useful keys at the bottom of a screen, drawn as keycaps. With Mouse Input on, a mouse symbol
-  // after a key shows the button that does the same.
+  // after a key shows the button that does the same. After a gamepad press the line names the gamepad's buttons instead.
   // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableKeyLineCss() {
@@ -48,7 +48,7 @@
     svg.append(path('delve-cablebox-mouse-body', 'M7 1A6 6 0 0 1 13 7V11A6 6 0 0 1 1 11V7A6 6 0 0 1 7 1z'), path('delve-cablebox-mouse-lit', LIT[button]));
     return svg;
   }
-  function createCableKeyLines({ keys, mouseInput, openKeyList }) {
+  function createCableKeyLines({ keys, mouseInput, gamepad, openKeyList }) {
     const style = document.createElement('style');
     style.textContent = cableKeyLineCss();
     document.documentElement.appendChild(style);
@@ -61,14 +61,17 @@
     };
     // hint: [what it does, its keys, the mouse button that does the same]. A key is an action's id or, when it never changes, { always: its label }.
     function drawHint([does, hintKeys, mouseButton]) {
-      const labels = hintKeys.map(key => key.always || keys.label(key));
-      const mouseIcons = mouseButton && mouseInput.isOn() ? [cableMouseIcon(mouseButton)] : [];
+      const labels = gamepad.isInUse() ? cableGamepadHintLabels(hintKeys) : hintKeys.map(key => key.always || keys.label(key));
+      const mouseIcons = mouseButton && mouseInput.isOn() && !gamepad.isInUse() ? [cableMouseIcon(mouseButton)] : [];
       const hasKeys = labels.length > 0 && labels.every(Boolean);
       if (!hasKeys && !mouseIcons.length) return [];
       return [node('delve-cablebox-key-hint', ...(hasKeys ? labels.map(label => node('delve-cablebox-keycap', label)) : []), ...mouseIcons, node('delve-cablebox-key-does', does))];
     }
+    const redraws = new Map();   // each line's last drawing
     // escape: what Esc does; turnPage: goes to the next page, for the arrow shown when there are more rows.
-    function draw(line, { hints, escape = 'Back', hasPages = false, hasMore = false, turnPage, showsAllKeys = true }) {
+    function draw(line, options) {
+      const { hints, escape = 'Back', hasPages = false, hasMore = false, turnPage, showsAllKeys = true } = options;
+      redraws.set(line, () => draw(line, options));
       const shown = [...hints, ...(hasPages ? [['Page', [], 'wheel']] : []), [escape, [{ always: 'Esc' }], 'right']].flatMap(drawHint);
       const allKeys = showsAllKeys ? drawHint(['All Keys', ['showKeys']]) : [];
       allKeys.forEach(hint => {
@@ -78,7 +81,8 @@
       line.replaceChildren(...shown, ...allKeys, ...(hasMore ? [cableMouseTarget(cableMoreIcon(), { press: turnPage })] : []));
     }
     // The guides' keys. hintsIfRoom are left out, last first, where the line is too narrow for them.
-    function drawGuideKeys(line, { hints, hintsIfRoom, hasPages }) {
+    function drawGuideKeys(line, options) {
+      const { hints, hintsIfRoom, hasPages } = options;
       const drawWith = count => draw(line, { hints: [['Move', ['up', 'left', 'down', 'right']], ...hints, ...hintsIfRoom.slice(0, count)], escape: 'Close', hasPages });
       const rightOf = element => element.getBoundingClientRect().right;
       function isTooWide() {
@@ -88,6 +92,14 @@
       let count = hintsIfRoom.length;
       drawWith(count);
       while (count > 0 && isTooWide()) drawWith(--count);
+      redraws.set(line, () => drawGuideKeys(line, options));
     }
-    return { draw, drawGuideKeys, drawHint };
+    // After a change between the keyboard and the gamepad.
+    function redraw() {
+      for (const [line, drawAgain] of [...redraws]) {
+        if (line.isConnected) drawAgain();
+        else redraws.delete(line);
+      }
+    }
+    return { draw, drawGuideKeys, drawHint, redraw };
   }

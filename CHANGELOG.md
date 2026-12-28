@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.42] - 2026-12-28
+
+### Added
+
+- Cable box: Gamepad Input in Cable Box Setup, off by default, lets a controller work the Cable box while its window is in front. The README lists the buttons.
+- Cable box: after a gamepad button is pressed, the key lines and the key list name the gamepad's buttons. A key or a click brings the keyboard's back.
+
 ## [1.0.41] - 2026-12-28
 
 ### Changed
