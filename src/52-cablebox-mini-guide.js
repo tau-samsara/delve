@@ -4,7 +4,7 @@
   // between all channels and favorites. It closes after Mini-Guide Time without a key. Keys come from 14-cablebox.js.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableMiniGuide({ schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, hasReminder, keyLines, screenTimes, showInfo, isCovered }) {
+  function startCableMiniGuide({ schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, keyLines, screenTimes, showInfo, isCovered }) {
     const ROWS = 2;
     const TICK_MS = 1000;
     const MINI_CSS = `
@@ -21,7 +21,7 @@
     let favoritesOnly = false;
     const listedChannels = () => (favoritesOnly ? visibleChannels().filter(channel => favorites.has(channel.id)) : visibleChannels());
     const noFavorites = () => favoritesOnly && visibleChannels().length > 0 && !listedChannels().length;
-    const rows = createCableGuideRows({ doubleRowCount: ROWS, guideSetup, schedule, seriesTitles, visibleChannels: listedChannels, currentChannelId, favorites, hasReminder, onDetails: render });
+    const rows = createCableGuideRows({ doubleRowCount: ROWS, guideSetup, schedule, seriesTitles, visibleChannels: listedChannels, currentChannelId, favorites, isFavoritesOnly: () => favoritesOnly, startsWithClock: true, onDetails: render });
     let strip = null, keyLine = null, idleSince = 0, tickTimer = 0;
     function ensureStrip() {
       if (strip || !document.body) return strip;

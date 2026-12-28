@@ -4,7 +4,7 @@
   // make their own set.
   // 14-cablebox.js returns before this file runs; the guides call this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function createCableGuideRows({ doubleRowCount, guideSetup, schedule, seriesTitles, visibleChannels, currentChannelId, favorites, hasReminder, onDetails }) {
+  function createCableGuideRows({ doubleRowCount, guideSetup, schedule, seriesTitles, visibleChannels, currentChannelId, favorites, isFavoritesOnly, startsWithClock = false, onDetails }) {
     const COLUMNS = 3;
     const COLUMN_MS = 30 * 60 * 1000;
     const WINDOW_MS = COLUMNS * COLUMN_MS;
@@ -14,7 +14,8 @@
     const ROWS_CSS = `
 .delve-cablebox-guide-times, .delve-cablebox-guide-row { display: grid; grid-template-columns: ${CHANNEL_COLUMN}% 1fr ${END_COLUMN}%; }
 .delve-cablebox-guide-times { align-items: center; background: var(--cb-bar); border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: 1; min-height: 0; }
-.delve-cablebox-guide-day { text-align: center; }
+.delve-cablebox-guide-day { position: relative; text-align: center; white-space: nowrap; }
+.delve-cablebox-guide-list-icon { position: absolute; left: calc(var(--u) * 1); top: 50%; transform: translateY(-50%); width: calc(var(--u) * 4); height: calc(var(--u) * 4); }
 .delve-cablebox-guide-labels { display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); text-align: center; }
 .delve-cablebox-guide-labels > span, .delve-cablebox-guide-arrow {
   position: relative; left: calc((var(--cb-tick-width) + var(--cb-line-width)) / -2);   /* centered on the program lines */
@@ -24,6 +25,13 @@
 .delve-cablebox-guide-arrow::before {
   content: ''; position: absolute; left: calc(var(--u) * 1.1); top: calc(var(--u) * 0.95); width: calc(var(--u) * 1.25); height: calc(var(--u) * 2.3);
   background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+/* Larger than the arrow drawn in it, for the mouse. */
+.delve-cablebox-guide-earlier { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: calc(var(--u) * 3); height: calc(var(--u) * 4.2); }
+.delve-cablebox-guide-earlier[hidden] { display: none; }
+.delve-cablebox-guide-earlier::before {
+  content: ''; position: absolute; right: calc(var(--u) * 1.1); top: calc(var(--u) * 0.95); width: calc(var(--u) * 1.25); height: calc(var(--u) * 2.3);
+  background: currentColor; clip-path: polygon(100% 0, 0 50%, 100% 100%);
 }
 .delve-cablebox-guide-rows {
   display: grid; gap: var(--cb-line-width) 0; padding: var(--cb-line-width) 0; line-height: 1.02; min-height: 0;
@@ -71,7 +79,6 @@
 .delve-cablebox-guide-cell--mature { background: var(--cb-mature); }
 .delve-cablebox-guide-cell--offline { background: var(--cb-offline); color: var(--cb-offline-text); }
 .delve-cablebox-guide-cell--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
-.delve-cablebox-guide-bell { width: 0.8em; height: 0.9em; margin-right: 0.3em; vertical-align: -0.1em; }
 .delve-cablebox-guide-heart { width: 0.75em; height: 0.75em; margin-left: 0.3em; }
 .delve-cablebox-guide-blank { background: var(--cb-bar); margin-bottom: calc(var(--cb-line-width) * -1); }   /* below the last of fewer channels than rows, over the bottom line */
 .delve-cablebox-guide-end { background: var(--cb-program); }
@@ -90,10 +97,13 @@
 
     const parts = {
       day: node('span', 'delve-cablebox-guide-day'),
+      dayText: node('span', 'delve-cablebox-guide-day-text'),
+      earlier: cableMouseTarget(node('span', 'delve-cablebox-guide-earlier'), { press: scrollEarlier }),
       labels: node('div', 'delve-cablebox-guide-labels'),
       rows: node('div', 'delve-cablebox-guide-rows'),
     };
     const times = node('div', 'delve-cablebox-guide-times');
+    parts.day.append(parts.dayText, parts.earlier);
     times.append(parts.day, parts.labels, cableMouseTarget(node('span', 'delve-cablebox-guide-arrow'), { press: scrollLater }));
     function addStyle() {
       if (root.querySelector('.delve-cablebox-guide-rows-style')) return;
@@ -166,6 +176,11 @@
       block.style.width = (((pastEnd ? windowEnd : until) - start) / WINDOW_MS + (pastEnd ? END_SHARE : 0)) * 100 + '%';
       return pastEnd;
     }
+    function listIcon() {
+      const icon = isFavoritesOnly() ? cableHeartMark('') : cablePathIcon(cableListingsPath());
+      icon.setAttribute('class', 'delve-cablebox-guide-list-icon');
+      return icon;
+    }
     let drawnRowCount = 0;
     function fitRowCount() {
       if (drawnRowCount === rowCount()) return;
@@ -184,8 +199,10 @@
       if (focus < Date.now()) focus = Date.now();
       const windowEnd = windowStart + WINDOW_MS;
       const startDay = new Date(windowStart).toDateString();
-      parts.day.textContent = startDay === now.toDateString() ? 'Today' : 'Tomorrow';
+      parts.dayText.textContent = startDay !== now.toDateString() ? 'Tomorrow' : startsWithClock ? cableTimeNow() : 'Today';
+      parts.earlier.hidden = windowStart === firstColumn();
       parts.labels.replaceChildren(...Array.from({ length: COLUMNS }, (_, column) => node('span', '', clockTime(new Date(windowStart + column * COLUMN_MS)))));
+      parts.labels.firstChild.prepend(listIcon());
 
       if (isLoading()) { parts.rows.replaceChildren(); return; }
 
@@ -223,9 +240,7 @@
             cell.classList.toggle('delve-cablebox-guide-cell--marathon', !!shown.shows);
             const notice = shown.shows ? '' : schedule.programNotice(rowChannel, shown.title, onDetails);
             if (notice) cell.classList.add('delve-cablebox-guide-cell--' + notice);
-            const title = node('span', '', shown.shows ? shown.title : seriesTitles.shown(rowChannel, shown.title, onDetails).title);
-            if (hasReminder(rowChannel, shown)) title.prepend(cableBellMark('delve-cablebox-guide-bell'));
-            cell.appendChild(title);
+            cell.appendChild(node('span', '', shown.shows ? shown.title : seriesTitles.shown(rowChannel, shown.title, onDetails).title));
             cableMouseTarget(cell, { point: () => pointAt(offset, shown), highlightsFirst: true });
           }
           if (offset === row && program && shown.start === program.start) cell.classList.add('delve-cablebox-guide-cell--on');
@@ -254,6 +269,13 @@
       if (isLoading() || windowStart + WINDOW_MS >= lastStart()) return;
       windowStart += COLUMN_MS;
       focus = Math.max(focus, windowStart);
+      onDetails();
+    }
+    // The arrow before the times: half an hour earlier.
+    function scrollEarlier() {
+      if (isLoading() || windowStart <= firstColumn()) return;
+      windowStart -= COLUMN_MS;
+      focus = Math.min(focus, windowStart + WINDOW_MS - 1);
       onDetails();
     }
 
@@ -333,6 +355,11 @@
     return { times, list: parts.rows, addStyle, startNow, isLoading, hasPages, render, highlight, refreshChannels, changeList, move, selectedChannel, selectedProgram: programToOpen, isOnChannel: () => onChannel };
   }
 
+  // Listing lines with a clock, on a 24-unit square.
+  function cableListingsPath() {
+    return 'M1 4h20v2.3H1zM1 8.6h10v2.3H1zM1 13.2h8v2.3H1zM1 17.8h9v2.3H1z'
+      + 'M17 8a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM16.2 10.3h1.8v4.7l-3 3-1.3-1.3 2.5-2.5z';
+  }
   // A name wider than its space slides to its end and back, with the timing of the site's own guide.
   function scrollLongCableName(name) {
     const NAME_SCROLL_MS = 4000;

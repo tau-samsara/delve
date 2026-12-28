@@ -4,7 +4,7 @@
   // channel's own screen.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableChannelList({ keyLines, schedule, seriesTitles, visibleChannels, currentChannelId, showInfo }) {
+  function startCableChannelList({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, currentChannelId, showInfo }) {
     const REFRESH_MS = 15000;
     const AHEAD_MS = 24 * 3600 * 1000;
     const ROWS = 6;
@@ -165,8 +165,8 @@ ${cableListRowCss()}.delve-cablebox-list-foot {
       parts.infoChannel.textContent = channel ? cableChannelNumber(channel) + ' ' + channel.name : '';
       renderChannel();
       parts.slot.textContent = program ? cableTimeSlot(program.start, program.end) : '';
-      parts.icons.show(details);
-      parts.desc.textContent = details ? cableYearAndDescription(series.lead, details.year, details.description) : '';
+      parts.icons.show(details, program ? marksOf(channel, program) : {});
+      parts.desc.textContent = details ? cableDescription(series.lead, details) : '';
       parts.rows.replaceChildren(...programs.slice(firstShown, firstShown + ROWS).map((listed, offset) => {
         const row = cableListRow(listed.start, seriesTitles.shown(channel, listed.title, render).title);
         row.classList.toggle('delve-cablebox-list-row--movie', schedule.isMovieTitle(channel, listed.title, render));
@@ -223,7 +223,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot {
       } else if ((name === 'Enter' || name === 'Info') && programs[selected]) showInfo(channel, programs[selected]);
     }
     schedule.onUpdate(refresh);
-    return { open, close, isOpen, highlight: showChannel, shownChannel: () => channel, hasPages: () => programs.length > ROWS, turnPage, key };
+    return { open, close, isOpen, highlight: showChannel, shownChannel: () => channel, hasPages: () => programs.length > ROWS, turnPage, key, render };
   }
   // A start time and a title: a row here and in a marathon's line-up.
   function cableListRowCss() {

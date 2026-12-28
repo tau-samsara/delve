@@ -3,7 +3,7 @@
   // characters to pick with the menu keys, and on the right the matching program titles of the next 24 hours. Select on a title opens its program screen.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableTitleSearch({ keyLines, schedule, seriesTitles, visibleChannels, showInfo }) {
+  function startCableTitleSearch({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, showInfo }) {
     const REFRESH_MS = 15000;
     const AHEAD_MS = 24 * 3600 * 1000;
     const RESULT_ROWS = 7;
@@ -207,7 +207,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     function renderInfo() {
       const entry = focus === 'results' ? results[resultIndex] : null;
       const details = entry && schedule.programDetails(entry.channel, entry.title, render);
-      parts.icons.show(details);
+      parts.icons.show(details, entry ? marksOf(entry.channel, entry.program) : {});
       if (!entry) {
         parts.title.textContent = 'Title: ' + text;
         parts.channel.textContent = '';
@@ -220,7 +220,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       parts.title.textContent = series.title;
       parts.channel.textContent = cableChannelNumber(entry.channel) + ' ' + entry.channel.name;
       parts.slot.textContent = cableTimeSlot(start, end);
-      parts.desc.textContent = details ? cableYearAndDescription(series.lead, details.year, details.description) : '';
+      parts.desc.textContent = details ? cableDescription(series.lead, details) : '';
     }
     function renderResults() {
       const shown = results.slice(firstShown, firstShown + RESULT_ROWS).map((entry, offset) => {
@@ -339,7 +339,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       render();
     }
     schedule.onUpdate(refresh);
-    return { open, close, isOpen, isTyping, hasPages: () => results.length > RESULT_ROWS, turnPage, key };
+    return { open, close, isOpen, isTyping, hasPages: () => results.length > RESULT_ROWS, turnPage, key, render };
   }
   // A filled magnifying glass, on a 24-unit square.
   function cableMagnifierPath() {

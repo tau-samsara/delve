@@ -43,7 +43,7 @@
 `;
     const ICONS = {
       play: 'M6 0l8 5-8 5z', pause: 'M5 0h3.5v10H5zM11.5 0H15v10h-3.5z',
-      rewind: 'M10 0v10L2 5zM18 0v10l-8-5z', forward: 'M2 0l8 5-8 5zM10 0l8 5-8 5z',
+      rewind: 'M10 0v10L2 5zM18 0v10l-8-5z', replay: 'M10.3 1.3A4.3 4.3 0 1 1 6 5.6H7.4A2.9 2.9 0 1 0 10.3 2.7zM10.5 0v4L6.8 2z', forward: 'M2 0l8 5-8 5zM10 0l8 5-8 5z',
     };
     const controlButton = className => document.querySelector('.stage-dvr-bar .' + className);
     const siteVideo = () => document.querySelector('.stage-video');
@@ -180,11 +180,11 @@
     }
     const canSkip = { rewind: () => position() > EDGE_SECONDS, forward: () => !siteStatus('live') };
     // False once there is nowhere further to go.
-    function skip(direction) {
+    function skip(direction, { isHeld = false } = {}) {
       const possible = canSkip[direction]();
       if (possible) {
         press(direction === 'rewind' ? 'dvr-rw-btn' : 'dvr-ff-btn');
-        showSkipIcon(direction);
+        showSkipIcon(direction === 'rewind' && !isHeld ? 'replay' : direction);
       }
       show();
       return possible;
@@ -212,7 +212,7 @@
     function hold(key, direction) {
       const programKey = program.key;
       const skipAgain = () => {
-        if (!readProgram() || program.key !== programKey || !skip(direction)) release();
+        if (!readProgram() || program.key !== programKey || !skip(direction, { isHeld: true })) release();
         else if (held) held.timer = setTimeout(skipAgain, HOLD_SKIP_MS);
       };
       held = { key, timer: setTimeout(skipAgain, HOLD_DELAY_MS) };

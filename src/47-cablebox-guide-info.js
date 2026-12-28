@@ -1,11 +1,11 @@
   // ---------------------------------------------------------------------------
   // Cable box program view (I in the guide): the guide's top bar and picture, the highlighted program's title, time
-  // slot, channel and rating, its whole description, and a strip of action buttons (Back, Other Airtimes, Series Information, Watch while it airs or Reminder before, Favorite, and its links).
+  // slot, channel and rating, its whole description, and a strip of action buttons (Back, Reminder before it starts, Other Airtimes, Series Information, Watch, Favorite, and its links).
   // Opened without a program it is the channel's own screen, with the channel's whole description,
   // its line-up version and a button to its listings. A marathon's screen has its programs to pick from instead of a description.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableProgramView({ keyLines, schedule, seriesTitles, favorites, reminders, watch, openAirtimes, openListings, closed }) {
+  function startCableProgramView({ keyLines, schedule, seriesTitles, favorites, marksOf, reminders, watch, openAirtimes, openListings, closed }) {
     const REFRESH_MS = 15000;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const VIEW_CSS = `
@@ -47,7 +47,7 @@ ${cableSeriesInformationCss()}
 ${cableButtonStripCss()}`;
     let links = {}, hasSeries = false;   // the shown program's
     const ACTIONS = {
-      back: { get label() { return shown.backLabel; }, press: () => leave() },
+      back: { label: 'Go back to the previous screen', press: () => leave() },
       nextPage: { label: 'Next page', press: () => { shown.lineup.turnPage(1); render(); } },
       previousPage: { label: 'Previous page', press: () => { shown.lineup.turnPage(-1); render(); } },
       airtimes: {
@@ -120,18 +120,9 @@ ${cableButtonStripCss()}`;
       document.body.appendChild(view);
       return view;
     }
-    const airing = program => !!program && program.start <= Date.now() && !(program.end <= Date.now());
     const isLater = program => !!program && program.start > Date.now();
     const isLocked = program => !!program && program.title === cableLockedTitle();
-    const buttonNames = () => ['back', ...(shown.lineup && shown.lineup.hasPages() ? ['nextPage', 'previousPage'] : []), ...(shown.program ? [shown.program.start && !isLocked(shown.program) && 'airtimes', hasSeries && 'seriesInfo', airing(shown.program) && 'watch', isLater(shown.program) && !isLocked(shown.program) && 'reminder'] : ['watch', 'listings']), 'favorite', ...Object.keys(links)].filter(Boolean);
-    // The description, then the year, director and stars in brackets.
-    function description(details) {
-      const extras = [];
-      if (details.year) extras.push(details.year);
-      if (details.director) extras.push('Directed by ' + details.director);
-      if (details.stars && details.stars.length) extras.push('with ' + details.stars.join(', '));
-      return [details.description || '', extras.length ? '(' + extras.join(', ') + (extras.length === 1 && details.year ? ')' : '.)') : ''].filter(Boolean).join(' ');
-    }
+    const buttonNames = () => ['back', ...(shown.lineup && shown.lineup.hasPages() ? ['nextPage', 'previousPage'] : []), ...(shown.program ? [isLater(shown.program) && !isLocked(shown.program) && 'reminder', shown.program.start && !isLocked(shown.program) && 'airtimes', hasSeries && 'seriesInfo', 'watch'] : ['watch', 'listings']), 'favorite', ...Object.keys(links)].filter(Boolean);
     function render() {
       if (!shown || !isOpen()) return;
       const { channel, program, lineup } = shown;
@@ -145,14 +136,15 @@ ${cableButtonStripCss()}`;
       parts.title.textContent = series.title;
       const isNextEpisode = showsSeries() && isLater(described);
       parts.slot.textContent = !described ? '' : described.start ? (isNextEpisode ? 'Next: ' : '') + cableTimeSlot(described.start, described.end) : 'Not on in the next 24 hours';
-      parts.icons.show(lineup && !described.start ? null : details);   // no room beside that line
+      if (!described || (lineup && !described.start)) parts.icons.show(null);   // no room beside that line
+      else parts.icons.show(details, marksOf(channel, described));
       const channelText = node('div', 'delve-cablebox-program-channel-text');
       const number = node('div', 'delve-cablebox-program-channel-number');
       number.append(node('span', '', cableChannelNumber(channel)), program ? '' : cableLineupVersion(channel));
       channelText.append(number, node('div', '', channel.name));
       if (lineup) parts.channel.textContent = cableChannelNumber(channel) + ' ' + channel.name;
       else parts.channel.replaceChildren(...[cableChannelIcon(channel, 'delve-cablebox-program-channel-icon'), channelText].filter(Boolean));
-      parts.about.textContent = lineup ? cableYearAndDescription(series.lead, details.year, details.description) : '';
+      parts.about.textContent = lineup ? cableDescription(series.lead, details) : '';
       parts.info.classList.toggle('delve-cablebox-program-info--marathon', !!lineup);
       parts.desc.classList.toggle('delve-cablebox-marathon', !!lineup);
       view.classList.toggle('delve-cablebox-program--series', showsSeries());
@@ -160,14 +152,14 @@ ${cableButtonStripCss()}`;
       parts.keyLine.hidden = !showsSeries();
       parts.more.replaceChildren(...(lineup && lineup.hasMore() ? [cableMoreIcon()] : []));
       if (lineup) parts.desc.replaceChildren(...lineup.draw(render, title => seriesTitles.shown(channel, title, render).title));
-      else parts.desc.textContent = program ? cableLeadAndDescription(series.lead, description(details)) : channel.description;
+      else parts.desc.textContent = program ? cableDescription(series.lead, details, { allStars: true }) : channel.description;
       if (showsSeries()) {
         keyLines.draw(parts.keyLine, { hints: [['Move', ['up', 'down']], ['Open', ['select'], 'left']],
           hasPages: lineup.hasPages(), hasMore: lineup.hasMore(), turnPage: () => turnPage(1) });
         return;
       }
       const names = buttonNames();
-      if (!names.includes(selected)) selected = 'back';   // Watch goes when the program ends
+      if (!names.includes(selected)) selected = 'back';   // Reminder goes when the program starts
       const onButtons = !lineup || !lineup.isInRows();
       parts.buttons.replaceChildren(...names.map(name => {
         const button = node('div', 'delve-cablebox-program-button' + (onButtons && name === selected ? ' delve-cablebox-program-button--on' : ''));
@@ -182,12 +174,12 @@ ${cableButtonStripCss()}`;
     }
     function openSeries(channel, program, goBack) {
       const { episodes } = schedule.programSeries(channel, program.title, render);
-      open(channel, program, { backLabel: 'Go back to the previous screen', goBack, lineup: createCableSeriesLineup({ schedule, channel, title: program.title, episodes }) });
+      open(channel, program, { goBack, lineup: createCableSeriesLineup({ schedule, channel, title: program.title, episodes }) });
     }
     // goBack: opens the screen this one replaced; without it, the screen underneath shows again.
-    function open(channel, program, { backLabel = 'Go back to the guide', goBack = null, button = 'back', lineup = program && program.shows ? createCableMarathonLineup(program) : null } = {}) {
+    function open(channel, program, { goBack = null, button = 'back', lineup = program && program.shows ? createCableMarathonLineup(program) : null } = {}) {
       if (!ensureView()) return;
-      shown = { channel, program, backLabel, goBack, lineup };
+      shown = { channel, program, goBack, lineup };
       selected = button;
       document.body.appendChild(view);   // over the screens already open
       root.classList.add('delve-cablebox-program-open');
@@ -206,9 +198,9 @@ ${cableButtonStripCss()}`;
     }
     // Closes, and returns what opens it again on the same button or row.
     function closeForNow() {
-      const { channel, program, backLabel, goBack, lineup } = shown, button = selected;
+      const { channel, program, goBack, lineup } = shown, button = selected;
       close();
-      return () => open(channel, program, { backLabel, goBack, button, lineup });
+      return () => open(channel, program, { goBack, button, lineup });
     }
     function leave() {
       const { goBack } = shown;
@@ -235,7 +227,7 @@ ${cableButtonStripCss()}`;
         return true;
       }
       if (!lineup.isInRows()) return false;
-      if (name === 'Enter' || name === 'Info') open(channel, lineup.selectedProgram(), { backLabel: lineup.isSeries ? 'Go back to Series Information' : 'Go back to the marathon', goBack: closeForNow() });
+      if (name === 'Enter' || name === 'Info') open(channel, lineup.selectedProgram(), { goBack: closeForNow() });
       return name !== 'Escape';
     }
     // A key while the view is open.
@@ -251,7 +243,7 @@ ${cableButtonStripCss()}`;
     return { open, openSeries, close, isOpen, showsMarathon, showsSeries, hasPages: () => !!shown && !!shown.lineup && shown.lineup.hasPages(), turnPage, key, render };
   }
 
-  // An action button's icon, here and in the information panel (993).
+  // An action button's icon, here, in the information panel (993) and in the reminder boxes (82).
   function cableButtonIcon(name) {
     const SVG = 'http://www.w3.org/2000/svg';
     const ICONS = {   // [tag, attributes] on a 24-unit square
@@ -263,6 +255,8 @@ ${cableButtonStripCss()}`;
       listings: [['path', { d: cableListByChannelPath(), fill: 'currentColor', stroke: 'none' }]],
       watch: [['path', { d: 'M1 12C4.8 7.9 8.3 6.2 12 6.2S19.2 7.9 23 12c-3.8 4.1-7.3 5.8-11 5.8S4.8 16.1 1 12zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z', fill: 'currentColor', 'fill-rule': 'evenodd', stroke: 'none' }]],
       reminder: [['path', { d: cableBellPath(), fill: 'currentColor', stroke: 'none' }]],
+      reminderOptions: [['path', { d: 'M10 1.4A5.5 5.5 0 0 0 9.5 11.4V20.5A2.5 2.5 0 0 0 14.5 20.5V11.4A5.5 5.5 0 0 0 14 1.4V7H10z', transform: 'rotate(45 12 12)', fill: 'currentColor', stroke: 'none' }]],
+      cancel: [['circle', { cx: 12, cy: 12, r: 9 }], ['path', { d: 'M5.6 5.6 18.4 18.4' }]],
       favorite: [['path', { d: cableHeartPath(), fill: 'currentColor' }]],
       ...cableLinkIcons(),
     };
@@ -285,12 +279,12 @@ ${cableButtonStripCss()}`;
   function cableButtonStripCss() {
     return `.delve-cablebox-program-more { position: absolute; left: max(50%, var(--u) * 80); top: calc(var(--u) * 6.15); transform: translate(-50%, -50%); }
 .delve-cablebox-program-actions {
-  position: relative; display: flex; flex-direction: column; gap: calc(var(--u) * 0.5); padding: calc(var(--u) * 1.9) calc(var(--u) * 2.4) 0 var(--cb-text-left);
+  position: relative; min-width: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 0.5); padding: calc(var(--u) * 1.9) calc(var(--u) * 2.4) 0 var(--cb-text-left);
   background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom)); border-top: var(--cb-divider-width) solid var(--cb-divider);
 }
 .delve-cablebox-program-buttons { display: flex; gap: calc(var(--u) * 1.5); }
 .delve-cablebox-program-button {
-  display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: calc(var(--u) * 9.5); height: calc(var(--u) * 8.5);
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; width: calc(var(--u) * 9.5); height: calc(var(--u) * 8.5);
   background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.3) rgb(0 0 0 / 0.55);
 }
 .delve-cablebox-program-button > svg { width: 80%; height: 80%; }

@@ -3,7 +3,7 @@
   // 24 hours, on any channel, six at a time. It opens from the program view (07) and uses its styles.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableAirtimes({ keyLines, schedule, seriesTitles, visibleChannels, showInfo }) {
+  function startCableAirtimes({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, showInfo }) {
     const REFRESH_MS = 15000;
     const AHEAD_MS = 24 * 3600 * 1000;
     const ROWS = cableScrollingRowCount();
@@ -120,8 +120,8 @@
       const series = seriesTitles.shown(channel, program.title, render);
       parts.title.textContent = series.title;
       parts.slot.textContent = slotText(program);
-      parts.icons.show(details);
-      parts.desc.textContent = details ? cableYearAndDescription(series.lead, details.year, details.description) : '';
+      parts.icons.show(details, marksOf(channel, program));
+      parts.desc.textContent = details ? cableDescription(series.lead, details) : '';
       const start = rows.firstShown();
       parts.rows.replaceChildren(...airings.slice(start, start + ROWS).map((airing, offset) => {
         const row = node('div', 'delve-cablebox-airtimes-row');

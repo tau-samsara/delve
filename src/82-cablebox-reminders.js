@@ -1,18 +1,22 @@
   // ---------------------------------------------------------------------------
   // Cable box reminders: set from a program's screen, each one either shows a notice or also changes the channel when the
-  // program starts. They run only while the Cable box is open. Also Cable Box Setup's Reminder Time and Push Notifications.
+  // program starts. They run only while the Cable box is open. Reminder Options gives one its own Start Time. Also Cable Box
+  // Setup's Reminder Time and Push Notifications.
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // How many minutes before a program its notice shows.
   function cableReminderTimes() {
-    return [0, 1, 5, 10, 15].map(minutes => ({ key: minutes, name: minutes ? minutes + (minutes === 1 ? ' Minute' : ' Minutes') + ' Before' : 'At Start' }));
+    return Array.from({ length: 16 }, (_, minutes) => ({ key: minutes, name: minutes ? minutes + (minutes === 1 ? ' Minute' : ' Minutes') + ' Before' : 'At Start' }));
   }
   function cableDefaultReminderTime() { return 1; }
   function cableValidReminders(saved) {
     if (!Array.isArray(saved)) return [];
     return saved.filter(reminder => reminder && typeof reminder.channel === 'string' && typeof reminder.title === 'string'
       && typeof reminder.autoTune === 'boolean' && [reminder.start, reminder.end, reminder.setAt].every(Number.isFinite))
-      .map(({ channel, title, start, end, autoTune, setAt }) => ({ channel, title, start, end, autoTune, setAt }));
+      .map(({ channel, title, start, end, autoTune, setAt, minutesBefore }) => ({
+        channel, title, start, end, autoTune, setAt,
+        ...(cableReminderTimes().some(time => time.key === minutesBefore) && { minutesBefore }),   // without one, Reminder Time applies
+      }));
   }
 
   function startCableReminders({ schedule, savedReminders, keptKey, keepSetting, visibleChannels, currentChannelId, isAsleep, beforeNotice, closeScreens, watch, changed }) {
@@ -28,12 +32,16 @@
   background: linear-gradient(var(--cb-info-light), var(--cb-info-dark)); border: calc(var(--u) * 0.5) solid var(--cb-line);
 }
 .delve-cablebox-reminder[hidden] { display: none; }
-.delve-cablebox-reminder-title { color: var(--cb-highlight); }
-.delve-cablebox-reminder-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 2); margin-top: calc(var(--u) * 2.4); }
-.delve-cablebox-reminder-button {
-  padding: calc(var(--u) * 0.28) 0; background: var(--cb-button); border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px;
+.delve-cablebox-reminder-heading { color: var(--cb-highlight); }
+.delve-cablebox-reminder-choices { display: grid; gap: calc(var(--u) * 0.6); width: max-content; max-width: 100%; margin: calc(var(--u) * 2.4) auto 0; text-align: left; }
+.delve-cablebox-reminder-button { display: flex; align-items: center; gap: calc(var(--u) * 1.6); padding: calc(var(--u) * 0.5) calc(var(--u) * 1.6); border-radius: calc(var(--u) * 1); }
+.delve-cablebox-reminder-button > svg { flex: none; width: 1.3em; height: 1.3em; }
+.delve-cablebox-reminder-setting { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1); padding-bottom: calc(var(--u) * 1); white-space: nowrap; }
+.delve-cablebox-reminder-value {
+  min-width: 10.5em; padding: calc(var(--u) * 0.28) calc(var(--u) * 1.6); text-align: center; background: var(--cb-button); border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px;
 }
-.delve-cablebox-reminder-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
+.delve-cablebox-reminder-arrow--off { visibility: hidden; }
+.delve-cablebox-reminder-row--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 `;
     const minuteOf = ms => Math.floor(ms / MINUTE);
     const isFor = (channelId, title, start) => reminder =>
@@ -50,14 +58,14 @@
     }
     const find = (channel, program) => reminders.find(isFor(channel.id, program.title, program.start));
     const remove = reminder => keepReminders(reminders.filter(other => other !== reminder));
-    function add(channel, program, autoTune) {
+    function add(channel, program, autoTune, ownTime = {}) {
       const end = Number.isFinite(program.end) ? program.end : program.start + UNKNOWN_LENGTH_MS;
       const others = reminders.filter(reminder => reminder !== find(channel, program));
-      keepReminders([...others, { channel: channel.id, title: program.title, start: program.start, end, autoTune, setAt: Date.now() }]);
+      keepReminders([...others, { channel: channel.id, title: program.title, start: program.start, end, autoTune, setAt: Date.now(), ...ownTime }]);
     }
 
-    // The box: the choice when a reminder is set, or the notice of a due one.
-    let box = null, lineText = null, buttons = [], selected = 0, shownNotice = null;
+    // The box: the choices when a reminder is set, its options, or the notice of a due one.
+    let box = null, lineText = null, rows = [], selected = 0, goBack = null, shownNotice = null;
     const isOpen = () => !!box && !box.hidden;
     const isNotice = () => isOpen() && !!shownNotice;
     const node = (className, ...content) => {
@@ -66,24 +74,38 @@
       element.append(...content);
       return element;
     };
-    function markSelected() {
-      box.querySelectorAll('.delve-cablebox-reminder-button').forEach((button, index) =>
-        button.classList.toggle('delve-cablebox-reminder-button--on', index === selected));
+    function select(index) {
+      selected = Math.max(0, Math.min(rows.length - 1, index));
+      rows.forEach(({ highlighted }, row) => highlighted.classList.toggle('delve-cablebox-reminder-row--on', row === selected));
     }
-    function showBox({ above = '', title, below = '', choices }) {
+    const choice = (icon, label, press) => {
+      const element = node('delve-cablebox-reminder-button', cableButtonIcon(icon), node('', label));
+      return { element, highlighted: element, press };
+    };
+    function startTimeRow(chosen, change) {
+      const arrow = (symbol, step) => {
+        const element = node('delve-cablebox-reminder-arrow', symbol), index = chosen + step;
+        element.classList.toggle('delve-cablebox-reminder-arrow--off', !times[index]);
+        return times[index] ? cableMouseTarget(element, { press: () => change(index) }) : element;
+      };
+      const value = node('delve-cablebox-reminder-value', times[chosen].name);
+      const step = direction => { if (times[chosen + direction]) change(chosen + direction); };
+      return { element: node('delve-cablebox-reminder-setting', node('', 'Start Time:'), arrow('\u25c0', -1), value, arrow('\u25b6', 1)), highlighted: value, step };
+    }
+    // previous: what Esc opens again.
+    function showBox({ heading, title, below = '', content, start = 0, previous = null }) {
       if (!box) {
         const style = document.createElement('style');
         style.textContent = REMINDER_CSS;
         root.appendChild(style);
         box = node('delve-cablebox-reminder');
       }
-      buttons = choices;
-      selected = 0;
+      rows = content;
+      goBack = previous;
       lineText = node('delve-cablebox-reminder-line', below);
-      box.replaceChildren(node('', above), node('delve-cablebox-reminder-title', title), lineText,
-        node('delve-cablebox-reminder-buttons', ...choices.map(({ label }, index) =>
-          cableMouseTarget(node('delve-cablebox-reminder-button', label), { point: () => { selected = index; markSelected(); } }))));
-      markSelected();
+      box.replaceChildren(node('delve-cablebox-reminder-heading', heading), node('delve-cablebox-reminder-title', title), lineText,
+        node('delve-cablebox-reminder-choices', ...rows.map(({ element }, index) => cableMouseTarget(element, { point: () => select(index) }))));
+      select(start);
       box.hidden = false;
       document.body.appendChild(box);   // over the screens already open
     }
@@ -94,40 +116,61 @@
     // The program screen's Reminder button: asks which kind, or removes the one already set.
     function toggle(channel, program) {
       const known = find(channel, program);
-      if (known) { remove(known); return; }
-      shownNotice = null;
-      showBox({ above: 'Set a reminder for', title: program.title, choices: [
-        { label: 'Remind Me', press: () => add(channel, program, false) },
-        { label: 'Auto Tune', press: () => add(channel, program, true) },
+      if (known) remove(known);
+      else showChoices(channel, program);
+    }
+    function showChoices(channel, program, start = 0) {
+      showBox({ heading: 'SET A REMINDER', title: program.title, start, content: [
+        choice('reminder', 'Remind', () => add(channel, program, false)),
+        choice('reminderOptions', 'Reminder Options', () => showOptions(channel, program)),
+        choice('watch', 'Auto Tune', () => add(channel, program, true)),
+        choice('cancel', "Don't Set A Reminder", () => {}),
+      ] });
+    }
+    function showOptions(channel, program, chosen = times.findIndex(time => time.key === minutesBefore)) {
+      const REMINDER_OPTIONS_ROW = 1;
+      const ownTime = { minutesBefore: times[chosen].key };
+      showBox({ heading: 'REMINDER OPTIONS', title: program.title, previous: () => showChoices(channel, program, REMINDER_OPTIONS_ROW), content: [
+        startTimeRow(chosen, index => showOptions(channel, program, index)),
+        choice('reminder', 'Remind with these Options', () => add(channel, program, false, ownTime)),
+        choice('watch', 'Auto Tune with these Options', () => add(channel, program, true, ownTime)),
+        choice('cancel', "Don't set up or change anything", () => {}),
       ] });
     }
     function key(name) {
-      if (name === 'ArrowLeft' || name === 'ArrowRight') {
-        selected = name === 'ArrowRight' ? 1 : 0;
-        markSelected();
-      } else if (name === 'Enter' || name === 'Escape') {
-        const notice = shownNotice, { press } = buttons[selected];
+      const { press, step } = rows[selected];
+      if (name === 'ArrowUp' || name === 'ArrowDown') select(selected + (name === 'ArrowDown' ? 1 : -1));
+      else if (step && (name === 'ArrowLeft' || name === 'ArrowRight')) step(name === 'ArrowRight' ? 1 : -1);
+      else if (name === 'Enter' && press) {
         closeBox();
-        if (name === 'Enter') press();
-        else if (notice) remove(notice);
+        press();
+        tick();
+      } else if (name === 'Escape') {
+        const notice = shownNotice, previous = goBack;
+        closeBox();
+        if (notice) remove(notice);
+        else if (previous) previous();
         tick();
       }
     }
 
     const times = cableReminderTimes();
     let minutesBefore = keptKey('cableBoxReminderTime', times, cableDefaultReminderTime());
+    // Programs start partway through a minute; the minutes before count from the time the guides show.
+    const shownStart = start => minuteOf(start) * MINUTE;
     // A reminder set later than its notice was due gets the next shorter time.
-    function noticeTime({ start, setAt }) {
-      const minutes = times.map(time => time.key).filter(before => before <= minutesBefore && start - before * MINUTE > setAt);
-      return start - Math.max(0, ...minutes) * MINUTE;
+    function noticeTime({ start, setAt, minutesBefore: ownTime = minutesBefore }) {
+      const timeBefore = minutes => (minutes ? shownStart(start) - minutes * MINUTE : start);
+      const minutes = times.map(time => time.key).filter(before => before <= ownTime && timeBefore(before) > setAt);
+      return timeBefore(Math.max(0, ...minutes));
     }
     // Auto Tune goes first; of two for the same minute, the one set last.
     const dueReminders = now => reminders
       .filter(reminder => noticeTime(reminder) <= now && reminder.channel !== currentChannelId() && channelOf(reminder))
       .sort((a, b) => b.autoTune - a.autoTune || minuteOf(a.start) - minuteOf(b.start) || reminders.indexOf(b) - reminders.indexOf(a));
     function startsText(reminder) {
-      const minutes = Math.ceil((reminder.start - Date.now()) / MINUTE);
-      const when = minutes > 0 ? 'starts in ' + minutes + (minutes === 1 ? ' minute' : ' minutes') : 'is on now';
+      const now = Date.now(), minutes = Math.max(1, Math.ceil((shownStart(reminder.start) - now) / MINUTE));
+      const when = reminder.start > now ? 'starts in ' + minutes + (minutes === 1 ? ' minute' : ' minutes') : 'is on now';
       return when + ' on ' + channelText(reminder);
     }
     function noticeText(reminder) {
@@ -144,9 +187,9 @@
     }
     function showNotice(reminder) {
       beforeNotice();
-      showBox({ title: titleText(reminder), below: noticeText(reminder), choices: [
-        { label: reminder.autoTune ? 'Watch Now' : 'Watch', press: () => goTo(reminder) },
-        { label: reminder.autoTune ? 'Cancel' : 'Dismiss', press: () => remove(reminder) },
+      showBox({ heading: reminder.autoTune ? 'AUTO TUNE' : 'REMINDER', title: titleText(reminder), below: noticeText(reminder), content: [
+        choice('watch', reminder.autoTune ? 'Watch Now' : 'Watch', () => goTo(reminder)),
+        choice('cancel', reminder.autoTune ? 'Cancel' : 'Dismiss', () => remove(reminder)),
       ] });
       shownNotice = reminder;
     }
@@ -229,7 +272,7 @@
   function cableBellPath() {
     return 'M12 2.2a1.7 1.7 0 0 0-1.7 1.9C7.4 4.9 5.7 7.2 5.7 10v4.9L3.6 17.6V19H20.4V17.6L18.3 14.9V10c0-2.8-1.7-5.1-4.6-5.9A1.7 1.7 0 0 0 12 2.2zM9.3 20.2a2.7 2.7 0 0 0 5.4 0z';
   }
-  // The bell on a program with a reminder in the guides.
+  // The bell in the icon line of a program with a reminder.
   function cableBellMark(className) {
     const SVG = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(SVG, 'svg');

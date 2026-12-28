@@ -48,7 +48,7 @@
     }
     function render() {
       if (!isOpen()) return;
-      const program = banner.fillBand(band, channel);
+      const program = banner.fillBand(band, channel, { allStars: true });
       const isLocked = !!program && program.listedTitle === cableLockedTitle();
       airing = program && !isLocked ? findAiring(program.listedTitle) : null;
       const found = airing && schedule.programSeries(channel, airing.title, render);

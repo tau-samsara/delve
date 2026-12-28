@@ -4,6 +4,27 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.26] - 2026-12-27
+
+### Added
+
+- Cable box: Reminder Options, in the box that sets a reminder, gives one reminder its own Start Time, from At Start to 15 minutes before.
+- Cable box: the guides' time row has a listings icon, or a heart while only favorites are listed, and a left arrow once you have moved ahead.
+- Cable box: a heart, a bell and a lock among a program's icons mark a favorite channel, a reminder and a program locked by Parental Control. The bell is no longer in the guide's rows, and the heart no longer follows the channel's name in the banner.
+
+### Changed
+
+- Cable box: descriptions start with the stars and the year, and end with the director and the program's length.
+- Cable box: a program's screen shows Watch for later programs too; it tunes the program's channel. The reminder button now comes right after Back.
+- Cable box: the boxes for setting a reminder and for a due reminder have a new layout with icons.
+- Cable box: Reminder Time offers every minute up to 15.
+- Cable box: the mini-guide's time row starts with the current time.
+- Cable box: skipping back once shows a round replay arrow.
+
+### Fixed
+
+- Cable box: a reminder no longer shows up to a minute late. Its minutes count from the start time the guide shows.
+
 ## [1.0.25] - 2026-12-27
 
 ### Added

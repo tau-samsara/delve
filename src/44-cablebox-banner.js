@@ -5,7 +5,7 @@
   // Its band of program lines is also the information panel's (993).
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableBanner(schedule, keyLines, favorites, seriesTitles, screenTimes, beforeShow) {
+  function startCableBanner(schedule, keyLines, marksOf, seriesTitles, screenTimes, beforeShow) {
     const MESSAGE_MS = 5000;
     const REFRESH_MS = 250;   // the clock ticks, late program info fills in, and the tape is watched for
     const BANNER_CSS = `
@@ -23,13 +23,10 @@
 }
 .delve-cablebox-banner-title { flex: 1; min-width: 0; color: var(--cb-highlight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .delve-cablebox-banner-channel { flex: none; }
-.delve-cablebox-banner-heart { width: 0.75em; height: 0.75em; margin-left: 0.3em; }
 .delve-cablebox-banner-clock { flex: none; padding-left: calc(var(--u) * 1.3); border-left: calc(var(--u) * 0.3) solid var(--cb-text); line-height: 1.1; }
 .delve-cablebox-banner-body { padding: calc(var(--u) * 0.4) var(--cb-text-left) 0; }
 .delve-cablebox-banner-slot-line { display: flex; align-items: center; justify-content: space-between; min-height: 1.25em; white-space: nowrap; }
 .delve-cablebox-banner-icons { flex: none; }
-.delve-cablebox-banner-lock { height: 1.12em; filter: drop-shadow(var(--cb-text-shadow)); }
-.delve-cablebox-banner-lock[hidden] { display: none; }
 .delve-cablebox-banner-desc {
   margin-top: calc(var(--u) * 1.4); line-height: 1.2; min-height: 2.4em;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
@@ -51,10 +48,8 @@
         clock: node('span', 'delve-cablebox-banner-clock'),
         slot: node('span', 'delve-cablebox-banner-slot'),
         icons: createCableProgramIcons('delve-cablebox-banner-icons'),
-        lock: cableLockIcon('delve-cablebox-banner-lock'),
         desc: node('div', 'delve-cablebox-banner-desc'),
       };
-      band.icons.element.append(band.lock);
       band.element = node('div', 'delve-cablebox-banner',
         node('div', 'delve-cablebox-banner-top', band.title, band.channel, band.clock),
         node('div', 'delve-cablebox-banner-body', node('div', 'delve-cablebox-banner-slot-line', band.slot, band.icons.element), band.desc));
@@ -107,7 +102,7 @@
       const slot = start && end ? cableTimeSlot(start, end) : '';
       const details = schedule.programDetails(channel, title);
       const series = seriesTitles.shown(channel, title);
-      return { listedTitle: title, title: series.title, lead: series.lead, year, slot, description: textOf(info, '.player-info-desc'), details };
+      return { listedTitle: title, title: series.title, lead: series.lead, start: start && +start, year, slot, description: textOf(info, '.player-info-desc'), details };
     }
 
     // During an ad break: the site's first UP NEXT program, with its details once looked up.
@@ -122,7 +117,7 @@
       const details = schedule.programDetails(channel, title);
       const series = seriesTitles.shown(channel, title);
       return {
-        listedTitle: title, title: 'Up Next: ' + series.title, lead: series.lead, year: details ? details.year : '',
+        listedTitle: title, title: 'Up Next: ' + series.title, lead: series.lead, start: start && +start, year: details ? details.year : '',
         slot: start ? 'Starts at ' + clockTime(start) : '', description: details ? details.description : '', details,
       };
     }
@@ -147,16 +142,14 @@
       }
     }
     // Returns the program it shows, or null.
-    function fillBand(band, channel) {
+    function fillBand(band, channel, { allStars = false } = {}) {
       band.channel.textContent = cableChannelNumber(channel) + ' ' + channel.name;
-      if (favorites.has(channel.id)) band.channel.append(cableHeartMark('delve-cablebox-banner-heart'));
       band.clock.textContent = cableTimeNow();
       const program = siteProgram(channel) || siteNextProgram(channel);
       band.title.textContent = program ? program.title : '';
       band.slot.textContent = program ? program.slot : '';
-      band.icons.show(program && program.details);
-      band.lock.toggleAttribute('hidden', !(program && program.details && program.details.locked));
-      band.desc.textContent = program ? cableYearAndDescription(program.lead, program.year, program.description) : '';
+      band.icons.show(program && program.details, program ? marksOf(channel, { title: program.listedTitle, start: program.start }) : {});
+      band.desc.textContent = program ? cableDescription(program.lead, { ...program.details, year: program.year, description: program.description }, { allStars }) : '';
       return program;
     }
     const isOpen = () => !!banner && !banner.element.hidden;

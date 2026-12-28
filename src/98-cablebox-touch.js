@@ -41,8 +41,10 @@ ${TOUCH} :is(.delve-cablebox-list, .delve-cablebox-favorites, .delve-cablebox-ai
 ${TOUCH} .delve-cablebox-program.delve-cablebox-program--series { grid-template-rows: var(--cb-header-height) minmax(0, 1fr); }
 /* Room for a finger; in portrait there is height to spare. */
 ${TOUCH} .delve-cablebox-main-setting > span:not(:first-child) { padding: 0 calc(var(--cb-u) * 2.5); }
+${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(var(--cb-u) * 2.5); }
 @media (orientation: portrait) {
   ${TOUCH} .delve-cablebox-main-button { padding-block: calc(var(--cb-u) * 3.4); }
+  ${TOUCH} .delve-cablebox-reminder-button { padding-block: calc(var(--cb-u) * 3.4); }
   ${TOUCH} .delve-cablebox-main-more { padding-block: calc(var(--cb-u) * 3); }
   ${TOUCH} :is(.delve-cablebox-program-button, .delve-cablebox-quick-button) { width: calc(var(--cb-u) * 15); height: calc(var(--cb-u) * 14.5); }
   ${TOUCH} .delve-cablebox-quick-buttons { gap: calc(var(--cb-u) * 1); }

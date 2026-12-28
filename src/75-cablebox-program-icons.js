@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box program icons: NEW (not in the channel's previous line-up), CC (the site has subtitles), the picture's definition,
-  // a tape (recorded off real TV, the site's REWIND) and TV-MA.
+  // a tape (recorded off real TV, the site's REWIND), TV-MA, then a heart (favorite channel), a bell (reminder) and a lock (Parental Control).
   // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function createCableProgramMarks(getJSON, dataBase, subtitlesPath) {
@@ -93,7 +93,7 @@
     return svg;
   }
 
-  // A program's icons in one box; show() takes schedule.programDetails()'s answer, or null.
+  // A program's icons in one box; show() takes schedule.programDetails()'s answer, or null, and { isFavorite, hasReminder }.
   function createCableProgramIcons(className) {
     const element = document.createElement('span');
     element.className = 'delve-cablebox-icons ' + className;
@@ -101,15 +101,19 @@
     const isNew = cableBadge('NEW', { width: 454, fontSize: 208 }), subtitled = cableBadge('CC', { width: 348, fontSize: 268, boxed: true });
     const definitions = cableDefinitions().map(({ name, width }) => ({ name, icon: cableBadge(name, { width, fontSize: 254 }) }));
     const offTv = cableTapeIcon(), mature = cableMatureIcon();
-    element.append(isNew, subtitled, ...definitions.map(({ icon }) => icon), offTv, mature);
-    function show(details) {
+    const heart = cableHeartMark('delve-cablebox-badge'), bell = cableBellMark('delve-cablebox-badge'), lock = cableLockIcon('delve-cablebox-badge');
+    element.append(isNew, subtitled, ...definitions.map(({ icon }) => icon), offTv, mature, heart, bell, lock);
+    function show(details, { isFavorite = false, hasReminder = false } = {}) {
       const shown = details || {};
       isNew.toggleAttribute('hidden', !shown.isNew);   // an svg has no .hidden property
       subtitled.toggleAttribute('hidden', !shown.subtitled);
       definitions.forEach(({ name, icon }) => icon.toggleAttribute('hidden', shown.definition !== name));
       offTv.toggleAttribute('hidden', !shown.offTv);
       mature.toggleAttribute('hidden', !shown.mature);
-      element.hidden = !(shown.isNew || shown.subtitled || shown.definition || shown.offTv || shown.mature);
+      heart.toggleAttribute('hidden', !isFavorite);
+      bell.toggleAttribute('hidden', !hasReminder);
+      lock.toggleAttribute('hidden', !shown.locked);
+      element.hidden = [...element.children].every(icon => icon.hasAttribute('hidden'));
     }
     show(null);
     return { element, show };

@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box Series Titles (a line in Guide Setup, off unless turned on): every screen with programs shows a program's series as its
-  // title, and puts the episode's name, season and number before its description: "Yass Queen," S7/Ep20, ...
+  // title, and puts the episode's name, season and number before its description: "Yass Queen," S7/Ep20, ... Also every screen's description.
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // A title's possible splits, by the ways the site writes them: "Series: Episode", "Series — Episode", "Series - Episode".
@@ -72,9 +72,15 @@
     }
     return { shown };
   }
-  function cableLeadAndDescription(lead, description) {
-    return [lead, description].filter(Boolean).join(' ').replace(/,("?)$/, '$1');
+  // "Ann Hill, Bob Reyes, (1986), A night watchman finds a strange tape. (Directed by Carla Stone, 90 Mins.)", after an episode's lead.
+  function cableDescription(lead, { item = {}, year, description, stars = [], director }, { allStars = false } = {}) {
+    const names = allStars ? stars : stars.slice(0, 2), minutes = cableProgramMinutes(item);
+    const beginning = [lead, ...names.map(name => name + ','), year && '(' + year + '),', description].filter(Boolean).join(' ').replace(/,("?)$/, '$1');
+    const credits = [director && 'Directed by ' + director, minutes && minutes + (minutes === 1 ? ' Min' : ' Mins')].filter(Boolean).join(', ');
+    return [beginning, credits && '(' + credits + '.)'].filter(Boolean).join(' ');
   }
-  function cableYearAndDescription(lead, year, description) {
-    return cableLeadAndDescription(lead, [year && '(' + year + ')' + (lead ? ',' : ''), description].filter(Boolean).join(' '));
+  // 0 when the site doesn't say.
+  function cableProgramMinutes({ inS, outS, duration }) {
+    const seconds = (outS || duration) - (inS || 0);
+    return seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : 0;
   }
