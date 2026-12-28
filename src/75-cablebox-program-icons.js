@@ -78,7 +78,6 @@
       'font-family': 'Helvetica, Arial, sans-serif', 'font-weight': 'bold', 'font-size': fontSize, fill: margin ? '#0b0d14' : 'currentColor',
     });
     letters.textContent = text;
-    if (margin) letters.style.textShadow = 'none';   // dark letters
     if (boxed) svg.append(shape('rect', { width, height: 277, rx: 48, fill: 'currentColor' }));
     if (onScreen) svg.append(shape('path', { d: cableScreenPath(width), fill: 'currentColor' }));
     svg.append(letters);

@@ -4,6 +4,12 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.38] - 2026-12-28
+
+### Fixed
+
+- Cable box: the NEW icon has one drop shadow, like the other icons.
+
 ## [1.0.37] - 2026-12-28
 
 ### Added

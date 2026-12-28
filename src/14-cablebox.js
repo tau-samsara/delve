@@ -47,7 +47,7 @@ html.delve-cablebox.delve-cablebox-aspect { --cb-width: min(var(--cb-room-width)
 html.delve-cablebox body { visibility: hidden !important; }
 html.delve-cablebox body > [class^="delve-cablebox-"] { text-shadow: var(--cb-text-shadow); }   /* not the one the site's theme puts on body */
 html.delve-cablebox body > :is(.delve-cablebox-volume, .delve-cablebox-status) { text-shadow: none; }
-html.delve-cablebox body > [class^="delve-cablebox-"] svg { filter: drop-shadow(var(--cb-icon-shadow)); }
+html.delve-cablebox body > [class^="delve-cablebox-"] svg { filter: drop-shadow(var(--cb-icon-shadow)); text-shadow: none; }   /* letters in an icon get only the icon's shadow */
 :is(.delve-cablebox-key-line, .delve-cablebox-mouse-icon, .delve-cablebox-more-icon, .delve-cablebox-main-more-arrow, .delve-cablebox-guide-arrow, .delve-cablebox-guide-earlier, .delve-cablebox-list-arrow, .delve-cablebox-favorites-arrow, .delve-cablebox-search-key, .delve-cablebox-name-key) { --cb-icon-shadow: var(--cb-text-shadow); }
 /* Not on dark or dimmed icons, the television's own display, the channels' icons or the site's reactions. */
 :is([class*="--on"]:not(.delve-cablebox-search-key--on, .delve-cablebox-name-key--on), .delve-cablebox-keyword-button--off, .delve-cablebox-guide-channel, .delve-cablebox-volume, [class$="-channel-icon"], .delve-cablebox-guide-about-icon, .delve-cablebox-favorites-icon) { --cb-icon-shadow: 0 0 0 transparent; }
