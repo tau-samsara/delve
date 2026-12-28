@@ -2,10 +2,10 @@
   // Cable box program view (I in the guide): the guide's top bar and picture, the highlighted program's title, time
   // slot, channel and rating, its whole description, and a strip of action buttons (Back, Reminder before it starts, Other Airtimes, Series Information, Watch, Favorite, and its links).
   // Opened without a program it is the channel's own screen, with the channel's whole description,
-  // its line-up version and a button to its listings. A marathon's screen has its programs to pick from instead of a description.
+  // its line-up version and buttons to its listings and its new programs. A marathon's screen has its programs to pick from instead of a description.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableProgramView({ keyLines, schedule, seriesTitles, favorites, marksOf, reminders, watch, openAirtimes, openListings, closed }) {
+  function startCableProgramView({ keyLines, schedule, seriesTitles, favorites, marksOf, reminders, watch, openAirtimes, openListings, openWhatsNew, closed }) {
     const REFRESH_MS = 15000;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const VIEW_CSS = `
@@ -47,6 +47,10 @@ ${cableButtonStripCss()}`;
       listings: {
         label: 'View listings for this channel',
         press: () => { const { channel } = shown; openListings(channel, closeForNow()); },
+      },
+      whatsNew: {
+        label: 'View new programs',
+        press: () => { const { channel } = shown; openWhatsNew(channel, closeForNow()); },
       },
       watch: { label: 'Watch this channel', press: () => { const channel = shown.channel; close(); watch(channel); } },
       reminder: {
@@ -109,7 +113,7 @@ ${cableButtonStripCss()}`;
     }
     const isLater = program => !!program && program.start > Date.now();
     const isLocked = program => !!program && program.title === cableLockedTitle();
-    const buttonNames = () => ['back', ...(shown.lineup && shown.lineup.hasPages() ? ['nextPage', 'previousPage'] : []), ...(shown.program ? [isLater(shown.program) && !isLocked(shown.program) && 'reminder', shown.program.start && !isLocked(shown.program) && 'airtimes', hasSeries && 'seriesInfo', 'watch'] : ['watch', 'listings']), 'favorite', ...Object.keys(links)].filter(Boolean);
+    const buttonNames = () => ['back', ...(shown.lineup && shown.lineup.hasPages() ? ['nextPage', 'previousPage'] : []), ...(shown.program ? [isLater(shown.program) && !isLocked(shown.program) && 'reminder', shown.program.start && !isLocked(shown.program) && 'airtimes', hasSeries && 'seriesInfo', 'watch'] : ['watch', 'listings', 'whatsNew']), 'favorite', ...Object.keys(links)].filter(Boolean);
     function render() {
       if (!shown || !isOpen()) return;
       const { channel, program, lineup } = shown;
@@ -246,6 +250,7 @@ ${cableButtonStripCss()}`;
       airtimes: [['path', { d: cableClockPath(), fill: 'currentColor', stroke: 'none' }]],
       seriesInfo: [['path', { d: cableListPath(), fill: 'currentColor', stroke: 'none' }]],
       listings: [['path', { d: cableListByChannelPath(), fill: 'currentColor', stroke: 'none' }]],
+      whatsNew: [['path', { d: cableWhatsNewPath(), fill: 'currentColor', stroke: 'none' }]],
       watch: [['path', { d: 'M1 12C4.8 7.9 8.3 6.2 12 6.2S19.2 7.9 23 12c-3.8 4.1-7.3 5.8-11 5.8S4.8 16.1 1 12zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z', fill: 'currentColor', 'fill-rule': 'evenodd', stroke: 'none' }]],
       reminder: [['path', { d: cableBellPath(), fill: 'currentColor', stroke: 'none' }]],
       reminderOptions: [['path', { d: cableWrenchPath(), fill: 'currentColor', stroke: 'none' }]],

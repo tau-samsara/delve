@@ -1,10 +1,10 @@
   // ---------------------------------------------------------------------------
-  // Cable box quick menu (Tab): a strip across the bottom over any Cable box screen, with Main Menu, Guide, Search,
+  // Cable box quick menu (Tab): a strip across the bottom over any Cable box screen, with Main Menu, Guide, What's New?, Search,
   // Favorites, Audio Setup, Sign In and Exit Cable Box buttons and the highlighted button's label.
   // Sign In is left out for a signed-in viewer. While a newer Delve is published, the title says so and an Update Available button comes before Exit.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableQuickMenu({ openMainMenu, openGuide, openSearch, openFavorites, openAudioSetup, openSignIn, isSignedIn, isUpdateAvailable, installUpdate, exitCableBox }) {
+  function startCableQuickMenu({ openMainMenu, openGuide, openWhatsNew, openSearch, openFavorites, openAudioSetup, openSignIn, isSignedIn, isUpdateAvailable, installUpdate, exitCableBox }) {
     const MENU_CSS = `
 .delve-cablebox-quick {
   --u: var(--cb-u);
@@ -18,10 +18,10 @@
   border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
 .delve-cablebox-quick-body {
-  display: flex; flex-direction: column; align-items: center; padding-top: calc(var(--u) * 1.5);
+  display: flex; flex-direction: column; align-items: center; min-width: 0; padding-top: calc(var(--u) * 1.5);
   background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
 }
-.delve-cablebox-quick-buttons { display: flex; gap: calc(var(--u) * 2); }
+.delve-cablebox-quick-buttons { display: flex; gap: calc(var(--u) * 2); max-width: 100%; }   /* nine shrink to fit an upright phone */
 .delve-cablebox-quick-button {
   display: flex; align-items: center; justify-content: center; width: calc(var(--u) * 9); height: calc(var(--u) * 8);
   background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: var(--cb-large-shadow);
@@ -40,6 +40,8 @@
           ['path', { d: MENU_LINES, fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Guide', about: 'Go to the TV Guide.', press: () => openGuide(),
         icon: [['path', { d: cableListingsPath(), fill: 'currentColor', stroke: 'none' }]] },
+      { name: 'What\'s New?', about: 'See what is new on your channels.', press: () => openWhatsNew(),
+        icon: [['path', { d: cableWhatsNewPath(), fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Search', about: 'Search for programs.', press: () => openSearch(),
         icon: [['path', { d: cableMagnifierPath(), fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Favorites', about: 'Browse your favorite channels.', press: () => openFavorites(),

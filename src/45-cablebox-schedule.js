@@ -10,7 +10,8 @@
   function cableProgramKey({ title, tape = '' }) { return title + '\n' + tape; }
   function startCableSchedule(getJSON, subtitlesPath) {
     const DATA_BASE = 'https://data.spelunkr.tv/';
-    const marksFor = createCableProgramMarks(getJSON, DATA_BASE, subtitlesPath);
+    const newPrograms = createCableNewPrograms({ readLineup: version => versionFile(version.manifest), readPreviousLineup: path => getJSON(DATA_BASE + path) });
+    const marksFor = createCableProgramMarks(getJSON, DATA_BASE, subtitlesPath, newPrograms);
     const tapeHeight = createCableTapeHeights(getJSON);
     const isOffline = createCableArchiveIssues(getJSON, DATA_BASE, () => listeners.forEach(listener => listener()));
     const OFFLINE_TEXT = 'This tape\'s server at the Internet Archive is currently offline.';   // the site's words
@@ -87,7 +88,7 @@
       detailsByProgram.set(key, null);
       (async () => {
         const found = await findProgram(channel, program, async (version, wanted) => {
-          const [[manifest, details], marksOf] = await Promise.all([versionData(version), marksFor(version)]);
+          const [[manifest, details], marksOf] = await Promise.all([versionData(version), marksFor(channel, version)]);
           const index = (manifest.items || []).findIndex(item => isProgram(item, wanted));
           return index !== -1 && { item: manifest.items[index], detail: (details.items || [])[index] || {}, marksOf };
         });
@@ -459,6 +460,6 @@
     }
     // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;
-    return { load, reload, isReady, programs, isLockedAt, upcomingAiring, programDetails, programFacts, programNotice, programSeries, movieGenres, isFindingMovies, onUpdate: listener => listeners.push(listener) };
+    return { load, reload, isReady, programs, isLockedAt, upcomingAiring, programDetails, programFacts, programNotice, programSeries, movieGenres, isFindingMovies, newPrograms, onUpdate: listener => listeners.push(listener) };
   }
 

@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.36
+// @version      1.0.37
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2070,14 +2070,14 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       guideSettings: [bannerPosition.setting, screenTimes.bannerSetting, channelEntry.setting, screenTimes.miniGuideSetting, ...reminders.settings, ...guideSetup.settings],
       commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, mouseSettings: mouseInput.settings, startupSettings: startupChannel.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings, parentalSettings: parentalControl.settings,
       screenSaverSettings: screenSaver.settings,
-      openTitleSearch: () => titleSearch.open(), openActorSearch: () => actorSearch.open(), openKeywordSearch: () => keywordSearch.open(), openMovies: () => movies.open(), openSavedSearches: () => savedSearchPage.open(), openMessages: () => messages.open(), openGuide: (goBack, favoritesOnly) => switchTo(guide, { goBack, favoritesOnly }), favorites, openChannelList: () => channelList.open(),
+      openTitleSearch: () => titleSearch.open(), openActorSearch: () => actorSearch.open(), openKeywordSearch: () => keywordSearch.open(), openMovies: () => movies.open(), openSavedSearches: () => savedSearchPage.open(), openMessages: () => messages.open(), openWhatsNew: () => whatsNew.open(), openGuide: (goBack, favoritesOnly) => switchTo(guide, { goBack, favoritesOnly }), favorites, openChannelList: () => channelList.open(),
       openFavoriteListsSetup: () => favoriteListsSetup.open(), openKeybindings: () => keybindings.open(),
     });
     updateCheck.start();
     const quickMenu = startCableQuickMenu({
       isUpdateAvailable: updateCheck.isAvailable,
       installUpdate: () => window.open(updateCheck.scriptUrl, '_blank', 'noopener,noreferrer'),
-      openMainMenu: () => switchTo(mainMenu), openGuide: () => switchTo(guide),
+      openMainMenu: () => switchTo(mainMenu), openGuide: () => switchTo(guide), openWhatsNew: () => switchTo(whatsNew),
       openSearch: () => switchTo(mainMenu, { page: 'search' }),
       openFavorites: () => switchTo(mainMenu, { page: 'favoriteLists', highlight: favorites.lists().indexOf(favorites.active()) }),
       openAudioSetup: () => switchTo(mainMenu, { page: 'audio' }),
@@ -2085,14 +2085,14 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       isSignedIn: () => !!document.querySelector('.header-user'),   // the account button in the site's header
       exitCableBox: () => location.assign(location.pathname),   // the same channel on the normal site
     });
-    const closeMenus = () => [sendReactions, programView, airtimes, movies, titleSearch, keywordSearch, actorSearch, savedSearchPage, messages, channelList, favoritesSetup, favoriteListsSetup, keybindings, guide, mainMenu].forEach(screen => screen.close());
+    const closeMenus = () => [sendReactions, programView, airtimes, movies, titleSearch, keywordSearch, actorSearch, savedSearchPage, messages, whatsNew, channelList, favoritesSetup, favoriteListsSetup, keybindings, guide, mainMenu].forEach(screen => screen.close());
     function switchTo(screen, options) {
       closeMenus();
       screen.open(options);
     }
     const programView = startCableProgramView({
       keyLines, schedule, seriesTitles, favorites, marksOf, reminders, openAirtimes: (airing, goBack) => airtimes.open(airing, goBack),
-      openListings: (channel, goBack) => channelList.open({ channel, goBack }), closed: () => {
+      openListings: (channel, goBack) => channelList.open({ channel, goBack }), openWhatsNew: (channel, goBack) => whatsNew.open({ channel, goBack }), closed: () => {
         [guide, miniGuide].forEach(screen => screen.refreshChannels());
         [titleSearch, keywordSearch, actorSearch, channelList].forEach(screen => screen.render());   // the heart and bell can have changed
       },
@@ -2111,6 +2111,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       else (kind === 'person' ? actorSearch : titleSearch).open(text);
     } });
     const channelList = startCableChannelList({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, currentChannelId, showInfo: showInfoFromMenu });
+    const whatsNew = startCableWhatsNew({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, currentChannelId, showInfo: showInfoFromMenu });
     const favoritesSetup = startCableFavoritesSetup({ keyLines, visibleChannels, favorites, comparisonBy, closed: () => favoriteListsSetup.render() });
     const favoriteListsSetup = startCableFavoriteListsSetup({ favorites, openChannelSelector: list => favoritesSetup.open(list) });
     const keybindings = startCableKeybindings({ keys });
@@ -2118,7 +2119,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const miniGuide = startCableMiniGuide({
       schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, keyLines, screenTimes,
       showInfo: (channel, program) => programView.open(channel, program),
-      isCovered: () => [programView, airtimes, channelList, keyList].some(screen => screen.isOpen()),
+      isCovered: () => [programView, airtimes, channelList, whatsNew, keyList].some(screen => screen.isOpen()),
     });
     const infoPanel = startCableInfoPanel({
       banner, schedule, favorites, openAirtimes: airtimes.open, openSeries: programView.openSeries,
@@ -2207,7 +2208,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     function currentScreen() {
       if (quickMenu.isOpen()) return 'quickMenu';
       if (programView.isOpen()) return programView.showsSeries() ? 'series' : programView.showsMarathon() ? 'marathon' : 'program';
-      if (mainMenu.isOpen() && ![airtimes, movies, titleSearch, keywordSearch, actorSearch, savedSearchPage, messages, keybindings, favoritesSetup, favoriteListsSetup, channelList].some(screen => screen.isOpen())) {
+      if (mainMenu.isOpen() && ![airtimes, movies, titleSearch, keywordSearch, actorSearch, savedSearchPage, messages, whatsNew, keybindings, favoritesSetup, favoriteListsSetup, channelList].some(screen => screen.isOpen())) {
         return !mainMenu.isSettingsPage() ? 'menu' : mainMenu.hasButton() ? 'settingsWithButton' : 'settings';
       }
       if (favoriteListsSetup.isOpen() && !favoritesSetup.isOpen()) {
@@ -2218,7 +2219,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       if (keywordSearch.isOpen()) return keywordSearch.showsResults() ? 'keywordResults' : 'keywordSearch';
       if (actorSearch.isOpen()) return actorSearch.showsResults() ? 'actorResults' : 'actorSearch';
       if (messages.isOpen()) return messages.showsMessage() ? 'message' : 'messages';
-      const screens = { airtimes, titleSearch, savedSearches: savedSearchPage, keybindings, favoritesSetup, channelList, guide, miniGuide, reactions: sendReactions, infoPanel };
+      const screens = { airtimes, whatsNew, titleSearch, savedSearches: savedSearchPage, keybindings, favoritesSetup, channelList, guide, miniGuide, reactions: sendReactions, infoPanel };
       return Object.keys(screens).find(name => screens[name].isOpen()) || 'watching';
     }
 
@@ -2398,6 +2399,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         if (once || UP_DOWN_AND_PAGES.includes(name)) movies.key(name);
         return;
       }
+      if (whatsNew.isOpen()) {
+        if (once || isMove) whatsNew.key(name);
+        return;
+      }
       const searchResults = [keywordSearch, actorSearch].find(screen => screen.showsResults());
       if (searchResults) {
         if (once || UP_DOWN_AND_PAGES.includes(name)) searchResults.key(name);
@@ -2470,22 +2475,22 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return;
       }
       const LISTINGS = { favoritesSetup, channelList, guide, miniGuide };
-      const SCREENS = { ...LISTINGS, favoriteListsSetup, favoriteList: favoriteListsSetup, nameList: favoriteListsSetup, deleteList: favoriteListsSetup, quickMenu, reactions: sendReactions, infoPanel, airtimes, movies, movieGenres: movies, titleSearch, keywordSearch, keywordResults: keywordSearch, actorSearch, actorResults: actorSearch, savedSearches: savedSearchPage, messages, message: messages, keybindings,
+      const SCREENS = { ...LISTINGS, favoriteListsSetup, favoriteList: favoriteListsSetup, nameList: favoriteListsSetup, deleteList: favoriteListsSetup, quickMenu, reactions: sendReactions, infoPanel, airtimes, whatsNew, movies, movieGenres: movies, titleSearch, keywordSearch, keywordResults: keywordSearch, actorSearch, actorResults: actorSearch, savedSearches: savedSearchPage, messages, message: messages, keybindings,
         program: programView, marathon: programView, series: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
       const current = currentScreen();
       if (name === 'Escape' && LISTINGS[current] && canTypeChannel() && channelInput.key(name)) return;
       if (SCREENS[current]) SCREENS[current].key(name, name);
     }
     const frontScreen = () => (reminders.isOpen() ? (reminders.isNotice() ? 'reminderNotice' : 'reminderChoice') : keyList.isOpen() ? 'keyList' : currentScreen());
-    const PAGED_SCREENS = { guide, channelList, titleSearch, keywordResults: keywordSearch, actorSearch, actorResults: actorSearch, savedSearches: savedSearchPage, messages, message: messages, airtimes, movies, movieGenres: movies, favoritesSetup, keybindings, series: programView, marathon: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
+    const PAGED_SCREENS = { guide, channelList, titleSearch, keywordResults: keywordSearch, actorSearch, actorResults: actorSearch, savedSearches: savedSearchPage, messages, message: messages, airtimes, whatsNew, movies, movieGenres: movies, favoritesSetup, keybindings, series: programView, marathon: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
     // The wheel. These screens have no page keys, or ones that move the highlight.
     function turnPage(direction) {
-      const OWN_PAGES = { menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu, channelList, titleSearch, keywordResults: keywordSearch, actorSearch, actorResults: actorSearch, airtimes, movies, movieGenres: movies, favoritesSetup, series: programView };
+      const OWN_PAGES = { menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu, channelList, titleSearch, keywordResults: keywordSearch, actorSearch, actorResults: actorSearch, airtimes, whatsNew, movies, movieGenres: movies, favoritesSetup, series: programView };
       const screen = OWN_PAGES[currentScreen()];
       if (screen) screen.turnPage(direction);
       else pressKey(direction > 0 ? 'PageDown' : 'PageUp');
     }
-    const isOverPicture = () => ![guide, mainMenu, programView, airtimes, movies, titleSearch, keywordSearch, actorSearch, savedSearchPage, messages, channelList, favoritesSetup, favoriteListsSetup, keybindings].some(screen => screen.isOpen());
+    const isOverPicture = () => ![guide, mainMenu, programView, airtimes, movies, titleSearch, keywordSearch, actorSearch, savedSearchPage, messages, whatsNew, channelList, favoritesSetup, favoriteListsSetup, keybindings].some(screen => screen.isOpen());
     const touchBar = startCableTouchBar({
       currentScreen: frontScreen, isOverPicture,
       hasPages: () => { const screen = PAGED_SCREENS[currentScreen()]; return !!screen && screen.hasPages(); },
@@ -3572,7 +3577,7 @@ html.delve-cablebox-new-message ${CLOCK}::before { background: #000; translate: 
     return [...new Set([...(Array.isArray(stars) ? stars : []), ...directors].filter(name => typeof name === 'string' && name.trim()).map(name => name.replace(/&apos;/g, "'")))];   // the site's data has a few &apos;
   }
   // ---------------------------------------------------------------------------
-  // Cable box list icons, on a 24-unit square: a list, alone or with a clock, a 2 or a heart in its lower right corner.
+  // Cable box list icons, on a 24-unit square: a list, alone or with a clock, a 2, a heart or a sparkle in its lower right corner.
   // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableListPath() {
@@ -3592,6 +3597,237 @@ html.delve-cablebox-new-message ${CLOCK}::before { background: #000; translate: 
   }
   function cableFavoriteListingsPath() {
     return cableListWithMarkPath('M17 20.2C15.2 18.3 11 16.2 11 13.3C11 11.6 12.3 10.2 14 10.2C15.4 10.2 16.6 11.2 17 12.7C17.4 11.2 18.6 10.2 20 10.2C21.7 10.2 23 11.6 23 13.3C23 16.2 18.8 18.3 17 20.2z');
+  }
+  function cableWhatsNewPath() {
+    return cableListWithMarkPath('M17 7.6C17.7 12.3 19 13.8 23.4 14.6C19 15.4 17.7 16.9 17 21.6C16.3 16.9 15 15.4 10.6 14.6C15 13.8 16.3 12.3 17 7.6z');
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box new programs: what each channel's line-up has that its previous version did not. The list is saved by channel and
+  // version, so a previous line-up is read once. The NEW icon (75) and the What's New? page (149) use it.
+  // 14-cablebox.js returns before this file runs; its schedule calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function createCableNewPrograms({ readLineup, readPreviousLineup }) {
+    const SAVED_AS = 'cableBoxNewPrograms';   // { channel id: { version number: [{ title, tape, mature }] } }
+    const asking = new Map();
+    let warned = false;
+
+    const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
+    const isProgram = program => isObject(program) && typeof program.title === 'string' && typeof program.tape === 'string';
+    const validVersions = versions => Object.fromEntries(Object.entries(versions).filter(([number, programs]) => /^\d+$/.test(number) && Array.isArray(programs) && programs.every(isProgram)));
+    function savedLists() {
+      try {
+        const saved = GM_getValue(SAVED_AS, null);
+        if (!isObject(saved)) return {};
+        return Object.fromEntries(Object.entries(saved).filter(([, versions]) => isObject(versions)).map(([id, versions]) => [id, validVersions(versions)]));
+      } catch (e) { return {}; }
+    }
+    let lists = savedLists();
+    function save(channelId, number, programs) {
+      const saved = savedLists();   // another tab may have saved some meanwhile
+      const isRecent = ([known]) => Number(known) >= number - 1;
+      const versions = Object.fromEntries(Object.entries({ ...lists[channelId], ...saved[channelId] }).filter(isRecent));
+      lists = { ...lists, ...saved, [channelId]: { ...versions, [number]: programs } };
+      try { GM_setValue(SAVED_AS, lists); }
+      catch (e) { console.warn('[delve] could not save new programs', e); }
+    }
+
+    const videoOf = item => item.id + '/' + (item.file || item.mp4 || '');
+    async function compare(version, lineup) {
+      const previousPath = version.manifest.replace(/v\d+\.json$/, 'v' + (version.v - 1) + '.json');
+      if (previousPath === version.manifest) throw new Error('no path');
+      const previous = await readPreviousLineup(previousPath);
+      const titles = new Set(previous.items.map(item => item.title)), videos = new Set(previous.items.map(videoOf));
+      return lineup.items.filter(item => !titles.has(item.title) && !(item.id && videos.has(videoOf(item))))
+        .map(item => ({ title: item.title, tape: cableProgramTape(item), mature: item.mature === true }));
+    }
+    async function ask(channelId, version) {
+      const lineup = await readLineup(version).catch(() => null);   // the schedule warns about this one
+      try {
+        if (!lineup) return null;
+        const programs = await compare(version, lineup);
+        save(channelId, version.v, programs);
+        return programs;
+      } catch (e) {
+        if (!warned) console.warn('[delve] data.spelunkr.tv previous line-up not loaded; Cable box NEW icons and What\'s New? incomplete');
+        warned = true;
+        return null;
+      } finally { asking.delete(channelId + '/' + version.v); }
+    }
+    // The version's new programs, or null while unknown. A first version has none.
+    function known(channelId, version) {
+      if (version.v <= 1) return [];
+      return (lists[channelId] && lists[channelId][version.v]) || null;
+    }
+    // As known(), once read; null when the line-ups could not be read.
+    async function read(channelId, version) {
+      const programs = known(channelId, version), key = channelId + '/' + version.v;
+      if (programs) return programs;
+      if (!asking.has(key)) asking.set(key, ask(channelId, version));
+      return asking.get(key);
+    }
+    return { known, read };
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box What's New?: one channel's programs that its previous line-up did not have (148), each once, A to Z, on the screen
+  // of TV Listings By Channel (65). Left and Right stop only at channels with new programs. It opens over the Main Menu, from the
+  // quick menu, or from a channel's own screen.
+  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function startCableWhatsNew({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, currentChannelId, showInfo }) {
+    const REFRESH_MS = 15000, AHEAD_MS = cableListingsAheadMs(), ROWS = cableScrollingRowCount();
+    const { newPrograms } = schedule;
+    const WHATS_NEW_CSS = `
+.delve-cablebox-whats-new .delve-cablebox-list-row { grid-template-columns: minmax(0, 1fr); }
+.delve-cablebox-whats-new .delve-cablebox-list-title { padding-left: var(--cb-text-left); }
+`;
+    let screen = null, parts = null, refreshTimer = 0;
+    function ensureScreen() {
+      if (screen || !document.body) return screen;
+      ({ screen, parts } = createCableListScreen({ heading: 'What\'s New?', icon: cableWhatsNewPath() }));
+      screen.classList.add('delve-cablebox-whats-new');
+      const style = document.createElement('style');
+      style.textContent = WHATS_NEW_CSS;
+      root.appendChild(style);
+      return screen;
+    }
+
+    // wantedId: the channel to open on; programs: the shown channel's [{ title, tape }]; airings: cableProgramKey() -> its next showing.
+    let channel = null, programs = [], airings = new Map(), rows = null, goBack = null, wantedId = '', search = 'none';
+    function newProgramsOf(listed) {
+      const version = cableCurrentVersion(listed);
+      const found = (version && newPrograms.known(listed.id, version)) || [];
+      return cableLocksMature() ? found.filter(program => !program.mature) : found;
+    }
+    const channelsWithNew = () => visibleChannels().filter(listed => newProgramsOf(listed).length);
+    async function findNewPrograms() {
+      const versions = visibleChannels().map(listed => [listed.id, cableCurrentVersion(listed)]).filter(([, version]) => version);
+      if (!versions.length) return;   // the lineup has not arrived
+      search = 'under way';
+      const found = await Promise.all(versions.map(([id, version]) => newPrograms.read(id, version)));
+      search = found.includes(null) ? 'incomplete' : 'done';
+      if (!channel) showFirstChannel();
+    }
+    function showFirstChannel() {
+      const channels = channelsWithNew();
+      showChannel(channels.find(({ id }) => id === wantedId) || channels[0] || null);
+    }
+    function showChannel(shown) {
+      channel = shown;
+      const byKey = new Map((channel ? newProgramsOf(channel) : []).map(program => [cableProgramKey(program), program]));
+      programs = [...byKey.values()].map(program => ({ ...program, sortKey: cableTitleSortKey(program.title) }))
+        .sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+      rows = createCableScrollingRows({ count: () => programs.length });
+      readAirings();
+      render();
+    }
+    function readAirings() {
+      airings = new Map();
+      if (!channel) return;
+      for (const airing of schedule.programs(channel.id, Date.now(), Date.now() + AHEAD_MS)) {
+        const key = cableProgramKey(airing);   // listings from the /schedule grid have no tape
+        if (!airings.has(key)) airings.set(key, airing);
+      }
+    }
+    const withAiring = ({ title, tape }) => airings.get(cableProgramKey({ title, tape })) || airings.get(cableProgramKey({ title })) || { title, tape };
+    const selectedProgram = () => (programs.length ? withAiring(programs[rows.selected()]) : null);
+    function refresh() {
+      if (!isOpen()) return;
+      if (search === 'none') findNewPrograms();
+      readAirings();
+      render();
+    }
+    function changeChannel(direction) {
+      const channels = channelsWithNew(), index = channels.findIndex(({ id }) => channel && id === channel.id);
+      if (index !== -1) showChannel(channels[(index + direction + channels.length) % channels.length]);
+    }
+
+    function emptyText() {
+      if (search === 'incomplete') return 'New programs could not be loaded.';
+      return search === 'done' ? 'No new programs.' : 'Finding new programs...';
+    }
+    function airingText(program) {
+      if (!program || !schedule.isReady()) return '';
+      return program.start ? cableTimeSlot(program.start, program.end) : 'Not on in the next 14 days';
+    }
+    function render() {
+      if (!isOpen()) return;
+      const program = selectedProgram();
+      const details = program && schedule.programDetails(channel, program, render);
+      const series = program ? seriesTitles.shown(channel, program.title, render) : { title: emptyText(), lead: '' };
+      parts.clock.textContent = cableTimeNow();
+      parts.title.textContent = series.title;
+      parts.infoChannel.textContent = channel ? cableChannelNumber(channel) + ' ' + channel.name : '';
+      drawCableListChannel(parts.channel, channel);
+      parts.slot.textContent = airingText(program);
+      parts.icons.show(details, program ? marksOf(channel, program) : {});
+      parts.desc.textContent = details ? cableDescription(series.lead, details) : '';
+      const firstShown = rows ? rows.firstShown() : 0;
+      parts.rows.replaceChildren(...programs.slice(firstShown, firstShown + ROWS).map((listed, offset) => {
+        const row = cableListNode('div', 'delve-cablebox-list-row'), title = cableListNode('span', 'delve-cablebox-list-title');
+        title.append(cableListNode('span', '', seriesTitles.shown(channel, listed.title, render).title));
+        row.append(title);
+        row.classList.toggle('delve-cablebox-list-row--movie', !!schedule.movieGenres(channel, listed, render));
+        row.classList.toggle('delve-cablebox-list-row--on', firstShown + offset === rows.selected());
+        return cableMouseTarget(row, { point: () => { rows.select(firstShown + offset); render(); }, highlightsFirst: true });
+      }));
+      parts.foot.replaceChildren(...(rows && rows.hasMore() ? [cableMouseTarget(cableMoreIcon(), { press: () => turnPage(1) })] : []), parts.keyLine);
+      keyLines.draw(parts.keyLine, { hints: [['Move', ['up', 'down']], ['Channel', ['left', 'right'], 'left'], ['Open', ['select'], 'left']], hasPages: hasPages() });
+    }
+
+    function show() {
+      document.body.appendChild(screen);   // over the screens already open
+      root.classList.add('delve-cablebox-list-open');
+      screen.hidden = false;
+      refresh();
+      clearInterval(refreshTimer);
+      refreshTimer = setInterval(refresh, REFRESH_MS);
+    }
+    // goBack: opens the screen this one replaced; without it, the screen underneath shows again.
+    function open({ channel: wanted = null, goBack: previous = null } = {}) {
+      if (!ensureScreen()) return;
+      goBack = previous;
+      wantedId = wanted ? wanted.id : currentChannelId();
+      channel = null;
+      programs = [];
+      rows = null;
+      search = 'none';
+      show();
+      schedule.load().then(refresh);
+    }
+    function close() {
+      if (!isOpen()) return;
+      clearInterval(refreshTimer);
+      root.classList.remove('delve-cablebox-list-open');
+      screen.hidden = true;
+    }
+    function leave() {
+      close();
+      if (goBack) goBack();
+    }
+    const isOpen = () => !!screen && !screen.hidden;
+    const hasPages = () => !!rows && rows.hasPages();
+    function turnPage(direction) {
+      if (!rows) return;
+      rows.turnPage(direction);
+      render();
+    }
+
+    // A key while the page is open.
+    function key(name) {
+      if (name === 'Escape') leave();
+      else if (name === 'ArrowLeft' || name === 'ArrowRight') changeChannel(name === 'ArrowRight' ? 1 : -1);
+      else if (!programs.length) return;
+      else if (name in rows.moves) {
+        rows.moves[name]();
+        render();
+      } else if (name === 'Enter' || name === 'Info') {
+        const program = selectedProgram();
+        close();
+        showInfo(channel, program, show);   // back to the same place
+      }
+    }
+    schedule.onUpdate(refresh);
+    return { open, close, isOpen, hasPages, turnPage, key };
   }
 
   function applyPicture() {
@@ -8984,7 +9220,8 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
   function cableProgramKey({ title, tape = '' }) { return title + '\n' + tape; }
   function startCableSchedule(getJSON, subtitlesPath) {
     const DATA_BASE = 'https://data.spelunkr.tv/';
-    const marksFor = createCableProgramMarks(getJSON, DATA_BASE, subtitlesPath);
+    const newPrograms = createCableNewPrograms({ readLineup: version => versionFile(version.manifest), readPreviousLineup: path => getJSON(DATA_BASE + path) });
+    const marksFor = createCableProgramMarks(getJSON, DATA_BASE, subtitlesPath, newPrograms);
     const tapeHeight = createCableTapeHeights(getJSON);
     const isOffline = createCableArchiveIssues(getJSON, DATA_BASE, () => listeners.forEach(listener => listener()));
     const OFFLINE_TEXT = 'This tape\'s server at the Internet Archive is currently offline.';   // the site's words
@@ -9061,7 +9298,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
       detailsByProgram.set(key, null);
       (async () => {
         const found = await findProgram(channel, program, async (version, wanted) => {
-          const [[manifest, details], marksOf] = await Promise.all([versionData(version), marksFor(version)]);
+          const [[manifest, details], marksOf] = await Promise.all([versionData(version), marksFor(channel, version)]);
           const index = (manifest.items || []).findIndex(item => isProgram(item, wanted));
           return index !== -1 && { item: manifest.items[index], detail: (details.items || [])[index] || {}, marksOf };
         });
@@ -9433,7 +9670,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     }
     // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;
-    return { load, reload, isReady, programs, isLockedAt, upcomingAiring, programDetails, programFacts, programNotice, programSeries, movieGenres, isFindingMovies, onUpdate: listener => listeners.push(listener) };
+    return { load, reload, isReady, programs, isLockedAt, upcomingAiring, programDetails, programFacts, programNotice, programSeries, movieGenres, isFindingMovies, newPrograms, onUpdate: listener => listeners.push(listener) };
   }
 
   // ---------------------------------------------------------------------------
@@ -9649,10 +9886,10 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
   // Cable box program view (I in the guide): the guide's top bar and picture, the highlighted program's title, time
   // slot, channel and rating, its whole description, and a strip of action buttons (Back, Reminder before it starts, Other Airtimes, Series Information, Watch, Favorite, and its links).
   // Opened without a program it is the channel's own screen, with the channel's whole description,
-  // its line-up version and a button to its listings. A marathon's screen has its programs to pick from instead of a description.
+  // its line-up version and buttons to its listings and its new programs. A marathon's screen has its programs to pick from instead of a description.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableProgramView({ keyLines, schedule, seriesTitles, favorites, marksOf, reminders, watch, openAirtimes, openListings, closed }) {
+  function startCableProgramView({ keyLines, schedule, seriesTitles, favorites, marksOf, reminders, watch, openAirtimes, openListings, openWhatsNew, closed }) {
     const REFRESH_MS = 15000;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const VIEW_CSS = `
@@ -9694,6 +9931,10 @@ ${cableButtonStripCss()}`;
       listings: {
         label: 'View listings for this channel',
         press: () => { const { channel } = shown; openListings(channel, closeForNow()); },
+      },
+      whatsNew: {
+        label: 'View new programs',
+        press: () => { const { channel } = shown; openWhatsNew(channel, closeForNow()); },
       },
       watch: { label: 'Watch this channel', press: () => { const channel = shown.channel; close(); watch(channel); } },
       reminder: {
@@ -9756,7 +9997,7 @@ ${cableButtonStripCss()}`;
     }
     const isLater = program => !!program && program.start > Date.now();
     const isLocked = program => !!program && program.title === cableLockedTitle();
-    const buttonNames = () => ['back', ...(shown.lineup && shown.lineup.hasPages() ? ['nextPage', 'previousPage'] : []), ...(shown.program ? [isLater(shown.program) && !isLocked(shown.program) && 'reminder', shown.program.start && !isLocked(shown.program) && 'airtimes', hasSeries && 'seriesInfo', 'watch'] : ['watch', 'listings']), 'favorite', ...Object.keys(links)].filter(Boolean);
+    const buttonNames = () => ['back', ...(shown.lineup && shown.lineup.hasPages() ? ['nextPage', 'previousPage'] : []), ...(shown.program ? [isLater(shown.program) && !isLocked(shown.program) && 'reminder', shown.program.start && !isLocked(shown.program) && 'airtimes', hasSeries && 'seriesInfo', 'watch'] : ['watch', 'listings', 'whatsNew']), 'favorite', ...Object.keys(links)].filter(Boolean);
     function render() {
       if (!shown || !isOpen()) return;
       const { channel, program, lineup } = shown;
@@ -9893,6 +10134,7 @@ ${cableButtonStripCss()}`;
       airtimes: [['path', { d: cableClockPath(), fill: 'currentColor', stroke: 'none' }]],
       seriesInfo: [['path', { d: cableListPath(), fill: 'currentColor', stroke: 'none' }]],
       listings: [['path', { d: cableListByChannelPath(), fill: 'currentColor', stroke: 'none' }]],
+      whatsNew: [['path', { d: cableWhatsNewPath(), fill: 'currentColor', stroke: 'none' }]],
       watch: [['path', { d: 'M1 12C4.8 7.9 8.3 6.2 12 6.2S19.2 7.9 23 12c-3.8 4.1-7.3 5.8-11 5.8S4.8 16.1 1 12zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z', fill: 'currentColor', 'fill-rule': 'evenodd', stroke: 'none' }]],
       reminder: [['path', { d: cableBellPath(), fill: 'currentColor', stroke: 'none' }]],
       reminderOptions: [['path', { d: cableWrenchPath(), fill: 'currentColor', stroke: 'none' }]],
@@ -10029,12 +10271,12 @@ ${cableButtonStripCss()}`;
     };
   }
   // ---------------------------------------------------------------------------
-  // Cable box quick menu (Tab): a strip across the bottom over any Cable box screen, with Main Menu, Guide, Search,
+  // Cable box quick menu (Tab): a strip across the bottom over any Cable box screen, with Main Menu, Guide, What's New?, Search,
   // Favorites, Audio Setup, Sign In and Exit Cable Box buttons and the highlighted button's label.
   // Sign In is left out for a signed-in viewer. While a newer Delve is published, the title says so and an Update Available button comes before Exit.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableQuickMenu({ openMainMenu, openGuide, openSearch, openFavorites, openAudioSetup, openSignIn, isSignedIn, isUpdateAvailable, installUpdate, exitCableBox }) {
+  function startCableQuickMenu({ openMainMenu, openGuide, openWhatsNew, openSearch, openFavorites, openAudioSetup, openSignIn, isSignedIn, isUpdateAvailable, installUpdate, exitCableBox }) {
     const MENU_CSS = `
 .delve-cablebox-quick {
   --u: var(--cb-u);
@@ -10048,10 +10290,10 @@ ${cableButtonStripCss()}`;
   border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
 .delve-cablebox-quick-body {
-  display: flex; flex-direction: column; align-items: center; padding-top: calc(var(--u) * 1.5);
+  display: flex; flex-direction: column; align-items: center; min-width: 0; padding-top: calc(var(--u) * 1.5);
   background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
 }
-.delve-cablebox-quick-buttons { display: flex; gap: calc(var(--u) * 2); }
+.delve-cablebox-quick-buttons { display: flex; gap: calc(var(--u) * 2); max-width: 100%; }   /* nine shrink to fit an upright phone */
 .delve-cablebox-quick-button {
   display: flex; align-items: center; justify-content: center; width: calc(var(--u) * 9); height: calc(var(--u) * 8);
   background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: var(--cb-large-shadow);
@@ -10070,6 +10312,8 @@ ${cableButtonStripCss()}`;
           ['path', { d: MENU_LINES, fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Guide', about: 'Go to the TV Guide.', press: () => openGuide(),
         icon: [['path', { d: cableListingsPath(), fill: 'currentColor', stroke: 'none' }]] },
+      { name: 'What\'s New?', about: 'See what is new on your channels.', press: () => openWhatsNew(),
+        icon: [['path', { d: cableWhatsNewPath(), fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Search', about: 'Search for programs.', press: () => openSearch(),
         icon: [['path', { d: cableMagnifierPath(), fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Favorites', about: 'Browse your favorite channels.', press: () => openFavorites(),
@@ -10172,7 +10416,7 @@ ${cableButtonStripCss()}`;
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ keyLines, palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, parentalSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openKeybindings, openTitleSearch, openActorSearch, openKeywordSearch, openMovies, openSavedSearches, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, parentalSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openWhatsNew, openKeybindings, openTitleSearch, openActorSearch, openKeywordSearch, openMovies, openSavedSearches, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
@@ -10255,6 +10499,7 @@ ${cableButtonStripCss()}`;
         { name: 'Messages', about: 'Read what is new in Delve.', icon: cableEnvelopePath(), press: () => openMessages() },
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
         { name: 'Favorites', about: 'Browse your favorite channels.', icon: cableHeartPath(), press: openFavoriteLists },
+        { name: 'What\'s New?', about: 'View the programs new to each channel.', icon: cableWhatsNewPath(), press: () => openWhatsNew() },
         { name: 'Parental Control', about: 'Choose which programs are locked.', icon: cableLockPath(), press: () => openSubpage('parental') },
       ] },
       favoriteLists: { heading: 'Favorite Lists', icon: cableFavoriteListingsPath(),
@@ -13867,115 +14112,15 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
   // Cable box List by Channel (TV Listings By Channel on the Main Menu): one channel's programs for the next 14 days, a row
   // each, under the guide's program panel and picture. It opens over the Main Menu, over the guide with the Guide key, or from a
   // channel's own screen.
-  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function startCableChannelList({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, currentChannelId, showInfo }) {
     const REFRESH_MS = 15000;
     const AHEAD_MS = cableListingsAheadMs();
-    const ROWS = 6;
-    const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
-    const LIST_CSS = `
-.delve-cablebox-list {
-  --u: var(--cb-u);
-  position: fixed; inset: var(--cb-top) var(--cb-right) var(--cb-bottom) var(--cb-left); z-index: 2147483645; visibility: visible !important;
-  display: grid; grid-template-rows: var(--cb-header-height) 6.5% minmax(0, 1fr) 11.5%; background: var(--cb-bar);
-  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
-}
-.delve-cablebox-list[hidden], html.delve-cablebox-program-open .delve-cablebox-list { display: none; }
-.delve-cablebox-list-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; min-width: 0; }
-.delve-cablebox-list-bar {
-  display: flex; align-items: last baseline; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
-  background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
-}
-.delve-cablebox-list-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
-.delve-cablebox-list-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
-.delve-cablebox-list-info {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; gap: var(--cb-info-gap); line-height: var(--cb-info-line-height);
-  padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
-  color: var(--cb-info-text); min-height: 0; overflow: hidden;
-}
-.delve-cablebox-list-info-title { color: var(--cb-highlight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.delve-cablebox-list-info-channel { text-align: right; white-space: nowrap; }
-.delve-cablebox-list-info-slot { grid-area: 2 / 1 / auto / -1; white-space: nowrap; }   /* the whole line, so a long channel name can't wrap it */
-.delve-cablebox-list-icons { grid-area: 2 / 2; justify-self: end; }
-.delve-cablebox-list-info-desc {
-  grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;
-}
-.delve-cablebox-list-head {
-  display: grid; grid-template-columns: 57% 1fr; align-items: center; background: var(--cb-bar);
-  border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: calc(var(--u) * 4); white-space: nowrap;
-}
-.delve-cablebox-list-heading { padding-left: var(--cb-text-left); }
-.delve-cablebox-list-heading > svg { width: var(--cb-list-icon-size); height: var(--cb-list-icon-size); margin-right: var(--cb-list-icon-gap); vertical-align: -0.3em; }
-.delve-cablebox-list-channel {
-  position: relative; align-self: stretch; margin-right: calc(var(--cb-width) * 0.092); min-width: 0;
-  background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
-}
-.delve-cablebox-list-channel-label {
-  display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1); height: 100%; padding: 0 calc(var(--u) * 1); box-sizing: border-box;
-}
-.delve-cablebox-list-channel-icon { flex: none; width: calc(var(--u) * 5); height: calc(var(--u) * 5); }
-.delve-cablebox-list-channel-space { min-width: 0; overflow: hidden; }
-.delve-cablebox-list-channel-name { display: inline-block; }
-/* Larger than the arrow drawn in it, for the mouse. */
-.delve-cablebox-list-arrow { box-sizing: content-box; position: absolute; top: 0; bottom: 0; display: grid; align-items: center; width: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 2) 0 calc(var(--u) * 0.8); filter: drop-shadow(var(--cb-icon-shadow)); }
-.delve-cablebox-list-arrow::before { content: ''; height: calc(var(--u) * 2.8); background: var(--cb-text); clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.delve-cablebox-list-arrow--left { right: 100%; padding: 0 calc(var(--u) * 0.8) 0 calc(var(--u) * 2); }
-.delve-cablebox-list-arrow--left::before { transform: scaleX(-1); }
-.delve-cablebox-list-arrow--right { left: 100%; }
-.delve-cablebox-list-rows { display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); min-height: 0; }
-${cableListRowCss()}.delve-cablebox-list-foot {
-  position: relative; display: flex; align-items: flex-end; border-top: var(--cb-divider-width) solid var(--cb-divider); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
-}
-.delve-cablebox-list-foot > .delve-cablebox-more-icon { position: absolute; top: calc(var(--u) * 0.7); left: 50%; transform: translateX(-50%); }
-.delve-cablebox-list-foot > .delve-cablebox-key-line { width: 100%; padding-bottom: calc(var(--u) * 1); background: none; }
-`;
-
-    const node = (tag, className, text) => {
-      const element = document.createElement(tag);
-      if (className) element.className = className;
-      if (text != null) element.textContent = text;
-      return element;
-    };
-
+    const ROWS = cableScrollingRowCount();
     let screen = null, parts = null, refreshTimer = 0;
     function ensureScreen() {
-      if (screen || !document.body) return screen;
-      const style = document.createElement('style');
-      style.textContent = LIST_CSS;
-      root.appendChild(style);
-      parts = {
-        clock: node('span', 'delve-cablebox-list-clock'),
-        title: node('div', 'delve-cablebox-list-info-title'),
-        infoChannel: node('div', 'delve-cablebox-list-info-channel'),
-        slot: node('div', 'delve-cablebox-list-info-slot'),
-        icons: createCableProgramIcons('delve-cablebox-list-icons'),
-        desc: node('div', 'delve-cablebox-list-info-desc'),
-        channel: node('div', 'delve-cablebox-list-channel-label'),
-        rows: node('div', 'delve-cablebox-list-rows'),
-        foot: node('div', 'delve-cablebox-list-foot'),
-        keyLine: node('div', 'delve-cablebox-key-line'),
-      };
-      const logo = node('img', 'delve-cablebox-list-logo');
-      logo.src = LOGO_URL;
-      logo.alt = '';
-      const bar = node('div', 'delve-cablebox-list-bar');
-      bar.append(node('span', 'delve-cablebox-list-name', 'Spelunkr'), parts.clock, logo);
-      const info = node('div', 'delve-cablebox-list-info');
-      info.append(parts.title, parts.infoChannel, parts.slot, parts.icons.element, parts.desc);
-      const panel = node('div', 'delve-cablebox-list-panel');
-      panel.append(bar, info);
-      const heading = node('span', 'delve-cablebox-list-heading');
-      heading.append(cablePathIcon(cableListByChannelPath()), 'List by Channel');
-      const channel = node('div', 'delve-cablebox-list-channel');
-      channel.append(cableMouseTarget(node('span', 'delve-cablebox-list-arrow delve-cablebox-list-arrow--left'), { press: 'ArrowLeft' }), parts.channel,
-        cableMouseTarget(node('span', 'delve-cablebox-list-arrow delve-cablebox-list-arrow--right'), { press: 'ArrowRight' }));
-      const head = node('div', 'delve-cablebox-list-head');
-      head.append(heading, channel);
-      screen = node('div', 'delve-cablebox-list');
-      screen.hidden = true;
-      screen.append(panel, head, parts.rows, parts.foot);
-      document.body.appendChild(screen);
+      if (!screen && document.body) ({ screen, parts } = createCableListScreen({ heading: 'List by Channel', icon: cableListByChannelPath() }));
       return screen;
     }
 
@@ -14037,7 +14182,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot {
       const series = program ? seriesTitles.shown(channel, program.title, render) : { title: '', lead: '' };
       parts.title.textContent = series.title;
       parts.infoChannel.textContent = channel ? cableChannelNumber(channel) + ' ' + channel.name : '';
-      renderChannel();
+      drawCableListChannel(parts.channel, channel);
       parts.slot.textContent = program ? cableTimeSlot(program.start, program.end) : '';
       parts.icons.show(details, program ? marksOf(channel, program) : {});
       parts.desc.textContent = details ? cableDescription(series.lead, details) : '';
@@ -14049,17 +14194,6 @@ ${cableListRowCss()}.delve-cablebox-list-foot {
       }));
       parts.foot.replaceChildren(...(firstShown + ROWS < programs.length ? [cableMouseTarget(cableMoreIcon(), { press: () => turnPage(1) })] : []), parts.keyLine);
       keyLines.draw(parts.keyLine, { hints: [['Move', ['up', 'down']], ['Channel', ['left', 'right'], 'left'], ['Open', ['select'], 'left']], hasPages: programs.length > ROWS });
-    }
-
-    // The name scrolls when it is too long; the icon and number stay put.
-    function renderChannel() {
-      if (!channel) { parts.channel.replaceChildren(); return; }
-      const name = node('span', 'delve-cablebox-list-channel-name', channel.name);
-      const space = node('div', 'delve-cablebox-list-channel-space');
-      space.append(name);
-      const icon = cableChannelIcon(channel, 'delve-cablebox-list-channel-icon');
-      parts.channel.replaceChildren(...[icon, node('span', '', cableChannelNumber(channel)), space].filter(Boolean));
-      scrollLongCableName(name);
     }
 
     // goBack: opens the screen this one replaced; without it, the screen underneath shows again.
@@ -14099,6 +14233,124 @@ ${cableListRowCss()}.delve-cablebox-list-foot {
     }
     schedule.onUpdate(refresh);
     return { open, close, isOpen, highlight: showChannel, shownChannel: () => channel, hasPages: () => programs.length > ROWS, turnPage, key, render };
+  }
+  function cableListNode(tag, className, text) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text != null) element.textContent = text;
+    return element;
+  }
+  // The screen TV Listings By Channel and What's New? share: top bar, program panel, heading, channel with its arrows, rows and foot.
+  function cableListScreenCss() {
+    const ROWS = cableScrollingRowCount();
+    return `.delve-cablebox-list {
+  --u: var(--cb-u);
+  position: fixed; inset: var(--cb-top) var(--cb-right) var(--cb-bottom) var(--cb-left); z-index: 2147483645; visibility: visible !important;
+  display: grid; grid-template-rows: var(--cb-header-height) 6.5% minmax(0, 1fr) 11.5%; background: var(--cb-bar);
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
+}
+.delve-cablebox-list[hidden], html.delve-cablebox-program-open .delve-cablebox-list { display: none; }
+.delve-cablebox-list-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; min-width: 0; }
+.delve-cablebox-list-bar {
+  display: flex; align-items: last baseline; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
+  background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
+}
+.delve-cablebox-list-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
+.delve-cablebox-list-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
+.delve-cablebox-list-info {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; gap: var(--cb-info-gap); line-height: var(--cb-info-line-height);
+  padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
+  color: var(--cb-info-text); min-height: 0; overflow: hidden;
+}
+.delve-cablebox-list-info-title { color: var(--cb-highlight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-list-info-channel { text-align: right; white-space: nowrap; }
+.delve-cablebox-list-info-slot { grid-area: 2 / 1 / auto / -1; white-space: nowrap; }   /* the whole line, so a long channel name can't wrap it */
+.delve-cablebox-list-icons { grid-area: 2 / 2; justify-self: end; }
+.delve-cablebox-list-info-desc {
+  grid-column: 1 / 3; align-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-height: 0;
+}
+.delve-cablebox-list-head {
+  display: grid; grid-template-columns: 57% 1fr; align-items: center; background: var(--cb-bar);
+  border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: calc(var(--u) * 4); white-space: nowrap;
+}
+.delve-cablebox-list-heading { padding-left: var(--cb-text-left); }
+.delve-cablebox-list-heading > svg { width: var(--cb-list-icon-size); height: var(--cb-list-icon-size); margin-right: var(--cb-list-icon-gap); vertical-align: -0.3em; }
+.delve-cablebox-list-channel {
+  position: relative; align-self: stretch; margin-right: calc(var(--cb-width) * 0.092); min-width: 0;
+  background: var(--cb-channel); color: var(--cb-channel-text); text-shadow: none;
+}
+.delve-cablebox-list-channel-label {
+  display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1); height: 100%; padding: 0 calc(var(--u) * 1); box-sizing: border-box;
+}
+.delve-cablebox-list-channel-icon { flex: none; width: calc(var(--u) * 5); height: calc(var(--u) * 5); }
+.delve-cablebox-list-channel-space { min-width: 0; overflow: hidden; }
+.delve-cablebox-list-channel-name { display: inline-block; }
+/* Larger than the arrow drawn in it, for the mouse. */
+.delve-cablebox-list-arrow { box-sizing: content-box; position: absolute; top: 0; bottom: 0; display: grid; align-items: center; width: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 2) 0 calc(var(--u) * 0.8); filter: drop-shadow(var(--cb-icon-shadow)); }
+.delve-cablebox-list-arrow::before { content: ''; height: calc(var(--u) * 2.8); background: var(--cb-text); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.delve-cablebox-list-arrow--left { right: 100%; padding: 0 calc(var(--u) * 0.8) 0 calc(var(--u) * 2); }
+.delve-cablebox-list-arrow--left::before { transform: scaleX(-1); }
+.delve-cablebox-list-arrow--right { left: 100%; }
+.delve-cablebox-list-rows { display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); min-height: 0; }
+${cableListRowCss()}.delve-cablebox-list-foot {
+  position: relative; display: flex; align-items: flex-end; border-top: var(--cb-divider-width) solid var(--cb-divider); background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
+}
+.delve-cablebox-list-foot > .delve-cablebox-more-icon { position: absolute; top: calc(var(--u) * 0.7); left: 50%; transform: translateX(-50%); }
+.delve-cablebox-list-foot > .delve-cablebox-key-line { width: 100%; padding-bottom: calc(var(--u) * 1); background: none; }
+`;
+  }
+  function createCableListScreen({ heading, icon }) {
+    const STYLE_ID = 'delve-cablebox-list-style', LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
+    const node = cableListNode;
+    if (!document.getElementById(STYLE_ID)) {
+      const style = document.createElement('style');
+      style.id = STYLE_ID;
+      style.textContent = cableListScreenCss();
+      root.appendChild(style);
+    }
+    const parts = {
+      clock: node('span', 'delve-cablebox-list-clock'),
+      title: node('div', 'delve-cablebox-list-info-title'),
+      infoChannel: node('div', 'delve-cablebox-list-info-channel'),
+      slot: node('div', 'delve-cablebox-list-info-slot'),
+      icons: createCableProgramIcons('delve-cablebox-list-icons'),
+      desc: node('div', 'delve-cablebox-list-info-desc'),
+      channel: node('div', 'delve-cablebox-list-channel-label'),
+      rows: node('div', 'delve-cablebox-list-rows'),
+      foot: node('div', 'delve-cablebox-list-foot'),
+      keyLine: node('div', 'delve-cablebox-key-line'),
+    };
+    const logo = node('img', 'delve-cablebox-list-logo');
+    logo.src = LOGO_URL;
+    logo.alt = '';
+    const bar = node('div', 'delve-cablebox-list-bar');
+    bar.append(node('span', 'delve-cablebox-list-name', 'Spelunkr'), parts.clock, logo);
+    const info = node('div', 'delve-cablebox-list-info');
+    info.append(parts.title, parts.infoChannel, parts.slot, parts.icons.element, parts.desc);
+    const panel = node('div', 'delve-cablebox-list-panel');
+    panel.append(bar, info);
+    const headingLine = node('span', 'delve-cablebox-list-heading');
+    headingLine.append(cablePathIcon(icon), heading);
+    const channel = node('div', 'delve-cablebox-list-channel');
+    channel.append(cableMouseTarget(node('span', 'delve-cablebox-list-arrow delve-cablebox-list-arrow--left'), { press: 'ArrowLeft' }), parts.channel,
+      cableMouseTarget(node('span', 'delve-cablebox-list-arrow delve-cablebox-list-arrow--right'), { press: 'ArrowRight' }));
+    const head = node('div', 'delve-cablebox-list-head');
+    head.append(headingLine, channel);
+    const screen = node('div', 'delve-cablebox-list');
+    screen.hidden = true;
+    screen.append(panel, head, parts.rows, parts.foot);
+    document.body.appendChild(screen);
+    return { screen, parts };
+  }
+  // The name scrolls when it is too long; the icon and number stay put.
+  function drawCableListChannel(label, channel) {
+    if (!channel) { label.replaceChildren(); return; }
+    const name = cableListNode('span', 'delve-cablebox-list-channel-name', channel.name);
+    const space = cableListNode('div', 'delve-cablebox-list-channel-space');
+    space.append(name);
+    const icon = cableChannelIcon(channel, 'delve-cablebox-list-channel-icon');
+    label.replaceChildren(...[icon, cableListNode('span', '', cableChannelNumber(channel)), space].filter(Boolean));
+    scrollLongCableName(name);
   }
   // A start time and a title: a row here and in a marathon's line-up.
   function cableListRowCss() {
@@ -14545,12 +14797,17 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       return eyeAndCount;
     };
   }
-  // "v7 (12-14)": the newest version already in effect and the day it began, with the year if not this one; '' without one.
+  // The newest version already in effect, or undefined.
+  function cableCurrentVersion(channel) {
+    const now = Date.now();
+    return channel.versions
+      .filter(candidate => candidate && Number.isInteger(candidate.v) && !(candidate.effectiveAtMs > now))
+      .sort((a, b) => b.v - a.v)[0];
+  }
+  // "v7 (12-14)": the current version and the day it began, with the year if not this one; '' without one.
   function cableLineupVersion(channel) {
     const now = new Date();
-    const [version] = channel.versions
-      .filter(candidate => candidate && Number.isInteger(candidate.v) && !(candidate.effectiveAtMs > now))
-      .sort((a, b) => b.v - a.v);
+    const version = cableCurrentVersion(channel);
     if (!version) return '';
     if (!(version.effectiveAtMs > 0)) return 'v' + version.v;
     const began = new Date(version.effectiveAtMs);
@@ -14891,11 +15148,11 @@ ${cableListRowCss()}
     };
   }
   // ---------------------------------------------------------------------------
-  // Cable box program icons: NEW (not in the channel's previous line-up), CC (the site has subtitles), the picture's definition,
+  // Cable box program icons: NEW (not in the channel's previous line-up, 148), CC (the site has subtitles), the picture's definition,
   // a tape (recorded off real TV, the site's REWIND), TV-MA, then a heart (favorite channel), a bell (reminder) and a lock (Parental Control).
   // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
-  function createCableProgramMarks(getJSON, dataBase, subtitlesPath) {
+  function createCableProgramMarks(getJSON, dataBase, subtitlesPath, newPrograms) {
     const files = new Map(), warned = new Set();
     // The file, or null with one warning.
     function optionalFile(path, name, icon) {
@@ -14910,14 +15167,10 @@ ${cableListRowCss()}
       return files.get(path);
     }
 
-    const videoOf = item => item.id + '/' + (item.file || item.mp4 || '');
-    async function newTest(version) {
-      if (version.v <= 1) return () => false;
-      const path = version.manifest.replace(/v\d+\.json$/, 'v' + (version.v - 1) + '.json');
-      const previous = await optionalFile(path === version.manifest ? '' : path, 'previous line-up', 'NEW');
-      if (!previous || !Array.isArray(previous.items)) return () => false;
-      const titles = new Set(previous.items.map(item => item.title)), videos = new Set(previous.items.map(videoOf));
-      return item => !titles.has(item.title) && !(item.id && videos.has(videoOf(item)));
+    async function newTest(channel, version) {
+      const programs = await newPrograms.read(channel.id, version) || [];
+      const newKeys = new Set(programs.map(cableProgramKey));
+      return item => newKeys.has(cableProgramKey({ title: item.title, tape: cableProgramTape(item) }));
     }
 
     async function subtitlesTest() {
@@ -14926,9 +15179,9 @@ ${cableListRowCss()}
       return item => !!item.id && Object.hasOwn(videos, cableTapeKey(item));
     }
 
-    // For one line-up version: item -> { isNew, subtitled }.
-    return async version => {
-      const [isNew, isSubtitled] = await Promise.all([newTest(version), subtitlesTest()]);
+    // For one of a channel's line-up versions: item -> { isNew, subtitled }.
+    return async (channel, version) => {
+      const [isNew, isSubtitled] = await Promise.all([newTest(channel, version), subtitlesTest()]);
       return item => ({ isNew: isNew(item), subtitled: isSubtitled(item) });
     };
   }
@@ -15637,6 +15890,8 @@ ${cableButtonStripCss()}
       movies: { name: 'Movies', lines: [['Previous movie', 'up'], ['Next movie', 'down'], ...PAGES, ['Open the movie', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
       channelList: { name: 'TV Listings By Channel', lines: [['Previous program', 'up'], ['Next program', 'down'], ['Previous channel', 'left', 'left'], ['Next channel', 'right', 'left'],
         ...PAGES, ...DAYS, ['Jump to a channel', DIGITS], ['Open the program', 'select', 'left'], ['Information', 'info'], ['Grid guide', 'guide'], ...GO_BACK] },
+      whatsNew: { name: 'What\'s New?', lines: [['Previous program', 'up'], ['Next program', 'down'], ['Previous channel', 'left', 'left'], ['Next channel', 'right', 'left'],
+        ...PAGES, ['Open the program', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
       favoriteListsSetup: { name: 'Favorite Lists Setup', lines: [['Previous list', 'up'], ['Next list / buttons', 'down'], ...BUTTONS.slice(0, 2), ['Open / press', 'select', 'left'], ...GO_BACK] },
       favoriteList: { name: 'Favorite List', lines: [...BUTTONS, ...GO_BACK] },
       nameList: { name: 'Rename', lines: [['Up / text box', 'up'], ['Down', 'down'], ['Left', 'left'], ['Right', 'right'], ['Press', 'select', 'left'],
@@ -17438,7 +17693,7 @@ ${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(
     const WATCHING = ['menu', 'guide', 'info', 'channelDown', 'channelUp'];
     const SCREENS = {
       watching: WATCHING, infoPanel: WATCHING,
-      guide: LIST, channelList: LIST, titleSearch: LIST, keywordSearch: MENU, keywordResults: LIST, actorSearch: MENU, actorResults: LIST, airtimes: LIST, movies: LIST, movieGenres: MENU, series: LIST, marathon: LIST,
+      guide: LIST, channelList: LIST, whatsNew: LIST, titleSearch: LIST, keywordSearch: MENU, keywordResults: LIST, actorSearch: MENU, actorResults: LIST, airtimes: LIST, movies: LIST, movieGenres: MENU, series: LIST, marathon: LIST,
       menu: MENU, settings: MENU, settingsWithButton: MENU, favoritesSetup: MENU, favoriteListsSetup: MENU, favoriteList: MENU, savedSearches: MENU, messages: MENU, message: MENU, keybindings: MENU, program: MENU,
     };
     const PLACES = 5;

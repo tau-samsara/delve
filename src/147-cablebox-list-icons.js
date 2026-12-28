@@ -1,5 +1,5 @@
   // ---------------------------------------------------------------------------
-  // Cable box list icons, on a 24-unit square: a list, alone or with a clock, a 2 or a heart in its lower right corner.
+  // Cable box list icons, on a 24-unit square: a list, alone or with a clock, a 2, a heart or a sparkle in its lower right corner.
   // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableListPath() {
@@ -19,4 +19,7 @@
   }
   function cableFavoriteListingsPath() {
     return cableListWithMarkPath('M17 20.2C15.2 18.3 11 16.2 11 13.3C11 11.6 12.3 10.2 14 10.2C15.4 10.2 16.6 11.2 17 12.7C17.4 11.2 18.6 10.2 20 10.2C21.7 10.2 23 11.6 23 13.3C23 16.2 18.8 18.3 17 20.2z');
+  }
+  function cableWhatsNewPath() {
+    return cableListWithMarkPath('M17 7.6C17.7 12.3 19 13.8 23.4 14.6C19 15.4 17.7 16.9 17 21.6C16.3 16.9 15 15.4 10.6 14.6C15 13.8 16.3 12.3 17 7.6z');
   }

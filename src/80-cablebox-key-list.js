@@ -36,6 +36,8 @@
       movies: { name: 'Movies', lines: [['Previous movie', 'up'], ['Next movie', 'down'], ...PAGES, ['Open the movie', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
       channelList: { name: 'TV Listings By Channel', lines: [['Previous program', 'up'], ['Next program', 'down'], ['Previous channel', 'left', 'left'], ['Next channel', 'right', 'left'],
         ...PAGES, ...DAYS, ['Jump to a channel', DIGITS], ['Open the program', 'select', 'left'], ['Information', 'info'], ['Grid guide', 'guide'], ...GO_BACK] },
+      whatsNew: { name: 'What\'s New?', lines: [['Previous program', 'up'], ['Next program', 'down'], ['Previous channel', 'left', 'left'], ['Next channel', 'right', 'left'],
+        ...PAGES, ['Open the program', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
       favoriteListsSetup: { name: 'Favorite Lists Setup', lines: [['Previous list', 'up'], ['Next list / buttons', 'down'], ...BUTTONS.slice(0, 2), ['Open / press', 'select', 'left'], ...GO_BACK] },
       favoriteList: { name: 'Favorite List', lines: [...BUTTONS, ...GO_BACK] },
       nameList: { name: 'Rename', lines: [['Up / text box', 'up'], ['Down', 'down'], ['Left', 'left'], ['Right', 'right'], ['Press', 'select', 'left'],

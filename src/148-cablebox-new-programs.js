@@ -1,0 +1,66 @@
+  // ---------------------------------------------------------------------------
+  // Cable box new programs: what each channel's line-up has that its previous version did not. The list is saved by channel and
+  // version, so a previous line-up is read once. The NEW icon (75) and the What's New? page (149) use it.
+  // 14-cablebox.js returns before this file runs; its schedule calls this hoisted function, so nothing here may sit outside it.
+  // ---------------------------------------------------------------------------
+  function createCableNewPrograms({ readLineup, readPreviousLineup }) {
+    const SAVED_AS = 'cableBoxNewPrograms';   // { channel id: { version number: [{ title, tape, mature }] } }
+    const asking = new Map();
+    let warned = false;
+
+    const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
+    const isProgram = program => isObject(program) && typeof program.title === 'string' && typeof program.tape === 'string';
+    const validVersions = versions => Object.fromEntries(Object.entries(versions).filter(([number, programs]) => /^\d+$/.test(number) && Array.isArray(programs) && programs.every(isProgram)));
+    function savedLists() {
+      try {
+        const saved = GM_getValue(SAVED_AS, null);
+        if (!isObject(saved)) return {};
+        return Object.fromEntries(Object.entries(saved).filter(([, versions]) => isObject(versions)).map(([id, versions]) => [id, validVersions(versions)]));
+      } catch (e) { return {}; }
+    }
+    let lists = savedLists();
+    function save(channelId, number, programs) {
+      const saved = savedLists();   // another tab may have saved some meanwhile
+      const isRecent = ([known]) => Number(known) >= number - 1;
+      const versions = Object.fromEntries(Object.entries({ ...lists[channelId], ...saved[channelId] }).filter(isRecent));
+      lists = { ...lists, ...saved, [channelId]: { ...versions, [number]: programs } };
+      try { GM_setValue(SAVED_AS, lists); }
+      catch (e) { console.warn('[delve] could not save new programs', e); }
+    }
+
+    const videoOf = item => item.id + '/' + (item.file || item.mp4 || '');
+    async function compare(version, lineup) {
+      const previousPath = version.manifest.replace(/v\d+\.json$/, 'v' + (version.v - 1) + '.json');
+      if (previousPath === version.manifest) throw new Error('no path');
+      const previous = await readPreviousLineup(previousPath);
+      const titles = new Set(previous.items.map(item => item.title)), videos = new Set(previous.items.map(videoOf));
+      return lineup.items.filter(item => !titles.has(item.title) && !(item.id && videos.has(videoOf(item))))
+        .map(item => ({ title: item.title, tape: cableProgramTape(item), mature: item.mature === true }));
+    }
+    async function ask(channelId, version) {
+      const lineup = await readLineup(version).catch(() => null);   // the schedule warns about this one
+      try {
+        if (!lineup) return null;
+        const programs = await compare(version, lineup);
+        save(channelId, version.v, programs);
+        return programs;
+      } catch (e) {
+        if (!warned) console.warn('[delve] data.spelunkr.tv previous line-up not loaded; Cable box NEW icons and What\'s New? incomplete');
+        warned = true;
+        return null;
+      } finally { asking.delete(channelId + '/' + version.v); }
+    }
+    // The version's new programs, or null while unknown. A first version has none.
+    function known(channelId, version) {
+      if (version.v <= 1) return [];
+      return (lists[channelId] && lists[channelId][version.v]) || null;
+    }
+    // As known(), once read; null when the line-ups could not be read.
+    async function read(channelId, version) {
+      const programs = known(channelId, version), key = channelId + '/' + version.v;
+      if (programs) return programs;
+      if (!asking.has(key)) asking.set(key, ask(channelId, version));
+      return asking.get(key);
+    }
+    return { known, read };
+  }

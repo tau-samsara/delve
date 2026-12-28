@@ -1,9 +1,9 @@
   // ---------------------------------------------------------------------------
-  // Cable box program icons: NEW (not in the channel's previous line-up), CC (the site has subtitles), the picture's definition,
+  // Cable box program icons: NEW (not in the channel's previous line-up, 148), CC (the site has subtitles), the picture's definition,
   // a tape (recorded off real TV, the site's REWIND), TV-MA, then a heart (favorite channel), a bell (reminder) and a lock (Parental Control).
   // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
-  function createCableProgramMarks(getJSON, dataBase, subtitlesPath) {
+  function createCableProgramMarks(getJSON, dataBase, subtitlesPath, newPrograms) {
     const files = new Map(), warned = new Set();
     // The file, or null with one warning.
     function optionalFile(path, name, icon) {
@@ -18,14 +18,10 @@
       return files.get(path);
     }
 
-    const videoOf = item => item.id + '/' + (item.file || item.mp4 || '');
-    async function newTest(version) {
-      if (version.v <= 1) return () => false;
-      const path = version.manifest.replace(/v\d+\.json$/, 'v' + (version.v - 1) + '.json');
-      const previous = await optionalFile(path === version.manifest ? '' : path, 'previous line-up', 'NEW');
-      if (!previous || !Array.isArray(previous.items)) return () => false;
-      const titles = new Set(previous.items.map(item => item.title)), videos = new Set(previous.items.map(videoOf));
-      return item => !titles.has(item.title) && !(item.id && videos.has(videoOf(item)));
+    async function newTest(channel, version) {
+      const programs = await newPrograms.read(channel.id, version) || [];
+      const newKeys = new Set(programs.map(cableProgramKey));
+      return item => newKeys.has(cableProgramKey({ title: item.title, tape: cableProgramTape(item) }));
     }
 
     async function subtitlesTest() {
@@ -34,9 +30,9 @@
       return item => !!item.id && Object.hasOwn(videos, cableTapeKey(item));
     }
 
-    // For one line-up version: item -> { isNew, subtitled }.
-    return async version => {
-      const [isNew, isSubtitled] = await Promise.all([newTest(version), subtitlesTest()]);
+    // For one of a channel's line-up versions: item -> { isNew, subtitled }.
+    return async (channel, version) => {
+      const [isNew, isSubtitled] = await Promise.all([newTest(channel, version), subtitlesTest()]);
       return item => ({ isNew: isNew(item), subtitled: isSubtitled(item) });
     };
   }

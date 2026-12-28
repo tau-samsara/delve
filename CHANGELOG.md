@@ -4,6 +4,17 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.37] - 2026-12-28
+
+### Added
+
+- Cable box: What's New? lists, channel by channel, the programs that were not in the channel's previous line-up. It is on the Main Menu, in the quick menu and on each channel's own screen.
+
+### Changed
+
+- Cable box: each channel's new programs are saved for its line-up version, so the previous line-up is no longer requested every time.
+- Cable box: the quick menu's buttons shrink to fit an upright phone.
+
 ## [1.0.36] - 2026-12-28
 
 ### Changed

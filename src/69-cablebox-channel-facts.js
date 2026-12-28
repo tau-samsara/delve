@@ -35,12 +35,17 @@
       return eyeAndCount;
     };
   }
-  // "v7 (12-14)": the newest version already in effect and the day it began, with the year if not this one; '' without one.
+  // The newest version already in effect, or undefined.
+  function cableCurrentVersion(channel) {
+    const now = Date.now();
+    return channel.versions
+      .filter(candidate => candidate && Number.isInteger(candidate.v) && !(candidate.effectiveAtMs > now))
+      .sort((a, b) => b.v - a.v)[0];
+  }
+  // "v7 (12-14)": the current version and the day it began, with the year if not this one; '' without one.
   function cableLineupVersion(channel) {
     const now = new Date();
-    const [version] = channel.versions
-      .filter(candidate => candidate && Number.isInteger(candidate.v) && !(candidate.effectiveAtMs > now))
-      .sort((a, b) => b.v - a.v);
+    const version = cableCurrentVersion(channel);
     if (!version) return '';
     if (!(version.effectiveAtMs > 0)) return 'v' + version.v;
     const began = new Date(version.effectiveAtMs);
