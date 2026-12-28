@@ -44,6 +44,8 @@
     cableBoxMuted: false,
     cableBoxHideMouse: true,   // the Cable box hides a still mouse pointer
     cableBoxStartupChannel: '',   // the channel id the Cable box opens on, '' for the last one
+    cableBoxFavoriteLists: [],   // the Cable box's own favorite lists, see cableValidFavoriteLists()
+    cableBoxActiveFavoriteList: '',   // one's id, '' for the site's list
     cableBoxChannelSort: 'number',   // the Cable box guide's order, a cableChannelSorts() key
     // Feature switches in the drawer; all off by default
     programInfo: false,   // click-for-info card and IMDb / Archive links
@@ -306,6 +308,8 @@
         if (typeof parsed.cableBoxMuted === 'boolean') out.cableBoxMuted = parsed.cableBoxMuted;
         if (typeof parsed.cableBoxHideMouse === 'boolean') out.cableBoxHideMouse = parsed.cableBoxHideMouse;
         if (typeof parsed.cableBoxStartupChannel === 'string') out.cableBoxStartupChannel = parsed.cableBoxStartupChannel;
+        out.cableBoxFavoriteLists = cableValidFavoriteLists(parsed.cableBoxFavoriteLists);
+        if (out.cableBoxFavoriteLists.some(list => list.id === parsed.cableBoxActiveFavoriteList)) out.cableBoxActiveFavoriteList = parsed.cableBoxActiveFavoriteList;
         out.cableBoxKeys = cableChangedKeys(parsed.cableBoxKeys);
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;

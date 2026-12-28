@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box mini-guide: the guide's time row and two channel rows (three at single height) and a key line along the
-  // bottom while the channel keeps playing. Select opens the highlighted program's information; the Favorites key switches
-  // between all channels and favorites. It closes after Mini-Guide Time without a key. Keys come from 14-cablebox.js.
+  // bottom while the channel keeps playing. Select opens the highlighted program's information; the Favorites key goes
+  // through the favorite lists and back to all channels. It closes after Mini-Guide Time without a key. Keys come from 14-cablebox.js.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMiniGuide({ schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, keyLines, screenTimes, showInfo, isCovered }) {
@@ -19,10 +19,10 @@
 .delve-cablebox-mini[hidden], html:is(.delve-cablebox-program-open, .delve-cablebox-airtimes-open, .delve-cablebox-list-open) .delve-cablebox-mini { display: none; }
 `;
 
-    let favoritesOnly = false;
-    const listedChannels = () => (favoritesOnly ? visibleChannels().filter(channel => favorites.has(channel.id)) : visibleChannels());
-    const noFavorites = () => favoritesOnly && visibleChannels().length > 0 && !listedChannels().length;
-    const rows = createCableGuideRows({ rowCounts: ROW_COUNTS, isSingleHeight: guideSetup.isMiniGuideSingleHeight, guideSetup, schedule, seriesTitles, visibleChannels: listedChannels, currentChannelId, favorites, isFavoritesOnly: () => favoritesOnly, startsWithClock: true, onDetails: render });
+    const listSteps = createCableListSteps(favorites);
+    const listedChannels = () => (listSteps.showsList() ? visibleChannels().filter(channel => favorites.has(channel.id)) : visibleChannels());
+    const noFavorites = () => listSteps.showsList() && visibleChannels().length > 0 && !listedChannels().length;
+    const rows = createCableGuideRows({ rowCounts: ROW_COUNTS, isSingleHeight: guideSetup.isMiniGuideSingleHeight, guideSetup, schedule, seriesTitles, visibleChannels: listedChannels, currentChannelId, favorites, isFavoritesOnly: listSteps.showsList, startsWithClock: true, onDetails: render });
     let strip = null, keyLine = null, idleSince = 0, tickTimer = 0;
     function ensureStrip() {
       if (strip || !document.body) return strip;
@@ -45,7 +45,7 @@
     function render() {
       if (!isOpen()) return;
       rows.render();
-      const switchList = [favoritesOnly ? 'All Channels' : 'Favorites', ['favorites']], fullGuide = ['Full Guide', ['guide']];
+      const switchList = [listSteps.nextName(), ['favorites']], fullGuide = ['Full Guide', ['guide']];
       if (noFavorites()) {
         const message = document.createElement('div');
         message.className = 'delve-cablebox-guide-empty';
@@ -62,7 +62,7 @@
     // Does nothing until the channels and listings are in.
     function open() {
       if (!ensureStrip()) return false;
-      favoritesOnly = false;
+      listSteps.showAll();
       rows.startNow();
       if (rows.isLoading()) return false;
       strip.hidden = false;
@@ -96,7 +96,7 @@
       else if (name === 'Enter' || name === 'Info') {
         if (channel) showInfo(channel, rows.selectedProgram());
       } else if (name === 'Favorites') {
-        favoritesOnly = !favoritesOnly;
+        listSteps.step();
         rows.changeList();
         render();
       } else if (rows.move(name)) render();

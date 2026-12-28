@@ -31,6 +31,13 @@
   margin-top: calc(var(--u) * 1.4); line-height: 1.2; min-height: 2.4em;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
 }
+.delve-cablebox-banner-list {
+  position: absolute; left: 0; bottom: 100%; display: flex; align-items: center; gap: calc(var(--u) * 1.3); box-sizing: border-box; min-width: 50%; height: calc(var(--u) * 7);
+  padding: 0 calc(var(--u) * 9) 0 var(--cb-text-left); color: var(--cb-highlight); white-space: nowrap;
+  background: linear-gradient(var(--cb-info-dark), var(--cb-info-light)); clip-path: polygon(0 0, calc(100% - var(--u) * 6) 0, 100% 100%, 0 100%);
+}
+.delve-cablebox-banner-list[hidden] { display: none; }
+.delve-cablebox-banner-list > svg { flex: none; width: 1.3em; height: 1.3em; color: var(--cb-text); }
 .delve-cablebox-banner-keys { padding: calc(var(--u) * 1.8) var(--cb-text-left) calc(var(--u) * 2.6); font-size: var(--cb-size-hint); }
 `;
 
@@ -56,7 +63,7 @@
       band.element.hidden = true;
       return band;
     }
-    let banner = null, keysText;
+    let banner = null, keysText, listTab = null;
     function ensureBanner() {
       if (banner || !document.body) return banner;
       const style = document.createElement('style');
@@ -64,7 +71,9 @@
       root.appendChild(style);
       banner = createBand();
       keysText = node('div', 'delve-cablebox-banner-keys');
-      banner.element.append(keysText);
+      listTab = node('div', 'delve-cablebox-banner-list');
+      listTab.hidden = true;
+      banner.element.append(keysText, listTab);
       document.body.appendChild(banner.element);
       return banner;
     }
@@ -160,11 +169,17 @@
       shownChannel = null;
       if (banner) banner.element.hidden = true;
     }
-    function show(channel, channelChanged) {
+    // The favorite list the Favorites key goes through, on a tab beside the banner.
+    function showListTab(list) {
+      listTab.hidden = !list;
+      if (list) listTab.replaceChildren(cablePathIcon(cableFavoriteListingsPath()), list.name);
+    }
+    function show(channel, channelChanged, favoriteList = null) {
       if (!ensureBanner()) return;
       beforeShow();
       shownChannel = channel;
       keysText.replaceChildren(...keyLines.drawHint(['More Information', ['banner'], 'middle']));
+      showListTab(favoriteList);
       banner.element.hidden = false;
       clearTimeout(hideTimer);
       clearInterval(refreshTimer);
@@ -185,11 +200,13 @@
       banner.clock.textContent = cableTimeNow();
       banner.slot.textContent = banner.desc.textContent = '';
       banner.icons.show(null);
+      showListTab(null);
       keysText.textContent = '\u00A0';   // keeps the line's height
       banner.element.hidden = false;
     }
-    function showMessage(channel, message) {
+    function showMessage(channel, message, favoriteList = null) {
       showInput(cableChannelNumber(channel) + ' ' + channel.name, message);
+      showListTab(favoriteList);
       hideTimer = setTimeout(hide, MESSAGE_MS);
     }
     return { show, hide, isOpen, showsProgram, showInput, showMessage, createBand, fillBand };

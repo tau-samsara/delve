@@ -17,10 +17,10 @@
       };
       return (a, b) => value(b) - value(a) || byNumber(a, b);
     }
-    // A comparison for sort(), by a cableChannelSorts() key.
-    return key => {
+    // A comparison for sort(), by a cableChannelSorts() key; list is the favorite list it goes by, or the active one.
+    return (key, list) => {
       if (key === 'name') return (a, b) => a.name.localeCompare(b.name) || byNumber(a, b);
-      if (key === 'favorites') return highestFirst(channel => Number(favorites.has(channel.id)));
+      if (key === 'favorites') return highestFirst(channel => Number(favorites.has(channel.id, list)));
       if (key !== 'watchers') return byNumber;
       if (!warned && !document.querySelector('.grid-channel-viewers')) {
         warned = true;

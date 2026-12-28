@@ -4,6 +4,21 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.28] - 2026-12-28
+
+### Added
+
+- Cable box: up to five favorite lists. The first is the site's own; the other four are saved by Delve in your browser.
+- Cable box: Favorite Lists, opened from Favorites in the quick menu or the Main Menu, has a button for each list and shows the one you pick in the guide.
+- Cable box: Favorite Lists Setup makes, renames and deletes lists, and changes the channels on each.
+- Cable box: a tab beside the channel banner names the favorite list when you press F while watching.
+
+### Changed
+
+- Cable box: F in the guides shows the active favorite list, then each other list, then all channels. The active list is the last one you opened.
+- Cable box: F while watching, the heart buttons and the hearts in the guides use the active list.
+- Cable box: the guides' time row shows lines with a heart while a favorite list is open.
+
 ## [1.0.27] - 2026-12-27
 
 ### Added

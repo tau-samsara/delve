@@ -1,13 +1,13 @@
   // ---------------------------------------------------------------------------
   // Cable box Main Menu (from the quick menu) and its Setup, Guide Setup, Guide Colors Setup, Cable Box Setup, Comments and Reactions, Audio Setup and Advanced Audio pages, plus
-  // the Search Menu, which the quick menu also opens directly: the top bar, a panel naming the highlighted button with the
+  // the Search Menu and Favorite Lists, which the quick menu also opens directly: the top bar, a panel naming the highlighted button with the
   // picture over its right side, and a grid of pill buttons, 10 to a sheet (a long list of settings: 5). Placeholder buttons do nothing.
   // Guide Setup, Cable Box Setup, Comments and Reactions, Audio Setup and Advanced Audio list settings instead: Left and Right pick a value. A change applies and is saved at once.
   // On Guide Colors Setup the highlighted palette is shown at once, Enter keeps it, and Esc puts back the kept one.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ keyLines, palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, parentalSettings, openFavoritesSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, parentalSettings, favorites, openFavoriteListsSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
@@ -65,6 +65,18 @@
       const highlight = selected;
       openGuide(() => open({ highlight }));
     }
+    // Opening a favorite list makes it the active one.
+    function openFavoriteList(list) {
+      const highlightsBefore = [...backHighlights];
+      favorites.activate(list);
+      openGuide(() => {
+        open({ page: 'favoriteLists', highlight: activeListIndex() });
+        backHighlights.push(...highlightsBefore);
+        render();
+      }, true);
+    }
+    const openFavoriteLists = () => openSubpage('favoriteLists', activeListIndex());
+    const activeListIndex = () => favorites.lists().indexOf(favorites.active());
     // back is the page Esc returns to (none, or the menu opened on this page: Esc closes);
     // highlight runs when a button is highlighted, leave when the page is left.
     // A button with choices is a setting; chosen is the index of its value, change applies it.
@@ -76,10 +88,15 @@
         { name: 'TV Listings', about: 'View the TV listings grid.', icon: cableListingsClockPath(), press: openListings },
         LISTINGS_BY_CHANNEL,
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
+        { name: 'Favorites', about: 'Browse your favorite channels.', icon: cableHeartPath(), press: openFavoriteLists },
       ] },
+      favoriteLists: { heading: 'Favorite Lists', icon: cableFavoriteListingsPath(), back: 'main',
+        get buttons() {
+          return favorites.lists().map(list => ({ name: list.name, about: 'Select to view the channels in this Favorite List.', icon: cableHeartPath(), press: () => openFavoriteList(list) }));
+        } },
       setup: { heading: 'Setup', icon: WRENCH, back: 'main', buttons: [
         { name: 'Guide Setup', about: 'Configure the general settings for your program guide.', press: () => openSubpage('guide') },
-        { name: 'Favorite Lists Setup', about: 'Add and remove your favorite channels.', press: () => openFavoritesSetup() },
+        { name: 'Favorite Lists Setup', about: 'Manage your Favorite Lists.', press: () => openFavoriteListsSetup() },
         { name: 'Cable Box Setup', about: 'Configure the general settings for your cable box.', press: () => openSubpage('cableBox') },
         { name: 'Audio Setup', about: 'Adjust the sound of your programs.', press: () => openSubpage('audio') },
         { name: 'Parental Control Setup', about: 'Choose which programs are locked.', press: () => openSubpage('parental') },

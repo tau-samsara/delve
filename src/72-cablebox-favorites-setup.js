@@ -1,9 +1,9 @@
   // ---------------------------------------------------------------------------
-  // Cable box Favorite Lists Setup (a button on the Setup page): every channel, six at a time; Enter adds the highlighted one
-  // to the favorites or removes it, and Left and Right change the order. It opens over the Main Menu.
+  // Cable box Channel Selector (the heart on a list's page in Favorite Lists Setup, 995): every channel, six at a time; Enter adds the
+  // highlighted one to the list or removes it, and Left and Right change the order. It opens over that page.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableFavoritesSetup({ keyLines, visibleChannels, favorites, comparisonBy }) {
+  function startCableFavoritesSetup({ keyLines, visibleChannels, favorites, comparisonBy, closed }) {
     const REFRESH_MS = 15000;
     const ROWS = cableScrollingRowCount();
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
@@ -67,6 +67,7 @@ ${cableListRowCss()}
       style.textContent = FAVORITES_CSS;
       root.appendChild(style);
       parts = {
+        listName: node('span', 'delve-cablebox-favorites-list'),
         clock: node('div', 'delve-cablebox-favorites-clock'),
         channel: node('div', 'delve-cablebox-favorites-channel'),
         sort: node('span', 'delve-cablebox-favorites-sort-name'),
@@ -77,7 +78,7 @@ ${cableListRowCss()}
       logo.src = LOGO_URL;
       logo.alt = '';
       const corner = node('div', 'delve-cablebox-favorites-corner',
-        node('span', '', cableHeartMark('delve-cablebox-favorites-corner-icon'), 'Favorites'), parts.clock);
+        node('span', '', cablePathIcon(cableFavoriteListingsPath()), parts.listName), parts.clock);
       const bar = node('div', 'delve-cablebox-favorites-bar', node('span', 'delve-cablebox-favorites-name', 'Spelunkr'), corner, logo);
       const info = node('div', 'delve-cablebox-favorites-info', parts.channel,
         node('div', 'delve-cablebox-favorites-text', 'Select a channel to add or remove it.'));
@@ -89,18 +90,18 @@ ${cableListRowCss()}
       return screen;
     }
 
-    let channels = [], sort = SORTS[0], rows = null;
+    let list = null, channels = [], sort = SORTS[0], rows = null;
     // The order holds until it is chosen again, so a channel stays put when its heart changes.
     function sortBy(chosen) {
       sort = chosen;
-      channels = visibleChannels().slice().sort(comparisonBy(sort.key));
+      channels = visibleChannels().slice().sort(comparisonBy(sort.key, list));
       rows = createCableScrollingRows({ count: () => channels.length });
     }
     const changeSort = direction => sortBy(SORTS[(SORTS.indexOf(sort) + direction + SORTS.length) % SORTS.length]);
 
     function channelRow(channel, isHighlighted) {
       const name = node('span', 'delve-cablebox-list-title', node('span', '', channel.name));
-      if (favorites.has(channel.id)) name.append(cableHeartMark('delve-cablebox-favorites-mark'));
+      if (favorites.has(channel.id, list)) name.append(cableHeartMark('delve-cablebox-favorites-mark'));
       const icon = cableChannelIcon(channel, 'delve-cablebox-favorites-icon');
       const number = node('span', 'delve-cablebox-list-time', ...(icon ? [icon] : []), node('span', 'delve-cablebox-favorites-number', cableChannelNumber(channel)));
       return node('div', 'delve-cablebox-list-row' + (isHighlighted ? ' delve-cablebox-list-row--on' : ''), number, name);
@@ -108,6 +109,8 @@ ${cableListRowCss()}
     function render() {
       if (!isOpen()) return;
       if (!channels.length) sortBy(sort);   // opened before the lineup arrived
+      list = favorites.find(list.id);
+      parts.listName.textContent = list.name;
       const highlighted = channels[rows.selected()];
       parts.clock.textContent = cableTimeNow();
       parts.channel.textContent = highlighted ? cableChannelNumber(highlighted) + ' ' + highlighted.name : '';
@@ -120,10 +123,11 @@ ${cableListRowCss()}
         hasPages: rows.hasPages(), hasMore: rows.hasMore(), turnPage: () => turnPage(1) });
     }
 
-    function open() {
+    function open(opened) {
       if (!ensureScreen()) return;
-      document.body.appendChild(screen);   // over the Main Menu
+      document.body.appendChild(screen);   // over the list's page
       screen.hidden = false;
+      list = opened;
       sortBy(SORTS[0]);
       render();
       clearInterval(refreshTimer);
@@ -146,10 +150,10 @@ ${cableListRowCss()}
 
     // A key while the page is open.
     function key(name) {
-      if (name === 'Escape') close();
+      if (name === 'Escape') { close(); closed(); }
       else if (name in rows.moves) rows.moves[name]();
       else if (name === 'ArrowLeft' || name === 'ArrowRight') changeSort(name === 'ArrowRight' ? 1 : -1);
-      else if (name === 'Enter' && channels.length) favorites.toggle(channels[rows.selected()].id);
+      else if (name === 'Enter' && channels.length) favorites.toggle(channels[rows.selected()].id, list);
       render();
     }
     return { open, close, isOpen, highlight, hasPages: () => rows.hasPages(), turnPage, key };

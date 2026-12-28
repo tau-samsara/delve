@@ -65,7 +65,7 @@ ${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(
     const SCREENS = {
       watching: WATCHING, infoPanel: WATCHING,
       guide: LIST, channelList: LIST, titleSearch: LIST, airtimes: LIST, series: LIST, marathon: LIST,
-      menu: MENU, settings: MENU, settingsWithButton: MENU, favoritesSetup: MENU, keybindings: MENU, program: MENU,
+      menu: MENU, settings: MENU, settingsWithButton: MENU, favoritesSetup: MENU, favoriteListsSetup: MENU, favoriteList: MENU, keybindings: MENU, program: MENU,
     };
     const PLACES = 5;
     const usedByFinger = cableUsedByFinger();

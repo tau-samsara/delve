@@ -18,12 +18,9 @@
         ...(cableReminderTimes().some(time => time.key === minutesBefore) && { minutesBefore }),   // without one, Reminder Time applies
       }));
   }
-
-  function startCableReminders({ schedule, savedReminders, keptKey, keepSetting, visibleChannels, currentChannelId, isAsleep, beforeNotice, closeScreens, watch, changed }) {
-    const TICK_MS = 1000;
-    const MINUTE = 60 * 1000;
-    const UNKNOWN_LENGTH_MS = 30 * MINUTE;
-    const REMINDER_CSS = `
+  // The box of the reminders, which also asks before a favorite list is deleted (995).
+  function cableReminderBoxCss() {
+    return `
 .delve-cablebox-reminder {
   --u: var(--cb-u);
   position: fixed; top: var(--cb-center-y); left: var(--cb-center-x); transform: translate(-50%, -50%); z-index: 2147483647; visibility: visible !important;
@@ -43,6 +40,12 @@
 .delve-cablebox-reminder-arrow--off { visibility: hidden; }
 .delve-cablebox-reminder-row--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
 `;
+  }
+
+  function startCableReminders({ schedule, savedReminders, keptKey, keepSetting, visibleChannels, currentChannelId, isAsleep, beforeNotice, closeScreens, watch, changed }) {
+    const TICK_MS = 1000;
+    const MINUTE = 60 * 1000;
+    const UNKNOWN_LENGTH_MS = 30 * MINUTE;
     const minuteOf = ms => Math.floor(ms / MINUTE);
     const isFor = (channelId, title, start) => reminder =>
       reminder.channel === channelId && reminder.title === title && minuteOf(reminder.start) === minuteOf(start);
@@ -96,7 +99,7 @@
     function showBox({ heading, title, below = '', content, start = 0, previous = null }) {
       if (!box) {
         const style = document.createElement('style');
-        style.textContent = REMINDER_CSS;
+        style.textContent = cableReminderBoxCss();
         root.appendChild(style);
         box = node('delve-cablebox-reminder');
       }

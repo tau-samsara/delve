@@ -28,10 +28,10 @@
       }],
     };
   }
-  function startCableMouse({ touchBar, mouseInput, sleepTimer, turnSoundOn, waitsForSound, currentScreen, pressKey, openQuickMenu, pressInfo, hideBanner, changeChannel, cancelChannelInput, miniGuide, keybindings, titleSearch, turnPage }) {
+  function startCableMouse({ touchBar, mouseInput, sleepTimer, turnSoundOn, waitsForSound, currentScreen, pressKey, openQuickMenu, pressInfo, hideBanner, changeChannel, cancelChannelInput, miniGuide, keybindings, isTypingText, turnPage }) {
     // Screens that leave others in view around them: a click outside closes them, except a reminder's notice.
     const BOXES = { keyList: '.delve-cablebox-key-list', quickMenu: '.delve-cablebox-quick', reactions: '.delve-cablebox-react', infoPanel: '.delve-cablebox-info-panel', miniGuide: '.delve-cablebox-mini',
-      reminderChoice: '.delve-cablebox-reminder', reminderNotice: '.delve-cablebox-reminder' };
+      reminderChoice: '.delve-cablebox-reminder', reminderNotice: '.delve-cablebox-reminder', deleteList: '.delve-cablebox-reminder', nameList: '.delve-cablebox-name' };
     const HIGHLIGHTED = '[class*="--on"]';
     const NOTCH = 50, NOTCH_GAP_MS = 300, CHANNEL_WAIT_MS = 300;
     const PIXELS_PER_UNIT = [1, 33, 500];   // the wheel counts in pixels, lines or pages
@@ -52,8 +52,7 @@
       lastX = event.clientX;
       lastY = event.clientY;
       if (miniGuide.isOpen()) miniGuide.keepOpen();
-      const isTypingTitle = currentScreen() === 'titleSearch' && titleSearch.isTyping();
-      if (isTypingTitle || keybindings.isCapturing()) return;
+      if (isTypingText() || keybindings.isCapturing()) return;
       const element = targetAt(event.target);
       if (element && element.delveMouse.point && !isHighlighted(element)) element.delveMouse.point();
     }
@@ -106,7 +105,7 @@
     function moveBy(direction, isSideways) {
       const screen = currentScreen();
       const isGuide = screen === 'guide' || screen === 'miniGuide';
-      if (['keyList', 'quickMenu', 'reactions', 'reminderChoice', 'reminderNotice'].includes(screen) || (isSideways && !isGuide)) return;
+      if (['keyList', 'quickMenu', 'reactions', 'reminderChoice', 'reminderNotice', 'deleteList', 'nameList'].includes(screen) || (isSideways && !isGuide)) return;
       if (miniGuide.isOpen()) miniGuide.keepOpen();
       if (isWatching(screen)) {
         if (Date.now() - channelChangedAt < CHANNEL_WAIT_MS) return;

@@ -1,11 +1,11 @@
   // ---------------------------------------------------------------------------
   // Cable box grid guide: program info top left, the playing channel top right, five channel rows by three half-hours,
-  // and a line of key hints. Opened from Favorites, or after the Favorites key, it lists only favorite channels. Listings come from startCableSchedule; keys come from 14-cablebox.js.
+  // and a line of key hints. Opened from Favorite Lists, or after the Favorites key, it lists only one list's channels. Listings come from startCableSchedule; keys come from 14-cablebox.js.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableGuide({ schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, marksOf, keys, keyLines, watch, showInfo }) {
     const ROW_COUNTS = { double: 5, single: 10 };
-    const noFavoritesText = () => 'You have no favorite channels. To add one, open a program\'s information in the guide' + (keys.label('info') ? ' (' + keys.label('info') + ')' : '') + ' and choose the heart, or open Favorite Lists Setup in the Main Menu, under Setup.';
+    const noFavoritesText = () => (favorites.active().isSite ? 'You have no favorite channels.' : 'This list has no channels.') + ' To add one, open a program\'s information in the guide' + (keys.label('info') ? ' (' + keys.label('info') + ')' : '') + ' and choose the heart, or open Favorite Lists Setup in the Main Menu, under Setup.';
     const REFRESH_MS = 15000;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const GUIDE_CSS = `
@@ -62,10 +62,10 @@
     };
 
     const watcherCount = createCableWatcherCount();
-    let favoritesOnly = false;
-    const listedChannels = () => (favoritesOnly ? visibleChannels().filter(channel => favorites.has(channel.id)) : visibleChannels());
-    const noFavorites = () => favoritesOnly && visibleChannels().length > 0 && !listedChannels().length;
-    const rows = createCableGuideRows({ rowCounts: ROW_COUNTS, isSingleHeight: guideSetup.isGridSingleHeight, guideSetup, schedule, seriesTitles, visibleChannels: listedChannels, currentChannelId, favorites, isFavoritesOnly: () => favoritesOnly, onDetails: render });
+    const listSteps = createCableListSteps(favorites);
+    const listedChannels = () => (listSteps.showsList() ? visibleChannels().filter(channel => favorites.has(channel.id)) : visibleChannels());
+    const noFavorites = () => listSteps.showsList() && visibleChannels().length > 0 && !listedChannels().length;
+    const rows = createCableGuideRows({ rowCounts: ROW_COUNTS, isSingleHeight: guideSetup.isGridSingleHeight, guideSetup, schedule, seriesTitles, visibleChannels: listedChannels, currentChannelId, favorites, isFavoritesOnly: listSteps.showsList, onDetails: render });
     const isLoading = () => rows.isLoading() && !noFavorites();
     const { selectedChannel, selectedProgram } = rows;
     let guide = null, parts = null, refreshTimer = 0;
@@ -107,14 +107,14 @@
     }
 
     function drawKeyLine() {
-      const switchList = [favoritesOnly ? 'All Channels' : 'Favorites', ['favorites']];
+      const switchList = [listSteps.nextName(), ['favorites']];
       if (noFavorites()) keyLines.draw(parts.keys, { hints: [switchList], escape: 'Close' });
       else keyLines.drawGuideKeys(parts.keys, { hints: [['Watch', ['select'], 'left'], ['Information', ['info'], 'middle']], hintsIfRoom: [switchList], hasPages: rows.hasPages() });
     }
     function render() {
       if (!guide || guide.hidden) return;
       parts.clock.textContent = cableTimeNow();
-      parts.heading.textContent = favoritesOnly ? 'Favorites' : 'TV Listings';
+      parts.heading.textContent = listSteps.showsList() ? favorites.active().name : 'TV Listings';
       rows.render();
       drawKeyLine();
       if (noFavorites()) rows.list.replaceChildren(node('div', 'delve-cablebox-guide-empty', noFavoritesText()));
@@ -148,7 +148,8 @@
     let goBack = null;
     function open({ favoritesOnly: onlyFavorites = false, goBack: previous = null } = {}) {
       if (!ensureGuide()) return;
-      favoritesOnly = onlyFavorites;
+      if (onlyFavorites) listSteps.showActive();
+      else listSteps.showAll();
       goBack = previous;
       rows.startNow();
       root.classList.add('delve-cablebox-guide-open');
@@ -185,7 +186,7 @@
     function key(name) {
       if (name === 'Escape') leave();
       else if (name === 'Favorites' && !isLoading()) {
-        favoritesOnly = !favoritesOnly;
+        listSteps.step();
         rows.changeList();
       } else if (rows.isLoading()) return false;
       else if (name === 'Enter') {

@@ -8,6 +8,9 @@
   function startCableBannerPosition({ keptKey, keepSetting }) {
     const TOP_CSS = `
 html.delve-cablebox-top-banner .delve-cablebox-banner { top: var(--cb-top); bottom: auto; }
+html.delve-cablebox-top-banner .delve-cablebox-banner-list {
+  top: 100%; bottom: auto; background: linear-gradient(var(--cb-info-light), var(--cb-info-dark)); clip-path: polygon(0 0, 100% 0, calc(100% - var(--u) * 6) 100%, 0 100%);
+}
 `;
     const style = document.createElement('style');
     style.textContent = TOP_CSS;

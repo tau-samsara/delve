@@ -42,7 +42,7 @@
         icon: [['path', { d: cableListingsClockPath(), fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Search', about: 'Search for programs.', press: () => openSearch(),
         icon: [['path', { d: cableMagnifierPath(), fill: 'currentColor', stroke: 'none' }]] },
-      { name: 'Favorites', about: 'Go to your favorite channels.', press: () => openFavorites(),
+      { name: 'Favorites', about: 'Browse your favorite channels.', press: () => openFavorites(),
         icon: [['path', { d: cableHeartPath(), fill: 'currentColor' }]] },
       { name: 'Audio Setup', about: 'Adjust the sound of your programs.', press: () => openAudioSetup(),
         icon: [['path', { d: 'M2 9h4.5L12 4.5v15L6.5 15H2z', fill: 'currentColor', stroke: 'none' }],

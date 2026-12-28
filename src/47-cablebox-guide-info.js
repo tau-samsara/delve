@@ -243,7 +243,14 @@ ${cableButtonStripCss()}`;
     return { open, openSeries, close, isOpen, showsMarathon, showsSeries, hasPages: () => !!shown && !!shown.lineup && shown.lineup.hasPages(), turnPage, key, render };
   }
 
-  // An action button's icon, here, in the information panel (993) and in the reminder boxes (82).
+  // A keyboard, its keys cut out, on a 24-unit square.
+  function cableKeyboardPath() {
+    const key = (x, y) => `M${x} ${y}h2v2h-2z`;
+    const rows = [[7.5, 3.5], [11, 5], [14.5, 3.5]];
+    return 'M2 5h20a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM6 17h12v1.4H6z'
+      + rows.map(([y, x]) => [0, 1, 2, 3, 4].map(column => key(x + column * 3.7, y)).join('')).join('');
+  }
+  // An action button's icon, here, on a list's page (995), in the information panel (993) and in the reminder boxes (82).
   function cableButtonIcon(name) {
     const SVG = 'http://www.w3.org/2000/svg';
     const ICONS = {   // [tag, attributes] on a 24-unit square
@@ -258,6 +265,8 @@ ${cableButtonStripCss()}`;
       reminderOptions: [['path', { d: 'M10 1.4A5.5 5.5 0 0 0 9.5 11.4V20.5A2.5 2.5 0 0 0 14.5 20.5V11.4A5.5 5.5 0 0 0 14 1.4V7H10z', transform: 'rotate(45 12 12)', fill: 'currentColor', stroke: 'none' }]],
       cancel: [['circle', { cx: 12, cy: 12, r: 9 }], ['path', { d: 'M5.6 5.6 18.4 18.4' }]],
       favorite: [['path', { d: cableHeartPath(), fill: 'currentColor' }]],
+      renameList: [['path', { d: cableKeyboardPath(), fill: 'currentColor', 'fill-rule': 'evenodd', stroke: 'none' }]],
+      deleteList: [['path', { d: 'M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5', 'stroke-width': 3.4, 'stroke-linecap': 'butt' }]],
       ...cableLinkIcons(),
     };
     const svg = document.createElementNS(SVG, 'svg');

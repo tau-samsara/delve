@@ -132,7 +132,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     let subtitlesPath = '';
     const schedule = startCableSchedule(getJSON, () => subtitlesPath);
     const keys = createCableKeys({ savedKeys: savedSetting('cableBoxKeys'), keep: changed => keepSetting('cableBoxKeys', changed) });
-    const favorites = createCableFavorites();
+    const favorites = createCableFavorites({ savedSetting, keepSetting });
     const seriesTitles = createCableSeriesTitles({ schedule, isOn: () => guideSetup.usesSeriesTitles() });
     const mouseInput = startCableMouseInput({ keptKey, keepSetting, hideMouseChanged: () => showCursor() });
     const keyLines = createCableKeyLines({ keys, mouseInput, openKeyList: () => keyList.open() });
@@ -217,8 +217,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       sleepTimer,
       guideSettings: [bannerPosition.setting, screenTimes.bannerSetting, channelEntry.setting, screenTimes.miniGuideSetting, ...reminders.settings, ...guideSetup.settings],
       commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, mouseSettings: mouseInput.settings, startupSettings: startupChannel.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings, parentalSettings: parentalControl.settings,
-      openTitleSearch: () => titleSearch.open(), openGuide: goBack => switchTo(guide, { goBack }), openChannelList: () => channelList.open(),
-      openFavoritesSetup: () => favoritesSetup.open(), openKeybindings: () => keybindings.open(),
+      openTitleSearch: () => titleSearch.open(), openGuide: (goBack, favoritesOnly) => switchTo(guide, { goBack, favoritesOnly }), favorites, openChannelList: () => channelList.open(),
+      openFavoriteListsSetup: () => favoriteListsSetup.open(), openKeybindings: () => keybindings.open(),
     });
     const updateCheck = createUpdateCheck(() => {});   // the quick menu asks when it opens
     updateCheck.start();
@@ -227,13 +227,13 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       installUpdate: () => window.open(updateCheck.scriptUrl, '_blank', 'noopener,noreferrer'),
       openMainMenu: () => switchTo(mainMenu), openGuide: () => switchTo(guide),
       openSearch: () => switchTo(mainMenu, { page: 'search' }),
-      openFavorites: () => switchTo(guide, { favoritesOnly: true }),
+      openFavorites: () => switchTo(mainMenu, { page: 'favoriteLists', highlight: favorites.lists().indexOf(favorites.active()) }),
       openAudioSetup: () => switchTo(mainMenu, { page: 'audio' }),
       openSignIn: () => location.assign('/profile'),   // the site's page with its sign-in button
       isSignedIn: () => !!document.querySelector('.header-user'),   // the account button in the site's header
       exitCableBox: () => location.assign(location.pathname),   // the same channel on the normal site
     });
-    const closeMenus = () => [sendReactions, programView, airtimes, titleSearch, channelList, favoritesSetup, keybindings, guide, mainMenu].forEach(screen => screen.close());
+    const closeMenus = () => [sendReactions, programView, airtimes, titleSearch, channelList, favoritesSetup, favoriteListsSetup, keybindings, guide, mainMenu].forEach(screen => screen.close());
     function switchTo(screen, options) {
       closeMenus();
       screen.open(options);
@@ -252,7 +252,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const showInfoFromMenu = (channel, program, goBack) => programView.open(channel, program, { goBack });
     const titleSearch = startCableTitleSearch({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, showInfo: showInfoFromMenu });
     const channelList = startCableChannelList({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, currentChannelId, showInfo: showInfoFromMenu });
-    const favoritesSetup = startCableFavoritesSetup({ keyLines, visibleChannels, favorites, comparisonBy });
+    const favoritesSetup = startCableFavoritesSetup({ keyLines, visibleChannels, favorites, comparisonBy, closed: () => favoriteListsSetup.render() });
+    const favoriteListsSetup = startCableFavoriteListsSetup({ favorites, openChannelSelector: list => favoritesSetup.open(list) });
     const keybindings = startCableKeybindings({ keys });
     const airtimes = startCableAirtimes({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, showInfo: showInfoFromMenu });
     const miniGuide = startCableMiniGuide({
@@ -323,16 +324,17 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     }
 
     // Enter in the guide: tune the highlighted channel, or just show the banner when it is already on.
-    function watchChannel(channel) {
+    function watchChannel(channel, { favoriteList } = {}) {
       if (channel.id !== currentChannelId()) tune(channel.dial);
-      banner.show(channel, channel.id !== currentChannelId());
+      banner.show(channel, channel.id !== currentChannelId(), favoriteList);
     }
 
     function nextFavorite() {
       const favorite = nextVisibleChannel(1, channel => favorites.has(channel.id));
       const current = visibleChannels().find(channel => channel.id === currentChannelId());
-      if (favorite) watchChannel(favorite);
-      else if (current) banner.showMessage(current, 'No favorite channels');
+      const favoriteList = favorites.active();
+      if (favorite) watchChannel(favorite, { favoriteList });
+      else if (current) banner.showMessage(current, 'No favorite channels', favoriteList);
     }
 
     function goToLastChannel() {
@@ -346,8 +348,12 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     function currentScreen() {
       if (quickMenu.isOpen()) return 'quickMenu';
       if (programView.isOpen()) return programView.showsSeries() ? 'series' : programView.showsMarathon() ? 'marathon' : 'program';
-      if (mainMenu.isOpen() && ![airtimes, titleSearch, keybindings, favoritesSetup, channelList].some(screen => screen.isOpen())) {
+      if (mainMenu.isOpen() && ![airtimes, titleSearch, keybindings, favoritesSetup, favoriteListsSetup, channelList].some(screen => screen.isOpen())) {
         return !mainMenu.isSettingsPage() ? 'menu' : mainMenu.hasButton() ? 'settingsWithButton' : 'settings';
+      }
+      if (favoriteListsSetup.isOpen() && !favoritesSetup.isOpen()) {
+        if (favoriteListsSetup.isAskingToDelete()) return 'deleteList';
+        return favoriteListsSetup.isNaming() ? 'nameList' : favoriteListsSetup.showsList() ? 'favoriteList' : 'favoriteListsSetup';
       }
       const screens = { airtimes, titleSearch, keybindings, favoritesSetup, channelList, guide, miniGuide, reactions: sendReactions, infoPanel };
       return Object.keys(screens).find(name => screens[name].isOpen()) || 'watching';
@@ -462,6 +468,11 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         if (listedChannel) guide.highlight(listedChannel);
       }
     }
+    // The screen in front that takes typed text.
+    function textScreenInUse() {
+      if ([programView, airtimes, quickMenu].some(screen => screen.isOpen())) return null;
+      return favoriteListsSetup.isNaming() ? favoriteListsSetup : titleSearch.isOpen() ? titleSearch : null;
+    }
     const BROWSER_NAVIGATION_KEYS = ['BrowserBack', 'BrowserForward'];
     function blockKey(event) {
       if (event.isTrusted) videoControls.watchHeldKey(event);
@@ -474,8 +485,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       event.preventDefault();
       if (event.type !== 'keydown') return;
       const once = !event.repeat;
-      const searching = titleSearch.isOpen() && ![programView, airtimes, quickMenu].some(screen => screen.isOpen());
-      const typesCharacter = searching && titleSearch.isTyping() && event.key.length === 1;
+      const textScreen = textScreenInUse();
+      const typesCharacter = !!textScreen && textScreen.isTyping() && event.key.length === 1;
       if (reminders.isOpen()) {
         if (typesCharacter || volume.key(keys.actionFor('Everywhere', event), once)) return;
         turnSoundOn();
@@ -489,7 +500,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       if (miniGuide.isOpen()) miniGuide.keepOpen();
       const name = keys.menuKey(event);
       const everywhereAction = typesCharacter ? '' : keys.actionFor('Everywhere', event);
-      if (!searching && volume.key(everywhereAction, once)) return;
+      if (!textScreen && volume.key(everywhereAction, once)) return;
       turnSoundOn();
       if (keyList.isOpen()) {
         if (once && (everywhereAction === 'showKeys' || name === 'Escape')) keyList.close();
@@ -518,8 +529,12 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         if (once || UP_DOWN_AND_PAGES.includes(name)) airtimes.key(name);
         return;
       }
-      if (searching) {
-        if (once || event.key === 'Backspace' || (isMove && !typesCharacter)) titleSearch.key(name, event.key);
+      if (textScreen) {
+        if (once || event.key === 'Backspace' || (isMove && !typesCharacter)) textScreen.key(name, event.key);
+        return;
+      }
+      if (favoriteListsSetup.isOpen() && !favoritesSetup.isOpen()) {
+        if (once || UP_DOWN_AND_PAGES.includes(name)) favoriteListsSetup.key(name, event.key);
         return;
       }
       if (keybindings.isOpen()) {
@@ -576,7 +591,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return;
       }
       const LISTINGS = { favoritesSetup, channelList, guide, miniGuide };
-      const SCREENS = { ...LISTINGS, quickMenu, reactions: sendReactions, infoPanel, airtimes, titleSearch, keybindings,
+      const SCREENS = { ...LISTINGS, favoriteListsSetup, favoriteList: favoriteListsSetup, nameList: favoriteListsSetup, deleteList: favoriteListsSetup, quickMenu, reactions: sendReactions, infoPanel, airtimes, titleSearch, keybindings,
         program: programView, marathon: programView, series: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
       const current = currentScreen();
       if (name === 'Escape' && LISTINGS[current] && canTypeChannel() && channelInput.key(name)) return;
@@ -591,7 +606,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       if (screen) screen.turnPage(direction);
       else pressKey(direction > 0 ? 'PageDown' : 'PageUp');
     }
-    const isOverPicture = () => ![guide, mainMenu, programView, airtimes, titleSearch, channelList, favoritesSetup, keybindings].some(screen => screen.isOpen());
+    const isOverPicture = () => ![guide, mainMenu, programView, airtimes, titleSearch, channelList, favoritesSetup, favoriteListsSetup, keybindings].some(screen => screen.isOpen());
     const touchBar = startCableTouchBar({
       currentScreen: frontScreen, isOverPicture,
       hasPages: () => { const screen = PAGED_SCREENS[currentScreen()]; return !!screen && screen.hasPages(); },
@@ -603,7 +618,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     });
     const mouse = startCableMouse({
       touchBar,
-      mouseInput, sleepTimer, turnSoundOn, waitsForSound: volume.waitsForSound, pressKey, openQuickMenu, pressInfo, hideBanner, changeChannel, miniGuide, keybindings, titleSearch, turnPage,
+      mouseInput, sleepTimer, turnSoundOn, waitsForSound: volume.waitsForSound, pressKey, openQuickMenu, pressInfo, hideBanner, changeChannel, miniGuide, keybindings, turnPage,
+      isTypingText: () => { const textScreen = textScreenInUse(); return !!textScreen && textScreen.isTyping(); },
       currentScreen: frontScreen,
       cancelChannelInput: channelInput.cancel,
     });

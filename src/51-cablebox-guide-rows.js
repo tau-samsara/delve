@@ -177,7 +177,7 @@
       return pastEnd;
     }
     function listIcon() {
-      const icon = isFavoritesOnly() ? cableHeartMark('') : cablePathIcon(cableListingsPath());
+      const icon = cablePathIcon(isFavoritesOnly() ? cableFavoriteListingsPath() : cableListingsPath());
       icon.setAttribute('class', 'delve-cablebox-guide-list-icon');
       return icon;
     }
@@ -359,6 +359,10 @@
   function cableListingsPath() {
     return 'M1 4h20v2.3H1zM1 8.6h10v2.3H1zM1 13.2h8v2.3H1zM1 17.8h9v2.3H1z'
       + 'M17 8a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM16.2 10.3h1.8v4.7l-3 3-1.3-1.3 2.5-2.5z';
+  }
+  function cableFavoriteListingsPath() {
+    return 'M1 4h20v2.3H1zM1 8.6h8.6v2.3H1zM1 13.2h8v2.3H1zM1 17.8h10v2.3H1z'
+      + 'M16.6 21s-6.4-3.7-6.4-8.2A3.4 3.4 0 0 1 16.6 10.9a3.4 3.4 0 0 1 6.4 1.9C23 17.3 16.6 21 16.6 21z';
   }
   // A name wider than its space slides to its end and back, with the timing of the site's own guide.
   function scrollLongCableName(name) {
