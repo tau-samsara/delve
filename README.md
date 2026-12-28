@@ -326,7 +326,7 @@ An envelope under the clock on the guide and menu screens means there is a new m
 
 ### Cable box screen saver
 
-When a guide or menu screen is left open without a key press or mouse movement, the screen goes black except for a small logo and the time, which move to a new spot every few seconds. The sound keeps playing. Any key, click or mouse movement brings the screen back and does nothing else, and a reminder's notice brings it back too. It never covers the full picture, the mini-guide, the banner or the quick menu.
+When a guide or menu screen is left open without a key press or mouse movement, the screen goes black except for a Spelunkr TV Guide logo that bounces around it, changing color each time it hits an edge. Its path always reaches a corner sooner or later, whatever the size of the window. The sound keeps playing. Any key, click or mouse movement brings the screen back and does nothing else, and a reminder's notice brings it back too. It never covers the full picture, the mini-guide, the banner or the quick menu.
 
 **Screen Saver Setup**, in the Main Menu under Setup, turns it on (the default) or off and sets the **Activation Time**: 1 to 15 minutes, 3 by default.
 
