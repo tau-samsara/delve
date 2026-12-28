@@ -7,7 +7,7 @@
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ keyLines, palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, parentalSettings, favorites, openFavoriteListsSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, parentalSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openKeybindings, openTitleSearch, openSavedSearches, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
@@ -67,49 +67,53 @@
     }
     // Opening a favorite list makes it the active one.
     function openFavoriteList(list) {
-      const highlightsBefore = [...backHighlights];
+      const before = [...placesBefore];
       favorites.activate(list);
       openGuide(() => {
         open({ page: 'favoriteLists', highlight: activeListIndex() });
-        backHighlights.push(...highlightsBefore);
+        placesBefore.push(...before);
         render();
       }, true);
     }
     const openFavoriteLists = () => openSubpage('favoriteLists', activeListIndex());
     const activeListIndex = () => favorites.lists().indexOf(favorites.active());
-    // back is the page Esc returns to (none, or the menu opened on this page: Esc closes);
     // highlight runs when a button is highlighted, leave when the page is left.
     // A button with choices is a setting; chosen is the index of its value, change applies it.
     // repeats lets a held Left or Right keep changing it.
     // On a page of settings a button is drawn as one, with pressLabel in place of a value.
     const PAGES = {
-      main: { heading: 'Main Menu', back: null, buttons: [
+      main: { heading: 'Main Menu', buttons: [
         { name: 'Find Shows', about: 'Search for shows.', icon: cableMagnifierPath(), press: () => openSubpage('search') },
         { name: 'TV Listings', about: 'View the TV listings grid.', icon: cableListingsClockPath(), press: openListings },
         LISTINGS_BY_CHANNEL,
+        { name: 'Messages', about: 'Read what is new in Delve.', icon: cableEnvelopePath(), press: () => openMessages() },
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
         { name: 'Favorites', about: 'Browse your favorite channels.', icon: cableHeartPath(), press: openFavoriteLists },
+        { name: 'Parental Control', about: 'Choose which programs are locked.', icon: cableLockPath(), press: () => openSubpage('parental') },
       ] },
-      favoriteLists: { heading: 'Favorite Lists', icon: cableFavoriteListingsPath(), back: 'main',
+      favoriteLists: { heading: 'Favorite Lists', icon: cableFavoriteListingsPath(),
         get buttons() {
           return favorites.lists().map(list => ({ name: list.name, about: 'Select to view the channels in this Favorite List.', icon: cableHeartPath(), press: () => openFavoriteList(list) }));
         } },
-      setup: { heading: 'Setup', icon: WRENCH, back: 'main', buttons: [
+      setup: { heading: 'Setup', icon: WRENCH, buttons: [
         { name: 'Guide Setup', about: 'Configure the general settings for your program guide.', press: () => openSubpage('guide') },
         { name: 'Favorite Lists Setup', about: 'Manage your Favorite Lists.', press: () => openFavoriteListsSetup() },
         { name: 'Cable Box Setup', about: 'Configure the general settings for your cable box.', press: () => openSubpage('cableBox') },
+        { name: 'Screen Saver Setup', about: 'Configure the settings for your screen saver.', press: () => openSubpage('screenSaver') },
         { name: 'Audio Setup', about: 'Adjust the sound of your programs.', press: () => openSubpage('audio') },
         { name: 'Parental Control Setup', about: 'Choose which programs are locked.', press: () => openSubpage('parental') },
         { name: 'Guide Colors Setup', about: 'Choose the colors for your program guide.',
           press: () => openSubpage('colors', palettes.findIndex(palette => palette.key === keptPalette())) },
         { name: 'Comments and Reactions', about: 'Choose what viewers add to the picture.', press: () => openSubpage('comments') },
       ] },
-      search: { heading: 'Search Menu', icon: cableMagnifierPath(), back: 'main', buttons: [
+      search: { heading: 'Search Menu', icon: cableMagnifierPath(), buttons: [
         { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableMagnifierPath(), press: () => openTitleSearch() },
         LISTINGS_BY_CHANNEL,
+        { name: 'Saved Search', about: 'View your saved searches.', icon: cableMagnifierPath(), press: () => openSavedSearches() },
       ] },
-      guide: { heading: 'Guide Setup', icon: WRENCH, back: 'setup', buttons: guideSettings },
-      cableBox: { heading: 'Cable Box Setup', icon: WRENCH, back: 'setup', buttons: [
+      screenSaver: { heading: 'Screen Saver Setup', icon: WRENCH, buttons: screenSaverSettings },
+      guide: { heading: 'Guide Setup', icon: WRENCH, buttons: guideSettings },
+      cableBox: { heading: 'Cable Box Setup', icon: WRENCH, buttons: [
         { name: 'Aspect Ratio', about: 'Choose the shape of your screen.', choices: aspects.map(aspect => aspect.name),
           get chosen() { return aspects.findIndex(aspect => aspect.key === keptAspect()); }, change: index => changeAspect(aspects[index].key) },
         { name: 'Clock', about: 'Choose 12-hour or 24-hour times.', choices: ['12-Hour', '24-Hour'],
@@ -125,11 +129,11 @@
         ...startupSettings,
         ...subtitleSettings,
       ] },
-      comments: { heading: 'Comments and Reactions', icon: WRENCH, back: 'setup', buttons: commentSettings },
-      audio: { heading: 'Audio Setup', icon: WRENCH, back: 'setup', buttons: audioSettings },
-      advancedAudio: { heading: 'Advanced Audio', icon: WRENCH, back: 'audio', buttons: advancedAudioSettings },
-      parental: { heading: 'Parental Control', icon: cableLockPath(), back: 'setup', buttons: parentalSettings },
-      colors: { heading: 'Guide Colors Setup', back: 'setup',
+      comments: { heading: 'Comments and Reactions', icon: WRENCH, buttons: commentSettings },
+      audio: { heading: 'Audio Setup', icon: WRENCH, buttons: audioSettings },
+      advancedAudio: { heading: 'Advanced Audio', icon: WRENCH, buttons: advancedAudioSettings },
+      parental: { heading: 'Parental Control', icon: cableLockPath(), buttons: parentalSettings },
+      colors: { heading: 'Guide Colors Setup',
         highlight: button => previewPalette(button.key), leave: () => previewPalette(keptPalette()),
         buttons: palettes.map(({ key, name }) => ({ key, name, about: `Change your guide's color palette to ${name}.`, press: () => keepPalette(key) })) },
     };
@@ -152,7 +156,7 @@
     }
 
     let menu = null, parts = null, page = 'main', selected = 0, refreshTimer = 0;
-    const backHighlights = [];
+    const placesBefore = [];   // where Esc returns to, last first; none: it closes
     function ensureMenu() {
       if (menu || !document.body) return menu;
       const style = document.createElement('style');
@@ -193,7 +197,7 @@
       highlightChanged();
     }
     function openSubpage(name, highlight = 0) {
-      backHighlights.push(selected);
+      placesBefore.push({ page, highlight: selected });
       showPage(name, Math.max(0, highlight));
     }
     const isSettingsPage = () => PAGES[page].buttons.some(button => button.choices);
@@ -239,8 +243,7 @@
       const { choices, press } = PAGES[page].buttons[selected];
       const hints = !isSettingsPage() ? [['Move', ['up', 'left', 'down', 'right']], ['Select', ['select'], 'left']]
         : [['Move', ['up', 'down']], ...(choices ? [['Change', ['left', 'right'], 'left']] : []), ...(press ? [['Press', ['select'], 'left']] : [])];
-      const closes = !PAGES[page].back || !backHighlights.length;
-      keyLines.draw(parts.keyLine, { hints, escape: closes ? 'Close' : 'Back', hasPages: hasPages() });
+      keyLines.draw(parts.keyLine, { hints, escape: placesBefore.length ? 'Back' : 'Close', hasPages: hasPages() });
     }
     function highlightChanged() {
       if (PAGES[page].highlight) PAGES[page].highlight(PAGES[page].buttons[selected]);
@@ -262,7 +265,7 @@
       if (!ensureMenu()) return;
       root.classList.add('delve-cablebox-main-open');
       menu.hidden = false;
-      backHighlights.length = 0;
+      placesBefore.length = 0;
       showPage(options && options.page || 'main', options && options.highlight);
       clearInterval(refreshTimer);
       refreshTimer = setInterval(render, REFRESH_MS);
@@ -285,12 +288,13 @@
       render();
     }
     function key(name) {
-      const { back, buttons } = PAGES[page];
+      const { buttons } = PAGES[page];
       if (name === 'Escape') {
-        if (!back || !backHighlights.length) close();
+        if (!placesBefore.length) close();
         else {
           if (PAGES[page].leave) PAGES[page].leave();
-          showPage(back, backHighlights.pop());
+          const before = placesBefore.pop();
+          showPage(before.page, before.highlight);
         }
       } else if (name === 'PageUp' || name === 'PageDown') {
         turnPage(name === 'PageDown' ? 1 : -1);

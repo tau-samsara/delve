@@ -28,7 +28,7 @@
       }],
     };
   }
-  function startCableMouse({ touchBar, mouseInput, sleepTimer, turnSoundOn, waitsForSound, currentScreen, pressKey, openQuickMenu, pressInfo, hideBanner, changeChannel, cancelChannelInput, miniGuide, keybindings, isTypingText, turnPage }) {
+  function startCableMouse({ touchBar, mouseInput, sleepTimer, screenSaver, turnSoundOn, waitsForSound, currentScreen, pressKey, openQuickMenu, pressInfo, hideBanner, changeChannel, cancelChannelInput, miniGuide, keybindings, isTypingText, turnPage }) {
     // Screens that leave others in view around them: a click outside closes them, except a reminder's notice.
     const BOXES = { keyList: '.delve-cablebox-key-list', quickMenu: '.delve-cablebox-quick', reactions: '.delve-cablebox-react', infoPanel: '.delve-cablebox-info-panel', miniGuide: '.delve-cablebox-mini',
       reminderChoice: '.delve-cablebox-reminder', reminderNotice: '.delve-cablebox-reminder', deleteList: '.delve-cablebox-reminder', nameList: '.delve-cablebox-name' };
@@ -133,8 +133,13 @@
     function takeEvent(event) {
       if (!event.isTrusted) return;
       const wakes = sleepTimer.takesInput(event);
-      if (event.type === 'pointerdown') isWakingClick = wakes;
+      const wakesScreenSaver = !wakes && screenSaver.takesInput(event);
+      if (event.type === 'pointerdown') isWakingClick = wakes || wakesScreenSaver;
       if (wakes) return;
+      if (wakesScreenSaver) {
+        event.stopImmediatePropagation();
+        return;
+      }
       if (touchBar.isOn() && touchInput.take(event, isWakingClick)) {
         event.stopImmediatePropagation();
         return;

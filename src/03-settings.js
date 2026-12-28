@@ -46,6 +46,11 @@
     cableBoxStartupChannel: '',   // the channel id the Cable box opens on, '' for the last one
     cableBoxFavoriteLists: [],   // the Cable box's own favorite lists, see cableValidFavoriteLists()
     cableBoxActiveFavoriteList: '',   // one's id, '' for the site's list
+    cableBoxSavedSearches: [],   // the Cable box's saved title searches, newest first
+    cableBoxScreenSaver: true,
+    cableBoxScreenSaverTime: 3,   // minutes, a cableScreenSaverTimes() key
+    cableBoxMessageIndicator: true,   // an envelope for a new Cable box message
+    cableBoxReadMessage: '',   // the Delve version whose message was read last
     cableBoxChannelSort: 'number',   // the Cable box guide's order, a cableChannelSorts() key
     // Feature switches in the drawer; all off by default
     programInfo: false,   // click-for-info card and IMDb / Archive links
@@ -310,6 +315,11 @@
         if (typeof parsed.cableBoxStartupChannel === 'string') out.cableBoxStartupChannel = parsed.cableBoxStartupChannel;
         out.cableBoxFavoriteLists = cableValidFavoriteLists(parsed.cableBoxFavoriteLists);
         if (out.cableBoxFavoriteLists.some(list => list.id === parsed.cableBoxActiveFavoriteList)) out.cableBoxActiveFavoriteList = parsed.cableBoxActiveFavoriteList;
+        out.cableBoxSavedSearches = cableValidSavedSearches(parsed.cableBoxSavedSearches);
+        if (typeof parsed.cableBoxScreenSaver === 'boolean') out.cableBoxScreenSaver = parsed.cableBoxScreenSaver;
+        if (cableScreenSaverTimes().some(({ key }) => key === parsed.cableBoxScreenSaverTime)) out.cableBoxScreenSaverTime = parsed.cableBoxScreenSaverTime;
+        if (typeof parsed.cableBoxMessageIndicator === 'boolean') out.cableBoxMessageIndicator = parsed.cableBoxMessageIndicator;
+        if (cableIsVersion(parsed.cableBoxReadMessage)) out.cableBoxReadMessage = parsed.cableBoxReadMessage;
         out.cableBoxKeys = cableChangedKeys(parsed.cableBoxKeys);
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;

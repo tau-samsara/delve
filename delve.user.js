@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.28
+// @version      1.0.29
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -108,6 +108,11 @@
     cableBoxStartupChannel: '',   // the channel id the Cable box opens on, '' for the last one
     cableBoxFavoriteLists: [],   // the Cable box's own favorite lists, see cableValidFavoriteLists()
     cableBoxActiveFavoriteList: '',   // one's id, '' for the site's list
+    cableBoxSavedSearches: [],   // the Cable box's saved title searches, newest first
+    cableBoxScreenSaver: true,
+    cableBoxScreenSaverTime: 3,   // minutes, a cableScreenSaverTimes() key
+    cableBoxMessageIndicator: true,   // an envelope for a new Cable box message
+    cableBoxReadMessage: '',   // the Delve version whose message was read last
     cableBoxChannelSort: 'number',   // the Cable box guide's order, a cableChannelSorts() key
     // Feature switches in the drawer; all off by default
     programInfo: false,   // click-for-info card and IMDb / Archive links
@@ -372,6 +377,11 @@
         if (typeof parsed.cableBoxStartupChannel === 'string') out.cableBoxStartupChannel = parsed.cableBoxStartupChannel;
         out.cableBoxFavoriteLists = cableValidFavoriteLists(parsed.cableBoxFavoriteLists);
         if (out.cableBoxFavoriteLists.some(list => list.id === parsed.cableBoxActiveFavoriteList)) out.cableBoxActiveFavoriteList = parsed.cableBoxActiveFavoriteList;
+        out.cableBoxSavedSearches = cableValidSavedSearches(parsed.cableBoxSavedSearches);
+        if (typeof parsed.cableBoxScreenSaver === 'boolean') out.cableBoxScreenSaver = parsed.cableBoxScreenSaver;
+        if (cableScreenSaverTimes().some(({ key }) => key === parsed.cableBoxScreenSaverTime)) out.cableBoxScreenSaverTime = parsed.cableBoxScreenSaverTime;
+        if (typeof parsed.cableBoxMessageIndicator === 'boolean') out.cableBoxMessageIndicator = parsed.cableBoxMessageIndicator;
+        if (cableIsVersion(parsed.cableBoxReadMessage)) out.cableBoxReadMessage = parsed.cableBoxReadMessage;
         out.cableBoxKeys = cableChangedKeys(parsed.cableBoxKeys);
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;
@@ -1878,7 +1888,7 @@ html.delve-cablebox body > :is(.delve-cablebox-volume, .delve-cablebox-status) {
 :is(.delve-cablebox-icons, .delve-cablebox-badge)[hidden] { display: none; }
 .delve-cablebox-more-icon { width: calc(var(--cb-u) * 3.6); height: calc(var(--cb-u) * 3.6); filter: drop-shadow(var(--cb-text-shadow)); }
 /* The name sits a little above the clock's line. */
-:is(.delve-cablebox-guide-name, .delve-cablebox-main-name, .delve-cablebox-program-name, .delve-cablebox-list-name, .delve-cablebox-favorites-name, .delve-cablebox-keybindings-name, .delve-cablebox-search-name) {
+:is(.delve-cablebox-guide-name, .delve-cablebox-main-name, .delve-cablebox-program-name, .delve-cablebox-list-name, .delve-cablebox-favorites-name, .delve-cablebox-keybindings-name, .delve-cablebox-search-name, .delve-cablebox-lists-site) {
   position: relative; top: calc(var(--cb-u) * -1.3);
 }
 html.delve-cablebox .stage-video-wrap {
@@ -1976,7 +1986,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     let dialOrder = null;   // [{ id, dial, name, versions, description, color, logomark, family }] in dial order
     const visibleChannels = () => (dialOrder ? dialOrder.filter(channel => hiddenChannelIds().indexOf(channel.id) === -1) : []);
     const comparisonBy = createCableChannelSorter(favorites);
-    const guideSetup = createCableGuideSetup({ keptKey, keepSetting, comparisonBy });
+    const updateCheck = createUpdateCheck(() => {});   // the quick menu asks when it opens
+    const messages = startCableMessages({ installedVersion: updateCheck.installedVersion, keptKey, savedSetting, keepSetting });
+    const savedSearches = createCableSavedSearches({ savedSetting, keepSetting });
+    const guideSetup = createCableGuideSetup({ keptKey, keepSetting, comparisonBy, messageIndicator: messages.indicatorSetting });
     const guide = startCableGuide({
       schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, marksOf, keys, keyLines, watch: watchChannel,
       showInfo: (channel, program) => programView.open(channel, program),
@@ -2024,7 +2037,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const commentsAndReactions = startCableCommentsAndReactions({ keptKey, keepSetting });
     const reminders = startCableReminders({
       schedule, savedReminders: () => savedSetting('cableBoxReminders'), keptKey, keepSetting, visibleChannels, currentChannelId, isAsleep: sleepTimer.isAsleep,
-      beforeNotice: () => { if (keybindings.isCapturing()) keybindings.capture({ key: 'Escape' }); },
+      beforeNotice: () => { screenSaver.wake(); if (keybindings.isCapturing()) keybindings.capture({ key: 'Escape' }); },
       closeScreens: () => { channelInput.cancel(); closeMenus(); [keyList, quickMenu, miniGuide].forEach(screen => screen.close()); },
       watch: watchChannel, changed: () => [guide, miniGuide, programView, mainMenu].forEach(screen => screen.render()),
     });
@@ -2033,6 +2046,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     const parentalControl = startCableParentalControl({
       schedule, seriesTitles, currentChannel: () => (dialOrder || []).find(channel => channel.id === currentChannelId()),
       isOverPicture: () => isOverPicture(), onChange: () => mainMenu.render(),
+    });
+    const screenSaver = startCableScreenSaver({
+      keptKey, keepSetting,
+      canCover: () => !isOverPicture() && !quickMenu.isOpen() && !reminders.isNotice() && !sleepTimer.isAsleep(),
     });
     const mainMenu = startCableMainMenu({
       keyLines,
@@ -2045,10 +2062,10 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       sleepTimer,
       guideSettings: [bannerPosition.setting, screenTimes.bannerSetting, channelEntry.setting, screenTimes.miniGuideSetting, ...reminders.settings, ...guideSetup.settings],
       commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, mouseSettings: mouseInput.settings, startupSettings: startupChannel.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings, parentalSettings: parentalControl.settings,
-      openTitleSearch: () => titleSearch.open(), openGuide: (goBack, favoritesOnly) => switchTo(guide, { goBack, favoritesOnly }), favorites, openChannelList: () => channelList.open(),
+      screenSaverSettings: screenSaver.settings,
+      openTitleSearch: () => titleSearch.open(), openSavedSearches: () => savedSearchPage.open(), openMessages: () => messages.open(), openGuide: (goBack, favoritesOnly) => switchTo(guide, { goBack, favoritesOnly }), favorites, openChannelList: () => channelList.open(),
       openFavoriteListsSetup: () => favoriteListsSetup.open(), openKeybindings: () => keybindings.open(),
     });
-    const updateCheck = createUpdateCheck(() => {});   // the quick menu asks when it opens
     updateCheck.start();
     const quickMenu = startCableQuickMenu({
       isUpdateAvailable: updateCheck.isAvailable,
@@ -2061,7 +2078,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       isSignedIn: () => !!document.querySelector('.header-user'),   // the account button in the site's header
       exitCableBox: () => location.assign(location.pathname),   // the same channel on the normal site
     });
-    const closeMenus = () => [sendReactions, programView, airtimes, titleSearch, channelList, favoritesSetup, favoriteListsSetup, keybindings, guide, mainMenu].forEach(screen => screen.close());
+    const closeMenus = () => [sendReactions, programView, airtimes, titleSearch, savedSearchPage, messages, channelList, favoritesSetup, favoriteListsSetup, keybindings, guide, mainMenu].forEach(screen => screen.close());
     function switchTo(screen, options) {
       closeMenus();
       screen.open(options);
@@ -2073,12 +2090,13 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         [titleSearch, channelList].forEach(screen => screen.render());   // the heart and bell can have changed
       },
       watch: channel => {
-        [guide, miniGuide, titleSearch, channelList, mainMenu].forEach(screen => screen.close());
+        [guide, miniGuide, titleSearch, savedSearchPage, channelList, mainMenu].forEach(screen => screen.close());
         watchChannel(channel);
       },
     });
     const showInfoFromMenu = (channel, program, goBack) => programView.open(channel, program, { goBack });
-    const titleSearch = startCableTitleSearch({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, showInfo: showInfoFromMenu });
+    const titleSearch = startCableTitleSearch({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, savedSearches, showInfo: showInfoFromMenu });
+    const savedSearchPage = startCableSavedSearchPage({ savedSearches, openTitleSearch: text => titleSearch.open(text) });
     const channelList = startCableChannelList({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, currentChannelId, showInfo: showInfoFromMenu });
     const favoritesSetup = startCableFavoritesSetup({ keyLines, visibleChannels, favorites, comparisonBy, closed: () => favoriteListsSetup.render() });
     const favoriteListsSetup = startCableFavoriteListsSetup({ favorites, openChannelSelector: list => favoritesSetup.open(list) });
@@ -2176,14 +2194,15 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     function currentScreen() {
       if (quickMenu.isOpen()) return 'quickMenu';
       if (programView.isOpen()) return programView.showsSeries() ? 'series' : programView.showsMarathon() ? 'marathon' : 'program';
-      if (mainMenu.isOpen() && ![airtimes, titleSearch, keybindings, favoritesSetup, favoriteListsSetup, channelList].some(screen => screen.isOpen())) {
+      if (mainMenu.isOpen() && ![airtimes, titleSearch, savedSearchPage, messages, keybindings, favoritesSetup, favoriteListsSetup, channelList].some(screen => screen.isOpen())) {
         return !mainMenu.isSettingsPage() ? 'menu' : mainMenu.hasButton() ? 'settingsWithButton' : 'settings';
       }
       if (favoriteListsSetup.isOpen() && !favoritesSetup.isOpen()) {
         if (favoriteListsSetup.isAskingToDelete()) return 'deleteList';
         return favoriteListsSetup.isNaming() ? 'nameList' : favoriteListsSetup.showsList() ? 'favoriteList' : 'favoriteListsSetup';
       }
-      const screens = { airtimes, titleSearch, keybindings, favoritesSetup, channelList, guide, miniGuide, reactions: sendReactions, infoPanel };
+      if (messages.isOpen()) return messages.showsMessage() ? 'message' : 'messages';
+      const screens = { airtimes, titleSearch, savedSearches: savedSearchPage, keybindings, favoritesSetup, channelList, guide, miniGuide, reactions: sendReactions, infoPanel };
       return Object.keys(screens).find(name => screens[name].isOpen()) || 'watching';
     }
 
@@ -2307,11 +2326,12 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       if (!event.isTrusted || sleepTimer.takesInput(event)) return;
       event.stopImmediatePropagation();
       sleepTimer.countAsActivity(event);
+      const isForScreenSaver = screenSaver.takesInput(event);
       const browserShortcut = event.ctrlKey || event.altKey || event.metaKey || /^F\d+$/.test(event.key)
         || BROWSER_NAVIGATION_KEYS.indexOf(event.key) !== -1;
       if (browserShortcut) return;
       event.preventDefault();
-      if (event.type !== 'keydown') return;
+      if (event.type !== 'keydown' || isForScreenSaver) return;
       const once = !event.repeat;
       const textScreen = textScreenInUse();
       const typesCharacter = !!textScreen && textScreen.isTyping() && event.key.length === 1;
@@ -2363,6 +2383,11 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       }
       if (favoriteListsSetup.isOpen() && !favoritesSetup.isOpen()) {
         if (once || UP_DOWN_AND_PAGES.includes(name)) favoriteListsSetup.key(name, event.key);
+        return;
+      }
+      const rowPage = [savedSearchPage, messages].find(screen => screen.isOpen());
+      if (rowPage) {
+        if (once || UP_DOWN_AND_PAGES.includes(name)) rowPage.key(name);
         return;
       }
       if (keybindings.isOpen()) {
@@ -2419,14 +2444,14 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
         return;
       }
       const LISTINGS = { favoritesSetup, channelList, guide, miniGuide };
-      const SCREENS = { ...LISTINGS, favoriteListsSetup, favoriteList: favoriteListsSetup, nameList: favoriteListsSetup, deleteList: favoriteListsSetup, quickMenu, reactions: sendReactions, infoPanel, airtimes, titleSearch, keybindings,
+      const SCREENS = { ...LISTINGS, favoriteListsSetup, favoriteList: favoriteListsSetup, nameList: favoriteListsSetup, deleteList: favoriteListsSetup, quickMenu, reactions: sendReactions, infoPanel, airtimes, titleSearch, savedSearches: savedSearchPage, messages, message: messages, keybindings,
         program: programView, marathon: programView, series: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
       const current = currentScreen();
       if (name === 'Escape' && LISTINGS[current] && canTypeChannel() && channelInput.key(name)) return;
       if (SCREENS[current]) SCREENS[current].key(name, name);
     }
     const frontScreen = () => (reminders.isOpen() ? (reminders.isNotice() ? 'reminderNotice' : 'reminderChoice') : keyList.isOpen() ? 'keyList' : currentScreen());
-    const PAGED_SCREENS = { guide, channelList, titleSearch, airtimes, favoritesSetup, keybindings, series: programView, marathon: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
+    const PAGED_SCREENS = { guide, channelList, titleSearch, savedSearches: savedSearchPage, messages, message: messages, airtimes, favoritesSetup, keybindings, series: programView, marathon: programView, menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu };
     // The wheel. These screens have no page keys, or ones that move the highlight.
     function turnPage(direction) {
       const OWN_PAGES = { menu: mainMenu, settings: mainMenu, settingsWithButton: mainMenu, channelList, titleSearch, airtimes, favoritesSetup, series: programView };
@@ -2434,7 +2459,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       if (screen) screen.turnPage(direction);
       else pressKey(direction > 0 ? 'PageDown' : 'PageUp');
     }
-    const isOverPicture = () => ![guide, mainMenu, programView, airtimes, titleSearch, channelList, favoritesSetup, favoriteListsSetup, keybindings].some(screen => screen.isOpen());
+    const isOverPicture = () => ![guide, mainMenu, programView, airtimes, titleSearch, savedSearchPage, messages, channelList, favoritesSetup, favoriteListsSetup, keybindings].some(screen => screen.isOpen());
     const touchBar = startCableTouchBar({
       currentScreen: frontScreen, isOverPicture,
       hasPages: () => { const screen = PAGED_SCREENS[currentScreen()]; return !!screen && screen.hasPages(); },
@@ -2446,7 +2471,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     });
     const mouse = startCableMouse({
       touchBar,
-      mouseInput, sleepTimer, turnSoundOn, waitsForSound: volume.waitsForSound, pressKey, openQuickMenu, pressInfo, hideBanner, changeChannel, miniGuide, keybindings, turnPage,
+      mouseInput, sleepTimer, screenSaver, turnSoundOn, waitsForSound: volume.waitsForSound, pressKey, openQuickMenu, pressInfo, hideBanner, changeChannel, miniGuide, keybindings, turnPage,
       isTypingText: () => { const textScreen = textScreenInUse(); return !!textScreen && textScreen.isTyping(); },
       currentScreen: frontScreen,
       cancelChannelInput: channelInput.cancel,
@@ -2506,6 +2531,166 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     return;
   }
 
+  // ---------------------------------------------------------------------------
+  // Cable box Messages (from the Main Menu): what is new in Delve, a message for each version of the published changelog. An
+  // envelope under the clock says the installed version's message is unread (Message Indicator in Guide Setup turns it off).
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // ---------------------------------------------------------------------------
+  function cableIsVersion(text) { return typeof text === 'string' && /^\d+\.\d+\.\d+$/.test(text); }
+  // [{ first, name, date, sections: [{ name, changes }] }], newest first; first is the oldest version a message covers.
+  function cableMessagesFrom(changelog) {
+    const messages = [];
+    for (const line of changelog.split(/\r?\n/)) {
+      const [, first, last, year, month, day] = /^## \[([\d.]+)(?: to ([\d.]+))?\] - (\d{4})-(\d{2})-(\d{2})/.exec(line) || [];
+      const message = messages.at(-1);
+      if (first) {
+        const date = new Date(year, month - 1, day).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        messages.push({ first, name: last ? 'Versions ' + first + ' to ' + last : 'Version ' + first, date, sections: [] });
+      } else if (message && line.startsWith('### ')) message.sections.push({ name: line.slice(4), changes: [] });
+      else if (message && message.sections.length && line.startsWith('- ')) message.sections.at(-1).changes.push(line.slice(2));
+    }
+    return messages;
+  }
+  function cableEnvelopePath() { return 'M2 5h20l-10 8zM2 7.4V19h20V7.4l-10 8z'; }
+
+  function startCableMessages({ installedVersion, keptKey, savedSetting, keepSetting }) {
+    const REFRESH_MS = 15000, ROWS = cableFavoriteListLimit();
+    const ENVELOPE_URL = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 5 20 14'%3E%3Cpath d='${cableEnvelopePath()}'/%3E%3C/svg%3E")`;
+    const CLOCK = '[class^="delve-cablebox-"][class$="-clock"]:not(.delve-cablebox-banner-clock)';
+    const MESSAGES_CSS = `
+html.delve-cablebox-new-message ${CLOCK} { position: relative; }
+/* In the guide and the Channel Selector the clock is right under a name, so both make room. */
+html.delve-cablebox-new-message :is(${CLOCK}:not(.delve-cablebox-guide-clock, .delve-cablebox-favorites-clock), .delve-cablebox-guide-heading, .delve-cablebox-favorites-corner) { position: relative; top: calc(var(--cb-u) * -3.6); }
+html.delve-cablebox-new-message ${CLOCK}::after {
+  content: ""; position: absolute; right: 0; top: calc(100% + var(--cb-u) * 0.4); width: calc(var(--cb-u) * 4.4); height: calc(var(--cb-u) * 3.1);
+  background: currentColor; -webkit-mask: ${ENVELOPE_URL} center / 100% 100%; mask: ${ENVELOPE_URL} center / 100% 100%;
+}
+.delve-cablebox-message-date { margin-left: auto; }
+.delve-cablebox-message { height: round(down, 100%, 1lh); overflow: hidden; }   /* only whole lines */
+.delve-cablebox-message-section { color: var(--cb-highlight); }
+.delve-cablebox-message-change { padding-left: 1em; text-indent: -1em; }
+.delve-cablebox-message-change::before { content: "\\2022"; display: inline-block; width: 1em; text-indent: 0; }
+`;
+    const style = document.createElement('style');
+    style.textContent = MESSAGES_CSS;
+    root.appendChild(style);
+
+    const offOrOn = [{ key: false, name: 'Off' }, { key: true, name: 'On' }];
+    let showsEnvelope = keptKey('cableBoxMessageIndicator', offOrOn, true), readVersion = savedSetting('cableBoxReadMessage');
+    function refreshEnvelope() {
+      root.classList.toggle('delve-cablebox-new-message', showsEnvelope && cableIsVersion(installedVersion) && readVersion !== installedVersion);
+    }
+    refreshEnvelope();
+    const indicatorSetting = {
+      name: 'Message Indicator', about: 'Show an envelope when there is a new message.', choices: offOrOn.map(({ name }) => name),
+      get chosen() { return showsEnvelope ? 1 : 0; },
+      change: index => { showsEnvelope = offOrOn[index].key; keepSetting('cableBoxMessageIndicator', showsEnvelope); refreshEnvelope(); },
+    };
+
+    const isAtMost = (version, limit) => version.localeCompare(limit, 'en', { numeric: true }) <= 0;
+    // The installed version's message, or the newest one before it when it has none.
+    const newMessage = () => messages.find(({ first }) => isAtMost(first, installedVersion));
+    function markRead(message) {
+      if (message !== newMessage() || !cableIsVersion(installedVersion) || readVersion === installedVersion) return;
+      readVersion = installedVersion;
+      keepSetting('cableBoxReadMessage', readVersion);
+      refreshEnvelope();
+    }
+
+    let page = null, rows = null, refreshTimer = 0;
+    let messages = [], status = 'Loading...', shown = null, textBox = null;   // shown: the message being read
+    const isOpen = () => !!page && page.isShown();
+    const highlighted = () => messages[rows.selected()];
+    const backButton = { icon: 'back', point: () => { rows.leaveRows(); render(); } };
+    const BACK_LABEL = 'Go back to the previous screen';
+
+    function drawRows() {
+      const isInRows = rows.isInRows(), start = rows.pageStart(), message = highlighted();
+      page.draw({
+        heading: 'Messages', name: message ? message.name : '', text: message ? 'Select this message to read it.' : '',
+        rows: messages.slice(start, start + ROWS).map((each, offset) => {
+          const date = document.createElement('span');
+          date.className = 'delve-cablebox-message-date';
+          date.textContent = each.date;
+          return { content: [each.name, date], isOn: isInRows && each === message, point: () => { rows.select(start + offset); render(); } };
+        }),
+        empty: status,
+        buttons: [{ ...backButton, isOn: !isInRows }], label: isInRows ? '' : BACK_LABEL,
+        hasMore: rows.hasMore(), turnPage: () => key('PageDown'),
+      });
+    }
+    const block = (className, ...content) => {
+      const element = document.createElement('div');
+      element.className = className;
+      element.append(...content);
+      return element;
+    };
+    function openMessage(message) {
+      shown = message;
+      textBox = block('delve-cablebox-message', ...message.sections.flatMap(({ name, changes }) => [
+        block('delve-cablebox-message-section', name), ...changes.map(change => block('delve-cablebox-message-change', change)),
+      ]));
+      markRead(message);
+      page.draw({ heading: 'Messages', name: message.name, text: message.date, rows: [], empty: textBox, buttons: [], label: '', hasMore: false });
+      drawMessageStrip();
+    }
+    const hasMoreText = () => textBox.scrollTop + textBox.clientHeight < textBox.scrollHeight - 1;
+    function drawMessageStrip() {
+      page.clock.textContent = cableTimeNow();
+      page.drawStrip({ buttons: [{ icon: 'back', isOn: true }], label: BACK_LABEL, hasMore: hasMoreText(), turnPage: () => key('PageDown') });
+    }
+    function render() {
+      if (!isOpen()) return;
+      if (shown) drawMessageStrip();
+      else drawRows();
+    }
+
+    function load() {
+      status = 'Loading...';
+      fetchChangelog()
+        .then(changelog => { messages = cableMessagesFrom(changelog); if (!messages.length) throw new Error('no versions'); })
+        .catch(error => {
+          console.warn('[delve] could not load CHANGELOG.md; Cable box Messages unavailable', error);
+          status = 'Messages are not available right now.';
+        })
+        .then(() => { if (messages.length) rows.select(0); render(); });
+    }
+    function open() {
+      if (!document.body) return;
+      if (!page) page = createCableRowPage(cablePathIcon(cableEnvelopePath()));
+      page.show();
+      shown = null;
+      rows = createCablePagedRows({ rowsPerPage: ROWS, count: () => messages.length });
+      if (!messages.length) { rows.leaveRows(); load(); }
+      render();
+      clearInterval(refreshTimer);
+      refreshTimer = setInterval(render, REFRESH_MS);
+    }
+    function close() {
+      clearInterval(refreshTimer);
+      if (page) page.hide();
+    }
+    function scroll(name) {
+      const part = { ArrowUp: -0.25, ArrowDown: 0.25, PageUp: -0.9, PageDown: 0.9 }[name];
+      const lineHeight = parseFloat(getComputedStyle(textBox).lineHeight) || 1;
+      const lineCount = Math.max(1, Math.floor(Math.abs(part) * textBox.clientHeight / lineHeight));
+      textBox.scrollTop = (Math.round(textBox.scrollTop / lineHeight) + Math.sign(part) * lineCount) * lineHeight;
+    }
+    function goBack() {
+      if (!shown) { close(); return; }
+      shown = null;
+      render();
+    }
+    function key(name) {
+      if (name === 'Escape' || (name === 'Enter' && (shown || !rows.isInRows()))) { goBack(); return; }
+      if (name === 'Enter') { openMessage(highlighted()); return; }
+      if (name in rows.moves && shown) scroll(name);
+      else if (name in rows.moves && messages.length) rows.moves[name]();
+      render();
+    }
+    const hasPages = () => (shown ? textBox.scrollHeight > textBox.clientHeight : rows.hasPages());
+    return { open, close, isOpen, showsMessage: () => !!shown, hasPages, key, render, indicatorSetting };
+  }
 
   function applyPicture() {
     if (!settings.pictureOn) { root.removeAttribute('data-delve-picture'); return; }
@@ -3168,7 +3353,6 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
   // ---------------------------------------------------------------------------
   // What's new. A popup with CHANGELOG.md, fetched from GitHub each time it opens until one fetch succeeds.
   // ---------------------------------------------------------------------------
-  const CHANGELOG_URL = 'https://raw.githubusercontent.com/tau-samsara/delve/main/CHANGELOG.md';
   const CHANGELOG_CSS = `
 .delve-changelog-scrim { position: fixed; inset: 0; z-index: 2147483002; display: flex; align-items: flex-start; justify-content: center; padding: 6vh var(--space-4, 16px) 0; box-sizing: border-box; background: rgba(0, 0, 0, .6); }
 .delve-changelog-scrim[hidden] { display: none; }
@@ -3184,7 +3368,9 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
 `;
   let changelogScrim = null, changelogBody = null, changelogLoaded = false, changelogLastFocus = null;
 
+  // The Cable box's Messages page uses this too, and 14-cablebox.js returns before this file runs.
   function fetchChangelog() {
+    const CHANGELOG_URL = 'https://raw.githubusercontent.com/tau-samsara/delve/main/CHANGELOG.md';
     return new Promise((resolve, reject) => GM_xmlhttpRequest({
       method: 'GET', url: CHANGELOG_URL,
       onload: r => { if (r.status < 300) resolve(r.responseText); else reject(new Error('HTTP ' + r.status)); },
@@ -9007,7 +9193,7 @@ ${cableButtonStripCss()}`;
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ keyLines, palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, parentalSettings, favorites, openFavoriteListsSetup, openKeybindings, openTitleSearch, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, audioSettings, advancedAudioSettings, parentalSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openKeybindings, openTitleSearch, openSavedSearches, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
@@ -9067,49 +9253,53 @@ ${cableButtonStripCss()}`;
     }
     // Opening a favorite list makes it the active one.
     function openFavoriteList(list) {
-      const highlightsBefore = [...backHighlights];
+      const before = [...placesBefore];
       favorites.activate(list);
       openGuide(() => {
         open({ page: 'favoriteLists', highlight: activeListIndex() });
-        backHighlights.push(...highlightsBefore);
+        placesBefore.push(...before);
         render();
       }, true);
     }
     const openFavoriteLists = () => openSubpage('favoriteLists', activeListIndex());
     const activeListIndex = () => favorites.lists().indexOf(favorites.active());
-    // back is the page Esc returns to (none, or the menu opened on this page: Esc closes);
     // highlight runs when a button is highlighted, leave when the page is left.
     // A button with choices is a setting; chosen is the index of its value, change applies it.
     // repeats lets a held Left or Right keep changing it.
     // On a page of settings a button is drawn as one, with pressLabel in place of a value.
     const PAGES = {
-      main: { heading: 'Main Menu', back: null, buttons: [
+      main: { heading: 'Main Menu', buttons: [
         { name: 'Find Shows', about: 'Search for shows.', icon: cableMagnifierPath(), press: () => openSubpage('search') },
         { name: 'TV Listings', about: 'View the TV listings grid.', icon: cableListingsClockPath(), press: openListings },
         LISTINGS_BY_CHANNEL,
+        { name: 'Messages', about: 'Read what is new in Delve.', icon: cableEnvelopePath(), press: () => openMessages() },
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
         { name: 'Favorites', about: 'Browse your favorite channels.', icon: cableHeartPath(), press: openFavoriteLists },
+        { name: 'Parental Control', about: 'Choose which programs are locked.', icon: cableLockPath(), press: () => openSubpage('parental') },
       ] },
-      favoriteLists: { heading: 'Favorite Lists', icon: cableFavoriteListingsPath(), back: 'main',
+      favoriteLists: { heading: 'Favorite Lists', icon: cableFavoriteListingsPath(),
         get buttons() {
           return favorites.lists().map(list => ({ name: list.name, about: 'Select to view the channels in this Favorite List.', icon: cableHeartPath(), press: () => openFavoriteList(list) }));
         } },
-      setup: { heading: 'Setup', icon: WRENCH, back: 'main', buttons: [
+      setup: { heading: 'Setup', icon: WRENCH, buttons: [
         { name: 'Guide Setup', about: 'Configure the general settings for your program guide.', press: () => openSubpage('guide') },
         { name: 'Favorite Lists Setup', about: 'Manage your Favorite Lists.', press: () => openFavoriteListsSetup() },
         { name: 'Cable Box Setup', about: 'Configure the general settings for your cable box.', press: () => openSubpage('cableBox') },
+        { name: 'Screen Saver Setup', about: 'Configure the settings for your screen saver.', press: () => openSubpage('screenSaver') },
         { name: 'Audio Setup', about: 'Adjust the sound of your programs.', press: () => openSubpage('audio') },
         { name: 'Parental Control Setup', about: 'Choose which programs are locked.', press: () => openSubpage('parental') },
         { name: 'Guide Colors Setup', about: 'Choose the colors for your program guide.',
           press: () => openSubpage('colors', palettes.findIndex(palette => palette.key === keptPalette())) },
         { name: 'Comments and Reactions', about: 'Choose what viewers add to the picture.', press: () => openSubpage('comments') },
       ] },
-      search: { heading: 'Search Menu', icon: cableMagnifierPath(), back: 'main', buttons: [
+      search: { heading: 'Search Menu', icon: cableMagnifierPath(), buttons: [
         { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableMagnifierPath(), press: () => openTitleSearch() },
         LISTINGS_BY_CHANNEL,
+        { name: 'Saved Search', about: 'View your saved searches.', icon: cableMagnifierPath(), press: () => openSavedSearches() },
       ] },
-      guide: { heading: 'Guide Setup', icon: WRENCH, back: 'setup', buttons: guideSettings },
-      cableBox: { heading: 'Cable Box Setup', icon: WRENCH, back: 'setup', buttons: [
+      screenSaver: { heading: 'Screen Saver Setup', icon: WRENCH, buttons: screenSaverSettings },
+      guide: { heading: 'Guide Setup', icon: WRENCH, buttons: guideSettings },
+      cableBox: { heading: 'Cable Box Setup', icon: WRENCH, buttons: [
         { name: 'Aspect Ratio', about: 'Choose the shape of your screen.', choices: aspects.map(aspect => aspect.name),
           get chosen() { return aspects.findIndex(aspect => aspect.key === keptAspect()); }, change: index => changeAspect(aspects[index].key) },
         { name: 'Clock', about: 'Choose 12-hour or 24-hour times.', choices: ['12-Hour', '24-Hour'],
@@ -9125,11 +9315,11 @@ ${cableButtonStripCss()}`;
         ...startupSettings,
         ...subtitleSettings,
       ] },
-      comments: { heading: 'Comments and Reactions', icon: WRENCH, back: 'setup', buttons: commentSettings },
-      audio: { heading: 'Audio Setup', icon: WRENCH, back: 'setup', buttons: audioSettings },
-      advancedAudio: { heading: 'Advanced Audio', icon: WRENCH, back: 'audio', buttons: advancedAudioSettings },
-      parental: { heading: 'Parental Control', icon: cableLockPath(), back: 'setup', buttons: parentalSettings },
-      colors: { heading: 'Guide Colors Setup', back: 'setup',
+      comments: { heading: 'Comments and Reactions', icon: WRENCH, buttons: commentSettings },
+      audio: { heading: 'Audio Setup', icon: WRENCH, buttons: audioSettings },
+      advancedAudio: { heading: 'Advanced Audio', icon: WRENCH, buttons: advancedAudioSettings },
+      parental: { heading: 'Parental Control', icon: cableLockPath(), buttons: parentalSettings },
+      colors: { heading: 'Guide Colors Setup',
         highlight: button => previewPalette(button.key), leave: () => previewPalette(keptPalette()),
         buttons: palettes.map(({ key, name }) => ({ key, name, about: `Change your guide's color palette to ${name}.`, press: () => keepPalette(key) })) },
     };
@@ -9152,7 +9342,7 @@ ${cableButtonStripCss()}`;
     }
 
     let menu = null, parts = null, page = 'main', selected = 0, refreshTimer = 0;
-    const backHighlights = [];
+    const placesBefore = [];   // where Esc returns to, last first; none: it closes
     function ensureMenu() {
       if (menu || !document.body) return menu;
       const style = document.createElement('style');
@@ -9193,7 +9383,7 @@ ${cableButtonStripCss()}`;
       highlightChanged();
     }
     function openSubpage(name, highlight = 0) {
-      backHighlights.push(selected);
+      placesBefore.push({ page, highlight: selected });
       showPage(name, Math.max(0, highlight));
     }
     const isSettingsPage = () => PAGES[page].buttons.some(button => button.choices);
@@ -9239,8 +9429,7 @@ ${cableButtonStripCss()}`;
       const { choices, press } = PAGES[page].buttons[selected];
       const hints = !isSettingsPage() ? [['Move', ['up', 'left', 'down', 'right']], ['Select', ['select'], 'left']]
         : [['Move', ['up', 'down']], ...(choices ? [['Change', ['left', 'right'], 'left']] : []), ...(press ? [['Press', ['select'], 'left']] : [])];
-      const closes = !PAGES[page].back || !backHighlights.length;
-      keyLines.draw(parts.keyLine, { hints, escape: closes ? 'Close' : 'Back', hasPages: hasPages() });
+      keyLines.draw(parts.keyLine, { hints, escape: placesBefore.length ? 'Back' : 'Close', hasPages: hasPages() });
     }
     function highlightChanged() {
       if (PAGES[page].highlight) PAGES[page].highlight(PAGES[page].buttons[selected]);
@@ -9262,7 +9451,7 @@ ${cableButtonStripCss()}`;
       if (!ensureMenu()) return;
       root.classList.add('delve-cablebox-main-open');
       menu.hidden = false;
-      backHighlights.length = 0;
+      placesBefore.length = 0;
       showPage(options && options.page || 'main', options && options.highlight);
       clearInterval(refreshTimer);
       refreshTimer = setInterval(render, REFRESH_MS);
@@ -9285,12 +9474,13 @@ ${cableButtonStripCss()}`;
       render();
     }
     function key(name) {
-      const { back, buttons } = PAGES[page];
+      const { buttons } = PAGES[page];
       if (name === 'Escape') {
-        if (!back || !backHighlights.length) close();
+        if (!placesBefore.length) close();
         else {
           if (PAGES[page].leave) PAGES[page].leave();
-          showPage(back, backHighlights.pop());
+          const before = placesBefore.pop();
+          showPage(before.page, before.highlight);
         }
       } else if (name === 'PageUp' || name === 'PageDown') {
         turnPage(name === 'PageDown' ? 1 : -1);
@@ -12302,17 +12492,16 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   // characters to pick with the menu keys, and on the right the matching program titles of the next 24 hours. Select on a title opens its program screen.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableTitleSearch({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, showInfo }) {
+  function startCableTitleSearch({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, savedSearches, showInfo }) {
     const REFRESH_MS = 15000;
     const AHEAD_MS = 24 * 3600 * 1000;
     const RESULT_ROWS = 7;
-    const MAX_LENGTH = 40;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
-    const BACKSPACE = 'Backspace', SPACE = ' ', SWITCH_PAGE = 'SwitchPage';
+    const BACKSPACE = 'Backspace', SPACE = ' ', SWITCH_PAGE = 'SwitchPage', SAVE = 'Save';
     const LETTER_ROWS = ['ABCDEF', 'GHIJKL', 'MNOPQR', 'STUVWX', 'YZ1234', '567890'];
     const SYMBOL_ROWS = ['!"#$%&', '\'()*+,', '-./:;<', '=>?@[\\', ']^_`{|', '}~'];
-    const COLUMNS = 6, WIDE_KEY_COLUMNS = 2;
-    const WIDE_KEYS = [BACKSPACE, BACKSPACE, SPACE, SPACE, SWITCH_PAGE, SWITCH_PAGE];
+    const COLUMNS = 6;
+    const WIDE_KEYS = [BACKSPACE, SPACE, SWITCH_PAGE, SAVE];
     const LETTER_PAGE = [WIDE_KEYS, ...LETTER_ROWS.map(letters => [...letters])];
     const SYMBOL_PAGE = [WIDE_KEYS, ...SYMBOL_ROWS.map(symbols => [...symbols])];
         const SEARCH_CSS = `
@@ -12361,11 +12550,12 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
 .delve-cablebox-search-cursor { animation: delve-cablebox-search-blink 1s steps(1) infinite; }
 @keyframes delve-cablebox-search-blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .delve-cablebox-search-cursor { animation: none; } }
-.delve-cablebox-search-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 0.5); background: var(--cb-line); border-bottom: calc(var(--u) * 0.7) solid var(--cb-line); }
+.delve-cablebox-search-keys { display: grid; grid-template-columns: repeat(${WIDE_KEYS.length}, 1fr); gap: calc(var(--u) * 0.5); background: var(--cb-line); border-bottom: calc(var(--u) * 0.7) solid var(--cb-line); }
 .delve-cablebox-search-keys > .delve-cablebox-search-key { background: var(--cb-program); }
 .delve-cablebox-search-letters { display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); grid-auto-rows: minmax(0, 1fr); min-height: 0; padding: calc(var(--u) * 0.9) calc(var(--u) * 0.6); }
 .delve-cablebox-search-letters[hidden] { display: none; }
 .delve-cablebox-search-key { display: grid; place-items: center; line-height: 1; min-height: 0; }
+.delve-cablebox-search-key--off { color: color-mix(in srgb, currentColor, transparent 60%); text-shadow: none; }
 .delve-cablebox-search-key > svg { width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); }
 .delve-cablebox-search-key--on { box-shadow: inset 0 0 0 calc(var(--u) * 0.7) var(--cb-highlight); }
 /* Around a letter the box is larger than the letter's cell. */
@@ -12432,7 +12622,8 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       cableMouseTarget(parts.text, { press: () => { focus = 'text'; render(); } });
       const wideKeys = node('div', 'delve-cablebox-search-keys');
       parts.switchPage = keyElement(SWITCH_PAGE);
-      wideKeys.append(keyElement(BACKSPACE), keyElement(SPACE), parts.switchPage);
+      parts.save = keyElement(SAVE);
+      wideKeys.append(keyElement(BACKSPACE), keyElement(SPACE), parts.switchPage, parts.save);
       const keyGrid = rows => {
         const grid = node('div', 'delve-cablebox-search-letters');
         grid.append(...rows.flatMap(row => [...row]).map(keyElement));
@@ -12474,6 +12665,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     }
 
     let text = '', titles = [], results = [];
+    let notice = '';   // after Save, until the next key
     let focus = 'text';   // or 'letters' or 'results'
     let resultIndex = 0, firstShown = 0, keyPage = LETTER_PAGE, keyRow = 1, keyColumn = 0;
     function findResults() {
@@ -12482,7 +12674,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       results = wanted ? titles.filter(entry => (hasSymbol ? entry.exact : entry.words).includes(wanted)) : [];
     }
     function setText(changed) {
-      text = changed.slice(0, MAX_LENGTH);
+      text = changed.slice(0, cableSearchLength());
       if (focus === 'results') focus = 'letters';
       resultIndex = firstShown = 0;
       findResults();
@@ -12510,8 +12702,8 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       if (!entry) {
         parts.title.textContent = 'Title: ' + text;
         parts.channel.textContent = '';
-        parts.slot.textContent = results.length ? 'Select any listing to see program information.' : focus === 'text' ? 'Type a title.' : 'Select a letter.';
-        parts.desc.textContent = results.length ? 'You may change your title entry at any time.' : '';
+        parts.slot.textContent = notice ? notice : results.length ? 'Select any listing to see program information.' : focus === 'text' ? 'Type a title.' : 'Select a letter.';
+        parts.desc.textContent = results.length && !notice ? 'You may change your title entry at any time.' : '';
         return;
       }
       const { start, end } = entry.program;
@@ -12550,6 +12742,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       parts.letters.hidden = keyPage !== LETTER_PAGE;
       parts.symbols.hidden = keyPage !== SYMBOL_PAGE;
       parts.switchPage.textContent = keyPage === LETTER_PAGE ? '?!&' : 'ABC';
+      parts.save.classList.toggle('delve-cablebox-search-key--off', !text.trim());
       const highlightedKey = focus === 'letters' ? keyPage[keyRow][keyColumn] : null;
       screen.querySelectorAll('.delve-cablebox-search-key').forEach(element =>
         element.classList.toggle('delve-cablebox-search-key--on', element.dataset.key === highlightedKey));
@@ -12558,8 +12751,9 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       drawKeyLine();
     }
 
-    function open() {
+    function open(startText = '') {
       if (!ensureScreen()) return;
+      document.body.appendChild(screen);   // over the Saved Search page
       root.classList.add('delve-cablebox-search-open');
       screen.hidden = false;
       keyPage = LETTER_PAGE;
@@ -12567,7 +12761,8 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       keyColumn = 0;
       focus = 'text';
       titles = readTitles();
-      setText('');
+      notice = '';
+      setText(startText);
       render();
       clearInterval(refreshTimer);
       refreshTimer = setInterval(refresh, REFRESH_MS);
@@ -12583,8 +12778,13 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
 
     const otherPage = () => (keyPage === LETTER_PAGE ? SYMBOL_PAGE : LETTER_PAGE);
     function press(name) {
-      if (name === SWITCH_PAGE) keyPage = otherPage();
+      if (name === SAVE) saveSearch();
+      else if (name === SWITCH_PAGE) keyPage = otherPage();
       else setText(name === BACKSPACE ? text.slice(0, -1) : text + name);
+    }
+    function saveSearch() {
+      const search = text.trim();
+      if (search) notice = savedSearches.save(search) ? 'Search saved.' : 'Your list of saved searches is full.';
     }
     const isOnPage = (page, name) => page.some(row => row.includes(name));
     function type(character) {
@@ -12595,6 +12795,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       if (results.length) focus = 'results';
     }
     function pointAtKey(name) {
+      notice = '';
       focus = 'letters';
       keyRow = keyPage.findIndex(row => row.includes(name));
       keyColumn = keyPage[keyRow].indexOf(name);
@@ -12607,13 +12808,18 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
       highlightResult(firstShown + row);
       render();
     }
+    // Between the wide keys and the letters, to the key above or below the middle of this one.
+    function moveToRow(row) {
+      const widthOf = index => (index === 0 ? COLUMNS / WIDE_KEYS.length : 1);
+      keyColumn = Math.floor((keyColumn + 0.5) * widthOf(keyRow) / widthOf(row));
+      keyRow = row;
+    }
     function moveOnLetters(name) {
-      const step = keyRow === 0 ? WIDE_KEY_COLUMNS : 1;
       if (name === 'ArrowUp' && keyRow === 0) focus = 'text';
-      else if (name === 'ArrowUp') keyRow--;
-      else if (name === 'ArrowDown') keyRow = Math.min(keyPage.length - 1, keyRow + 1);
-      else if (name === 'ArrowLeft') keyColumn = Math.max(0, keyColumn - step);
-      else if (name === 'ArrowRight' && keyColumn + step < keyPage[keyRow].length) keyColumn += step;
+      else if (name === 'ArrowUp') moveToRow(keyRow - 1);
+      else if (name === 'ArrowDown') moveToRow(Math.min(keyPage.length - 1, keyRow + 1));
+      else if (name === 'ArrowLeft') keyColumn = Math.max(0, keyColumn - 1);
+      else if (name === 'ArrowRight' && keyColumn + 1 < keyPage[keyRow].length) keyColumn++;
       else if (name === 'ArrowRight') goToResults();
       keyColumn = Math.min(keyColumn, keyPage[keyRow].length - 1);   // the last row of symbols is short
     }
@@ -12627,6 +12833,7 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     }
     // A key while the search is open: its menu name and the key itself.
     function key(name, pressedKey) {
+      notice = '';
       if (pressedKey === 'Backspace') setText(text.slice(0, -1));
       else if (focus === 'text') keyInText(name, pressedKey);
       else if (name === 'Escape') { close(); return; }
@@ -13335,7 +13542,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
   function cableCellHeights() {
     return [{ key: 'double', name: 'Double' }, { key: 'single', name: 'Single' }];
   }
-  function createCableGuideSetup({ keptKey, keepSetting, comparisonBy }) {
+  function createCableGuideSetup({ keptKey, keepSetting, comparisonBy, messageIndicator }) {
     const heights = cableCellHeights();
     const offOrOn = [{ key: false, name: 'Off' }, { key: true, name: 'On' }];
     const kept = {
@@ -13364,6 +13571,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
       settings: [
         setting('Grid Cell Height', 'Single height shows twice as many channels.', 'cableBoxGridCellHeight', heights),
         setting('Mini-Guide Cell Height', 'Single height shows three channels instead of two.', 'cableBoxMiniGuideCellHeight', heights),
+        messageIndicator,
         setting('Group Marathons', 'Show a marathon as one listing instead of its programs.', 'cableBoxGroupMarathons', offOrOn),
         setting('Show Breaks', 'Show the breaks between programs as gaps.', 'cableBoxShowBreaks', offOrOn),
         setting('Sort Channels', 'Choose the order of the channels in the guide.', 'cableBoxChannelSort', cableChannelSorts()),
@@ -14391,6 +14599,9 @@ ${cableButtonStripCss()}
       nameList: { name: 'Rename', lines: [['Up / text box', 'up'], ['Down', 'down'], ['Left', 'left'], ['Right', 'right'], ['Press', 'select', 'left'],
         ['Save while typing', { always: 'Enter' }], ['Delete a character', { always: 'Backspace' }], ['Go back', ESC, 'right'], QUICK_MENU] },
       deleteList: { name: 'Delete a List', lines: [['Previous choice', 'up'], ['Next choice', 'down'], ['Choose', 'select', 'left'], ['Go back', ESC, 'right'], QUICK_MENU, ...VOLUME] },
+      savedSearches: { name: 'Saved Search', lines: [['Previous search', 'up'], ['Next search / buttons', 'down'], ['Previous button', 'left'], ['Buttons / next button', 'right'], ...PAGES, ['Open / press', 'select', 'left'], ...GO_BACK] },
+      messages: { name: 'Messages', lines: [['Previous message', 'up'], ['Next message / button', 'down'], ...PAGES, ['Open / press', 'select', 'left'], ...GO_BACK] },
+      message: { name: 'Message', lines: [['Scroll up', 'up'], ['Scroll down', 'down'], ...PAGES, ['Press the button', 'select', 'left'], ...GO_BACK] },
       favoritesSetup: { name: 'Channel Selector', lines: [['Previous channel', 'up'], ['Next channel', 'down'], ['Previous sort', 'left', 'left'], ['Next sort', 'right', 'left'],
         ...PAGES, ['Jump to a channel', DIGITS], ['Add or remove', 'select', 'left'], ...GO_BACK] },
       keybindings: { name: 'Keybindings Page', lines: [['Previous action', 'up'], ['Next action', 'down'], ['Primary / previous', 'left'], ['Secondary / next', 'right'],
@@ -14480,7 +14691,7 @@ ${cableButtonStripCss()}
       }],
     };
   }
-  function startCableMouse({ touchBar, mouseInput, sleepTimer, turnSoundOn, waitsForSound, currentScreen, pressKey, openQuickMenu, pressInfo, hideBanner, changeChannel, cancelChannelInput, miniGuide, keybindings, isTypingText, turnPage }) {
+  function startCableMouse({ touchBar, mouseInput, sleepTimer, screenSaver, turnSoundOn, waitsForSound, currentScreen, pressKey, openQuickMenu, pressInfo, hideBanner, changeChannel, cancelChannelInput, miniGuide, keybindings, isTypingText, turnPage }) {
     // Screens that leave others in view around them: a click outside closes them, except a reminder's notice.
     const BOXES = { keyList: '.delve-cablebox-key-list', quickMenu: '.delve-cablebox-quick', reactions: '.delve-cablebox-react', infoPanel: '.delve-cablebox-info-panel', miniGuide: '.delve-cablebox-mini',
       reminderChoice: '.delve-cablebox-reminder', reminderNotice: '.delve-cablebox-reminder', deleteList: '.delve-cablebox-reminder', nameList: '.delve-cablebox-name' };
@@ -14585,8 +14796,13 @@ ${cableButtonStripCss()}
     function takeEvent(event) {
       if (!event.isTrusted) return;
       const wakes = sleepTimer.takesInput(event);
-      if (event.type === 'pointerdown') isWakingClick = wakes;
+      const wakesScreenSaver = !wakes && screenSaver.takesInput(event);
+      if (event.type === 'pointerdown') isWakingClick = wakes || wakesScreenSaver;
       if (wakes) return;
+      if (wakesScreenSaver) {
+        event.stopImmediatePropagation();
+        return;
+      }
       if (touchBar.isOn() && touchInput.take(event, isWakingClick)) {
         event.stopImmediatePropagation();
         return;
@@ -16164,7 +16380,7 @@ ${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(
     const SCREENS = {
       watching: WATCHING, infoPanel: WATCHING,
       guide: LIST, channelList: LIST, titleSearch: LIST, airtimes: LIST, series: LIST, marathon: LIST,
-      menu: MENU, settings: MENU, settingsWithButton: MENU, favoritesSetup: MENU, favoriteListsSetup: MENU, favoriteList: MENU, keybindings: MENU, program: MENU,
+      menu: MENU, settings: MENU, settingsWithButton: MENU, favoritesSetup: MENU, favoriteListsSetup: MENU, favoriteList: MENU, savedSearches: MENU, messages: MENU, message: MENU, keybindings: MENU, program: MENU,
     };
     const PLACES = 5;
     const usedByFinger = cableUsedByFinger();
@@ -16623,46 +16839,11 @@ html.delve-cablebox-top-banner .delve-cablebox-banner-list {
   // ---------------------------------------------------------------------------
   // Cable box Favorite Lists Setup (a button on the Setup page): a row for each favorite list with NEW under them, and the page
   // of one list, whose buttons change its channels (72), rename it (996) or delete it. It opens over the Main Menu.
-  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function startCableFavoriteListsSetup({ favorites, openChannelSelector }) {
     const REFRESH_MS = 15000;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
-    const LISTS_CSS = `
-.delve-cablebox-lists {
-  --u: var(--cb-u);
-  position: fixed; inset: var(--cb-top) var(--cb-right) var(--cb-bottom) var(--cb-left); z-index: 2147483645; visibility: visible !important;
-  display: grid; grid-template-rows: var(--cb-header-height) minmax(0, 1fr) var(--cb-actions-height); background: var(--cb-bar);
-  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
-}
-.delve-cablebox-lists[hidden] { display: none; }
-.delve-cablebox-lists-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; min-width: 0; }
-.delve-cablebox-lists-bar {
-  display: flex; align-items: last baseline; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
-  background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
-}
-.delve-cablebox-lists-site { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
-.delve-cablebox-lists-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
-.delve-cablebox-lists-info {
-  padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
-  color: var(--cb-info-text); line-height: var(--cb-info-line-height); min-height: 0; overflow: hidden;
-}
-.delve-cablebox-lists-heading { display: flex; align-items: center; justify-content: center; gap: var(--cb-heading-icon-gap); margin-left: calc(var(--u) - var(--cb-text-left)); }
-.delve-cablebox-lists-heading > svg { flex: none; width: var(--cb-heading-icon-size); height: var(--cb-heading-icon-size); }
-.delve-cablebox-lists-heading[hidden] { display: none; }
-.delve-cablebox-lists-name { color: var(--cb-highlight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.delve-cablebox-lists-body { min-height: 0; border-top: var(--cb-divider-width) solid var(--cb-divider); }
-.delve-cablebox-lists-body--rows { display: grid; grid-template-rows: repeat(${cableFavoriteListLimit()}, minmax(0, 1fr)); }
-.delve-cablebox-lists-body--text { padding: calc(var(--u) * 1.4) calc(var(--cb-width) * 0.09) 0 var(--cb-text-left); }
-.delve-cablebox-lists-body--text > svg { width: 1.1em; height: 1em; vertical-align: -0.12em; }
-.delve-cablebox-lists-row {
-  display: flex; align-items: center; padding: 0 var(--cb-text-left); background: var(--cb-program); border-bottom: var(--cb-line-width) solid var(--cb-line);
-}
-.delve-cablebox-lists-row--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
-.delve-cablebox-lists .delve-cablebox-program-button { font-size: var(--cb-size-hint); font-weight: bold; }
-${cableButtonStripCss()}
-${cableReminderBoxCss()}
-`;
     const node = (tag, className, ...content) => {
       const element = document.createElement(tag);
       element.className = className;
@@ -16692,7 +16873,7 @@ ${cableReminderBoxCss()}
     function ensureScreen() {
       if (screen || !document.body) return screen;
       const style = document.createElement('style');
-      style.textContent = LISTS_CSS;
+      style.textContent = cableRowPageCss() + cableReminderBoxCss();
       root.appendChild(style);
       parts = {
         clock: node('span', 'delve-cablebox-lists-clock'),
@@ -16832,6 +17013,42 @@ ${cableReminderBoxCss()}
     const isNaming = () => isOpen() && nameBox.isOpen();
     return { open, close, isOpen, isNaming, isTyping: () => isNaming() && nameBox.isTyping(), isAskingToDelete, showsList: () => !!list, key, render };
   }
+  // The pages of rows over a strip of buttons: this one, Saved Search (998) and Messages (141).
+  function cableRowPageCss() {
+    return `.delve-cablebox-lists {
+  --u: var(--cb-u);
+  position: fixed; inset: var(--cb-top) var(--cb-right) var(--cb-bottom) var(--cb-left); z-index: 2147483645; visibility: visible !important;
+  display: grid; grid-template-rows: var(--cb-header-height) minmax(0, 1fr) var(--cb-actions-height); background: var(--cb-bar);
+  color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
+}
+.delve-cablebox-lists[hidden] { display: none; }
+.delve-cablebox-lists-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; min-width: 0; }
+.delve-cablebox-lists-bar {
+  display: flex; align-items: last baseline; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
+  background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
+}
+.delve-cablebox-lists-site { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
+.delve-cablebox-lists-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
+.delve-cablebox-lists-info {
+  padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
+  color: var(--cb-info-text); line-height: var(--cb-info-line-height); min-height: 0; overflow: hidden;
+}
+.delve-cablebox-lists-heading { display: flex; align-items: center; justify-content: center; gap: var(--cb-heading-icon-gap); margin-left: calc(var(--u) - var(--cb-text-left)); }
+.delve-cablebox-lists-heading > svg { flex: none; width: var(--cb-heading-icon-size); height: var(--cb-heading-icon-size); }
+.delve-cablebox-lists-heading[hidden] { display: none; }
+.delve-cablebox-lists-name { color: var(--cb-highlight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-lists-body { min-height: 0; border-top: var(--cb-divider-width) solid var(--cb-divider); }
+.delve-cablebox-lists-body--rows { display: grid; grid-template-rows: repeat(${cableFavoriteListLimit()}, minmax(0, 1fr)); }
+.delve-cablebox-lists-body--text { padding: calc(var(--u) * 1.4) calc(var(--cb-width) * 0.09) 0 var(--cb-text-left); }
+.delve-cablebox-lists-body--text > svg { width: 1.1em; height: 1em; vertical-align: -0.12em; }
+.delve-cablebox-lists-row {
+  display: flex; align-items: center; padding: 0 var(--cb-text-left); background: var(--cb-program); border-bottom: var(--cb-line-width) solid var(--cb-line);
+}
+.delve-cablebox-lists-row--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
+.delve-cablebox-lists .delve-cablebox-program-button { font-size: var(--cb-size-hint); font-weight: bold; }
+${cableButtonStripCss()}
+`;
+  }
   // ---------------------------------------------------------------------------
   // Cable box name box: the on-screen keyboard that names a favorite list. The keyboard types while the text is selected; below it are
   // a backspace, a space and a Save key over letters and digits to pick with the menu keys. Each word gets one capital.
@@ -16952,5 +17169,264 @@ html.delve-cablebox-touch .delve-cablebox-name {   /* keys a finger can hit */
       render();
     }
     return { element, open, close, isOpen, isTyping: () => isTyping, key };
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box screen saver (Screen Saver Setup): the logo and the time on black, moving about, over a guide or menu screen left
+  // alone for the Activation Time. Any key or mouse movement wakes it and does nothing else.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // ---------------------------------------------------------------------------
+  function cableScreenSaverTimes() {
+    return Array.from({ length: 15 }, (_, index) => ({ key: index + 1, name: index ? index + 1 + ' Minutes' : '1 Minute' }));
+  }
+  function startCableScreenSaver({ keptKey, keepSetting, canCover }) {
+    const CHECK_MS = 1000, MOVE_MS = 5000, AFTER_WAKING_MS = 500, DEFAULT_MINUTES = 3;
+    const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
+    const SAVER_CSS = `
+.delve-cablebox-saver { position: fixed; inset: 0; z-index: 2147483647; visibility: visible !important; background: #000; }
+.delve-cablebox-saver[hidden] { display: none; }
+.delve-cablebox-saver-logo {
+  position: absolute; display: grid; justify-items: center; gap: calc(var(--cb-u) * 1);
+  color: #e6e6e6; font: var(--cb-weight) var(--cb-size-hint) / 1.2 var(--cb-font);
+}
+.delve-cablebox-saver-logo > img { height: calc(var(--cb-u) * 8); image-rendering: pixelated; }
+`;
+    const offOrOn = [{ key: false, name: 'Off' }, { key: true, name: 'On' }], times = cableScreenSaverTimes();
+    let isOn = keptKey('cableBoxScreenSaver', offOrOn, true), minutes = keptKey('cableBoxScreenSaverTime', times, DEFAULT_MINUTES);
+
+    let saver = null, logo = null, time = null, movedAt = 0;
+    const isShowing = () => !!saver && !saver.hidden;
+    function ensureSaver() {
+      if (saver) return;
+      const style = document.createElement('style');
+      style.textContent = SAVER_CSS;
+      root.appendChild(style);
+      const picture = document.createElement('img');
+      picture.src = LOGO_URL;
+      picture.alt = '';
+      time = document.createElement('div');
+      logo = document.createElement('div');
+      logo.className = 'delve-cablebox-saver-logo';
+      logo.append(picture, time);
+      saver = document.createElement('div');
+      saver.className = 'delve-cablebox-saver';
+      saver.append(logo);
+    }
+    // Anywhere the whole logo fits.
+    function moveLogo() {
+      const across = Math.random() * 100, down = Math.random() * 100;
+      logo.style.left = across + '%';
+      logo.style.top = down + '%';
+      logo.style.transform = 'translate(-' + across + '%, -' + down + '%)';
+      movedAt = Date.now();
+    }
+    function show() {
+      ensureSaver();
+      moveLogo();
+      saver.hidden = false;
+      document.body.appendChild(saver);   // over every screen
+    }
+
+    let aloneSince = Date.now(), wokeAt = 0, wakingKeyIsDown = false;
+    function wake() {
+      aloneSince = Date.now();
+      if (isShowing()) saver.hidden = true;
+    }
+    function check() {
+      if (!isOn || !canCover()) wake();
+      else if (!isShowing() && Date.now() - aloneSince >= minutes * 60000) show();
+      if (!isShowing()) return;
+      if (Date.now() - movedAt >= MOVE_MS) moveLogo();
+      time.textContent = cableTimeNow();
+    }
+    setInterval(check, CHECK_MS);
+
+    // Browsers also send mousemove when the page changes under a still mouse.
+    let mouseX = null, mouseY = null;
+    function isStill({ type, clientX, clientY }) {
+      if (type !== 'mousemove') return false;
+      const hasMoved = mouseX !== null && (clientX !== mouseX || clientY !== mouseY);
+      mouseX = clientX;
+      mouseY = clientY;
+      return !hasMoved;
+    }
+    // True when the event woke the screen, or belongs to the key press or wheel turn that did.
+    function takesInput(event) {
+      if (isStill(event)) return false;
+      const wakes = isShowing() && event.type !== 'keyup';
+      wake();
+      if (wakes) {
+        wokeAt = Date.now();
+        wakingKeyIsDown = event.type === 'keydown';
+        return true;
+      }
+      if (event.type === 'keydown' && !event.repeat) wakingKeyIsDown = false;
+      return (event.type === 'keydown' && wakingKeyIsDown) || (event.type === 'wheel' && Date.now() - wokeAt < AFTER_WAKING_MS);
+    }
+
+    return {
+      takesInput, wake,
+      settings: [{
+        name: 'Screen Saver', about: 'Turn the screen saver on or off.', choices: offOrOn.map(({ name }) => name),
+        get chosen() { return isOn ? 1 : 0; },
+        change: index => { isOn = offOrOn[index].key; keepSetting('cableBoxScreenSaver', isOn); },
+      }, {
+        name: 'Activation Time', about: 'Choose how long a screen stays up before the screen saver starts.', choices: times.map(({ name }) => name),
+        get chosen() { return times.findIndex(({ key }) => key === minutes); },
+        change: index => { minutes = times[index].key; keepSetting('cableBoxScreenSaverTime', minutes); },
+      }],
+    };
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box saved searches: what Save in Title Search (64) keeps, and the Saved Search page (from the Search Menu) that opens
+  // or deletes them, in the look of Favorite Lists Setup (995).
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // ---------------------------------------------------------------------------
+  function cableSavedSearchLimit() { return 16; }
+  function cableSearchLength() { return 40; }
+  function cableValidSavedSearches(saved) {
+    const isSearch = search => typeof search === 'string' && !!search.trim() && search.length <= cableSearchLength();
+    return Array.isArray(saved) ? [...new Set(saved.filter(isSearch))].slice(0, cableSavedSearchLimit()) : [];
+  }
+  function createCableSavedSearches({ savedSetting, keepSetting }) {
+    let searches = cableValidSavedSearches(savedSetting('cableBoxSavedSearches'));
+    function keep(changed) {
+      searches = changed;
+      keepSetting('cableBoxSavedSearches', searches);
+    }
+    const without = text => searches.filter(search => search !== text);
+    // Newest first; false when the list is full.
+    function save(text) {
+      const others = without(text);
+      if (others.length >= cableSavedSearchLimit()) return false;
+      keep([text, ...others]);
+      return true;
+    }
+    return { all: () => searches, save, remove: text => keep(without(text)) };
+  }
+
+  function startCableSavedSearchPage({ savedSearches, openTitleSearch }) {
+    const REFRESH_MS = 15000, ROWS = cableFavoriteListLimit();
+    const BUTTONS = {
+      back: { label: 'Go back to the previous screen', press: () => close() },
+      deleteList: { label: 'Delete this search', press: deleteSearch },
+    };
+    let page = null, rows = null, button = 'back', refreshTimer = 0;
+    const highlighted = () => savedSearches.all()[rows.selected()];
+    const buttonNames = () => (highlighted() ? ['back', 'deleteList'] : ['back']);
+
+    function render() {
+      if (!isOpen()) return;
+      const isInRows = rows.isInRows(), start = rows.pageStart(), search = highlighted();
+      page.draw({
+        heading: 'Saved Search',
+        name: search || '',
+        text: search ? 'Select this search to restart it.' : '',
+        rows: savedSearches.all().slice(start, start + ROWS).map((each, offset) => ({
+          content: [each], isOn: isInRows && each === search, point: () => { rows.select(start + offset); render(); },
+        })),
+        empty: 'You have no saved searches.',
+        buttons: buttonNames().map(name => ({ icon: name, isOn: !isInRows && name === button, point: () => { rows.leaveRows(); button = name; render(); } })),
+        label: isInRows ? '' : BUTTONS[button].label,
+        hasMore: rows.hasMore(),
+        turnPage: () => key('PageDown'),
+      });
+    }
+    function deleteSearch() {
+      savedSearches.remove(highlighted());
+      rows.select(rows.selected());   // the next one, or the last
+      rows.leaveRows();
+      if (!highlighted()) button = 'back';
+      render();
+    }
+    function open() {
+      if (!document.body) return;
+      if (!page) page = createCableRowPage(cablePathIcon(cableMagnifierPath()));
+      page.show();
+      rows = createCablePagedRows({ rowsPerPage: ROWS, count: () => savedSearches.all().length });
+      button = 'back';
+      if (!highlighted()) rows.leaveRows();
+      render();
+      clearInterval(refreshTimer);
+      refreshTimer = setInterval(render, REFRESH_MS);
+    }
+    function close() {
+      clearInterval(refreshTimer);
+      if (page) page.hide();
+    }
+    const isOpen = () => !!page && page.isShown();
+
+    function key(name) {
+      const names = buttonNames();
+      if (name === 'Escape') { close(); return; }
+      if (name in rows.moves) {
+        if (!highlighted()) return;
+        const wasInRows = rows.isInRows();
+        rows.moves[name]();
+        if (wasInRows && !rows.isInRows()) button = names.at(-1);
+      } else if (name === 'ArrowRight' && rows.isInRows()) {
+        rows.leaveRows();
+        button = names.at(-1);
+      } else if ((name === 'ArrowLeft' || name === 'ArrowRight') && !rows.isInRows()) {
+        button = names[names.indexOf(button) + (name === 'ArrowRight' ? 1 : -1)] || button;
+      } else if (name === 'Enter') {
+        if (rows.isInRows()) openTitleSearch(highlighted());
+        else BUTTONS[button].press();
+        return;
+      }
+      render();
+    }
+    return { open, close, isOpen, hasPages: () => rows.hasPages(), key, render };
+  }
+
+  // A page of rows, or text, over a strip of buttons, drawn anew each time.
+  function createCableRowPage(headingIcon) {
+    const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
+    const node = (tag, className, ...content) => {
+      const element = document.createElement(tag);
+      element.className = className;
+      element.append(...content);
+      return element;
+    };
+    const style = document.createElement('style');
+    style.textContent = cableRowPageCss();
+    root.appendChild(style);
+    const logo = node('img', 'delve-cablebox-lists-logo');
+    logo.src = LOGO_URL;
+    logo.alt = '';
+    const clock = node('span', 'delve-cablebox-lists-clock'), heading = node('div', 'delve-cablebox-lists-heading');
+    const name = node('div', 'delve-cablebox-lists-name'), text = node('div', 'delve-cablebox-lists-text'), body = node('div', 'delve-cablebox-lists-body');
+    const buttonStrip = node('div', 'delve-cablebox-program-buttons'), label = node('div', 'delve-cablebox-program-label'), more = node('div', 'delve-cablebox-program-more');
+    const screen = node('div', 'delve-cablebox-lists',
+      node('div', 'delve-cablebox-lists-panel',
+        node('div', 'delve-cablebox-lists-bar', node('span', 'delve-cablebox-lists-site', 'Spelunkr'), clock, logo),
+        node('div', 'delve-cablebox-lists-info', heading, name, text)),
+      body, node('div', 'delve-cablebox-program-actions', buttonStrip, label, more));
+    screen.hidden = true;
+
+    const rowElement = ({ content, isOn, point }) => cableMouseTarget(
+      node('div', 'delve-cablebox-lists-row' + (isOn ? ' delve-cablebox-lists-row--on' : ''), ...content), { point });
+    const buttonElement = ({ icon, isOn, point }) => cableMouseTarget(
+      node('div', 'delve-cablebox-program-button' + (isOn ? ' delve-cablebox-program-button--on' : ''), cableButtonIcon(icon)), { point });
+    // rows: [{ content, isOn, point }]; without any, the body shows `empty`.
+    function draw({ heading: title, name: shownName, text: shownText, rows, empty, buttons, label: buttonLabel, hasMore, turnPage }) {
+      clock.textContent = cableTimeNow();
+      heading.replaceChildren(headingIcon, title);
+      name.textContent = shownName;
+      text.textContent = shownText;
+      body.className = 'delve-cablebox-lists-body delve-cablebox-lists-body--' + (rows.length ? 'rows' : 'text');
+      body.replaceChildren(...(rows.length ? rows.map(rowElement) : [empty]));
+      drawStrip({ buttons, label: buttonLabel, hasMore, turnPage });
+    }
+    function drawStrip({ buttons, label: buttonLabel, hasMore, turnPage }) {
+      buttonStrip.replaceChildren(...buttons.map(buttonElement));
+      label.textContent = buttonLabel;
+      more.replaceChildren(...(hasMore ? [cableMouseTarget(cableMoreIcon(), { press: turnPage })] : []));
+    }
+    return {
+      body, clock, draw, drawStrip,
+      show: () => { document.body.appendChild(screen); screen.hidden = false; },   // over the Main Menu
+      hide: () => { screen.hidden = true; },
+      isShown: () => !screen.hidden,
+    };
   }
 })();

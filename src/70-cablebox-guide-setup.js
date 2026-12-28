@@ -6,7 +6,7 @@
   function cableCellHeights() {
     return [{ key: 'double', name: 'Double' }, { key: 'single', name: 'Single' }];
   }
-  function createCableGuideSetup({ keptKey, keepSetting, comparisonBy }) {
+  function createCableGuideSetup({ keptKey, keepSetting, comparisonBy, messageIndicator }) {
     const heights = cableCellHeights();
     const offOrOn = [{ key: false, name: 'Off' }, { key: true, name: 'On' }];
     const kept = {
@@ -35,6 +35,7 @@
       settings: [
         setting('Grid Cell Height', 'Single height shows twice as many channels.', 'cableBoxGridCellHeight', heights),
         setting('Mini-Guide Cell Height', 'Single height shows three channels instead of two.', 'cableBoxMiniGuideCellHeight', heights),
+        messageIndicator,
         setting('Group Marathons', 'Show a marathon as one listing instead of its programs.', 'cableBoxGroupMarathons', offOrOn),
         setting('Show Breaks', 'Show the breaks between programs as gaps.', 'cableBoxShowBreaks', offOrOn),
         setting('Sort Channels', 'Choose the order of the channels in the guide.', 'cableBoxChannelSort', cableChannelSorts()),

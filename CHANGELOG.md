@@ -4,6 +4,19 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.29] - 2026-12-28
+
+### Added
+
+- Cable box: Messages, on the Main Menu, shows what is new in each Delve version. An envelope under the clock on the guide and menu screens marks a new message; Message Indicator in Guide Setup turns it off.
+- Cable box: Save in TV Title Search keeps a search, and Saved Search on the Search Menu lists, opens and deletes up to 16 of them.
+- Cable box: a screen saver covers a guide or menu screen left open for 3 minutes. Screen Saver Setup, in Setup, changes the time or turns it off.
+- Cable box: Parental Control on the Main Menu.
+
+### Fixed
+
+- Cable box: the Spelunkr name on Favorite Lists Setup is at the same height as on the other screens.
+
 ## [1.0.28] - 2026-12-28
 
 ### Added
