@@ -198,7 +198,8 @@
         const channel = selectedChannel(), program = selectedProgram();
         if (channel) showInfo(channel, program);
         return true;
-      } else if (!rows.move(name)) return false;
+      } else if (name === 'NextDay' || name === 'PreviousDay') rows.moveDay(name === 'NextDay' ? 1 : -1);
+      else if (!rows.move(name)) return false;
       render();
       return true;
     }

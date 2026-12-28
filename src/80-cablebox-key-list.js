@@ -9,6 +9,7 @@
     const VOLUME = [['Volume up', 'volumeUp'], ['Volume down', 'volumeDown'], ['Mute', 'mute']];
     const QUICK_MENU = ['Quick menu', 'quickMenu'], CLOSE = ['Close', ESC, 'right'];
     const PAGES = [['Previous page', 'previousPage', 'wheel'], ['Next page', 'nextPage', 'wheel']];
+    const DAYS = [['A day earlier', 'previousDay'], ['A day later', 'nextDay']];
     const MENU_PAGES = menuHasPages ? PAGES : [];
     const BUTTONS = [['Previous button', 'left'], ['Next button', 'right'], ['Press the button', 'select', 'left']];
     const GO_BACK = [['Go back', ESC, 'right'], QUICK_MENU, ...VOLUME];
@@ -18,7 +19,7 @@
       watching: { name: 'Watching', lines: [['Channel up', 'channelUp', 'wheel'], ['Channel down', 'channelDown', 'wheel'], ['Type a channel', DIGITS], ['Hide banner / mini-guide', 'miniGuide'],
         ['Guide', 'guide'], ['Banner / information', 'banner', 'middle'], ['Close the banner', ESC, 'right'], ['Next favorite', 'nextFavorite'], ['Last channel', 'lastChannel'], ['Pause / play', 'pause'], ['Back 15 seconds', 'rewind'],
         ['Forward 15 seconds', 'forward'], ['Go to start', 'start'], ['Go to live', 'live'], ['Hold level', 'holdLevel'], ['Subtitles', 'subtitles'], ['Send reactions', 'react'], ['Quick menu', 'quickMenu', 'left'], ...VOLUME] },
-      guide: { name: 'Guide', lines: [...guideMoves, ['Watch', 'select', 'left'], ['Information', 'info', 'middle'], ['Favorites / all', 'favorites'], ['Listings by channel', 'guide'], CLOSE, QUICK_MENU, ...VOLUME] },
+      guide: { name: 'Guide', lines: [...guideMoves, ...DAYS, ['Watch', 'select', 'left'], ['Information', 'info', 'middle'], ['Favorites / all', 'favorites'], ['Listings by channel', 'guide'], CLOSE, QUICK_MENU, ...VOLUME] },
       miniGuide: { name: 'Mini-Guide', lines: [...guideMoves, ['Open the program', 'select', 'left'], ['Information', 'info', 'middle'], ['Favorites / all', 'favorites'], ['Full guide', 'guide'], CLOSE, QUICK_MENU, ...VOLUME] },
       infoPanel: { name: 'Information', lines: [...BUTTONS, ['Channel up', 'channelUp', 'wheel'], ['Channel down', 'channelDown', 'wheel'], ['Close the panel', 'banner', 'middle'], CLOSE, QUICK_MENU, ...VOLUME] },
       reactions: { name: 'Reactions', lines: [['Previous reaction', 'left'], ['Next reaction', 'right'], ['Send', 'select', 'left'], CLOSE, QUICK_MENU, ...VOLUME] },
@@ -32,7 +33,7 @@
       series: { name: 'Series Information', lines: [['Previous episode', 'up'], ['Next episode', 'down'], ...PAGES, ['Open the episode', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
       airtimes: { name: 'Other Airtimes', lines: [['Previous showing', 'up'], ['Next showing', 'down'], ...PAGES, ['Open the showing', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
       channelList: { name: 'TV Listings By Channel', lines: [['Previous program', 'up'], ['Next program', 'down'], ['Previous channel', 'left', 'left'], ['Next channel', 'right', 'left'],
-        ...PAGES, ['Jump to a channel', DIGITS], ['Open the program', 'select', 'left'], ['Information', 'info'], ['Grid guide', 'guide'], ...GO_BACK] },
+        ...PAGES, ...DAYS, ['Jump to a channel', DIGITS], ['Open the program', 'select', 'left'], ['Information', 'info'], ['Grid guide', 'guide'], ...GO_BACK] },
       favoriteListsSetup: { name: 'Favorite Lists Setup', lines: [['Previous list', 'up'], ['Next list / buttons', 'down'], ...BUTTONS.slice(0, 2), ['Open / press', 'select', 'left'], ...GO_BACK] },
       favoriteList: { name: 'Favorite List', lines: [...BUTTONS, ...GO_BACK] },
       nameList: { name: 'Rename', lines: [['Up / text box', 'up'], ['Down', 'down'], ['Left', 'left'], ['Right', 'right'], ['Press', 'select', 'left'],

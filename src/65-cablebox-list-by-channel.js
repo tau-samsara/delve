@@ -1,12 +1,12 @@
   // ---------------------------------------------------------------------------
-  // Cable box List by Channel (TV Listings By Channel on the Main Menu): one channel's programs for the next 24 hours, a row
+  // Cable box List by Channel (TV Listings By Channel on the Main Menu): one channel's programs for the next 14 days, a row
   // each, under the guide's program panel and picture. It opens over the Main Menu, over the guide with the Guide key, or from a
   // channel's own screen.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableChannelList({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, currentChannelId, showInfo }) {
     const REFRESH_MS = 15000;
-    const AHEAD_MS = 24 * 3600 * 1000;
+    const AHEAD_MS = cableListingsAheadMs();
     const ROWS = 6;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const LIST_CSS = `
@@ -139,6 +139,14 @@ ${cableListRowCss()}.delve-cablebox-list-foot {
       const channels = visibleChannels();
       showChannel(channels.find(candidate => candidate.id === currentChannelId()) || channels[0] || null);
     }
+    // The program on at the same time a day later or earlier, or the first or last one listed.
+    function moveDay(direction) {
+      if (!programs.length) return;
+      const time = cableSameTimeOtherDay(Math.max(programs[selected].start, Date.now()), direction);
+      const later = programs.findIndex(program => program.start > time);
+      select(later === -1 ? programs.length - 1 : later - 1);
+      render();
+    }
     // New listings, or time passing: the highlighted program stays highlighted until it ends.
     function refresh() {
       if (!isOpen()) return;
@@ -217,6 +225,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot {
     function key(name) {
       if (name === 'Escape') leave();
       else if (name === 'ArrowLeft' || name === 'ArrowRight') changeChannel(name === 'ArrowRight' ? 1 : -1);
+      else if (name === 'NextDay' || name === 'PreviousDay') moveDay(name === 'NextDay' ? 1 : -1);
       else if (name in ROW_MOVES) {
         select(selected + ROW_MOVES[name]);
         render();

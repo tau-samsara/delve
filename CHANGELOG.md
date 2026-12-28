@@ -4,6 +4,22 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.30] - 2026-12-28
+
+### Added
+
+- Cable box: Shift+D and Shift+A move the guide and TV Listings By Channel a day later or earlier, at the same time of day. Both keys can be changed on the Keybindings page.
+- Cable box: setting a reminder for a program more than 24 hours away shows a note that the guide is less accurate that far ahead.
+
+### Changed
+
+- Cable box: listings cover the next 14 days instead of 24 hours, in the guides, TV Listings By Channel, TV Title Search, Other Airtimes and Series Information.
+- Cable box: the guide shows which day its listings are for, and a program that starts after today has the date after its time.
+
+### Fixed
+
+- Cable box: the top of Other Airtimes is no longer unstyled when it is opened from the information panel.
+
 ## [1.0.29] - 2026-12-28
 
 ### Added

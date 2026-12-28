@@ -1,11 +1,11 @@
   // ---------------------------------------------------------------------------
   // Cable box Other Airtimes (the clock button on the program view): every showing of exactly the same title in the next
-  // 24 hours, on any channel, six at a time. It opens from the program view (07) and uses its styles.
+  // 14 days, on any channel, six at a time. It opens from the program view and the information panel.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableAirtimes({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, showInfo }) {
     const REFRESH_MS = 15000;
-    const AHEAD_MS = 24 * 3600 * 1000;
+    const AHEAD_MS = cableListingsAheadMs();
     const ROWS = cableScrollingRowCount();
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const AIRTIMES_CSS = `
@@ -52,6 +52,7 @@
     let screen = null, parts = null, refreshTimer = 0;
     function ensureScreen() {
       if (screen || !document.body) return screen;
+      addCableProgramHeaderStyle();
       const style = document.createElement('style');
       style.textContent = AIRTIMES_CSS;
       root.appendChild(style);

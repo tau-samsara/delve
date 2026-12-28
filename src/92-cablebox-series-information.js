@@ -24,7 +24,7 @@
     return episodes.map(entry => ({ entry, at: position(entry) })).sort((a, b) => (a.at === b.at ? 0 : a.at - b.at)).map(({ entry }) => entry);
   }
   function createCableSeriesLineup({ schedule, channel, title, episodes }) {
-    const AHEAD_MS = 24 * 3600 * 1000;
+    const AHEAD_MS = cableListingsAheadMs();
     const ROWS = cableScrollingRowCount();
     const listed = cableSortedEpisodes(episodes), hasNumbers = listed.some(({ number }) => number);
     const rows = createCableScrollingRows({ count: () => listed.length, selected: Math.max(0, listed.findIndex(episode => episode.title === title)) });
@@ -57,7 +57,7 @@
         const row = document.createElement('div');
         row.className = 'delve-cablebox-list-row delve-cablebox-series-row' + (hasNumbers ? '' : ' delve-cablebox-series-row--plain');
         row.append(...(hasNumbers ? [cell('delve-cablebox-list-time', number)] : []), cell('delve-cablebox-list-title', episode),
-          cell('delve-cablebox-list-title delve-cablebox-series-next', airing ? cableClockTime(new Date(airing.start)) : ''));
+          cell('delve-cablebox-list-title delve-cablebox-series-next', airing ? cableClockTime(new Date(airing.start)) + cableDateAfterTime(airing.start) : ''));
         row.classList.toggle('delve-cablebox-list-row--on', rows.firstShown() + offset === rows.selected());
         return cableMouseTarget(row, { point: () => { rows.select(rows.firstShown() + offset); onPoint(); }, highlightsFirst: true });
       })];

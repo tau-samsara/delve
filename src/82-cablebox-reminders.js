@@ -45,6 +45,8 @@
   function startCableReminders({ schedule, savedReminders, keptKey, keepSetting, visibleChannels, currentChannelId, isAsleep, beforeNotice, closeScreens, watch, changed }) {
     const TICK_MS = 1000;
     const MINUTE = 60 * 1000;
+    const FAR_AHEAD_MS = 24 * 60 * MINUTE;
+    const FAR_AHEAD_TEXT = 'This program is more than 24 hours away. The guide is less accurate this far ahead, because channel line-ups may be updated.';
     const UNKNOWN_LENGTH_MS = 30 * MINUTE;
     const minuteOf = ms => Math.floor(ms / MINUTE);
     const isFor = (channelId, title, start) => reminder =>
@@ -123,7 +125,8 @@
       else showChoices(channel, program);
     }
     function showChoices(channel, program, start = 0) {
-      showBox({ heading: 'SET A REMINDER', title: program.title, start, content: [
+      const isFarAhead = program.start - Date.now() > FAR_AHEAD_MS;
+      showBox({ heading: 'SET A REMINDER', title: program.title, below: isFarAhead ? FAR_AHEAD_TEXT : '', start, content: [
         choice('reminder', 'Remind', () => add(channel, program, false)),
         choice('reminderOptions', 'Reminder Options', () => showOptions(channel, program)),
         choice('watch', 'Auto Tune', () => add(channel, program, true)),

@@ -1,9 +1,10 @@
   // ---------------------------------------------------------------------------
-  // Cable box schedule: the next 24 hours of every channel from the site's scheduling functions (94-cablebox-site-listings.js),
-  // or when those can't be used, read from its /schedule grid in an unseen frame (every program's card is opened: a marathon's
+  // Cable box schedule: the next 14 days of every channel from the site's scheduling functions (94-cablebox-site-listings.js),
+  // or when those can't be used, the next 24 hours read from its /schedule grid in an unseen frame (every program's card is opened: a marathon's
   // card lists its programs). Also program details from data.spelunkr.tv.
-  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
+  function cableListingsAheadMs() { return 14 * 24 * 3600 * 1000; }
   function startCableSchedule(getJSON, subtitlesPath) {
     const DATA_BASE = 'https://data.spelunkr.tv/';
     const marksFor = createCableProgramMarks(getJSON, DATA_BASE, subtitlesPath);
@@ -12,9 +13,9 @@
     const OFFLINE_TEXT = 'This tape\'s server at the Internet Archive is currently offline.';   // the site's words
     const definitionOf = height => (height > 0 ? cableDefinitions().find(({ fromLines }) => height >= fromLines).name : '');
     const SCHEDULE_URL = '/schedule?delve-schedule';   // the marker keeps Delve out of the frame
-    const HOUR_MS = 3600 * 1000, AHEAD_MS = 24 * HOUR_MS;
+    const HOUR_MS = 3600 * 1000, AHEAD_MS = cableListingsAheadMs(), FRAME_AHEAD_MS = 24 * HOUR_MS;
     const STALE_MS = 30 * 60 * 1000;
-    const SITE_BEFORE_MS = 6 * 3600 * 1000, SITE_AFTER_MS = 3 * 3600 * 1000;   // around the 24 hours, so marathons on the edges come whole
+    const SITE_BEFORE_MS = 6 * 3600 * 1000, SITE_AFTER_MS = 3 * 3600 * 1000;   // around those days, so marathons on the edges come whole
     const MAX_LATER_PRESSES = 60;
     const WAIT_MS = 20000, POLL_MS = 8;
     const MAX_MISSING_CARDS = 3;
@@ -274,7 +275,7 @@
         return started.find(wasRead) ?? started[0] ?? times[0] ?? null;
       }
       let tickReference = Date.now();
-      const until = Date.now() + AHEAD_MS;
+      const until = Date.now() + FRAME_AHEAD_MS;
       for (let presses = 0; presses <= MAX_LATER_PRESSES; presses++) {
         const ticks = [...doc.querySelectorAll('.sgrid-row--head .sgrid-tick')];
         if (ticks.length < 2) throw new Error('no time ticks');
@@ -391,7 +392,8 @@
         .sort((a, b) => Math.abs(a.start - near) - Math.abs(b.start - near));
       if (nearest) return nearest;
       const isInUnreadListing = listings.some(({ start, end, shows }) => !shows && start <= near && end > near);
-      return isInUnreadListing || isLockedAt(channelId, near) ? undefined : null;
+      const isAfterListings = listings.every(({ end }) => end <= near);   // the /schedule grid covers fewer days
+      return isInUnreadListing || isAfterListings || isLockedAt(channelId, near) ? undefined : null;
     }
     // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;

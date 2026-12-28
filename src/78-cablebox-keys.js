@@ -33,6 +33,8 @@
       { id: 'right', as: 'ArrowRight', group: MENUS, name: 'Right', keys: ['D', 'ArrowRight'], required: true },
       { id: 'previousPage', as: 'PageUp', group: MENUS, name: 'Previous Page', keys: ['Shift+W', 'PageUp'] },
       { id: 'nextPage', as: 'PageDown', group: MENUS, name: 'Next Page', keys: ['Shift+S', 'PageDown'] },
+      { id: 'previousDay', as: 'PreviousDay', group: MENUS, name: 'Day -', keys: ['Shift+A', null] },
+      { id: 'nextDay', as: 'NextDay', group: MENUS, name: 'Day +', keys: ['Shift+D', null] },
       { id: 'select', as: 'Enter', group: MENUS, name: 'Select', keys: ['E', 'Enter'], required: true },
       { id: 'info', as: 'Info', group: MENUS, name: 'Information', keys: ['Q', null] },
       { id: 'favorites', as: 'Favorites', group: MENUS, name: 'Favorites / All Channels', keys: ['F', null] },
@@ -56,6 +58,12 @@
     // The banner was on I at first: it stays there for viewers who gave Q to something else.
     const usesQ = ({ id, group }) => group !== 'Guides and Menus' && changed[id] && changed[id].includes('Q');
     if (!changed.banner && cableKeyActions().some(usesQ)) changed.banner = ['I', null];
+    // The Day keys came later: they stay off a key the viewer already gave to something else that works in the menus.
+    for (const id of ['previousDay', 'nextDay']) {
+      const [key] = cableKeyActions().find(action => action.id === id).keys;
+      const usesKey = action => action.group !== 'Watching' && action.id !== id && changed[action.id] && changed[action.id].includes(key);
+      if (!changed[id] && cableKeyActions().some(usesKey)) changed[id] = [null, null];
+    }
     return changed;
   }
   function cableKeyLabel(key) {

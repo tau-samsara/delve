@@ -1,11 +1,11 @@
   // ---------------------------------------------------------------------------
   // Cable box Title Search (from the Search Menu): letters type while the text box is selected; below it, letters or special
-  // characters to pick with the menu keys, and on the right the matching program titles of the next 24 hours. Select on a title opens its program screen.
+  // characters to pick with the menu keys, and on the right the matching program titles of the next 14 days. Select on a title opens its program screen.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableTitleSearch({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, savedSearches, showInfo }) {
     const REFRESH_MS = 15000;
-    const AHEAD_MS = 24 * 3600 * 1000;
+    const AHEAD_MS = cableListingsAheadMs();
     const RESULT_ROWS = 7;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const BACKSPACE = 'Backspace', SPACE = ' ', SWITCH_PAGE = 'SwitchPage', SAVE = 'Save';

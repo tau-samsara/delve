@@ -22,8 +22,29 @@
     const now = new Date();
     return cableHoursAndMinutes(now) + (cableClockIs24Hour() ? '' : cableHalfOfDay(now) + 'm');
   }
-  // "7-7:30p": no minutes on the hour, and only the end says which half of the day.
-  function cableTimeSlot(start, end) {
+  function cableSameTimeOtherDay(time, days) {
+    const date = new Date(time);
+    return date.setDate(date.getDate() + days);
+  }
+  // "4/12"
+  function cableMonthAndDay(date) { return (date.getMonth() + 1) + '/' + date.getDate(); }
+  // "Today", "Tomorrow", then "Thu 4/12".
+  function cableDayName(date) {
+    const today = new Date(), tomorrow = new Date();
+    tomorrow.setDate(today.getDate() + 1);
+    if (date.toDateString() === today.toDateString()) return 'Today';
+    if (date.toDateString() === tomorrow.toDateString()) return 'Tomorrow';
+    return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][date.getDay()] + ' ' + cableMonthAndDay(date);
+  }
+  // " 4/12" for a start after today, else nothing.
+  function cableDateAfterTime(start) {
+    const isAfterToday = start > Date.now() && new Date(start).toDateString() !== new Date().toDateString();
+    return isAfterToday ? ' ' + cableMonthAndDay(new Date(start)) : '';
+  }
+  // "7-7:30p", or "7-7:30p 4/12" on a later day.
+  function cableTimeSlot(start, end) { return cableTimeRange(start, end) + cableDateAfterTime(+start); }
+  // No minutes on the hour, and only the end says which half of the day.
+  function cableTimeRange(start, end) {
     if (!Number.isFinite(+end)) return cableClockTime(new Date(start));
     const from = new Date(start), to = new Date(end);
     if (cableClockIs24Hour()) return cableClockTime(from) + ' - ' + cableClockTime(to);

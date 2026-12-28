@@ -10,7 +10,7 @@
     const WINDOW_MS = COLUMNS * COLUMN_MS;
     const CHANNEL_COLUMN = 20.5, END_COLUMN = 7.6;   // % of the guide width
     const END_SHARE = END_COLUMN / (100 - CHANNEL_COLUMN - END_COLUMN);   // the end column, as a share of the listings
-    const AHEAD_MS = 24 * 3600 * 1000;
+    const AHEAD_MS = cableListingsAheadMs();
     const ROWS_CSS = `
 .delve-cablebox-guide-times, .delve-cablebox-guide-row { display: grid; grid-template-columns: ${CHANNEL_COLUMN}% 1fr ${END_COLUMN}%; }
 .delve-cablebox-guide-times { align-items: center; background: var(--cb-bar); border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: 1; min-height: 0; }
@@ -198,8 +198,8 @@
       if (windowStart < firstColumn()) windowStart = firstColumn();
       if (focus < Date.now()) focus = Date.now();
       const windowEnd = windowStart + WINDOW_MS;
-      const startDay = new Date(windowStart).toDateString();
-      parts.dayText.textContent = startDay !== now.toDateString() ? 'Tomorrow' : startsWithClock ? cableTimeNow() : 'Today';
+      const day = cableDayName(new Date(windowStart));
+      parts.dayText.textContent = day === 'Today' && startsWithClock ? cableTimeNow() : day;
       parts.earlier.hidden = windowStart === firstColumn();
       parts.labels.replaceChildren(...Array.from({ length: COLUMNS }, (_, column) => node('span', '', clockTime(new Date(windowStart + column * COLUMN_MS)))));
       parts.labels.firstChild.prepend(listIcon());
@@ -307,6 +307,15 @@
       while (focus >= windowStart + WINDOW_MS) windowStart += COLUMN_MS;
       while (focus < windowStart && windowStart > firstColumn()) windowStart -= COLUMN_MS;
     }
+    // The same time a day later or earlier, no earlier than now and no later than the last listings.
+    function moveDay(direction) {
+      const lastWindowStart = lastStart() - WINDOW_MS;
+      const newStart = Math.max(firstColumn(), Math.min(cableSameTimeOtherDay(windowStart, direction), lastWindowStart));
+      if (newStart === windowStart) return;
+      const newFocus = cableSameTimeOtherDay(focus, direction);
+      windowStart = newStart;
+      focus = Math.max(newStart, Date.now(), Math.min(newFocus, newStart + WINDOW_MS - 1));
+    }
     // Down from the last channel goes to the first, and Up from the first to the last.
     function moveDown(step) {
       if (channels.length) scrollTo((top + row + step + channels.length) % channels.length);
@@ -352,7 +361,7 @@
       else return false;
       return true;
     }
-    return { times, list: parts.rows, addStyle, startNow, isLoading, hasPages, render, highlight, refreshChannels, changeList, move, selectedChannel, selectedProgram: programToOpen, isOnChannel: () => onChannel };
+    return { times, list: parts.rows, addStyle, startNow, isLoading, hasPages, render, highlight, refreshChannels, changeList, move, moveDay, selectedChannel, selectedProgram: programToOpen, isOnChannel: () => onChannel };
   }
 
   // Listing lines with a clock, on a 24-unit square.

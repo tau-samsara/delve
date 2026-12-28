@@ -16,20 +16,6 @@
   text-align: left;
 }
 :is(.delve-cablebox-program, .delve-cablebox-program-actions)[hidden] { display: none; }
-.delve-cablebox-program-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; }
-.delve-cablebox-program-bar {
-  display: flex; align-items: last baseline; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
-  background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
-}
-.delve-cablebox-program-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
-.delve-cablebox-program-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
-.delve-cablebox-program-info {
-  display: grid; grid-template-columns: 1fr auto; align-content: start; gap: var(--cb-info-gap);
-  padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
-  color: var(--cb-info-text); line-height: var(--cb-info-line-height); min-height: 0; overflow: hidden;
-}
-.delve-cablebox-program-title, .delve-cablebox-program-slot, .delve-cablebox-program-channel-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.delve-cablebox-program-title { grid-column: 1 / 3; color: var(--cb-highlight); }
 .delve-cablebox-program .delve-cablebox-program-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 @media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-program .delve-cablebox-program-title { -webkit-line-clamp: none; } }
 .delve-cablebox-program .delve-cablebox-program-info > div:empty { display: none; }   /* a channel has no title or slot: no gaps for them */
@@ -87,6 +73,7 @@ ${cableButtonStripCss()}`;
     let view = null, parts = null, shown = null, selected = 'back', refreshTimer = 0;
     function ensureView() {
       if (view || !document.body) return view;
+      addCableProgramHeaderStyle();
       const style = document.createElement('style');
       style.textContent = VIEW_CSS;
       root.appendChild(style);
@@ -135,7 +122,7 @@ ${cableButtonStripCss()}`;
       const series = described && !described.shows ? seriesTitles.shown(channel, described.title, render, !!lineup && lineup.isSeries) : { title: described ? described.title : '', lead: '' };
       parts.title.textContent = series.title;
       const isNextEpisode = showsSeries() && isLater(described);
-      parts.slot.textContent = !described ? '' : described.start ? (isNextEpisode ? 'Next: ' : '') + cableTimeSlot(described.start, described.end) : 'Not on in the next 24 hours';
+      parts.slot.textContent = !described ? '' : described.start ? (isNextEpisode ? 'Next: ' : '') + cableTimeSlot(described.start, described.end) : 'Not on in the next 14 days';
       if (!described || (lineup && !described.start)) parts.icons.show(null);   // no room beside that line
       else parts.icons.show(details, marksOf(channel, described));
       const channelText = node('div', 'delve-cablebox-program-channel-text');
@@ -283,6 +270,29 @@ ${cableButtonStripCss()}`;
       svg.appendChild(shape);
     }
     return svg;
+  }
+  // The top bar and program details that the program view and Other Airtimes share, whichever opens first.
+  function addCableProgramHeaderStyle() {
+    const ID = 'delve-cablebox-program-header-style';
+    if (document.getElementById(ID)) return;
+    const style = document.createElement('style');
+    style.id = ID;
+    style.textContent = `.delve-cablebox-program-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; }
+.delve-cablebox-program-bar {
+  display: flex; align-items: last baseline; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
+  background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
+}
+.delve-cablebox-program-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
+.delve-cablebox-program-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
+.delve-cablebox-program-info {
+  display: grid; grid-template-columns: 1fr auto; align-content: start; gap: var(--cb-info-gap);
+  padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
+  color: var(--cb-info-text); line-height: var(--cb-info-line-height); min-height: 0; overflow: hidden;
+}
+.delve-cablebox-program-title, .delve-cablebox-program-slot, .delve-cablebox-program-channel-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-program-title { grid-column: 1 / 3; color: var(--cb-highlight); }
+`;
+    document.documentElement.appendChild(style);
   }
   // The strip of action buttons under a program or a list, with the arrow for more rows.
   function cableButtonStripCss() {

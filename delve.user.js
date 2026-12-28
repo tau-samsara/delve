@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.29
+// @version      1.0.30
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -8068,11 +8068,12 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
   }
 
   // ---------------------------------------------------------------------------
-  // Cable box schedule: the next 24 hours of every channel from the site's scheduling functions (94-cablebox-site-listings.js),
-  // or when those can't be used, read from its /schedule grid in an unseen frame (every program's card is opened: a marathon's
+  // Cable box schedule: the next 14 days of every channel from the site's scheduling functions (94-cablebox-site-listings.js),
+  // or when those can't be used, the next 24 hours read from its /schedule grid in an unseen frame (every program's card is opened: a marathon's
   // card lists its programs). Also program details from data.spelunkr.tv.
-  // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
+  function cableListingsAheadMs() { return 14 * 24 * 3600 * 1000; }
   function startCableSchedule(getJSON, subtitlesPath) {
     const DATA_BASE = 'https://data.spelunkr.tv/';
     const marksFor = createCableProgramMarks(getJSON, DATA_BASE, subtitlesPath);
@@ -8081,9 +8082,9 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
     const OFFLINE_TEXT = 'This tape\'s server at the Internet Archive is currently offline.';   // the site's words
     const definitionOf = height => (height > 0 ? cableDefinitions().find(({ fromLines }) => height >= fromLines).name : '');
     const SCHEDULE_URL = '/schedule?delve-schedule';   // the marker keeps Delve out of the frame
-    const HOUR_MS = 3600 * 1000, AHEAD_MS = 24 * HOUR_MS;
+    const HOUR_MS = 3600 * 1000, AHEAD_MS = cableListingsAheadMs(), FRAME_AHEAD_MS = 24 * HOUR_MS;
     const STALE_MS = 30 * 60 * 1000;
-    const SITE_BEFORE_MS = 6 * 3600 * 1000, SITE_AFTER_MS = 3 * 3600 * 1000;   // around the 24 hours, so marathons on the edges come whole
+    const SITE_BEFORE_MS = 6 * 3600 * 1000, SITE_AFTER_MS = 3 * 3600 * 1000;   // around those days, so marathons on the edges come whole
     const MAX_LATER_PRESSES = 60;
     const WAIT_MS = 20000, POLL_MS = 8;
     const MAX_MISSING_CARDS = 3;
@@ -8343,7 +8344,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
         return started.find(wasRead) ?? started[0] ?? times[0] ?? null;
       }
       let tickReference = Date.now();
-      const until = Date.now() + AHEAD_MS;
+      const until = Date.now() + FRAME_AHEAD_MS;
       for (let presses = 0; presses <= MAX_LATER_PRESSES; presses++) {
         const ticks = [...doc.querySelectorAll('.sgrid-row--head .sgrid-tick')];
         if (ticks.length < 2) throw new Error('no time ticks');
@@ -8460,7 +8461,8 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
         .sort((a, b) => Math.abs(a.start - near) - Math.abs(b.start - near));
       if (nearest) return nearest;
       const isInUnreadListing = listings.some(({ start, end, shows }) => !shows && start <= near && end > near);
-      return isInUnreadListing || isLockedAt(channelId, near) ? undefined : null;
+      const isAfterListings = listings.every(({ end }) => end <= near);   // the /schedule grid covers fewer days
+      return isInUnreadListing || isAfterListings || isLockedAt(channelId, near) ? undefined : null;
     }
     // True once there are listings to show, or the first read failed.
     const isReady = () => firstReadDone;
@@ -8667,7 +8669,8 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
         const channel = selectedChannel(), program = selectedProgram();
         if (channel) showInfo(channel, program);
         return true;
-      } else if (!rows.move(name)) return false;
+      } else if (name === 'NextDay' || name === 'PreviousDay') rows.moveDay(name === 'NextDay' ? 1 : -1);
+      else if (!rows.move(name)) return false;
       render();
       return true;
     }
@@ -8693,20 +8696,6 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
   text-align: left;
 }
 :is(.delve-cablebox-program, .delve-cablebox-program-actions)[hidden] { display: none; }
-.delve-cablebox-program-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; }
-.delve-cablebox-program-bar {
-  display: flex; align-items: last baseline; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
-  background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
-}
-.delve-cablebox-program-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
-.delve-cablebox-program-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
-.delve-cablebox-program-info {
-  display: grid; grid-template-columns: 1fr auto; align-content: start; gap: var(--cb-info-gap);
-  padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
-  color: var(--cb-info-text); line-height: var(--cb-info-line-height); min-height: 0; overflow: hidden;
-}
-.delve-cablebox-program-title, .delve-cablebox-program-slot, .delve-cablebox-program-channel-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.delve-cablebox-program-title { grid-column: 1 / 3; color: var(--cb-highlight); }
 .delve-cablebox-program .delve-cablebox-program-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 @media (max-aspect-ratio: 1) { html:not(.delve-cablebox-aspect) .delve-cablebox-program .delve-cablebox-program-title { -webkit-line-clamp: none; } }
 .delve-cablebox-program .delve-cablebox-program-info > div:empty { display: none; }   /* a channel has no title or slot: no gaps for them */
@@ -8764,6 +8753,7 @@ ${cableButtonStripCss()}`;
     let view = null, parts = null, shown = null, selected = 'back', refreshTimer = 0;
     function ensureView() {
       if (view || !document.body) return view;
+      addCableProgramHeaderStyle();
       const style = document.createElement('style');
       style.textContent = VIEW_CSS;
       root.appendChild(style);
@@ -8812,7 +8802,7 @@ ${cableButtonStripCss()}`;
       const series = described && !described.shows ? seriesTitles.shown(channel, described.title, render, !!lineup && lineup.isSeries) : { title: described ? described.title : '', lead: '' };
       parts.title.textContent = series.title;
       const isNextEpisode = showsSeries() && isLater(described);
-      parts.slot.textContent = !described ? '' : described.start ? (isNextEpisode ? 'Next: ' : '') + cableTimeSlot(described.start, described.end) : 'Not on in the next 24 hours';
+      parts.slot.textContent = !described ? '' : described.start ? (isNextEpisode ? 'Next: ' : '') + cableTimeSlot(described.start, described.end) : 'Not on in the next 14 days';
       if (!described || (lineup && !described.start)) parts.icons.show(null);   // no room beside that line
       else parts.icons.show(details, marksOf(channel, described));
       const channelText = node('div', 'delve-cablebox-program-channel-text');
@@ -8960,6 +8950,29 @@ ${cableButtonStripCss()}`;
       svg.appendChild(shape);
     }
     return svg;
+  }
+  // The top bar and program details that the program view and Other Airtimes share, whichever opens first.
+  function addCableProgramHeaderStyle() {
+    const ID = 'delve-cablebox-program-header-style';
+    if (document.getElementById(ID)) return;
+    const style = document.createElement('style');
+    style.id = ID;
+    style.textContent = `.delve-cablebox-program-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; }
+.delve-cablebox-program-bar {
+  display: flex; align-items: last baseline; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
+  background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
+}
+.delve-cablebox-program-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
+.delve-cablebox-program-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
+.delve-cablebox-program-info {
+  display: grid; grid-template-columns: 1fr auto; align-content: start; gap: var(--cb-info-gap);
+  padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
+  color: var(--cb-info-text); line-height: var(--cb-info-line-height); min-height: 0; overflow: hidden;
+}
+.delve-cablebox-program-title, .delve-cablebox-program-slot, .delve-cablebox-program-channel-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delve-cablebox-program-title { grid-column: 1 / 3; color: var(--cb-highlight); }
+`;
+    document.documentElement.appendChild(style);
   }
   // The strip of action buttons under a program or a list, with the arrow for more rows.
   function cableButtonStripCss() {
@@ -9625,7 +9638,7 @@ ${cableButtonStripCss()}`;
     const WINDOW_MS = COLUMNS * COLUMN_MS;
     const CHANNEL_COLUMN = 20.5, END_COLUMN = 7.6;   // % of the guide width
     const END_SHARE = END_COLUMN / (100 - CHANNEL_COLUMN - END_COLUMN);   // the end column, as a share of the listings
-    const AHEAD_MS = 24 * 3600 * 1000;
+    const AHEAD_MS = cableListingsAheadMs();
     const ROWS_CSS = `
 .delve-cablebox-guide-times, .delve-cablebox-guide-row { display: grid; grid-template-columns: ${CHANNEL_COLUMN}% 1fr ${END_COLUMN}%; }
 .delve-cablebox-guide-times { align-items: center; background: var(--cb-bar); border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: 1; min-height: 0; }
@@ -9813,8 +9826,8 @@ ${cableButtonStripCss()}`;
       if (windowStart < firstColumn()) windowStart = firstColumn();
       if (focus < Date.now()) focus = Date.now();
       const windowEnd = windowStart + WINDOW_MS;
-      const startDay = new Date(windowStart).toDateString();
-      parts.dayText.textContent = startDay !== now.toDateString() ? 'Tomorrow' : startsWithClock ? cableTimeNow() : 'Today';
+      const day = cableDayName(new Date(windowStart));
+      parts.dayText.textContent = day === 'Today' && startsWithClock ? cableTimeNow() : day;
       parts.earlier.hidden = windowStart === firstColumn();
       parts.labels.replaceChildren(...Array.from({ length: COLUMNS }, (_, column) => node('span', '', clockTime(new Date(windowStart + column * COLUMN_MS)))));
       parts.labels.firstChild.prepend(listIcon());
@@ -9922,6 +9935,15 @@ ${cableButtonStripCss()}`;
       while (focus >= windowStart + WINDOW_MS) windowStart += COLUMN_MS;
       while (focus < windowStart && windowStart > firstColumn()) windowStart -= COLUMN_MS;
     }
+    // The same time a day later or earlier, no earlier than now and no later than the last listings.
+    function moveDay(direction) {
+      const lastWindowStart = lastStart() - WINDOW_MS;
+      const newStart = Math.max(firstColumn(), Math.min(cableSameTimeOtherDay(windowStart, direction), lastWindowStart));
+      if (newStart === windowStart) return;
+      const newFocus = cableSameTimeOtherDay(focus, direction);
+      windowStart = newStart;
+      focus = Math.max(newStart, Date.now(), Math.min(newFocus, newStart + WINDOW_MS - 1));
+    }
     // Down from the last channel goes to the first, and Up from the first to the last.
     function moveDown(step) {
       if (channels.length) scrollTo((top + row + step + channels.length) % channels.length);
@@ -9967,7 +9989,7 @@ ${cableButtonStripCss()}`;
       else return false;
       return true;
     }
-    return { times, list: parts.rows, addStyle, startNow, isLoading, hasPages, render, highlight, refreshChannels, changeList, move, selectedChannel, selectedProgram: programToOpen, isOnChannel: () => onChannel };
+    return { times, list: parts.rows, addStyle, startNow, isLoading, hasPages, render, highlight, refreshChannels, changeList, move, moveDay, selectedChannel, selectedProgram: programToOpen, isOnChannel: () => onChannel };
   }
 
   // Listing lines with a clock, on a 24-unit square.
@@ -12489,12 +12511,12 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
 
   // ---------------------------------------------------------------------------
   // Cable box Title Search (from the Search Menu): letters type while the text box is selected; below it, letters or special
-  // characters to pick with the menu keys, and on the right the matching program titles of the next 24 hours. Select on a title opens its program screen.
+  // characters to pick with the menu keys, and on the right the matching program titles of the next 14 days. Select on a title opens its program screen.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableTitleSearch({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, savedSearches, showInfo }) {
     const REFRESH_MS = 15000;
-    const AHEAD_MS = 24 * 3600 * 1000;
+    const AHEAD_MS = cableListingsAheadMs();
     const RESULT_ROWS = 7;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const BACKSPACE = 'Backspace', SPACE = ' ', SWITCH_PAGE = 'SwitchPage', SAVE = 'Save';
@@ -12864,14 +12886,14 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
   }
 
   // ---------------------------------------------------------------------------
-  // Cable box List by Channel (TV Listings By Channel on the Main Menu): one channel's programs for the next 24 hours, a row
+  // Cable box List by Channel (TV Listings By Channel on the Main Menu): one channel's programs for the next 14 days, a row
   // each, under the guide's program panel and picture. It opens over the Main Menu, over the guide with the Guide key, or from a
   // channel's own screen.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableChannelList({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, currentChannelId, showInfo }) {
     const REFRESH_MS = 15000;
-    const AHEAD_MS = 24 * 3600 * 1000;
+    const AHEAD_MS = cableListingsAheadMs();
     const ROWS = 6;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const LIST_CSS = `
@@ -13004,6 +13026,14 @@ ${cableListRowCss()}.delve-cablebox-list-foot {
       const channels = visibleChannels();
       showChannel(channels.find(candidate => candidate.id === currentChannelId()) || channels[0] || null);
     }
+    // The program on at the same time a day later or earlier, or the first or last one listed.
+    function moveDay(direction) {
+      if (!programs.length) return;
+      const time = cableSameTimeOtherDay(Math.max(programs[selected].start, Date.now()), direction);
+      const later = programs.findIndex(program => program.start > time);
+      select(later === -1 ? programs.length - 1 : later - 1);
+      render();
+    }
     // New listings, or time passing: the highlighted program stays highlighted until it ends.
     function refresh() {
       if (!isOpen()) return;
@@ -13082,6 +13112,7 @@ ${cableListRowCss()}.delve-cablebox-list-foot {
     function key(name) {
       if (name === 'Escape') leave();
       else if (name === 'ArrowLeft' || name === 'ArrowRight') changeChannel(name === 'ArrowRight' ? 1 : -1);
+      else if (name === 'NextDay' || name === 'PreviousDay') moveDay(name === 'NextDay' ? 1 : -1);
       else if (name in ROW_MOVES) {
         select(selected + ROW_MOVES[name]);
         render();
@@ -13269,8 +13300,29 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
     const now = new Date();
     return cableHoursAndMinutes(now) + (cableClockIs24Hour() ? '' : cableHalfOfDay(now) + 'm');
   }
-  // "7-7:30p": no minutes on the hour, and only the end says which half of the day.
-  function cableTimeSlot(start, end) {
+  function cableSameTimeOtherDay(time, days) {
+    const date = new Date(time);
+    return date.setDate(date.getDate() + days);
+  }
+  // "4/12"
+  function cableMonthAndDay(date) { return (date.getMonth() + 1) + '/' + date.getDate(); }
+  // "Today", "Tomorrow", then "Thu 4/12".
+  function cableDayName(date) {
+    const today = new Date(), tomorrow = new Date();
+    tomorrow.setDate(today.getDate() + 1);
+    if (date.toDateString() === today.toDateString()) return 'Today';
+    if (date.toDateString() === tomorrow.toDateString()) return 'Tomorrow';
+    return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][date.getDay()] + ' ' + cableMonthAndDay(date);
+  }
+  // " 4/12" for a start after today, else nothing.
+  function cableDateAfterTime(start) {
+    const isAfterToday = start > Date.now() && new Date(start).toDateString() !== new Date().toDateString();
+    return isAfterToday ? ' ' + cableMonthAndDay(new Date(start)) : '';
+  }
+  // "7-7:30p", or "7-7:30p 4/12" on a later day.
+  function cableTimeSlot(start, end) { return cableTimeRange(start, end) + cableDateAfterTime(+start); }
+  // No minutes on the hour, and only the end says which half of the day.
+  function cableTimeRange(start, end) {
     if (!Number.isFinite(+end)) return cableClockTime(new Date(start));
     const from = new Date(start), to = new Date(end);
     if (cableClockIs24Hour()) return cableClockTime(from) + ' - ' + cableClockTime(to);
@@ -13290,12 +13342,12 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
   }
   // ---------------------------------------------------------------------------
   // Cable box Other Airtimes (the clock button on the program view): every showing of exactly the same title in the next
-  // 24 hours, on any channel, six at a time. It opens from the program view (07) and uses its styles.
+  // 14 days, on any channel, six at a time. It opens from the program view and the information panel.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableAirtimes({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, showInfo }) {
     const REFRESH_MS = 15000;
-    const AHEAD_MS = 24 * 3600 * 1000;
+    const AHEAD_MS = cableListingsAheadMs();
     const ROWS = cableScrollingRowCount();
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const AIRTIMES_CSS = `
@@ -13342,6 +13394,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
     let screen = null, parts = null, refreshTimer = 0;
     function ensureScreen() {
       if (screen || !document.body) return screen;
+      addCableProgramHeaderStyle();
       const style = document.createElement('style');
       style.textContent = AIRTIMES_CSS;
       root.appendChild(style);
@@ -14310,6 +14363,8 @@ ${cableListRowCss()}
       { id: 'right', as: 'ArrowRight', group: MENUS, name: 'Right', keys: ['D', 'ArrowRight'], required: true },
       { id: 'previousPage', as: 'PageUp', group: MENUS, name: 'Previous Page', keys: ['Shift+W', 'PageUp'] },
       { id: 'nextPage', as: 'PageDown', group: MENUS, name: 'Next Page', keys: ['Shift+S', 'PageDown'] },
+      { id: 'previousDay', as: 'PreviousDay', group: MENUS, name: 'Day -', keys: ['Shift+A', null] },
+      { id: 'nextDay', as: 'NextDay', group: MENUS, name: 'Day +', keys: ['Shift+D', null] },
       { id: 'select', as: 'Enter', group: MENUS, name: 'Select', keys: ['E', 'Enter'], required: true },
       { id: 'info', as: 'Info', group: MENUS, name: 'Information', keys: ['Q', null] },
       { id: 'favorites', as: 'Favorites', group: MENUS, name: 'Favorites / All Channels', keys: ['F', null] },
@@ -14333,6 +14388,12 @@ ${cableListRowCss()}
     // The banner was on I at first: it stays there for viewers who gave Q to something else.
     const usesQ = ({ id, group }) => group !== 'Guides and Menus' && changed[id] && changed[id].includes('Q');
     if (!changed.banner && cableKeyActions().some(usesQ)) changed.banner = ['I', null];
+    // The Day keys came later: they stay off a key the viewer already gave to something else that works in the menus.
+    for (const id of ['previousDay', 'nextDay']) {
+      const [key] = cableKeyActions().find(action => action.id === id).keys;
+      const usesKey = action => action.group !== 'Watching' && action.id !== id && changed[action.id] && changed[action.id].includes(key);
+      if (!changed[id] && cableKeyActions().some(usesKey)) changed[id] = [null, null];
+    }
     return changed;
   }
   function cableKeyLabel(key) {
@@ -14570,6 +14631,7 @@ ${cableButtonStripCss()}
     const VOLUME = [['Volume up', 'volumeUp'], ['Volume down', 'volumeDown'], ['Mute', 'mute']];
     const QUICK_MENU = ['Quick menu', 'quickMenu'], CLOSE = ['Close', ESC, 'right'];
     const PAGES = [['Previous page', 'previousPage', 'wheel'], ['Next page', 'nextPage', 'wheel']];
+    const DAYS = [['A day earlier', 'previousDay'], ['A day later', 'nextDay']];
     const MENU_PAGES = menuHasPages ? PAGES : [];
     const BUTTONS = [['Previous button', 'left'], ['Next button', 'right'], ['Press the button', 'select', 'left']];
     const GO_BACK = [['Go back', ESC, 'right'], QUICK_MENU, ...VOLUME];
@@ -14579,7 +14641,7 @@ ${cableButtonStripCss()}
       watching: { name: 'Watching', lines: [['Channel up', 'channelUp', 'wheel'], ['Channel down', 'channelDown', 'wheel'], ['Type a channel', DIGITS], ['Hide banner / mini-guide', 'miniGuide'],
         ['Guide', 'guide'], ['Banner / information', 'banner', 'middle'], ['Close the banner', ESC, 'right'], ['Next favorite', 'nextFavorite'], ['Last channel', 'lastChannel'], ['Pause / play', 'pause'], ['Back 15 seconds', 'rewind'],
         ['Forward 15 seconds', 'forward'], ['Go to start', 'start'], ['Go to live', 'live'], ['Hold level', 'holdLevel'], ['Subtitles', 'subtitles'], ['Send reactions', 'react'], ['Quick menu', 'quickMenu', 'left'], ...VOLUME] },
-      guide: { name: 'Guide', lines: [...guideMoves, ['Watch', 'select', 'left'], ['Information', 'info', 'middle'], ['Favorites / all', 'favorites'], ['Listings by channel', 'guide'], CLOSE, QUICK_MENU, ...VOLUME] },
+      guide: { name: 'Guide', lines: [...guideMoves, ...DAYS, ['Watch', 'select', 'left'], ['Information', 'info', 'middle'], ['Favorites / all', 'favorites'], ['Listings by channel', 'guide'], CLOSE, QUICK_MENU, ...VOLUME] },
       miniGuide: { name: 'Mini-Guide', lines: [...guideMoves, ['Open the program', 'select', 'left'], ['Information', 'info', 'middle'], ['Favorites / all', 'favorites'], ['Full guide', 'guide'], CLOSE, QUICK_MENU, ...VOLUME] },
       infoPanel: { name: 'Information', lines: [...BUTTONS, ['Channel up', 'channelUp', 'wheel'], ['Channel down', 'channelDown', 'wheel'], ['Close the panel', 'banner', 'middle'], CLOSE, QUICK_MENU, ...VOLUME] },
       reactions: { name: 'Reactions', lines: [['Previous reaction', 'left'], ['Next reaction', 'right'], ['Send', 'select', 'left'], CLOSE, QUICK_MENU, ...VOLUME] },
@@ -14593,7 +14655,7 @@ ${cableButtonStripCss()}
       series: { name: 'Series Information', lines: [['Previous episode', 'up'], ['Next episode', 'down'], ...PAGES, ['Open the episode', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
       airtimes: { name: 'Other Airtimes', lines: [['Previous showing', 'up'], ['Next showing', 'down'], ...PAGES, ['Open the showing', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
       channelList: { name: 'TV Listings By Channel', lines: [['Previous program', 'up'], ['Next program', 'down'], ['Previous channel', 'left', 'left'], ['Next channel', 'right', 'left'],
-        ...PAGES, ['Jump to a channel', DIGITS], ['Open the program', 'select', 'left'], ['Information', 'info'], ['Grid guide', 'guide'], ...GO_BACK] },
+        ...PAGES, ...DAYS, ['Jump to a channel', DIGITS], ['Open the program', 'select', 'left'], ['Information', 'info'], ['Grid guide', 'guide'], ...GO_BACK] },
       favoriteListsSetup: { name: 'Favorite Lists Setup', lines: [['Previous list', 'up'], ['Next list / buttons', 'down'], ...BUTTONS.slice(0, 2), ['Open / press', 'select', 'left'], ...GO_BACK] },
       favoriteList: { name: 'Favorite List', lines: [...BUTTONS, ...GO_BACK] },
       nameList: { name: 'Rename', lines: [['Up / text box', 'up'], ['Down', 'down'], ['Left', 'left'], ['Right', 'right'], ['Press', 'select', 'left'],
@@ -14872,6 +14934,8 @@ ${cableButtonStripCss()}
   function startCableReminders({ schedule, savedReminders, keptKey, keepSetting, visibleChannels, currentChannelId, isAsleep, beforeNotice, closeScreens, watch, changed }) {
     const TICK_MS = 1000;
     const MINUTE = 60 * 1000;
+    const FAR_AHEAD_MS = 24 * 60 * MINUTE;
+    const FAR_AHEAD_TEXT = 'This program is more than 24 hours away. The guide is less accurate this far ahead, because channel line-ups may be updated.';
     const UNKNOWN_LENGTH_MS = 30 * MINUTE;
     const minuteOf = ms => Math.floor(ms / MINUTE);
     const isFor = (channelId, title, start) => reminder =>
@@ -14950,7 +15014,8 @@ ${cableButtonStripCss()}
       else showChoices(channel, program);
     }
     function showChoices(channel, program, start = 0) {
-      showBox({ heading: 'SET A REMINDER', title: program.title, start, content: [
+      const isFarAhead = program.start - Date.now() > FAR_AHEAD_MS;
+      showBox({ heading: 'SET A REMINDER', title: program.title, below: isFarAhead ? FAR_AHEAD_TEXT : '', start, content: [
         choice('reminder', 'Remind', () => add(channel, program, false)),
         choice('reminderOptions', 'Reminder Options', () => showOptions(channel, program)),
         choice('watch', 'Auto Tune', () => add(channel, program, true)),
@@ -15722,7 +15787,7 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
     return episodes.map(entry => ({ entry, at: position(entry) })).sort((a, b) => (a.at === b.at ? 0 : a.at - b.at)).map(({ entry }) => entry);
   }
   function createCableSeriesLineup({ schedule, channel, title, episodes }) {
-    const AHEAD_MS = 24 * 3600 * 1000;
+    const AHEAD_MS = cableListingsAheadMs();
     const ROWS = cableScrollingRowCount();
     const listed = cableSortedEpisodes(episodes), hasNumbers = listed.some(({ number }) => number);
     const rows = createCableScrollingRows({ count: () => listed.length, selected: Math.max(0, listed.findIndex(episode => episode.title === title)) });
@@ -15755,7 +15820,7 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
         const row = document.createElement('div');
         row.className = 'delve-cablebox-list-row delve-cablebox-series-row' + (hasNumbers ? '' : ' delve-cablebox-series-row--plain');
         row.append(...(hasNumbers ? [cell('delve-cablebox-list-time', number)] : []), cell('delve-cablebox-list-title', episode),
-          cell('delve-cablebox-list-title delve-cablebox-series-next', airing ? cableClockTime(new Date(airing.start)) : ''));
+          cell('delve-cablebox-list-title delve-cablebox-series-next', airing ? cableClockTime(new Date(airing.start)) + cableDateAfterTime(airing.start) : ''));
         row.classList.toggle('delve-cablebox-list-row--on', rows.firstShown() + offset === rows.selected());
         return cableMouseTarget(row, { point: () => { rows.select(rows.firstShown() + offset); onPoint(); }, highlightsFirst: true });
       })];
