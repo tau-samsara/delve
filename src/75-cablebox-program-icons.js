@@ -55,15 +55,20 @@
   // By the video's lines, highest first; width is the icon's.
   function cableDefinitions() {
     return [
-      { name: '8K', fromLines: 4320, width: 380 }, { name: 'UHD', fromLines: 2160, width: 620 },
-      { name: 'QHD', fromLines: 1440, width: 640 }, { name: 'FHD', fromLines: 1080, width: 600 },
-      { name: 'HD', fromLines: 720, width: 432 }, { name: 'ED', fromLines: 480, width: 400 },
-      { name: 'SD', fromLines: 360, width: 400 }, { name: 'LD', fromLines: 0, width: 380 },
+      { name: '8K', fromLines: 4320, width: 402 }, { name: 'UHD', fromLines: 2160, width: 551 },
+      { name: 'QHD', fromLines: 1440, width: 551 }, { name: 'FHD', fromLines: 1080, width: 551 },
+      { name: 'HD', fromLines: 720, width: 402 }, { name: 'ED', fromLines: 480, width: 402 },
+      { name: 'SD', fromLines: 360, width: 402 }, { name: 'LD', fromLines: 0, width: 402 },
     ];
   }
 
-  // Letters in a box like the TV-MA badge's, or on their own.
-  function cableBadge(text, { width, fontSize, boxed = false }) {
+  // A box with bowed sides, like a picture tube.
+  function cableScreenPath(width) {
+    const right = width - 8, bow = width / 2;
+    return `M34 12Q${bow} 0 ${width - 34} 12Q${right - 5} 14 ${right} 40Q${width + 4} 138.5 ${right} 237Q${right - 5} 263 ${width - 34} 265Q${bow} 277 34 265Q13 263 8 237Q-4 138.5 8 40Q13 14 34 12z`;
+  }
+  // Letters in a box like the TV-MA badge's, in a screen, or on their own.
+  function cableBadge(text, { width, fontSize, boxed = false, onScreen = false }) {
     const SVG = 'http://www.w3.org/2000/svg';
     const shape = (tag, attributes) => {
       const element = document.createElementNS(SVG, tag);
@@ -71,12 +76,15 @@
       return element;
     };
     const svg = shape('svg', { class: 'delve-cablebox-badge', viewBox: '0 0 ' + width + ' 277', role: 'img', 'aria-label': text });
+    const margin = onScreen ? 52 : boxed ? 29 : 0;
     const letters = shape('text', {
-      x: boxed ? 29 : 0, y: 138.5 + fontSize * 0.36, textLength: boxed ? width - 58 : width, lengthAdjust: 'spacingAndGlyphs',
-      'font-family': 'Helvetica, Arial, sans-serif', 'font-weight': 'bold', 'font-size': fontSize, fill: boxed ? '#0b0d14' : 'currentColor',
+      x: margin, y: 138.5 + fontSize * 0.36, textLength: width - margin * 2, lengthAdjust: 'spacingAndGlyphs',
+      'font-family': 'Helvetica, Arial, sans-serif', 'font-weight': 'bold', 'font-size': fontSize, fill: margin ? '#0b0d14' : 'currentColor',
     });
     letters.textContent = text;
+    if (margin) letters.style.textShadow = 'none';   // dark letters
     if (boxed) svg.append(shape('rect', { width, height: 277, rx: 48, fill: 'currentColor' }));
+    if (onScreen) svg.append(shape('path', { d: cableScreenPath(width), fill: 'currentColor' }));
     svg.append(letters);
     return svg;
   }
@@ -99,7 +107,7 @@
     element.className = 'delve-cablebox-icons ' + className;
     element.hidden = true;
     const isNew = cableBadge('NEW', { width: 454, fontSize: 208 }), subtitled = cableBadge('CC', { width: 348, fontSize: 268, boxed: true });
-    const definitions = cableDefinitions().map(({ name, width }) => ({ name, icon: cableBadge(name, { width, fontSize: 254 }) }));
+    const definitions = cableDefinitions().map(({ name, width }) => ({ name, icon: cableBadge(name, { width, fontSize: 172, onScreen: true }) }));
     const offTv = cableTapeIcon(), mature = cableMatureIcon();
     const heart = cableHeartMark('delve-cablebox-badge'), bell = cableBellMark('delve-cablebox-badge'), lock = cableLockIcon('delve-cablebox-badge');
     element.append(isNew, subtitled, ...definitions.map(({ icon }) => icon), offTv, mature, heart, bell, lock);

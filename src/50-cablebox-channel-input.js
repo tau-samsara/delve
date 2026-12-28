@@ -30,7 +30,7 @@
   background: linear-gradient(var(--cb-info-light), var(--cb-info-dark)); border: calc(var(--u) * 0.5) solid var(--cb-line);
 }
 .delve-cablebox-input[hidden] { display: none; }
-.delve-cablebox-input-number { font-size: var(--cb-size-name); line-height: 1; }
+.delve-cablebox-input-number { font-size: var(--cb-size-name); line-height: 1; text-shadow: var(--cb-large-shadow); }
 `;
 
     let box = null, numberText, messageText;

@@ -27,7 +27,9 @@ html.delve-cablebox {
   --cb-bar: #094071; --cb-divider: #03060c; --cb-info-dark: #16272f; --cb-info-light: #376594; --cb-info-text: #e6e8ea;
   --cb-program: #033e6e; --cb-movie: #3a2050; --cb-marathon: #17503a; --cb-mature: #5a1f2b; --cb-offline: #3d444c; --cb-offline-text: #aebac2; --cb-button: #385c95; --cb-channel: #89aad1; --cb-channel-text: #040e28;
   --cb-channel-edge: color-mix(in srgb, var(--cb-channel), #fff 80%);
-  --cb-text-shadow: calc(var(--cb-u) * 0.12) calc(var(--cb-u) * 0.25) calc(var(--cb-u) * 0.25) rgb(0 0 0 / 0.75);   /* light text only */
+  --cb-text-shadow: calc(var(--cb-u) * 0.25) calc(var(--cb-u) * 0.25) 0 #000;   /* light text, arrows and the key line */
+  --cb-large-shadow: calc(var(--cb-u) * 0.4) calc(var(--cb-u) * 0.4) 0 #000;   /* light icons, large text and square buttons */
+  --cb-icon-shadow: var(--cb-large-shadow);
   --cb-line: #89aad1; --cb-reaction: #67a7f3; --cb-highlight: #f5f6b6; --cb-highlight-text: #060801;
   --cb-hints-top: #396192; --cb-hints-bottom: #203649;
   --cb-size-name: calc(var(--cb-u) * 8); --cb-size-text: calc(var(--cb-u) * 3.8);
@@ -45,13 +47,17 @@ html.delve-cablebox.delve-cablebox-aspect { --cb-width: min(var(--cb-room-width)
 html.delve-cablebox body { visibility: hidden !important; }
 html.delve-cablebox body > [class^="delve-cablebox-"] { text-shadow: var(--cb-text-shadow); }   /* not the one the site's theme puts on body */
 html.delve-cablebox body > :is(.delve-cablebox-volume, .delve-cablebox-status) { text-shadow: none; }
+html.delve-cablebox body > [class^="delve-cablebox-"] svg { filter: drop-shadow(var(--cb-icon-shadow)); }
+:is(.delve-cablebox-key-line, .delve-cablebox-mouse-icon, .delve-cablebox-more-icon, .delve-cablebox-main-more-arrow, .delve-cablebox-guide-arrow, .delve-cablebox-guide-earlier, .delve-cablebox-list-arrow, .delve-cablebox-favorites-arrow, .delve-cablebox-search-key, .delve-cablebox-name-key) { --cb-icon-shadow: var(--cb-text-shadow); }
+/* Not on dark or dimmed icons, the television's own display, the channels' icons or the site's reactions. */
+:is([class*="--on"]:not(.delve-cablebox-search-key--on, .delve-cablebox-name-key--on), .delve-cablebox-keyword-button--off, .delve-cablebox-guide-channel, .delve-cablebox-volume, [class$="-channel-icon"], .delve-cablebox-guide-about-icon, .delve-cablebox-favorites-icon) { --cb-icon-shadow: 0 0 0 transparent; }
 .delve-cablebox-icons { display: inline-flex; align-items: center; gap: 0.2em; }
-.delve-cablebox-badge { flex: none; height: 1.12em; filter: drop-shadow(var(--cb-text-shadow)); }
+.delve-cablebox-badge { flex: none; height: 1.12em; }
 :is(.delve-cablebox-icons, .delve-cablebox-badge)[hidden] { display: none; }
-.delve-cablebox-more-icon { width: calc(var(--cb-u) * 3.6); height: calc(var(--cb-u) * 3.6); filter: drop-shadow(var(--cb-text-shadow)); }
+.delve-cablebox-more-icon { width: calc(var(--cb-u) * 3.6); height: calc(var(--cb-u) * 3.6); }
 /* The name sits a little above the clock's line. */
 :is(.delve-cablebox-guide-name, .delve-cablebox-main-name, .delve-cablebox-program-name, .delve-cablebox-list-name, .delve-cablebox-favorites-name, .delve-cablebox-keybindings-name, .delve-cablebox-search-name, .delve-cablebox-lists-site) {
-  position: relative; top: calc(var(--cb-u) * -1.3);
+  position: relative; top: calc(var(--cb-u) * -1.3); text-shadow: var(--cb-large-shadow);
 }
 html.delve-cablebox .stage-video-wrap {
   visibility: visible !important; position: fixed !important; inset: var(--cb-top) var(--cb-right) var(--cb-bottom) var(--cb-left) !important; z-index: 2147483646 !important;
@@ -683,7 +689,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     return [   // key (saved), name, top bar, panel top, panel bottom, button fill, button border, bottom strip top and bottom, text, floating reactions (the button border unless given)
       ['topaz-blue', 'Topaz Blue', '#094071', '#16272f', '#376594', '#385c95', '#89aad1', '#396192', '#203649', '#cfe9f6', '#67a7f3'],
       ['navy-blue', 'Navy Blue', '#202741', '#0c0f1c', '#272c59', '#333659', '#a1a6bb', '#2a2f53', '#151a2e', '#e0e2f0', '#8a98d2'],
-      ['big-sky-blue', 'Big Sky Blue', '#205f82', '#051d26', '#195676', '#39799f', '#7aa7bc', '#1a5677', '#0e2f3d', '#cbe9f3', '#56b4e1'],
+      ['big-sky-blue', 'Big Sky Blue', '#205f82', '#051d26', '#195676', '#326a8c', '#7aa7bc', '#1a5677', '#0e2f3d', '#cbe9f3', '#56b4e1'],
       ['peacock-blue', 'Peacock Blue', '#074151', '#17272f', '#40688e', '#345d81', '#87abc0', '#3d6a8b', '#1e3b4a', '#cee8ed', '#66b4e1'],
       ['pewter', 'Pewter', '#202741', '#0d1017', '#1e2137', '#3a3a4e', '#9ba0b4', '#1d2137', '#0e151c', '#dfe2ed', '#8392cc'],
       ['black-onyx', 'Black Onyx', '#4c5149', '#171c16', '#464b45', '#2e3032', '#a2a7a1', '#454a44', '#282823', '#e6e6e2', '#9fab9c'],
@@ -691,9 +697,9 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       ['purple-royale', 'Purple Royale', '#3b2251', '#161420', '#473257', '#53396a', '#ad9ec1', '#483059', '#261d33', '#e9ddf1', '#a985da'],
       ['burgundy', 'Burgundy', '#4a2131', '#140f10', '#482638', '#583340', '#b49ba7', '#492736', '#26161c', '#eedbe5', '#cc83a6'],
       ['mountain-silver', 'Mountain Silver', '#294853', '#141d1b', '#385862', '#435d6b', '#93a8b0', '#3b5662', '#202f35', '#d6e7ec', '#79b4ca'],
-      ['arctic-silver', 'Arctic Silver', '#495d98', '#202b2f', '#5a70a7', '#6476a8', '#8c9dc2', '#5c70a5', '#343e50', '#d7e4f6', '#6d91e1'],
+      ['arctic-silver', 'Arctic Silver', '#495d98', '#202b2f', '#5a70a7', '#54638d', '#8c9dc2', '#5c70a5', '#343e50', '#d7e4f6', '#6d91e1'],
       ['evergreen', 'Evergreen', '#0a514a', '#041d15', '#064b40', '#08584f', '#83b8b4', '#064a40', '#072a22', '#c8eae6', '#62d9d0'],
-      ['sage', 'Sage', '#416030', '#151f0f', '#375626', '#5a7640', '#93ab85', '#3a5627', '#1e2e13', '#e2ebd1', '#8bc967'],
+      ['sage', 'Sage', '#416030', '#151f0f', '#375626', '#546e3c', '#93ab85', '#3a5627', '#1e2e13', '#e2ebd1', '#8bc967'],
       ['copper', 'Copper', '#5a341f', '#1c120c', '#7a4b2e', '#7d4d30', '#c9a288', '#744729', '#33200f', '#f5e3d4'],
       ['cherry-red', 'Cherry Red', '#661c22', '#1d0b0c', '#842b31', '#8a3036', '#cf9a9a', '#7c282e', '#360f12', '#f7dedd'],
       ['harvest-gold', 'Harvest Gold', '#57471a', '#1a160a', '#746026', '#766127', '#c8b782', '#6e5a22', '#2f270f', '#f4ecce'],

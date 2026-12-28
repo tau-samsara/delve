@@ -4,6 +4,15 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.35] - 2026-12-28
+
+### Changed
+
+- Cable box: new icons for the listings, lists, movies, options, hearts, the lock and the keyboard on the Rename button.
+- Cable box: the picture definition icons (SD, HD and the others) are dark letters on a light screen.
+- Cable box: light text, light icons, arrows and square buttons have a solid black drop shadow, down and to the right.
+- Cable box: buttons are darker in the Big Sky Blue, Arctic Silver and Sage guide colors, so their text is easier to read.
+
 ## [1.0.34] - 2026-12-28
 
 ### Added

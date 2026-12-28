@@ -14,6 +14,7 @@ html.delve-cablebox-reactions:not(.delve-cablebox-guide-open, .delve-cablebox-ma
 }
 html.delve-cablebox .reaction-animator { bottom: var(--cb-bars-height, 0px); }
 html.delve-cablebox .reaction-floater { color: var(--cb-reaction); filter: none; }
+html.delve-cablebox .reaction-floater svg { filter: drop-shadow(var(--cb-icon-shadow)); }
 html.delve-cablebox .popup-comments {
   --u: var(--cb-u);
   display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--u) * 1.5);

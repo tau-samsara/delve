@@ -232,10 +232,9 @@ ${cableButtonStripCss()}`;
 
   // A keyboard, its keys cut out, on a 24-unit square.
   function cableKeyboardPath() {
-    const key = (x, y) => `M${x} ${y}h2v2h-2z`;
-    const rows = [[7.5, 3.5], [11, 5], [14.5, 3.5]];
-    return 'M2 5h20a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM6 17h12v1.4H6z'
-      + rows.map(([y, x]) => [0, 1, 2, 3, 4].map(column => key(x + column * 3.7, y)).join('')).join('');
+    const outline = 'M3.2 5.2H20.8L23 7.4V16.8L20.8 19H3.2L1 16.8V7.4z', spaceBar = 'M4 15.6H20V17.5H4z';
+    const row = (y, centers) => centers.map(x => `M${x - 1.1} ${y}h2.2v2.1h-2.2z`).join('');
+    return outline + row(6.7, [4.2, 8.1, 12, 15.9, 19.8]) + row(9.6, [6.15, 10.05, 13.95, 17.85]) + row(12.5, [4.2, 8.1, 12, 15.9, 19.8]) + spaceBar;
   }
   // An action button's icon, here, on a list's page (995), in the information panel (993) and in the reminder boxes (82).
   function cableButtonIcon(name) {
@@ -245,13 +244,13 @@ ${cableButtonStripCss()}`;
       nextPage: [['path', { d: 'M2 7.5h20L12 17.5z', fill: 'currentColor', stroke: 'none' }]],
       previousPage: [['path', { d: 'M2 16.5h20L12 6.5z', fill: 'currentColor', stroke: 'none' }]],
       airtimes: [['path', { d: cableClockPath(), fill: 'currentColor', stroke: 'none' }]],
-      seriesInfo: [['path', { d: cableSeriesInfoPath(), fill: 'currentColor', stroke: 'none' }]],
+      seriesInfo: [['path', { d: cableListPath(), fill: 'currentColor', stroke: 'none' }]],
       listings: [['path', { d: cableListByChannelPath(), fill: 'currentColor', stroke: 'none' }]],
       watch: [['path', { d: 'M1 12C4.8 7.9 8.3 6.2 12 6.2S19.2 7.9 23 12c-3.8 4.1-7.3 5.8-11 5.8S4.8 16.1 1 12zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z', fill: 'currentColor', 'fill-rule': 'evenodd', stroke: 'none' }]],
       reminder: [['path', { d: cableBellPath(), fill: 'currentColor', stroke: 'none' }]],
-      reminderOptions: [['path', { d: 'M10 1.4A5.5 5.5 0 0 0 9.5 11.4V20.5A2.5 2.5 0 0 0 14.5 20.5V11.4A5.5 5.5 0 0 0 14 1.4V7H10z', transform: 'rotate(45 12 12)', fill: 'currentColor', stroke: 'none' }]],
+      reminderOptions: [['path', { d: cableWrenchPath(), fill: 'currentColor', stroke: 'none' }]],
       cancel: [['circle', { cx: 12, cy: 12, r: 9 }], ['path', { d: 'M5.6 5.6 18.4 18.4' }]],
-      favorite: [['path', { d: cableHeartPath(), fill: 'currentColor' }]],
+      favorite: [['path', { d: cableHeartPath(), fill: 'currentColor', stroke: 'none' }]],
       renameList: [['path', { d: cableKeyboardPath(), fill: 'currentColor', 'fill-rule': 'evenodd', stroke: 'none' }]],
       deleteList: [['path', { d: 'M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5', 'stroke-width': 3.4, 'stroke-linecap': 'butt' }]],
       ...cableLinkIcons(),
@@ -304,7 +303,7 @@ ${cableButtonStripCss()}`;
 .delve-cablebox-program-buttons { display: flex; gap: calc(var(--u) * 1.5); }
 .delve-cablebox-program-button {
   display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; width: calc(var(--u) * 9.5); height: calc(var(--u) * 8.5);
-  background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.3) rgb(0 0 0 / 0.55);
+  background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: var(--cb-large-shadow);
 }
 .delve-cablebox-program-button > svg { width: 80%; height: 80%; }
 .delve-cablebox-program-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }

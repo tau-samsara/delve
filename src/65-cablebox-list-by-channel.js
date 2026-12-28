@@ -53,9 +53,10 @@
 .delve-cablebox-list-channel-space { min-width: 0; overflow: hidden; }
 .delve-cablebox-list-channel-name { display: inline-block; }
 /* Larger than the arrow drawn in it, for the mouse. */
-.delve-cablebox-list-arrow { box-sizing: content-box; position: absolute; top: 0; bottom: 0; display: grid; align-items: center; width: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 2) 0 calc(var(--u) * 0.8); }
+.delve-cablebox-list-arrow { box-sizing: content-box; position: absolute; top: 0; bottom: 0; display: grid; align-items: center; width: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 2) 0 calc(var(--u) * 0.8); filter: drop-shadow(var(--cb-icon-shadow)); }
 .delve-cablebox-list-arrow::before { content: ''; height: calc(var(--u) * 2.8); background: var(--cb-text); clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.delve-cablebox-list-arrow--left { right: 100%; transform: scaleX(-1); }
+.delve-cablebox-list-arrow--left { right: 100%; padding: 0 calc(var(--u) * 0.8) 0 calc(var(--u) * 2); }
+.delve-cablebox-list-arrow--left::before { transform: scaleX(-1); }
 .delve-cablebox-list-arrow--right { left: 100%; }
 .delve-cablebox-list-rows { display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); min-height: 0; }
 ${cableListRowCss()}.delve-cablebox-list-foot {
@@ -262,10 +263,5 @@ ${cableListRowCss()}.delve-cablebox-list-foot {
     row.className = 'delve-cablebox-list-row';
     row.append(cell('delve-cablebox-list-time', cableClockTime(new Date(start))), cell('delve-cablebox-list-title', cell('', title)));
     return row;
-  }
-  // Listing lines with a 2, on a 24-unit square.
-  function cableListByChannelPath() {
-    return 'M2 4h20v2.6H2zM2 8.5h9v2.6H2zM2 13h9v2.6H2zM2 17.5h9v2.6H2z'
-      + 'M13 10H21V16.4H15.6V18H21V20.6H13V13.9H18.4V12.6H13z';
   }
 

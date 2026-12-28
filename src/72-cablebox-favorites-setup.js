@@ -39,9 +39,9 @@
   padding: 0 calc(var(--u) * 2.5); background: var(--cb-program); border: solid var(--cb-text); border-width: 0 var(--cb-edge-width);
 }
 /* Larger than the arrow drawn in it, for the mouse. */
-.delve-cablebox-favorites-arrow { box-sizing: content-box; display: grid; align-items: center; align-self: stretch; width: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 2); margin: 0 calc(var(--u) * -2); }
+.delve-cablebox-favorites-arrow { box-sizing: content-box; display: grid; align-items: center; align-self: stretch; width: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 2); margin: 0 calc(var(--u) * -2); filter: drop-shadow(var(--cb-icon-shadow)); }
 .delve-cablebox-favorites-arrow::before { content: ''; height: calc(var(--u) * 2.8); background: var(--cb-text); clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.delve-cablebox-favorites-arrow--left { transform: scaleX(-1); }
+.delve-cablebox-favorites-arrow--left::before { transform: scaleX(-1); }
 .delve-cablebox-favorites-rows { display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); min-height: 0; }
 ${cableListRowCss()}
 .delve-cablebox-favorites-rows .delve-cablebox-list-time { gap: calc(var(--u) * 2); }

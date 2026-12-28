@@ -96,13 +96,13 @@
   }
   // The heart, on a 24-unit square.
   function cableHeartPath() {
-    return 'M12 20s-8-4.6-8-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 8 2.4C20 15.4 12 20 12 20z';
+    return 'M12 19.6C9.5 16.9 3.5 13.9 3.5 9.8C3.5 7.3 5.4 5.4 7.8 5.4C9.8 5.4 11.4 6.8 12 8.9C12.6 6.8 14.2 5.4 16.2 5.4C18.6 5.4 20.5 7.3 20.5 9.8C20.5 13.9 14.5 16.9 12 19.6z';
   }
   function cableHeartMark(className) {
     const SVG = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(SVG, 'svg');
     svg.setAttribute('class', className);
-    svg.setAttribute('viewBox', '3 4.5 18 16.5');
+    svg.setAttribute('viewBox', '3 4.5 18 16');
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', 'Favorite');
     const path = document.createElementNS(SVG, 'path');

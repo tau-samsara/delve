@@ -24,7 +24,7 @@
 .delve-cablebox-quick-buttons { display: flex; gap: calc(var(--u) * 2); }
 .delve-cablebox-quick-button {
   display: flex; align-items: center; justify-content: center; width: calc(var(--u) * 9); height: calc(var(--u) * 8);
-  background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.3) rgb(0 0 0 / 0.55);
+  background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: var(--cb-large-shadow);
 }
 .delve-cablebox-quick-button > svg { width: 78%; height: 78%; }
 .delve-cablebox-quick-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
@@ -39,11 +39,11 @@
         icon: [['path', { d: MENU_WORD, 'stroke-width': 1.6, 'stroke-linecap': 'butt', 'stroke-linejoin': 'miter' }],
           ['path', { d: MENU_LINES, fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Guide', about: 'Go to the TV Guide.', press: () => openGuide(),
-        icon: [['path', { d: cableListingsClockPath(), fill: 'currentColor', stroke: 'none' }]] },
+        icon: [['path', { d: cableListingsPath(), fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Search', about: 'Search for programs.', press: () => openSearch(),
         icon: [['path', { d: cableMagnifierPath(), fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Favorites', about: 'Browse your favorite channels.', press: () => openFavorites(),
-        icon: [['path', { d: cableHeartPath(), fill: 'currentColor' }]] },
+        icon: [['path', { d: cableHeartPath(), fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Audio Setup', about: 'Adjust the sound of your programs.', press: () => openAudioSetup(),
         icon: [['path', { d: 'M2 9h4.5L12 4.5v15L6.5 15H2z', fill: 'currentColor', stroke: 'none' }],
           ['path', { d: 'M15.4 8.8a4.6 4.6 0 0 1 0 6.4M18.6 5.8a8.8 8.8 0 0 1 0 12.4', 'stroke-width': 2 }]] },

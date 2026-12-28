@@ -187,11 +187,8 @@
     icon.setAttribute('class', 'delve-cablebox-more-icon');
     return cableMouseTarget(icon, { press: 'PageDown' });
   }
-  // A filled clock with its hands cut out, and a table with a narrow first column, on a 24-unit square.
+  // A filled clock with its hands cut out, on a 24-unit square.
   function cableClockPath() {
     return 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM11 5h2.6v8l-4.7 4.7-1.8-1.8 3.9-3.9z';
-  }
-  function cableSeriesInfoPath() {
-    return [3.5, 8.3, 13.1, 17.9].map(y => `M2 ${y}h6.5v3H2zM10 ${y}h12v3H10z`).join('');
   }
 

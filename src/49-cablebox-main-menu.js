@@ -44,8 +44,9 @@
   align-content: start; min-height: calc(var(--u) * 35.4);   /* a full sheet, so More Choices stays put */
 }
 .delve-cablebox-main-more { display: flex; justify-content: center; align-items: center; gap: calc(var(--u) * 2.1); }
-.delve-cablebox-main-more-arrow { width: calc(var(--u) * 5.6); height: calc(var(--u) * 2.8); background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); }
-.delve-cablebox-main-more-arrow--up { transform: scaleY(-1); }
+.delve-cablebox-main-more-arrow { width: calc(var(--u) * 5.6); height: calc(var(--u) * 2.8); filter: drop-shadow(var(--cb-icon-shadow)); }
+.delve-cablebox-main-more-arrow::before { content: ''; display: block; height: 100%; background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.delve-cablebox-main-more-arrow--up::before { transform: scaleY(-1); }
 .delve-cablebox-main-more[hidden] { display: none; }
 .delve-cablebox-main-button {
   padding: calc(var(--u) * 0.28) 0; text-align: center; background: var(--cb-button);
@@ -57,7 +58,7 @@
 .delve-cablebox-main-arrow--off { visibility: hidden; }
 `;
     const SVG = 'http://www.w3.org/2000/svg';
-    const WRENCH = 'M14.5 3.5a5 5 0 0 0-5.6 6.7L3.4 15.7a2 2 0 0 0 2.9 2.9l5.5-5.5a5 5 0 0 0 6.7-5.6l-3 3-2.6-.6-.6-2.6z';
+    const WRENCH = cableWrenchPath();
     const LISTINGS_BY_CHANNEL = { name: 'TV Listings By Channel', about: 'View a list of TV shows by channel and time.',
       icon: cableListByChannelPath(), press: () => openChannelList() };
     // Esc in the guide returns to the button that opened it.
@@ -84,7 +85,7 @@
     const PAGES = {
       main: { heading: 'Main Menu', buttons: [
         { name: 'Find Shows', about: 'Search for shows.', icon: cableMagnifierPath(), press: () => openSubpage('search') },
-        { name: 'TV Listings', about: 'View the TV listings grid.', icon: cableListingsClockPath(), press: openListings },
+        { name: 'TV Listings', about: 'View the TV listings grid.', icon: cableListingsPath(), press: openListings },
         LISTINGS_BY_CHANNEL,
         { name: 'Messages', about: 'Read what is new in Delve.', icon: cableEnvelopePath(), press: () => openMessages() },
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
@@ -107,8 +108,8 @@
         { name: 'Comments and Reactions', about: 'Choose what viewers add to the picture.', press: () => openSubpage('comments') },
       ] },
       search: { heading: 'Search Menu', icon: cableMagnifierPath(), buttons: [
-        { name: 'Movies', about: 'View upcoming movies by category.', icon: cableFilmPath(), press: () => openMovies() },
-        { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableMagnifierPath(), press: () => openTitleSearch() },
+        { name: 'Movies', about: 'View upcoming movies by category.', icon: cableMovieCameraPath(), press: () => openMovies() },
+        { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableListPath(), press: () => openTitleSearch() },
         { name: 'Actor/Director Search', about: 'Find programs by an actor or director.', icon: cableMagnifierPath(), press: () => openActorSearch() },
         { name: 'Keyword Search', about: 'Find a program by any word in its title or description.', icon: cableMagnifierPath(), press: () => openKeywordSearch() },
         { name: 'Saved Search', about: 'View your saved searches.', icon: cableMagnifierPath(), press: () => openSavedSearches() },
@@ -216,7 +217,7 @@
     }
     function settingRow(setting, index) {
       const { name, choices, chosen, pressLabel } = setting;
-      const arrow = (symbol, available, step) => cableMouseTarget(node('span', available ? '' : 'delve-cablebox-main-arrow--off', symbol),
+      const arrow = (symbol, available, step) => cableMouseTarget(node('span', 'delve-cablebox-main-arrow' + (available ? '' : ' delve-cablebox-main-arrow--off'), symbol),
         { point: () => point(index), press: () => changeSetting(setting, step) });
       const row = node('div', 'delve-cablebox-main-setting');
       row.append(node('span', '', name + ':'), arrow('◀', !!choices && chosen > 0, -1),
@@ -319,11 +320,8 @@
     const repeats = name => (name === 'ArrowLeft' || name === 'ArrowRight') && !!PAGES[page].buttons[selected].repeats;
     return { open, openSubpage, close, isOpen, isOnFirstPage, isSettingsPage, hasPages, hasButton, turnPage, repeats, key, render };
   }
-  // Listing lines with a clock, on a 24-unit square.
-  function cableListingsClockPath() {
-    const lines = 'M1 4.8H20.1V7H8.3V5.9H7.3V7H1zM1 8.4H7.3V10.6H1zM8.3 8.4H13.4A6.9 6.9 0 0 0 11.2 10.6H8.3z'
-      + 'M1 12H7.3V14.2H1zM8.3 12H10.6A6.9 6.9 0 0 0 10.2 14.2H8.3zM1 15.5H7.3V17.7H1zM8.3 15.5H10.3A6.9 6.9 0 0 0 11.1 17.7H8.3z';
-    const clock = 'M17.1 8.6a5.6 5.6 0 1 0 0 11.2a5.6 5.6 0 1 0 0-11.2zM16.3 10h1.6v4.4l-2.9 2.9-1.1-1.1 2.4-2.4z';
-    return lines + clock;
+  // A wrench, on a 24-unit square.
+  function cableWrenchPath() {
+    return 'M3.1 5.9A5.5 5.5 0 0 0 9.8 13.3L16.2 19.8A2.5 2.5 0 0 0 19.8 16.2L13.3 9.8A5.5 5.5 0 0 0 5.9 3.1L9.9 7 7 9.9z';
   }
 

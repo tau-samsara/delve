@@ -50,7 +50,7 @@
       const head = document.createElement('div');
       head.className = 'delve-cablebox-marathon-head';
       const name = cell('delve-cablebox-marathon-name', 'Series Information');
-      name.prepend(cablePathIcon(cableSeriesInfoPath()));
+      name.prepend(cablePathIcon(cableListPath()));
       head.append(name, cell('delve-cablebox-marathon-length', listed.length + (listed.length === 1 ? ' episode' : ' episodes')));
       return [head, ...listed.slice(rows.firstShown(), rows.firstShown() + ROWS).map(({ title: rowTitle, episode, number }, offset) => {
         const airing = airings.get(rowTitle);

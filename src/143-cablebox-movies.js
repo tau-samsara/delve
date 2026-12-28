@@ -62,7 +62,7 @@
       const logo = node('img', 'delve-cablebox-program-logo');
       logo.src = LOGO_URL;
       logo.alt = '';
-      const head = node('div', 'delve-cablebox-movies-head', node('span', '', cablePathIcon(cableFilmPath()), parts.heading), parts.count);
+      const head = node('div', 'delve-cablebox-movies-head', node('span', '', cablePathIcon(cableMovieCameraPath()), parts.heading), parts.count);
       screen = node('div', 'delve-cablebox-movies',
         node('div', 'delve-cablebox-program-panel',
           node('div', 'delve-cablebox-program-bar', node('span', 'delve-cablebox-program-name', 'Spelunkr'), parts.clock, logo),
@@ -187,9 +187,10 @@
     schedule.onUpdate(refresh);
     return { open, close, isOpen, showsGenre: () => !!openGenre, hasPages: () => rows().hasPages(), turnPage, key };
   }
-  // A piece of film, on a 24-unit square.
-  function cableFilmPath() {
-    const holes = [5, 11, 17].flatMap(y => [4, 18].map(x => `M${x} ${y}v2h2v-2z`)).join('');
-    return 'M2 3h20v18H2z' + holes + 'M8 5v6h8V5zM8 13v6h8v-6z';
+  // A movie camera, on a 24-unit square.
+  function cableMovieCameraPath() {
+    const reels = 'M6.5 2.7a4.3 3.8 0 1 1 0 7.6a4.3 3.8 0 1 1 0-7.6zM17.4 2.7a4.4 3.8 0 1 1 0 7.6a4.4 3.8 0 1 1 0-7.6z';
+    const body = 'M5.2 7.4H18.7V11.4H22V14.6H18.7V16.4H5.2z', legs = 'M8.6 15.5H11.4L8.2 20.9 6 19.6zM12.6 15.5H15.4L18.3 19.6 16.1 20.9z';
+    return reels + body + legs;
   }
 

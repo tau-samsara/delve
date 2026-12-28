@@ -16,12 +16,18 @@
 .delve-cablebox-guide-times { align-items: center; background: var(--cb-bar); border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: 1; min-height: 0; }
 .delve-cablebox-guide-day { position: relative; text-align: center; white-space: nowrap; }
 .delve-cablebox-guide-list-icon { position: absolute; left: calc(var(--u) * 1); top: 50%; transform: translateY(-50%); width: calc(var(--u) * 4); height: calc(var(--u) * 4); }
-.delve-cablebox-guide-labels { display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); text-align: center; }
+.delve-cablebox-guide-labels { position: relative; display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); text-align: center; }
 .delve-cablebox-guide-labels > span, .delve-cablebox-guide-arrow {
   position: relative; left: calc((var(--cb-tick-width) + var(--cb-line-width)) / -2);   /* centered on the program lines */
   border-left: var(--cb-tick-width) solid; line-height: calc(var(--u) * 4.2);
 }
-.delve-cablebox-guide-arrow { height: calc(var(--u) * 4.2); }
+/* The arrow's line, drawn here because the arrow's shadow would also fall from it. */
+.delve-cablebox-guide-labels::after {
+  content: ''; position: absolute; left: calc(100% - (var(--cb-tick-width) + var(--cb-line-width)) / 2); top: 50%; transform: translateY(-50%);
+  width: var(--cb-tick-width); height: calc(var(--u) * 4.2); background: currentColor;
+}
+.delve-cablebox-guide-arrow { height: calc(var(--u) * 4.2); border-left-color: transparent; }
+:is(.delve-cablebox-guide-arrow, .delve-cablebox-guide-earlier) { filter: drop-shadow(var(--cb-icon-shadow)); }
 .delve-cablebox-guide-arrow::before {
   content: ''; position: absolute; left: calc(var(--u) * 1.1); top: calc(var(--u) * 0.95); width: calc(var(--u) * 1.25); height: calc(var(--u) * 2.3);
   background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%);
@@ -364,15 +370,6 @@
     return { times, list: parts.rows, addStyle, startNow, isLoading, hasPages, render, highlight, refreshChannels, changeList, move, moveDay, selectedChannel, selectedProgram: programToOpen, isOnChannel: () => onChannel };
   }
 
-  // Listing lines with a clock, on a 24-unit square.
-  function cableListingsPath() {
-    return 'M1 4h20v2.3H1zM1 8.6h10v2.3H1zM1 13.2h8v2.3H1zM1 17.8h9v2.3H1z'
-      + 'M17 8a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM16.2 10.3h1.8v4.7l-3 3-1.3-1.3 2.5-2.5z';
-  }
-  function cableFavoriteListingsPath() {
-    return 'M1 4h20v2.3H1zM1 8.6h8.6v2.3H1zM1 13.2h8v2.3H1zM1 17.8h10v2.3H1z'
-      + 'M16.6 21s-6.4-3.7-6.4-8.2A3.4 3.4 0 0 1 16.6 10.9a3.4 3.4 0 0 1 6.4 1.9C23 17.3 16.6 21 16.6 21z';
-  }
   // A name wider than its space slides to its end and back, with the timing of the site's own guide.
   function scrollLongCableName(name) {
     const NAME_SCROLL_MS = 4000;

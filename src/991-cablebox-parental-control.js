@@ -16,13 +16,14 @@
   // The site's card is up in place of a hidden program.
   function cableShowsLockedProgram() { return !!document.querySelector('.stage-video-wrap .hidden-slate'); }
   function cableLockPath() {
-    return 'M6 10V8a6 6 0 0 1 12 0v2h1.5v11.5h-15V10zM8.6 10h6.8V8a3.4 3.4 0 0 0-6.8 0z';
+    const keyhole = 'M12 12a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 1 0 0-3.4zM12 15.2L9.6 18.6H14.4z';
+    return 'M6 10.6V8.6a6 6 0 0 1 12 0v2h2v9.8H4v-9.8zM8.6 10.6h6.8V8.6a3.4 3.4 0 0 0-6.8 0z' + keyhole;
   }
   function cableLockIcon(className) {
     const SVG = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(SVG, 'svg');
     svg.setAttribute('class', className);
-    svg.setAttribute('viewBox', '4 1.5 16 20.5');
+    svg.setAttribute('viewBox', '4 2 16 19');
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', 'Locked');
     const path = document.createElementNS(SVG, 'path');

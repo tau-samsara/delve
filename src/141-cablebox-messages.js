@@ -28,10 +28,12 @@
 html.delve-cablebox-new-message ${CLOCK} { position: relative; }
 /* In the guide and the Channel Selector the clock is right under a name, so both make room. */
 html.delve-cablebox-new-message :is(${CLOCK}:not(.delve-cablebox-guide-clock, .delve-cablebox-favorites-clock), .delve-cablebox-guide-heading, .delve-cablebox-favorites-corner) { position: relative; top: calc(var(--cb-u) * -3.6); }
-html.delve-cablebox-new-message ${CLOCK}::after {
+html.delve-cablebox-new-message ${CLOCK}::before, html.delve-cablebox-new-message ${CLOCK}::after {
   content: ""; position: absolute; right: 0; top: calc(100% + var(--cb-u) * 0.4); width: calc(var(--cb-u) * 4.4); height: calc(var(--cb-u) * 3.1);
   background: currentColor; -webkit-mask: ${ENVELOPE_URL} center / 100% 100%; mask: ${ENVELOPE_URL} center / 100% 100%;
 }
+/* The envelope's shadow: a mask cuts off a filter's. */
+html.delve-cablebox-new-message ${CLOCK}::before { background: #000; translate: calc(var(--cb-u) * 0.4) calc(var(--cb-u) * 0.4); }
 .delve-cablebox-message-date { margin-left: auto; }
 .delve-cablebox-message { height: round(down, 100%, 1lh); overflow: hidden; }   /* only whole lines */
 .delve-cablebox-message-section { color: var(--cb-highlight); }

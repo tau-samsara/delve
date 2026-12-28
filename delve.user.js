@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.34
+// @version      1.0.35
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -1866,7 +1866,9 @@ html.delve-cablebox {
   --cb-bar: #094071; --cb-divider: #03060c; --cb-info-dark: #16272f; --cb-info-light: #376594; --cb-info-text: #e6e8ea;
   --cb-program: #033e6e; --cb-movie: #3a2050; --cb-marathon: #17503a; --cb-mature: #5a1f2b; --cb-offline: #3d444c; --cb-offline-text: #aebac2; --cb-button: #385c95; --cb-channel: #89aad1; --cb-channel-text: #040e28;
   --cb-channel-edge: color-mix(in srgb, var(--cb-channel), #fff 80%);
-  --cb-text-shadow: calc(var(--cb-u) * 0.12) calc(var(--cb-u) * 0.25) calc(var(--cb-u) * 0.25) rgb(0 0 0 / 0.75);   /* light text only */
+  --cb-text-shadow: calc(var(--cb-u) * 0.25) calc(var(--cb-u) * 0.25) 0 #000;   /* light text, arrows and the key line */
+  --cb-large-shadow: calc(var(--cb-u) * 0.4) calc(var(--cb-u) * 0.4) 0 #000;   /* light icons, large text and square buttons */
+  --cb-icon-shadow: var(--cb-large-shadow);
   --cb-line: #89aad1; --cb-reaction: #67a7f3; --cb-highlight: #f5f6b6; --cb-highlight-text: #060801;
   --cb-hints-top: #396192; --cb-hints-bottom: #203649;
   --cb-size-name: calc(var(--cb-u) * 8); --cb-size-text: calc(var(--cb-u) * 3.8);
@@ -1884,13 +1886,17 @@ html.delve-cablebox.delve-cablebox-aspect { --cb-width: min(var(--cb-room-width)
 html.delve-cablebox body { visibility: hidden !important; }
 html.delve-cablebox body > [class^="delve-cablebox-"] { text-shadow: var(--cb-text-shadow); }   /* not the one the site's theme puts on body */
 html.delve-cablebox body > :is(.delve-cablebox-volume, .delve-cablebox-status) { text-shadow: none; }
+html.delve-cablebox body > [class^="delve-cablebox-"] svg { filter: drop-shadow(var(--cb-icon-shadow)); }
+:is(.delve-cablebox-key-line, .delve-cablebox-mouse-icon, .delve-cablebox-more-icon, .delve-cablebox-main-more-arrow, .delve-cablebox-guide-arrow, .delve-cablebox-guide-earlier, .delve-cablebox-list-arrow, .delve-cablebox-favorites-arrow, .delve-cablebox-search-key, .delve-cablebox-name-key) { --cb-icon-shadow: var(--cb-text-shadow); }
+/* Not on dark or dimmed icons, the television's own display, the channels' icons or the site's reactions. */
+:is([class*="--on"]:not(.delve-cablebox-search-key--on, .delve-cablebox-name-key--on), .delve-cablebox-keyword-button--off, .delve-cablebox-guide-channel, .delve-cablebox-volume, [class$="-channel-icon"], .delve-cablebox-guide-about-icon, .delve-cablebox-favorites-icon) { --cb-icon-shadow: 0 0 0 transparent; }
 .delve-cablebox-icons { display: inline-flex; align-items: center; gap: 0.2em; }
-.delve-cablebox-badge { flex: none; height: 1.12em; filter: drop-shadow(var(--cb-text-shadow)); }
+.delve-cablebox-badge { flex: none; height: 1.12em; }
 :is(.delve-cablebox-icons, .delve-cablebox-badge)[hidden] { display: none; }
-.delve-cablebox-more-icon { width: calc(var(--cb-u) * 3.6); height: calc(var(--cb-u) * 3.6); filter: drop-shadow(var(--cb-text-shadow)); }
+.delve-cablebox-more-icon { width: calc(var(--cb-u) * 3.6); height: calc(var(--cb-u) * 3.6); }
 /* The name sits a little above the clock's line. */
 :is(.delve-cablebox-guide-name, .delve-cablebox-main-name, .delve-cablebox-program-name, .delve-cablebox-list-name, .delve-cablebox-favorites-name, .delve-cablebox-keybindings-name, .delve-cablebox-search-name, .delve-cablebox-lists-site) {
-  position: relative; top: calc(var(--cb-u) * -1.3);
+  position: relative; top: calc(var(--cb-u) * -1.3); text-shadow: var(--cb-large-shadow);
 }
 html.delve-cablebox .stage-video-wrap {
   visibility: visible !important; position: fixed !important; inset: var(--cb-top) var(--cb-right) var(--cb-bottom) var(--cb-left) !important; z-index: 2147483646 !important;
@@ -2522,7 +2528,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     return [   // key (saved), name, top bar, panel top, panel bottom, button fill, button border, bottom strip top and bottom, text, floating reactions (the button border unless given)
       ['topaz-blue', 'Topaz Blue', '#094071', '#16272f', '#376594', '#385c95', '#89aad1', '#396192', '#203649', '#cfe9f6', '#67a7f3'],
       ['navy-blue', 'Navy Blue', '#202741', '#0c0f1c', '#272c59', '#333659', '#a1a6bb', '#2a2f53', '#151a2e', '#e0e2f0', '#8a98d2'],
-      ['big-sky-blue', 'Big Sky Blue', '#205f82', '#051d26', '#195676', '#39799f', '#7aa7bc', '#1a5677', '#0e2f3d', '#cbe9f3', '#56b4e1'],
+      ['big-sky-blue', 'Big Sky Blue', '#205f82', '#051d26', '#195676', '#326a8c', '#7aa7bc', '#1a5677', '#0e2f3d', '#cbe9f3', '#56b4e1'],
       ['peacock-blue', 'Peacock Blue', '#074151', '#17272f', '#40688e', '#345d81', '#87abc0', '#3d6a8b', '#1e3b4a', '#cee8ed', '#66b4e1'],
       ['pewter', 'Pewter', '#202741', '#0d1017', '#1e2137', '#3a3a4e', '#9ba0b4', '#1d2137', '#0e151c', '#dfe2ed', '#8392cc'],
       ['black-onyx', 'Black Onyx', '#4c5149', '#171c16', '#464b45', '#2e3032', '#a2a7a1', '#454a44', '#282823', '#e6e6e2', '#9fab9c'],
@@ -2530,9 +2536,9 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       ['purple-royale', 'Purple Royale', '#3b2251', '#161420', '#473257', '#53396a', '#ad9ec1', '#483059', '#261d33', '#e9ddf1', '#a985da'],
       ['burgundy', 'Burgundy', '#4a2131', '#140f10', '#482638', '#583340', '#b49ba7', '#492736', '#26161c', '#eedbe5', '#cc83a6'],
       ['mountain-silver', 'Mountain Silver', '#294853', '#141d1b', '#385862', '#435d6b', '#93a8b0', '#3b5662', '#202f35', '#d6e7ec', '#79b4ca'],
-      ['arctic-silver', 'Arctic Silver', '#495d98', '#202b2f', '#5a70a7', '#6476a8', '#8c9dc2', '#5c70a5', '#343e50', '#d7e4f6', '#6d91e1'],
+      ['arctic-silver', 'Arctic Silver', '#495d98', '#202b2f', '#5a70a7', '#54638d', '#8c9dc2', '#5c70a5', '#343e50', '#d7e4f6', '#6d91e1'],
       ['evergreen', 'Evergreen', '#0a514a', '#041d15', '#064b40', '#08584f', '#83b8b4', '#064a40', '#072a22', '#c8eae6', '#62d9d0'],
-      ['sage', 'Sage', '#416030', '#151f0f', '#375626', '#5a7640', '#93ab85', '#3a5627', '#1e2e13', '#e2ebd1', '#8bc967'],
+      ['sage', 'Sage', '#416030', '#151f0f', '#375626', '#546e3c', '#93ab85', '#3a5627', '#1e2e13', '#e2ebd1', '#8bc967'],
       ['copper', 'Copper', '#5a341f', '#1c120c', '#7a4b2e', '#7d4d30', '#c9a288', '#744729', '#33200f', '#f5e3d4'],
       ['cherry-red', 'Cherry Red', '#661c22', '#1d0b0c', '#842b31', '#8a3036', '#cf9a9a', '#7c282e', '#360f12', '#f7dedd'],
       ['harvest-gold', 'Harvest Gold', '#57471a', '#1a160a', '#746026', '#766127', '#c8b782', '#6e5a22', '#2f270f', '#f4ecce'],
@@ -2581,10 +2587,12 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
 html.delve-cablebox-new-message ${CLOCK} { position: relative; }
 /* In the guide and the Channel Selector the clock is right under a name, so both make room. */
 html.delve-cablebox-new-message :is(${CLOCK}:not(.delve-cablebox-guide-clock, .delve-cablebox-favorites-clock), .delve-cablebox-guide-heading, .delve-cablebox-favorites-corner) { position: relative; top: calc(var(--cb-u) * -3.6); }
-html.delve-cablebox-new-message ${CLOCK}::after {
+html.delve-cablebox-new-message ${CLOCK}::before, html.delve-cablebox-new-message ${CLOCK}::after {
   content: ""; position: absolute; right: 0; top: calc(100% + var(--cb-u) * 0.4); width: calc(var(--cb-u) * 4.4); height: calc(var(--cb-u) * 3.1);
   background: currentColor; -webkit-mask: ${ENVELOPE_URL} center / 100% 100%; mask: ${ENVELOPE_URL} center / 100% 100%;
 }
+/* The envelope's shadow: a mask cuts off a filter's. */
+html.delve-cablebox-new-message ${CLOCK}::before { background: #000; translate: calc(var(--cb-u) * 0.4) calc(var(--cb-u) * 0.4); }
 .delve-cablebox-message-date { margin-left: auto; }
 .delve-cablebox-message { height: round(down, 100%, 1lh); overflow: hidden; }   /* only whole lines */
 .delve-cablebox-message-section { color: var(--cb-highlight); }
@@ -2892,7 +2900,7 @@ html.delve-cablebox-new-message ${CLOCK}::after {
       const logo = node('img', 'delve-cablebox-program-logo');
       logo.src = LOGO_URL;
       logo.alt = '';
-      const head = node('div', 'delve-cablebox-movies-head', node('span', '', cablePathIcon(cableFilmPath()), parts.heading), parts.count);
+      const head = node('div', 'delve-cablebox-movies-head', node('span', '', cablePathIcon(cableMovieCameraPath()), parts.heading), parts.count);
       screen = node('div', 'delve-cablebox-movies',
         node('div', 'delve-cablebox-program-panel',
           node('div', 'delve-cablebox-program-bar', node('span', 'delve-cablebox-program-name', 'Spelunkr'), parts.clock, logo),
@@ -3017,10 +3025,11 @@ html.delve-cablebox-new-message ${CLOCK}::after {
     schedule.onUpdate(refresh);
     return { open, close, isOpen, showsGenre: () => !!openGenre, hasPages: () => rows().hasPages(), turnPage, key };
   }
-  // A piece of film, on a 24-unit square.
-  function cableFilmPath() {
-    const holes = [5, 11, 17].flatMap(y => [4, 18].map(x => `M${x} ${y}v2h2v-2z`)).join('');
-    return 'M2 3h20v18H2z' + holes + 'M8 5v6h8V5zM8 13v6h8v-6z';
+  // A movie camera, on a 24-unit square.
+  function cableMovieCameraPath() {
+    const reels = 'M6.5 2.7a4.3 3.8 0 1 1 0 7.6a4.3 3.8 0 1 1 0-7.6zM17.4 2.7a4.4 3.8 0 1 1 0 7.6a4.4 3.8 0 1 1 0-7.6z';
+    const body = 'M5.2 7.4H18.7V11.4H22V14.6H18.7V16.4H5.2z', legs = 'M8.6 15.5H11.4L8.2 20.9 6 19.6zM12.6 15.5H15.4L18.3 19.6 16.1 20.9z';
+    return reels + body + legs;
   }
 
   // ---------------------------------------------------------------------------
@@ -3561,6 +3570,28 @@ html.delve-cablebox-new-message ${CLOCK}::after {
   function cableCreditedNames({ stars, director }) {
     const directors = typeof director === 'string' ? director.split(/,(?!\s*(?:Jr|Sr)\b)\s*/) : [];
     return [...new Set([...(Array.isArray(stars) ? stars : []), ...directors].filter(name => typeof name === 'string' && name.trim()).map(name => name.replace(/&apos;/g, "'")))];   // the site's data has a few &apos;
+  }
+  // ---------------------------------------------------------------------------
+  // Cable box list icons, on a 24-unit square: a list, alone or with a clock, a 2 or a heart in its lower right corner.
+  // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
+  // ---------------------------------------------------------------------------
+  function cableListPath() {
+    return [3.6, 8, 12.4, 16.8].map(y => `M1 ${y}h6v2.6H1zM7.9 ${y}H23v2.6H7.9z`).join('');
+  }
+  // The list with room left for a mark in its lower right corner.
+  function cableListWithMarkPath(mark) {
+    const firstColumn = [3.6, 8, 12.4, 16.8].map(y => `M1 ${y}h6v2.6H1z`).join('');
+    const secondColumn = 'M7.9 3.6H20.6V6.2H7.9zM7.9 8H14.7A7 7 0 0 0 11.3 10.6H7.9zM7.9 12.4H10.4A7 7 0 0 0 10 15H7.9zM7.9 16.8H10.4A7 7 0 0 0 11.9 19.4H7.9z';
+    return firstColumn + secondColumn + mark;
+  }
+  function cableListingsPath() {
+    return cableListWithMarkPath('M17 8.6a6 6 0 1 0 0 12a6 6 0 1 0 0-12zM16.2 10.2h1.8v4.9l-3 3-1.3-1.3 2.5-2.5z');
+  }
+  function cableListByChannelPath() {
+    return cableListWithMarkPath('M12.6 12.7C12.7 10.1 14.6 8.6 17.5 8.6C20.6 8.6 22.6 10.1 22.6 12.5C22.6 14.6 21.2 15.8 18.3 17.7H22.8V20.6H12.8V18L17.3 14.6C18.6 13.6 19.1 13.1 19.1 12.4C19.1 11.7 18.5 11.2 17.5 11.2C16.4 11.2 15.9 11.7 15.8 12.7z');
+  }
+  function cableFavoriteListingsPath() {
+    return cableListWithMarkPath('M17 20.2C15.2 18.3 11 16.2 11 13.3C11 11.6 12.3 10.2 14 10.2C15.4 10.2 16.6 11.2 17 12.7C17.4 11.2 18.6 10.2 20 10.2C21.7 10.2 23 11.6 23 13.3C23 16.2 18.8 18.3 17 20.2z');
   }
 
   function applyPicture() {
@@ -9848,10 +9879,9 @@ ${cableButtonStripCss()}`;
 
   // A keyboard, its keys cut out, on a 24-unit square.
   function cableKeyboardPath() {
-    const key = (x, y) => `M${x} ${y}h2v2h-2z`;
-    const rows = [[7.5, 3.5], [11, 5], [14.5, 3.5]];
-    return 'M2 5h20a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM6 17h12v1.4H6z'
-      + rows.map(([y, x]) => [0, 1, 2, 3, 4].map(column => key(x + column * 3.7, y)).join('')).join('');
+    const outline = 'M3.2 5.2H20.8L23 7.4V16.8L20.8 19H3.2L1 16.8V7.4z', spaceBar = 'M4 15.6H20V17.5H4z';
+    const row = (y, centers) => centers.map(x => `M${x - 1.1} ${y}h2.2v2.1h-2.2z`).join('');
+    return outline + row(6.7, [4.2, 8.1, 12, 15.9, 19.8]) + row(9.6, [6.15, 10.05, 13.95, 17.85]) + row(12.5, [4.2, 8.1, 12, 15.9, 19.8]) + spaceBar;
   }
   // An action button's icon, here, on a list's page (995), in the information panel (993) and in the reminder boxes (82).
   function cableButtonIcon(name) {
@@ -9861,13 +9891,13 @@ ${cableButtonStripCss()}`;
       nextPage: [['path', { d: 'M2 7.5h20L12 17.5z', fill: 'currentColor', stroke: 'none' }]],
       previousPage: [['path', { d: 'M2 16.5h20L12 6.5z', fill: 'currentColor', stroke: 'none' }]],
       airtimes: [['path', { d: cableClockPath(), fill: 'currentColor', stroke: 'none' }]],
-      seriesInfo: [['path', { d: cableSeriesInfoPath(), fill: 'currentColor', stroke: 'none' }]],
+      seriesInfo: [['path', { d: cableListPath(), fill: 'currentColor', stroke: 'none' }]],
       listings: [['path', { d: cableListByChannelPath(), fill: 'currentColor', stroke: 'none' }]],
       watch: [['path', { d: 'M1 12C4.8 7.9 8.3 6.2 12 6.2S19.2 7.9 23 12c-3.8 4.1-7.3 5.8-11 5.8S4.8 16.1 1 12zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z', fill: 'currentColor', 'fill-rule': 'evenodd', stroke: 'none' }]],
       reminder: [['path', { d: cableBellPath(), fill: 'currentColor', stroke: 'none' }]],
-      reminderOptions: [['path', { d: 'M10 1.4A5.5 5.5 0 0 0 9.5 11.4V20.5A2.5 2.5 0 0 0 14.5 20.5V11.4A5.5 5.5 0 0 0 14 1.4V7H10z', transform: 'rotate(45 12 12)', fill: 'currentColor', stroke: 'none' }]],
+      reminderOptions: [['path', { d: cableWrenchPath(), fill: 'currentColor', stroke: 'none' }]],
       cancel: [['circle', { cx: 12, cy: 12, r: 9 }], ['path', { d: 'M5.6 5.6 18.4 18.4' }]],
-      favorite: [['path', { d: cableHeartPath(), fill: 'currentColor' }]],
+      favorite: [['path', { d: cableHeartPath(), fill: 'currentColor', stroke: 'none' }]],
       renameList: [['path', { d: cableKeyboardPath(), fill: 'currentColor', 'fill-rule': 'evenodd', stroke: 'none' }]],
       deleteList: [['path', { d: 'M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5', 'stroke-width': 3.4, 'stroke-linecap': 'butt' }]],
       ...cableLinkIcons(),
@@ -9920,7 +9950,7 @@ ${cableButtonStripCss()}`;
 .delve-cablebox-program-buttons { display: flex; gap: calc(var(--u) * 1.5); }
 .delve-cablebox-program-button {
   display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; width: calc(var(--u) * 9.5); height: calc(var(--u) * 8.5);
-  background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.3) rgb(0 0 0 / 0.55);
+  background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: var(--cb-large-shadow);
 }
 .delve-cablebox-program-button > svg { width: 80%; height: 80%; }
 .delve-cablebox-program-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
@@ -10024,7 +10054,7 @@ ${cableButtonStripCss()}`;
 .delve-cablebox-quick-buttons { display: flex; gap: calc(var(--u) * 2); }
 .delve-cablebox-quick-button {
   display: flex; align-items: center; justify-content: center; width: calc(var(--u) * 9); height: calc(var(--u) * 8);
-  background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.3) rgb(0 0 0 / 0.55);
+  background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: var(--cb-large-shadow);
 }
 .delve-cablebox-quick-button > svg { width: 78%; height: 78%; }
 .delve-cablebox-quick-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
@@ -10039,11 +10069,11 @@ ${cableButtonStripCss()}`;
         icon: [['path', { d: MENU_WORD, 'stroke-width': 1.6, 'stroke-linecap': 'butt', 'stroke-linejoin': 'miter' }],
           ['path', { d: MENU_LINES, fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Guide', about: 'Go to the TV Guide.', press: () => openGuide(),
-        icon: [['path', { d: cableListingsClockPath(), fill: 'currentColor', stroke: 'none' }]] },
+        icon: [['path', { d: cableListingsPath(), fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Search', about: 'Search for programs.', press: () => openSearch(),
         icon: [['path', { d: cableMagnifierPath(), fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Favorites', about: 'Browse your favorite channels.', press: () => openFavorites(),
-        icon: [['path', { d: cableHeartPath(), fill: 'currentColor' }]] },
+        icon: [['path', { d: cableHeartPath(), fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Audio Setup', about: 'Adjust the sound of your programs.', press: () => openAudioSetup(),
         icon: [['path', { d: 'M2 9h4.5L12 4.5v15L6.5 15H2z', fill: 'currentColor', stroke: 'none' }],
           ['path', { d: 'M15.4 8.8a4.6 4.6 0 0 1 0 6.4M18.6 5.8a8.8 8.8 0 0 1 0 12.4', 'stroke-width': 2 }]] },
@@ -10179,8 +10209,9 @@ ${cableButtonStripCss()}`;
   align-content: start; min-height: calc(var(--u) * 35.4);   /* a full sheet, so More Choices stays put */
 }
 .delve-cablebox-main-more { display: flex; justify-content: center; align-items: center; gap: calc(var(--u) * 2.1); }
-.delve-cablebox-main-more-arrow { width: calc(var(--u) * 5.6); height: calc(var(--u) * 2.8); background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); }
-.delve-cablebox-main-more-arrow--up { transform: scaleY(-1); }
+.delve-cablebox-main-more-arrow { width: calc(var(--u) * 5.6); height: calc(var(--u) * 2.8); filter: drop-shadow(var(--cb-icon-shadow)); }
+.delve-cablebox-main-more-arrow::before { content: ''; display: block; height: 100%; background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.delve-cablebox-main-more-arrow--up::before { transform: scaleY(-1); }
 .delve-cablebox-main-more[hidden] { display: none; }
 .delve-cablebox-main-button {
   padding: calc(var(--u) * 0.28) 0; text-align: center; background: var(--cb-button);
@@ -10192,7 +10223,7 @@ ${cableButtonStripCss()}`;
 .delve-cablebox-main-arrow--off { visibility: hidden; }
 `;
     const SVG = 'http://www.w3.org/2000/svg';
-    const WRENCH = 'M14.5 3.5a5 5 0 0 0-5.6 6.7L3.4 15.7a2 2 0 0 0 2.9 2.9l5.5-5.5a5 5 0 0 0 6.7-5.6l-3 3-2.6-.6-.6-2.6z';
+    const WRENCH = cableWrenchPath();
     const LISTINGS_BY_CHANNEL = { name: 'TV Listings By Channel', about: 'View a list of TV shows by channel and time.',
       icon: cableListByChannelPath(), press: () => openChannelList() };
     // Esc in the guide returns to the button that opened it.
@@ -10219,7 +10250,7 @@ ${cableButtonStripCss()}`;
     const PAGES = {
       main: { heading: 'Main Menu', buttons: [
         { name: 'Find Shows', about: 'Search for shows.', icon: cableMagnifierPath(), press: () => openSubpage('search') },
-        { name: 'TV Listings', about: 'View the TV listings grid.', icon: cableListingsClockPath(), press: openListings },
+        { name: 'TV Listings', about: 'View the TV listings grid.', icon: cableListingsPath(), press: openListings },
         LISTINGS_BY_CHANNEL,
         { name: 'Messages', about: 'Read what is new in Delve.', icon: cableEnvelopePath(), press: () => openMessages() },
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
@@ -10242,8 +10273,8 @@ ${cableButtonStripCss()}`;
         { name: 'Comments and Reactions', about: 'Choose what viewers add to the picture.', press: () => openSubpage('comments') },
       ] },
       search: { heading: 'Search Menu', icon: cableMagnifierPath(), buttons: [
-        { name: 'Movies', about: 'View upcoming movies by category.', icon: cableFilmPath(), press: () => openMovies() },
-        { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableMagnifierPath(), press: () => openTitleSearch() },
+        { name: 'Movies', about: 'View upcoming movies by category.', icon: cableMovieCameraPath(), press: () => openMovies() },
+        { name: 'TV Title Search', about: 'Find a program by entering any part of a title.', icon: cableListPath(), press: () => openTitleSearch() },
         { name: 'Actor/Director Search', about: 'Find programs by an actor or director.', icon: cableMagnifierPath(), press: () => openActorSearch() },
         { name: 'Keyword Search', about: 'Find a program by any word in its title or description.', icon: cableMagnifierPath(), press: () => openKeywordSearch() },
         { name: 'Saved Search', about: 'View your saved searches.', icon: cableMagnifierPath(), press: () => openSavedSearches() },
@@ -10351,7 +10382,7 @@ ${cableButtonStripCss()}`;
     }
     function settingRow(setting, index) {
       const { name, choices, chosen, pressLabel } = setting;
-      const arrow = (symbol, available, step) => cableMouseTarget(node('span', available ? '' : 'delve-cablebox-main-arrow--off', symbol),
+      const arrow = (symbol, available, step) => cableMouseTarget(node('span', 'delve-cablebox-main-arrow' + (available ? '' : ' delve-cablebox-main-arrow--off'), symbol),
         { point: () => point(index), press: () => changeSetting(setting, step) });
       const row = node('div', 'delve-cablebox-main-setting');
       row.append(node('span', '', name + ':'), arrow('◀', !!choices && chosen > 0, -1),
@@ -10454,12 +10485,9 @@ ${cableButtonStripCss()}`;
     const repeats = name => (name === 'ArrowLeft' || name === 'ArrowRight') && !!PAGES[page].buttons[selected].repeats;
     return { open, openSubpage, close, isOpen, isOnFirstPage, isSettingsPage, hasPages, hasButton, turnPage, repeats, key, render };
   }
-  // Listing lines with a clock, on a 24-unit square.
-  function cableListingsClockPath() {
-    const lines = 'M1 4.8H20.1V7H8.3V5.9H7.3V7H1zM1 8.4H7.3V10.6H1zM8.3 8.4H13.4A6.9 6.9 0 0 0 11.2 10.6H8.3z'
-      + 'M1 12H7.3V14.2H1zM8.3 12H10.6A6.9 6.9 0 0 0 10.2 14.2H8.3zM1 15.5H7.3V17.7H1zM8.3 15.5H10.3A6.9 6.9 0 0 0 11.1 17.7H8.3z';
-    const clock = 'M17.1 8.6a5.6 5.6 0 1 0 0 11.2a5.6 5.6 0 1 0 0-11.2zM16.3 10h1.6v4.4l-2.9 2.9-1.1-1.1 2.4-2.4z';
-    return lines + clock;
+  // A wrench, on a 24-unit square.
+  function cableWrenchPath() {
+    return 'M3.1 5.9A5.5 5.5 0 0 0 9.8 13.3L16.2 19.8A2.5 2.5 0 0 0 19.8 16.2L13.3 9.8A5.5 5.5 0 0 0 5.9 3.1L9.9 7 7 9.9z';
   }
 
   // ---------------------------------------------------------------------------
@@ -10494,7 +10522,7 @@ ${cableButtonStripCss()}`;
   background: linear-gradient(var(--cb-info-light), var(--cb-info-dark)); border: calc(var(--u) * 0.5) solid var(--cb-line);
 }
 .delve-cablebox-input[hidden] { display: none; }
-.delve-cablebox-input-number { font-size: var(--cb-size-name); line-height: 1; }
+.delve-cablebox-input-number { font-size: var(--cb-size-name); line-height: 1; text-shadow: var(--cb-large-shadow); }
 `;
 
     let box = null, numberText, messageText;
@@ -10582,12 +10610,18 @@ ${cableButtonStripCss()}`;
 .delve-cablebox-guide-times { align-items: center; background: var(--cb-bar); border-top: var(--cb-divider-width) solid var(--cb-divider); line-height: 1; min-height: 0; }
 .delve-cablebox-guide-day { position: relative; text-align: center; white-space: nowrap; }
 .delve-cablebox-guide-list-icon { position: absolute; left: calc(var(--u) * 1); top: 50%; transform: translateY(-50%); width: calc(var(--u) * 4); height: calc(var(--u) * 4); }
-.delve-cablebox-guide-labels { display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); text-align: center; }
+.delve-cablebox-guide-labels { position: relative; display: grid; grid-template-columns: repeat(${COLUMNS}, 1fr); text-align: center; }
 .delve-cablebox-guide-labels > span, .delve-cablebox-guide-arrow {
   position: relative; left: calc((var(--cb-tick-width) + var(--cb-line-width)) / -2);   /* centered on the program lines */
   border-left: var(--cb-tick-width) solid; line-height: calc(var(--u) * 4.2);
 }
-.delve-cablebox-guide-arrow { height: calc(var(--u) * 4.2); }
+/* The arrow's line, drawn here because the arrow's shadow would also fall from it. */
+.delve-cablebox-guide-labels::after {
+  content: ''; position: absolute; left: calc(100% - (var(--cb-tick-width) + var(--cb-line-width)) / 2); top: 50%; transform: translateY(-50%);
+  width: var(--cb-tick-width); height: calc(var(--u) * 4.2); background: currentColor;
+}
+.delve-cablebox-guide-arrow { height: calc(var(--u) * 4.2); border-left-color: transparent; }
+:is(.delve-cablebox-guide-arrow, .delve-cablebox-guide-earlier) { filter: drop-shadow(var(--cb-icon-shadow)); }
 .delve-cablebox-guide-arrow::before {
   content: ''; position: absolute; left: calc(var(--u) * 1.1); top: calc(var(--u) * 0.95); width: calc(var(--u) * 1.25); height: calc(var(--u) * 2.3);
   background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%);
@@ -10930,15 +10964,6 @@ ${cableButtonStripCss()}`;
     return { times, list: parts.rows, addStyle, startNow, isLoading, hasPages, render, highlight, refreshChannels, changeList, move, moveDay, selectedChannel, selectedProgram: programToOpen, isOnChannel: () => onChannel };
   }
 
-  // Listing lines with a clock, on a 24-unit square.
-  function cableListingsPath() {
-    return 'M1 4h20v2.3H1zM1 8.6h10v2.3H1zM1 13.2h8v2.3H1zM1 17.8h9v2.3H1z'
-      + 'M17 8a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM16.2 10.3h1.8v4.7l-3 3-1.3-1.3 2.5-2.5z';
-  }
-  function cableFavoriteListingsPath() {
-    return 'M1 4h20v2.3H1zM1 8.6h8.6v2.3H1zM1 13.2h8v2.3H1zM1 17.8h10v2.3H1z'
-      + 'M16.6 21s-6.4-3.7-6.4-8.2A3.4 3.4 0 0 1 16.6 10.9a3.4 3.4 0 0 1 6.4 1.9C23 17.3 16.6 21 16.6 21z';
-  }
   // A name wider than its space slides to its end and back, with the timing of the site's own guide.
   function scrollLongCableName(name) {
     const NAME_SCROLL_MS = 4000;
@@ -13431,13 +13456,13 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   }
   // The heart, on a 24-unit square.
   function cableHeartPath() {
-    return 'M12 20s-8-4.6-8-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 8 2.4C20 15.4 12 20 12 20z';
+    return 'M12 19.6C9.5 16.9 3.5 13.9 3.5 9.8C3.5 7.3 5.4 5.4 7.8 5.4C9.8 5.4 11.4 6.8 12 8.9C12.6 6.8 14.2 5.4 16.2 5.4C18.6 5.4 20.5 7.3 20.5 9.8C20.5 13.9 14.5 16.9 12 19.6z';
   }
   function cableHeartMark(className) {
     const SVG = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(SVG, 'svg');
     svg.setAttribute('class', className);
-    svg.setAttribute('viewBox', '3 4.5 18 16.5');
+    svg.setAttribute('viewBox', '3 4.5 18 16');
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', 'Favorite');
     const path = document.createElementNS(SVG, 'path');
@@ -13893,9 +13918,10 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
 .delve-cablebox-list-channel-space { min-width: 0; overflow: hidden; }
 .delve-cablebox-list-channel-name { display: inline-block; }
 /* Larger than the arrow drawn in it, for the mouse. */
-.delve-cablebox-list-arrow { box-sizing: content-box; position: absolute; top: 0; bottom: 0; display: grid; align-items: center; width: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 2) 0 calc(var(--u) * 0.8); }
+.delve-cablebox-list-arrow { box-sizing: content-box; position: absolute; top: 0; bottom: 0; display: grid; align-items: center; width: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 2) 0 calc(var(--u) * 0.8); filter: drop-shadow(var(--cb-icon-shadow)); }
 .delve-cablebox-list-arrow::before { content: ''; height: calc(var(--u) * 2.8); background: var(--cb-text); clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.delve-cablebox-list-arrow--left { right: 100%; transform: scaleX(-1); }
+.delve-cablebox-list-arrow--left { right: 100%; padding: 0 calc(var(--u) * 0.8) 0 calc(var(--u) * 2); }
+.delve-cablebox-list-arrow--left::before { transform: scaleX(-1); }
 .delve-cablebox-list-arrow--right { left: 100%; }
 .delve-cablebox-list-rows { display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); min-height: 0; }
 ${cableListRowCss()}.delve-cablebox-list-foot {
@@ -14103,11 +14129,6 @@ ${cableListRowCss()}.delve-cablebox-list-foot {
     row.append(cell('delve-cablebox-list-time', cableClockTime(new Date(start))), cell('delve-cablebox-list-title', cell('', title)));
     return row;
   }
-  // Listing lines with a 2, on a 24-unit square.
-  function cableListByChannelPath() {
-    return 'M2 4h20v2.6H2zM2 8.5h9v2.6H2zM2 13h9v2.6H2zM2 17.5h9v2.6H2z'
-      + 'M13 10H21V16.4H15.6V18H21V20.6H13V13.9H18.4V12.6H13z';
-  }
 
   // ---------------------------------------------------------------------------
   // Cable box Sleep Timer (Cable Box Setup): the site's own sleep timer, set by pressing the buttons in its settings panel.
@@ -14139,7 +14160,7 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(span, button
   color: var(--cb-info-text); font: var(--cb-weight) var(--cb-size-text) / 1.25 var(--cb-font); letter-spacing: normal; text-shadow: var(--cb-text-shadow); text-wrap: balance;
 }
 html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-glyph, .sign-off-title, .still-watching-title) { color: var(--cb-highlight); }
-html.delve-cablebox .sign-off-glyph { width: calc(var(--u) * 10); height: calc(var(--u) * 7.5); filter: none; }
+html.delve-cablebox .sign-off-glyph { width: calc(var(--u) * 10); height: calc(var(--u) * 7.5); filter: drop-shadow(var(--cb-large-shadow)); }
 html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-key, .still-watching-key) {
   min-width: 0; min-height: 0; height: auto; font-size: var(--cb-size-text); padding: calc(var(--u) * 0.8) calc(var(--u) * 4);
   background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; border: calc(var(--u) * 0.5) solid var(--cb-line); border-radius: 999px; box-shadow: none; outline: none;
@@ -14482,12 +14503,9 @@ html.delve-cablebox :is(.sign-off-card, .still-watching-card) > :is(.sign-off-ke
     icon.setAttribute('class', 'delve-cablebox-more-icon');
     return cableMouseTarget(icon, { press: 'PageDown' });
   }
-  // A filled clock with its hands cut out, and a table with a narrow first column, on a 24-unit square.
+  // A filled clock with its hands cut out, on a 24-unit square.
   function cableClockPath() {
     return 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM11 5h2.6v8l-4.7 4.7-1.8-1.8 3.9-3.9z';
-  }
-  function cableSeriesInfoPath() {
-    return [3.5, 8.3, 13.1, 17.9].map(y => `M2 ${y}h6.5v3H2zM10 ${y}h12v3H10z`).join('');
   }
 
   // ---------------------------------------------------------------------------
@@ -14686,9 +14704,9 @@ ${cableListRowCss()}`;
   padding: 0 calc(var(--u) * 2.5); background: var(--cb-program); border: solid var(--cb-text); border-width: 0 var(--cb-edge-width);
 }
 /* Larger than the arrow drawn in it, for the mouse. */
-.delve-cablebox-favorites-arrow { box-sizing: content-box; display: grid; align-items: center; align-self: stretch; width: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 2); margin: 0 calc(var(--u) * -2); }
+.delve-cablebox-favorites-arrow { box-sizing: content-box; display: grid; align-items: center; align-self: stretch; width: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 2); margin: 0 calc(var(--u) * -2); filter: drop-shadow(var(--cb-icon-shadow)); }
 .delve-cablebox-favorites-arrow::before { content: ''; height: calc(var(--u) * 2.8); background: var(--cb-text); clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.delve-cablebox-favorites-arrow--left { transform: scaleX(-1); }
+.delve-cablebox-favorites-arrow--left::before { transform: scaleX(-1); }
 .delve-cablebox-favorites-rows { display: grid; grid-template-rows: repeat(${ROWS}, minmax(0, 1fr)); min-height: 0; }
 ${cableListRowCss()}
 .delve-cablebox-favorites-rows .delve-cablebox-list-time { gap: calc(var(--u) * 2); }
@@ -14929,15 +14947,20 @@ ${cableListRowCss()}
   // By the video's lines, highest first; width is the icon's.
   function cableDefinitions() {
     return [
-      { name: '8K', fromLines: 4320, width: 380 }, { name: 'UHD', fromLines: 2160, width: 620 },
-      { name: 'QHD', fromLines: 1440, width: 640 }, { name: 'FHD', fromLines: 1080, width: 600 },
-      { name: 'HD', fromLines: 720, width: 432 }, { name: 'ED', fromLines: 480, width: 400 },
-      { name: 'SD', fromLines: 360, width: 400 }, { name: 'LD', fromLines: 0, width: 380 },
+      { name: '8K', fromLines: 4320, width: 402 }, { name: 'UHD', fromLines: 2160, width: 551 },
+      { name: 'QHD', fromLines: 1440, width: 551 }, { name: 'FHD', fromLines: 1080, width: 551 },
+      { name: 'HD', fromLines: 720, width: 402 }, { name: 'ED', fromLines: 480, width: 402 },
+      { name: 'SD', fromLines: 360, width: 402 }, { name: 'LD', fromLines: 0, width: 402 },
     ];
   }
 
-  // Letters in a box like the TV-MA badge's, or on their own.
-  function cableBadge(text, { width, fontSize, boxed = false }) {
+  // A box with bowed sides, like a picture tube.
+  function cableScreenPath(width) {
+    const right = width - 8, bow = width / 2;
+    return `M34 12Q${bow} 0 ${width - 34} 12Q${right - 5} 14 ${right} 40Q${width + 4} 138.5 ${right} 237Q${right - 5} 263 ${width - 34} 265Q${bow} 277 34 265Q13 263 8 237Q-4 138.5 8 40Q13 14 34 12z`;
+  }
+  // Letters in a box like the TV-MA badge's, in a screen, or on their own.
+  function cableBadge(text, { width, fontSize, boxed = false, onScreen = false }) {
     const SVG = 'http://www.w3.org/2000/svg';
     const shape = (tag, attributes) => {
       const element = document.createElementNS(SVG, tag);
@@ -14945,12 +14968,15 @@ ${cableListRowCss()}
       return element;
     };
     const svg = shape('svg', { class: 'delve-cablebox-badge', viewBox: '0 0 ' + width + ' 277', role: 'img', 'aria-label': text });
+    const margin = onScreen ? 52 : boxed ? 29 : 0;
     const letters = shape('text', {
-      x: boxed ? 29 : 0, y: 138.5 + fontSize * 0.36, textLength: boxed ? width - 58 : width, lengthAdjust: 'spacingAndGlyphs',
-      'font-family': 'Helvetica, Arial, sans-serif', 'font-weight': 'bold', 'font-size': fontSize, fill: boxed ? '#0b0d14' : 'currentColor',
+      x: margin, y: 138.5 + fontSize * 0.36, textLength: width - margin * 2, lengthAdjust: 'spacingAndGlyphs',
+      'font-family': 'Helvetica, Arial, sans-serif', 'font-weight': 'bold', 'font-size': fontSize, fill: margin ? '#0b0d14' : 'currentColor',
     });
     letters.textContent = text;
+    if (margin) letters.style.textShadow = 'none';   // dark letters
     if (boxed) svg.append(shape('rect', { width, height: 277, rx: 48, fill: 'currentColor' }));
+    if (onScreen) svg.append(shape('path', { d: cableScreenPath(width), fill: 'currentColor' }));
     svg.append(letters);
     return svg;
   }
@@ -14973,7 +14999,7 @@ ${cableListRowCss()}
     element.className = 'delve-cablebox-icons ' + className;
     element.hidden = true;
     const isNew = cableBadge('NEW', { width: 454, fontSize: 208 }), subtitled = cableBadge('CC', { width: 348, fontSize: 268, boxed: true });
-    const definitions = cableDefinitions().map(({ name, width }) => ({ name, icon: cableBadge(name, { width, fontSize: 254 }) }));
+    const definitions = cableDefinitions().map(({ name, width }) => ({ name, icon: cableBadge(name, { width, fontSize: 172, onScreen: true }) }));
     const offTv = cableTapeIcon(), mature = cableMatureIcon();
     const heart = cableHeartMark('delve-cablebox-badge'), bell = cableBellMark('delve-cablebox-badge'), lock = cableLockIcon('delve-cablebox-badge');
     element.append(isNew, subtitled, ...definitions.map(({ icon }) => icon), offTv, mature, heart, bell, lock);
@@ -16177,6 +16203,7 @@ html.delve-cablebox-reactions:not(.delve-cablebox-guide-open, .delve-cablebox-ma
 }
 html.delve-cablebox .reaction-animator { bottom: var(--cb-bars-height, 0px); }
 html.delve-cablebox .reaction-floater { color: var(--cb-reaction); filter: none; }
+html.delve-cablebox .reaction-floater svg { filter: drop-shadow(var(--cb-icon-shadow)); }
 html.delve-cablebox .popup-comments {
   --u: var(--cb-u);
   display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--u) * 1.5);
@@ -16776,7 +16803,7 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
       const head = document.createElement('div');
       head.className = 'delve-cablebox-marathon-head';
       const name = cell('delve-cablebox-marathon-name', 'Series Information');
-      name.prepend(cablePathIcon(cableSeriesInfoPath()));
+      name.prepend(cablePathIcon(cableListPath()));
       head.append(name, cell('delve-cablebox-marathon-length', listed.length + (listed.length === 1 ? ' episode' : ' episodes')));
       return [head, ...listed.slice(rows.firstShown(), rows.firstShown() + ROWS).map(({ title: rowTitle, episode, number }, offset) => {
         const airing = airings.get(rowTitle);
@@ -16809,7 +16836,7 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
 .delve-cablebox-react[hidden] { display: none; }
 .delve-cablebox-react-button {
   display: flex; align-items: center; justify-content: center; width: calc(var(--u) * 7.2); height: calc(var(--u) * 6.4);
-  background: var(--cb-bar); color: var(--cb-text); border-radius: calc(var(--u) * 1);
+  background: var(--cb-bar); color: var(--cb-text); border-radius: calc(var(--u) * 1); box-shadow: var(--cb-large-shadow);
 }
 .delve-cablebox-react-button > svg { width: calc(var(--u) * 4.6); height: calc(var(--u) * 4.6); }
 .delve-cablebox-react-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
@@ -17618,13 +17645,14 @@ ${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(
   // The site's card is up in place of a hidden program.
   function cableShowsLockedProgram() { return !!document.querySelector('.stage-video-wrap .hidden-slate'); }
   function cableLockPath() {
-    return 'M6 10V8a6 6 0 0 1 12 0v2h1.5v11.5h-15V10zM8.6 10h6.8V8a3.4 3.4 0 0 0-6.8 0z';
+    const keyhole = 'M12 12a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 1 0 0-3.4zM12 15.2L9.6 18.6H14.4z';
+    return 'M6 10.6V8.6a6 6 0 0 1 12 0v2h2v9.8H4v-9.8zM8.6 10.6h6.8V8.6a3.4 3.4 0 0 0-6.8 0z' + keyhole;
   }
   function cableLockIcon(className) {
     const SVG = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(SVG, 'svg');
     svg.setAttribute('class', className);
-    svg.setAttribute('viewBox', '4 1.5 16 20.5');
+    svg.setAttribute('viewBox', '4 2 16 19');
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', 'Locked');
     const path = document.createElementNS(SVG, 'path');

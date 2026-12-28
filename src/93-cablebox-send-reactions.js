@@ -17,7 +17,7 @@
 .delve-cablebox-react[hidden] { display: none; }
 .delve-cablebox-react-button {
   display: flex; align-items: center; justify-content: center; width: calc(var(--u) * 7.2); height: calc(var(--u) * 6.4);
-  background: var(--cb-bar); color: var(--cb-text); border-radius: calc(var(--u) * 1);
+  background: var(--cb-bar); color: var(--cb-text); border-radius: calc(var(--u) * 1); box-shadow: var(--cb-large-shadow);
 }
 .delve-cablebox-react-button > svg { width: calc(var(--u) * 4.6); height: calc(var(--u) * 4.6); }
 .delve-cablebox-react-button--on { background: var(--cb-highlight); color: var(--cb-highlight-text); text-shadow: none; }
