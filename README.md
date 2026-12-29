@@ -372,7 +372,11 @@ The same setting is in the Cable box, under Comments and Reactions.
 
 ### TV link
 
-The site's Pages menu (☰) has a **TV** link that opens the site's TV mode, where Delve is off.
+The site's Pages menu (☰) has a **TV** link that opens the site's TV mode, where Delve only adds [Show Mouse](#show-mouse-in-tv-mode).
+
+### Show Mouse in TV mode
+
+The site's TV mode always hides the mouse pointer. Delve adds a **SHOW MOUSE** row at the bottom of its MENU, off by default. When on, the pointer shows while you move the mouse and hides after 3 seconds without movement.
 
 ### Updates
 
@@ -382,12 +386,12 @@ About once an hour Delve reads the version number of the published script on Git
 
 ## Your settings
 
-Everything is saved by your userscript extension, in your browser, and kept between visits: view type, video side, skin, palette, mode, the menu page you used last, the favorites-only toggle, hidden channels, sort, volume, mute, the audio settings (boost, leveling, its target and Auto-hold, Bumps match tape, night mode, hiss reduction, hum filter, equalizer, Mono and its choice, stereo width, pseudo-stereo, sync), the picture settings, the watermark settings, the Tube settings, the auto spelunk interval and its All channels / Favorites choice, the Cable box's settings and keys, and the feature switches. Your saved tapes, the stack and the Cable box's list of video heights are stored separately. None of it is sent anywhere. Favorites are the site's own list (see [Favorites](#favorites)), so the site keeps them, and **Reset all settings** leaves them alone. The Cable box's settings and keys, its other favorite lists, reminders and saved searches are saved with Delve's settings, so the reset deletes them.
+Everything is saved by your userscript extension, in your browser, and kept between visits: view type, video side, skin, palette, mode, the menu page you used last, the favorites-only toggle, hidden channels, sort, volume, mute, the audio settings (boost, leveling, its target and Auto-hold, Bumps match tape, night mode, hiss reduction, hum filter, equalizer, Mono and its choice, stereo width, pseudo-stereo, sync), the picture settings, the watermark settings, the Tube settings, the auto spelunk interval and its All channels / Favorites choice, the Cable box's settings and keys, Show Mouse in TV mode, and the feature switches. Your saved tapes, the stack and the Cable box's list of video heights are stored separately. None of it is sent anywhere. Favorites are the site's own list (see [Favorites](#favorites)), so the site keeps them, and **Reset all settings** leaves them alone. The Cable box's settings and keys, its other favorite lists, reminders and saved searches are saved with Delve's settings, so the reset deletes them.
 
 ## Troubleshooting
 
 - **The DELVE button isn't there:** check that Tampermonkey or Violentmonkey is enabled for `spelunkr.tv` and that only one Delve script is installed.
-- **Delve is off on the TV version of the site:** addresses with `?tv` (the site's TV mode, also used by its TV app) aren't supported yet. Delve stays out of those pages completely, with no DELVE button. Your settings are kept and apply again on a normal page.
+- **Delve is off on the TV version of the site:** addresses with `?tv` (the site's TV mode, also used by its TV app) aren't supported yet, except for [Show Mouse](#show-mouse-in-tv-mode). There is no DELVE button there. Your settings are kept and apply again on a normal page.
 - **Split looks like Wide:** your window is under 1400 px wide.
 - **Descriptions or links are missing:** not every program has an IMDb or Archive entry, and descriptions come from `data.spelunkr.tv`. Make sure your userscript extension allows that connection.
 - **Audio tweaks: a channel has no sound or the AUDIO button does nothing:** that stream couldn't be played through Delve (see the Delve messages in the browser console, which start with `[delve]`). Reload the page; if the channel keeps failing, switch Audio tweaks off for it.

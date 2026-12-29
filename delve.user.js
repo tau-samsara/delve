@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.63
+// @version      1.0.64
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -51,10 +51,11 @@
   // ---------------------------------------------------------------------------
   // TV mode (?tv)
   // ---------------------------------------------------------------------------
-  // Not supported yet: Delve stays out of the page entirely. Saved settings are not touched, so a normal page has them all.
+  // Only Show Mouse (150-tv-mode-mouse.js) runs here. The other saved settings are not touched, so a normal page has them all.
   // The site decides TV mode once, at load, from the same test on the address.
   if (/[?&]tv(=|&|$)/.test(location.search) || root.classList.contains('tv')) {
-    console.warn('[delve] ?tv mode; Delve is off');
+    console.warn('[delve] ?tv mode; only Show Mouse is available');
+    startTvModeMouse();
     return;
   }
 
@@ -107,6 +108,7 @@
     cableBoxGamepad: false,   // so does a gamepad
     cableBoxMuted: false,
     cableBoxHideMouse: true,   // the Cable box hides a still mouse pointer
+    tvModeShowMouse: false,   // the site's TV mode shows a moving mouse pointer
     cableBoxStartupChannel: '',   // the channel id the Cable box opens on, '' for the last one
     cableBoxFavoriteLists: [],   // the Cable box's own favorite lists, see cableValidFavoriteLists()
     cableBoxActiveFavoriteList: '',   // one's id, '' for the site's list
@@ -399,6 +401,7 @@
         if (typeof parsed.cableBoxGamepad === 'boolean') out.cableBoxGamepad = parsed.cableBoxGamepad;
         if (typeof parsed.cableBoxMuted === 'boolean') out.cableBoxMuted = parsed.cableBoxMuted;
         if (typeof parsed.cableBoxHideMouse === 'boolean') out.cableBoxHideMouse = parsed.cableBoxHideMouse;
+        if (typeof parsed.tvModeShowMouse === 'boolean') out.tvModeShowMouse = parsed.tvModeShowMouse;
         if (typeof parsed.cableBoxStartupChannel === 'string') out.cableBoxStartupChannel = parsed.cableBoxStartupChannel;
         out.cableBoxFavoriteLists = cableValidFavoriteLists(parsed.cableBoxFavoriteLists);
         if (out.cableBoxFavoriteLists.some(list => list.id === parsed.cableBoxActiveFavoriteList)) out.cableBoxActiveFavoriteList = parsed.cableBoxActiveFavoriteList;
@@ -5217,6 +5220,77 @@ html .prevue-header-bar > .delve-watcher-total.grid-time-viewers { display: inli
     placeWatermark();
   }
 
+
+  // ---------------------------------------------------------------------------
+  // Show Mouse: a row in the menu of the site's TV mode (?tv), which otherwise always hides the mouse pointer. When on, the
+  // pointer shows while it moves. 02-tv-mode.js calls this and returns before any other file runs: hoisted functions only.
+  // ---------------------------------------------------------------------------
+  function startTvModeMouse() {
+    const HIDE_AFTER_MS = 3000;
+    const POINTER_SHOWN = 'data-delve-tv-mouse';
+    let isOn = savedSettings().tvModeShowMouse === true, hideTimer = 0, warned = false;
+
+    function savedSettings() {
+      try {
+        const raw = GM_getValue('settings', null);
+        const saved = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        return saved && typeof saved === 'object' ? saved : {};
+      } catch (e) { return {}; }   // unreadable settings: the default
+    }
+    function keepChoice() {
+      try { GM_setValue('settings', Object.assign(savedSettings(), { tvModeShowMouse: isOn })); }
+      catch (e) { console.warn('[delve] could not save Show Mouse', e); }
+    }
+
+    function showPointer() {
+      clearTimeout(hideTimer);
+      root.toggleAttribute(POINTER_SHOWN, isOn);
+      if (isOn) hideTimer = setTimeout(() => root.removeAttribute(POINTER_SHOWN), HIDE_AFTER_MS);
+    }
+
+    function showChoice(row) {
+      row.classList.toggle('popup-toggle-btn--on', isOn);
+      row.setAttribute('aria-pressed', String(isOn));
+      row.querySelector('.tv-menu-val').textContent = isOn ? 'ON' : 'OFF';
+    }
+    function createRow() {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'popup-toggle-btn cc-panel-key tv-menu-row delve-tv-mouse-row';
+      const name = document.createElement('span'), value = document.createElement('span');
+      name.textContent = 'SHOW MOUSE';
+      value.className = 'tv-menu-val';
+      row.append(name, value);
+      row.addEventListener('mousedown', event => event.preventDefault());   // as the site's rows do: a click moves no focus
+      row.addEventListener('click', () => { isOn = !isOn; keepChoice(); showChoice(row); showPointer(); });
+      showChoice(row);
+      return row;
+    }
+    function ensureRow() {
+      const isMenuOpen = document.querySelector('.menu-key[aria-expanded="true"]');
+      if (!isMenuOpen) return;
+      const panel = document.querySelector('.tv-menu-panel');
+      if (panel && panel.dataset.page !== 'rows') return;   // one of the menu's inner pages
+      const rows = panel && panel.querySelector(':scope > .cc-panel-keys');
+      if (!rows) {
+        if (!warned) console.warn('[delve] .tv-menu-panel rows not found; Show Mouse unavailable');
+        warned = true;
+        return;
+      }
+      if (!rows.querySelector('.delve-tv-mouse-row')) rows.append(createRow());
+    }
+
+    const style = document.createElement('style');
+    const shown = `html.theme-8s.tv[${POINTER_SHOWN}]`;   // outranks the site's own !important rule
+    style.textContent = `
+${shown}, ${shown} *, ${shown} *::before, ${shown} *::after { cursor: default !important; }
+${shown} :is(a[href], button, button *) { cursor: pointer !important; }
+`;
+    root.appendChild(style);
+    window.addEventListener('mousemove', showPointer, true);
+    new MutationObserver(ensureRow).observe(root, { childList: true, subtree: true });
+    ensureRow();
+  }
   // ---------------------------------------------------------------------------
   // Layouts
   //   default  - the site's own layout

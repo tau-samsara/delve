@@ -44,6 +44,7 @@
     cableBoxGamepad: false,   // so does a gamepad
     cableBoxMuted: false,
     cableBoxHideMouse: true,   // the Cable box hides a still mouse pointer
+    tvModeShowMouse: false,   // the site's TV mode shows a moving mouse pointer
     cableBoxStartupChannel: '',   // the channel id the Cable box opens on, '' for the last one
     cableBoxFavoriteLists: [],   // the Cable box's own favorite lists, see cableValidFavoriteLists()
     cableBoxActiveFavoriteList: '',   // one's id, '' for the site's list
@@ -336,6 +337,7 @@
         if (typeof parsed.cableBoxGamepad === 'boolean') out.cableBoxGamepad = parsed.cableBoxGamepad;
         if (typeof parsed.cableBoxMuted === 'boolean') out.cableBoxMuted = parsed.cableBoxMuted;
         if (typeof parsed.cableBoxHideMouse === 'boolean') out.cableBoxHideMouse = parsed.cableBoxHideMouse;
+        if (typeof parsed.tvModeShowMouse === 'boolean') out.tvModeShowMouse = parsed.tvModeShowMouse;
         if (typeof parsed.cableBoxStartupChannel === 'string') out.cableBoxStartupChannel = parsed.cableBoxStartupChannel;
         out.cableBoxFavoriteLists = cableValidFavoriteLists(parsed.cableBoxFavoriteLists);
         if (out.cableBoxFavoriteLists.some(list => list.id === parsed.cableBoxActiveFavoriteList)) out.cableBoxActiveFavoriteList = parsed.cableBoxActiveFavoriteList;

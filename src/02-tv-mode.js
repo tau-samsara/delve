@@ -1,10 +1,11 @@
   // ---------------------------------------------------------------------------
   // TV mode (?tv)
   // ---------------------------------------------------------------------------
-  // Not supported yet: Delve stays out of the page entirely. Saved settings are not touched, so a normal page has them all.
+  // Only Show Mouse (150-tv-mode-mouse.js) runs here. The other saved settings are not touched, so a normal page has them all.
   // The site decides TV mode once, at load, from the same test on the address.
   if (/[?&]tv(=|&|$)/.test(location.search) || root.classList.contains('tv')) {
-    console.warn('[delve] ?tv mode; Delve is off');
+    console.warn('[delve] ?tv mode; only Show Mouse is available');
+    startTvModeMouse();
     return;
   }
 

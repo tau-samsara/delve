@@ -4,6 +4,12 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.64] - 2026-12-29
+
+### Added
+
+- Show Mouse, a row in the menu of the site's TV mode, off by default. When on, the mouse pointer shows while it moves and hides after 3 seconds without movement.
+
 ## [1.0.63] - 2026-12-29
 
 ### Added
