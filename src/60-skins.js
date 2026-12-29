@@ -10,8 +10,8 @@
   const FLAT = color => `linear-gradient(${color}, ${color})`;
   const MINIMAL_BUTTONS = `:is(.bbtn, .header-nav-item, .guide-ctrl-btn, .player-ch-btn, .player-mute-btn, .player-fullscreen-btn, .comment-btn, .popup-toggle-btn, .react-toggle,
   .keys-more-btn, .stage-visit-channel-btn, .reaction-btn-inline, .cog-key, .grid-later-key, .gs-guide-key, .page-menu-item, .cc-panel-key, .report-menu-row, .desc-toggle-arrow)`;
-  const MINIMAL_MAIN_BUTTONS = `:is(.bbtn-gold, .view-switch-key--on, .dvr-pause-btn, .player-spelunk-btn, .popup-toggle-btn--on, .react-toggle--open, .keys-more-btn--open, .header-nav-item.active,
-  .page-menu--open > .page-menu-key, .page-menu-item--here, .skin-switch-opt--on, .tuning-slate-retune, .comment-input-submit, .hp-tunein-btn, .hp-ad-btn, .cast-remote-ch--on, .stage-sound-prompt, .cv-watch)`;
+  const MINIMAL_MAIN_BUTTONS = `:is(.bbtn-gold, .view-switch-key--on, .sched-key--lit, .dvr-pause-btn, .player-spelunk-btn, .popup-toggle-btn--on, .react-toggle--open, .keys-more-btn--open, .header-nav-item.active,
+  .page-menu--open > .page-menu-key, .page-menu-item--here, .skin-switch-opt--on, .tuning-slate-retune, .scard-remind--on, .comment-input-submit, .hp-tunein-btn, .hp-ad-btn, .cast-remote-ch--on, .stage-sound-prompt, .cv-watch)`;
   const MINIMAL_CSS = `
 @S {
   --8s-big-f: ${MINIMAL_SANS}; --8s-label-f: ${MINIMAL_SANS}; --8s-name-f: ${MINIMAL_SANS}; --8s-nav-f: ${MINIMAL_SANS}; --8s-num-f: ${MINIMAL_SANS};
@@ -38,6 +38,7 @@
 @M ${MINIMAL_BUTTONS} { background: var(--skin-tint); color: var(--skin-text); border-color: transparent; background-clip: border-box; box-shadow: none; font-weight: 600 !important; }
 @M ${MINIMAL_BUTTONS}:hover { background: color-mix(in srgb, var(--skin-tint) 88%, var(--skin-text)); color: var(--skin-text); }
 @M ${MINIMAL_MAIN_BUTTONS}${MINIMAL_MAIN_BUTTONS} { background: var(--8s-yellow); color: var(--bg-deep); border-color: transparent; box-shadow: none; font-weight: 600 !important; }
+@M ${MINIMAL_MAIN_BUTTONS}${MINIMAL_MAIN_BUTTONS} .key-word { color: inherit; }
 @M ${MINIMAL_MAIN_BUTTONS}${MINIMAL_MAIN_BUTTONS}:hover { background: color-mix(in srgb, var(--8s-yellow) 88%, var(--skin-text)); color: var(--bg-deep); }
 @M ${MINIMAL_BUTTONS} * { font-weight: inherit !important; }
 @M ${MINIMAL_BUTTONS} svg { filter: none; }
@@ -124,6 +125,8 @@
 @M .vcr-bar .comment-seek-tick { width: 2px; background: var(--skin-panel); opacity: 1; }
 @M .vcr-bar .reaction-heat { height: 4px; margin-top: 3px; border: 0; background: color-mix(in srgb, var(--skin-track) 55%, var(--skin-panel)); }
 
+/* Profile page: a row lies on the page background, so its plain buttons stand out. */
+@M body .profile-row { background: var(--bg-deep); }
 /* Channel view: the panel's cards and schedule rows lie on the page background. */
 @M:not([data-delve-layout]) .app--channel .screen-row--channel { padding-top: 16px; }
 @M:not([data-delve-layout]) .app--channel .stage--watch { padding-top: 0; }

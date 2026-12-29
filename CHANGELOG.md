@@ -4,6 +4,19 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.54] - 2026-12-29
+
+### Changed
+
+- Light palettes: panel frames now go from a dark outer edge to the panel's own color.
+- The small player at the top of a scrolled guide and the profile page use the palette's colors.
+- Pink palette (dark): plain buttons are a deeper pink, so their white text is easier to read.
+
+### Fixed
+
+- Light palettes: unreadable text on the Schedules page (search results, grid and program details), on each channel's schedule page, in the small player at the top of a scrolled guide and in the music strip under the video.
+- Minimalist skin: selected buttons on the Schedules pages are readable in light palettes.
+
 ## [1.0.53] - 2026-12-29
 
 ### Changed

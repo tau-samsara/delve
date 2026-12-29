@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.53
+// @version      1.0.54
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -13983,6 +13983,11 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   const TEAL_RING = ['#1F8F88', '#1C8780', '#1A7E78', '#187670', '#166D68', '#146560', '#125C58', '#0E4A46'];
   const insetRing = (colors, step) => colors.map((color, i) => `inset 0 0 0 ${(i + 1) * step}px ${color}`).join(', ');
   const outerRing = colors => colors.slice().reverse().map((color, i) => `0 0 0 ${i + 1}px ${color}`).join(', ');
+  // A light palette's frame: 8 steps from a dark outer edge to the panel's own color, so the frame fades into the panel.
+  const fadeToPanel = (edge, panel) => Array.from({ length: 8 }, (_, step) => '#' + [1, 3, 5].map(at => {
+    const from = parseInt(edge.slice(at, at + 2), 16), to = parseInt(panel.slice(at, at + 2), 16);
+    return Math.round(from + ((to - from) * step) / 7).toString(16).padStart(2, '0');
+  }).join(''));
   // Teal's variables are chosen by hand; the other palettes take theirs from the template.
   const TEAL_VARIABLES = `
 html.theme-8s@P {
@@ -14003,17 +14008,23 @@ html.theme-8s@P {
   --8s-ring-thin: ${insetRing([0, 2, 4, 6].map(i => TEAL_RING[i]), 1)};
   --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => TEAL_RING[i]))};
 }
+html.theme-8s@P .sgrid-cell--now { background: rgba(31, 143, 136, .22); }
 `;
   // Coastal is light: text the site fixes to white needs the dark text color (body raises the specificity above the site's rules).
   const COASTAL_RULES = `
 html.theme-8s@P, html.theme-8s@P body, html.theme-8s@P .about-copy { color: var(--text); }
-html.theme-8s@P body :is(.app-box-title, .bbtn-outline, .header-nav-item, .header-signin, .header-user, .prevue-header-clock, .player-channel-num, .view-switch-key, .dvr-rw-btn, .dvr-ff-btn, .vcr-elapsed, .player-upcoming-title, .guide-ctrl-ch, .guide-ctrl-ch-word, .player-live, .player-viewers-num, .guide-info-now-title, .guide-info-upcoming-title, .guide-channel-btn, .grid-program-title, .grid-program.current .grid-program-title, .key-word, .player-spelunk-btn, .guide-watch-btn, .sb-left, .sb-right, .sched-dial-name, .sched-key, .sched-key--lit, .sched-pick-select, .directory-card-desc, .directory-card-now-title, .bbtn-gold) { color: var(--text); }
+html.theme-8s@P body :is(.app-box-title, .bbtn-outline, .header-nav-item, .header-signin, .header-user, .prevue-header-clock, .player-channel-num, .view-switch-key, .dvr-rw-btn, .dvr-ff-btn, .vcr-elapsed, .player-upcoming-title, .guide-ctrl-ch, .guide-ctrl-ch-word, .player-live, .player-viewers-num, .guide-info-now-title, .guide-info-upcoming-title, .guide-channel-btn, .grid-program-title, .grid-program.current .grid-program-title, .key-word, .player-spelunk-btn, .guide-watch-btn, .sb-left, .sb-right, .sched-dial-name, .sched-key, .sched-key--lit, .sched-pick-select, .sched-name, .sched-box-title, .sched-box-tag, .ssearch-ttl, .directory-card-desc, .directory-card-now-title, .bbtn-gold) { color: var(--text); }
 html.theme-8s@P body .grid-row.highlighted .grid-channel-info :is(.grid-channel-num, .grid-channel-name-text, .grid-channel-viewers) { color: var(--text); }
 html.theme-8s@P .tv-grid--tiles.tv-grid--tiles .grid-row:is(.active, .highlighted) .grid-program-title { color: var(--text); }
 html.theme-8s@P :is(.bbtn-outline, .bbtn-gold) { color: var(--text); }
 html.theme-8s@P .popup-toggle-btn--on { color: var(--text); background: var(--8s-orange-btn); }
 html.theme-8s@P .popup-toggle-btn:not(.popup-toggle-btn--on) { color: var(--text-mid); }
 html.theme-8s@P body .tvma-tag { color: var(--red); }
+html.theme-8s@P body :is(.sgrid-name:not(.sgrid-name--head), .sgrid-cell:not(.sgrid-cell--now) .sgrid-cell-t, .scard, .scard-ch, .scard:not(.scard--now) .scard-title, .audio-overlay-now-playing) { color: var(--text); }
+html.theme-8s@P body .sgrid-cell--now .sgrid-cell-t { color: color-mix(in srgb, var(--8s-yellow) 60%, var(--text)); }
+html.theme-8s@P body :is(.ssearch mark, .sched-part th, .sgrid-nowflag, .sgrid-later, .scard-chip) { color: var(--8s-box); }
+html.theme-8s@P body .wd-info { text-shadow: none; }
+html.theme-8s@P body :is(.bump-renderer, .up-next-card) { box-shadow: var(--8s-ring); }
 `;
   const DARK_GOLD = [217, 154, 43], DARK_GOLD_DEEP = [176, 122, 24];
   const STORMY_MORNING_RING = ['#345779', '#315171', '#2E4C68', '#2B4660', '#274058', '#243A4F', '#213447', '#1D2E3F'];
@@ -14037,7 +14048,7 @@ html.theme-8s@P {
   --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => STORMY_MORNING_RING[i]))};
 }
 `;
-  const STORMY_MORNING_LIGHT_RING = ['#8EA9C2', '#84A1BC', '#7A99B6', '#7091B0', '#6689AA', '#5C81A4', '#57799A', '#51718F'];
+  const STORMY_MORNING_LIGHT_RING = fadeToPanel('#51718F', '#F0F4F7');
   // Stormy Morning (light), generated from hue 210 and accent hue 38.
   const STORMY_MORNING_LIGHT_VARIABLES = `
 html.theme-8s@P {
@@ -14054,8 +14065,8 @@ html.theme-8s@P {
   --8s-ring: ${insetRing(STORMY_MORNING_LIGHT_RING, 1)};
   --8s-ring-hero: ${insetRing(STORMY_MORNING_LIGHT_RING, 2)};
   --8s-ring-out: ${outerRing(STORMY_MORNING_LIGHT_RING)};
-  --8s-ring-thin: ${insetRing([0, 2, 4, 6].map(i => STORMY_MORNING_LIGHT_RING[i]), 1)};
-  --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => STORMY_MORNING_LIGHT_RING[i]))};
+  --8s-ring-thin: ${insetRing([0, 2, 5, 7].map(i => STORMY_MORNING_LIGHT_RING[i]), 1)};
+  --8s-ring-thin-out: ${outerRing([0, 2, 5, 7].map(i => STORMY_MORNING_LIGHT_RING[i]))};
 }
 `;
   const STORMY_MORNING_LIGHT_RULES = `
@@ -14068,7 +14079,7 @@ html.theme-8s@P .reaction-floater { color: #FAB742; }
 html.theme-8s@P .reaction-btn-inline { color: #FAB742; }
 html.theme-8s@P .reaction-btn-inline svg { filter: drop-shadow(1px 0 0 var(--text)) drop-shadow(-1px 0 0 var(--text)) drop-shadow(0 1px 0 var(--text)) drop-shadow(0 -1px 0 var(--text)); }
 `;
-  const TEAL_LIGHT_RING = ['#8EC2BE', '#84BCB8', '#7AB6B1', '#70B0AB', '#66AAA5', '#5CA49E', '#579A94', '#518F8A'];
+  const TEAL_LIGHT_RING = fadeToPanel('#518F8A', '#ECFBFA');
   // Teal (light), generated from hue 175 and accent hue 35.
   const TEAL_LIGHT_VARIABLES = `
 html.theme-8s@P {
@@ -14085,8 +14096,8 @@ html.theme-8s@P {
   --8s-ring: ${insetRing(TEAL_LIGHT_RING, 1)};
   --8s-ring-hero: ${insetRing(TEAL_LIGHT_RING, 2)};
   --8s-ring-out: ${outerRing(TEAL_LIGHT_RING)};
-  --8s-ring-thin: ${insetRing([0, 2, 4, 6].map(i => TEAL_LIGHT_RING[i]), 1)};
-  --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => TEAL_LIGHT_RING[i]))};
+  --8s-ring-thin: ${insetRing([0, 2, 5, 7].map(i => TEAL_LIGHT_RING[i]), 1)};
+  --8s-ring-thin-out: ${outerRing([0, 2, 5, 7].map(i => TEAL_LIGHT_RING[i]))};
 }
 `;
   const TEAL_LIGHT_RULES = `
@@ -14099,7 +14110,11 @@ html.theme-8s@P .reaction-floater { color: #FAAE42; }
 html.theme-8s@P .reaction-btn-inline { color: #FAAE42; }
 html.theme-8s@P .reaction-btn-inline svg { filter: drop-shadow(1px 0 0 var(--text)) drop-shadow(-1px 0 0 var(--text)) drop-shadow(0 1px 0 var(--text)) drop-shadow(0 -1px 0 var(--text)); }
 `;
-  const PINK_LIGHT_RING = ['#F65AAF', '#F54CA7', '#F33EA0', '#F03098', '#EE2290', '#EB1589', '#DD1480', '#CD1478'];
+  // Pink's plain buttons, dark enough for white text; its other colors come from the template.
+  const PINK_VARIABLES = `
+html.theme-8s@P { --8s-blue-btn: linear-gradient(180deg, #E00272 0%, #CC0268 60%, #B00259 100%); }
+`;
+  const PINK_LIGHT_RING = fadeToPanel('#CD1478', '#FFA1D4');
   // Pink (light), generated from hue 328 and accent hue 269.
   const PINK_LIGHT_VARIABLES = `
 html.theme-8s@P {
@@ -14116,8 +14131,8 @@ html.theme-8s@P {
   --8s-ring: ${insetRing(PINK_LIGHT_RING, 1)};
   --8s-ring-hero: ${insetRing(PINK_LIGHT_RING, 2)};
   --8s-ring-out: ${outerRing(PINK_LIGHT_RING)};
-  --8s-ring-thin: ${insetRing([0, 2, 4, 6].map(i => PINK_LIGHT_RING[i]), 1)};
-  --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => PINK_LIGHT_RING[i]))};
+  --8s-ring-thin: ${insetRing([0, 2, 5, 7].map(i => PINK_LIGHT_RING[i]), 1)};
+  --8s-ring-thin-out: ${outerRing([0, 2, 5, 7].map(i => PINK_LIGHT_RING[i]))};
 }
 `;
   const PINK_LIGHT_RULES = `
@@ -14131,7 +14146,7 @@ html.theme-8s@P .reaction-floater { color: #9A42FA; }
 html.theme-8s@P .reaction-btn-inline { color: #9A42FA; }
 html.theme-8s@P .reaction-btn-inline svg { filter: drop-shadow(1px 0 0 var(--text)) drop-shadow(-1px 0 0 var(--text)) drop-shadow(0 1px 0 var(--text)) drop-shadow(0 -1px 0 var(--text)); }
 `;
-  const COASTAL_LIGHT_RING = ['#8EA8C3', '#869FBB', '#7E97B2', '#768EA9', '#6E86A0', '#667D97', '#5E748E', '#4F6479'];
+  const COASTAL_LIGHT_RING = fadeToPanel('#4F6479', '#FFF6D6');
   // Coastal (light): cream #FFEEB3 surfaces, mint #B4D7CD headers, steel #8EA8C3 frames and orange #F47321 accents; text and highlight darkened to pass contrast.
   const COASTAL_LIGHT_VARIABLES = `
 html.theme-8s@P {
@@ -14151,8 +14166,8 @@ html.theme-8s@P {
   --8s-ring: ${insetRing(COASTAL_LIGHT_RING, 1)};
   --8s-ring-hero: ${insetRing(COASTAL_LIGHT_RING, 2)};
   --8s-ring-out: ${outerRing(COASTAL_LIGHT_RING)};
-  --8s-ring-thin: ${insetRing([0, 2, 4, 6].map(i => COASTAL_LIGHT_RING[i]), 1)};
-  --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => COASTAL_LIGHT_RING[i]))};
+  --8s-ring-thin: ${insetRing([0, 2, 5, 7].map(i => COASTAL_LIGHT_RING[i]), 1)};
+  --8s-ring-thin-out: ${outerRing([0, 2, 5, 7].map(i => COASTAL_LIGHT_RING[i]))};
 }
 `;
   const COASTAL_LIGHT_RULES = `
@@ -14187,7 +14202,7 @@ html.theme-8s@P {
   --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => COASTAL_DARK_RING[i]))};
 }
 `;
-  const DARK_LIGHT_RING = ['#C2B18E', '#BCAA84', '#B6A27A', '#B09B70', '#AA9466', '#A48C5C', '#9A8357', '#8F7A51'];
+  const DARK_LIGHT_RING = fadeToPanel('#8F7A51', '#F7F5F0');
   // Dark (light), generated from hue 40 and accent hue 38.
   const DARK_LIGHT_VARIABLES = `
 html.theme-8s@P {
@@ -14204,8 +14219,8 @@ html.theme-8s@P {
   --8s-ring: ${insetRing(DARK_LIGHT_RING, 1)};
   --8s-ring-hero: ${insetRing(DARK_LIGHT_RING, 2)};
   --8s-ring-out: ${outerRing(DARK_LIGHT_RING)};
-  --8s-ring-thin: ${insetRing([0, 2, 4, 6].map(i => DARK_LIGHT_RING[i]), 1)};
-  --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => DARK_LIGHT_RING[i]))};
+  --8s-ring-thin: ${insetRing([0, 2, 5, 7].map(i => DARK_LIGHT_RING[i]), 1)};
+  --8s-ring-thin-out: ${outerRing([0, 2, 5, 7].map(i => DARK_LIGHT_RING[i]))};
 }
 `;
   const DARK_LIGHT_RULES = `
@@ -14240,7 +14255,7 @@ html.theme-8s@P {
   --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => MATINEE_RING[i]))};
 }
 `;
-  const MATINEE_LIGHT_RING = ['#C28E98', '#BC848F', '#B67A86', '#B0707D', '#AA6674', '#A45C6B', '#9A5764', '#8F515D'];
+  const MATINEE_LIGHT_RING = fadeToPanel('#8F515D', '#FAEDF0');
   // Matinee (light), generated from hue 348 and accent hue 40.
   const MATINEE_LIGHT_VARIABLES = `
 html.theme-8s@P {
@@ -14257,8 +14272,8 @@ html.theme-8s@P {
   --8s-ring: ${insetRing(MATINEE_LIGHT_RING, 1)};
   --8s-ring-hero: ${insetRing(MATINEE_LIGHT_RING, 2)};
   --8s-ring-out: ${outerRing(MATINEE_LIGHT_RING)};
-  --8s-ring-thin: ${insetRing([0, 2, 4, 6].map(i => MATINEE_LIGHT_RING[i]), 1)};
-  --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => MATINEE_LIGHT_RING[i]))};
+  --8s-ring-thin: ${insetRing([0, 2, 5, 7].map(i => MATINEE_LIGHT_RING[i]), 1)};
+  --8s-ring-thin-out: ${outerRing([0, 2, 5, 7].map(i => MATINEE_LIGHT_RING[i]))};
 }
 `;
   const MATINEE_LIGHT_RULES = `
@@ -14293,7 +14308,7 @@ html.theme-8s@P {
   --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => LICHEN_RING[i]))};
 }
 `;
-  const LICHEN_LIGHT_RING = ['#8EC29D', '#84BC94', '#7AB68B', '#70B083', '#66AA7A', '#5CA471', '#579A6A', '#518F63'];
+  const LICHEN_LIGHT_RING = fadeToPanel('#518F63', '#F0F7F2');
   // Lichen (light), generated from hue 137 and accent hue 39.
   const LICHEN_LIGHT_VARIABLES = `
 html.theme-8s@P {
@@ -14310,8 +14325,8 @@ html.theme-8s@P {
   --8s-ring: ${insetRing(LICHEN_LIGHT_RING, 1)};
   --8s-ring-hero: ${insetRing(LICHEN_LIGHT_RING, 2)};
   --8s-ring-out: ${outerRing(LICHEN_LIGHT_RING)};
-  --8s-ring-thin: ${insetRing([0, 2, 4, 6].map(i => LICHEN_LIGHT_RING[i]), 1)};
-  --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => LICHEN_LIGHT_RING[i]))};
+  --8s-ring-thin: ${insetRing([0, 2, 5, 7].map(i => LICHEN_LIGHT_RING[i]), 1)};
+  --8s-ring-thin-out: ${outerRing([0, 2, 5, 7].map(i => LICHEN_LIGHT_RING[i]))};
 }
 `;
   const LICHEN_LIGHT_RULES = `
@@ -14346,7 +14361,7 @@ html.theme-8s@P {
   --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => DRIFTWOOD_RING[i]))};
 }
 `;
-  const DRIFTWOOD_LIGHT_RING = ['#C2A68E', '#BC9E84', '#B6967A', '#B08E70', '#AA8566', '#A47D5C', '#9A7557', '#8F6E51'];
+  const DRIFTWOOD_LIGHT_RING = fadeToPanel('#8F6E51', '#F7F3F0');
   // Driftwood (light), generated from hue 28 and accent hue 200.
   const DRIFTWOOD_LIGHT_VARIABLES = `
 html.theme-8s@P {
@@ -14363,13 +14378,13 @@ html.theme-8s@P {
   --8s-ring: ${insetRing(DRIFTWOOD_LIGHT_RING, 1)};
   --8s-ring-hero: ${insetRing(DRIFTWOOD_LIGHT_RING, 2)};
   --8s-ring-out: ${outerRing(DRIFTWOOD_LIGHT_RING)};
-  --8s-ring-thin: ${insetRing([0, 2, 4, 6].map(i => DRIFTWOOD_LIGHT_RING[i]), 1)};
-  --8s-ring-thin-out: ${outerRing([0, 2, 4, 6].map(i => DRIFTWOOD_LIGHT_RING[i]))};
+  --8s-ring-thin: ${insetRing([0, 2, 5, 7].map(i => DRIFTWOOD_LIGHT_RING[i]), 1)};
+  --8s-ring-thin-out: ${outerRing([0, 2, 5, 7].map(i => DRIFTWOOD_LIGHT_RING[i]))};
 }
 `;
   const DRIFTWOOD_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-menu, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
-html.theme-8s@P :is(.delve-menu, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-menu, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
+html.theme-8s@P :is(.delve-menu, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P body .grid-row.active .grid-program.current .grid-program-title { color: var(--text); }
@@ -14390,7 +14405,7 @@ html.theme-8s@P .reaction-btn-inline svg { filter: drop-shadow(1px 0 0 var(--tex
     },
     pink: {
       hue: 328, satScale: 1, satMin: 0.9, lightScale: 1.15, keepLight: true, purpleTo: 340, warm: true, exact: {},
-      variables: '', paper: '#FBF0F6', paperText: '#2A0F1C', photoFilter: 'hue-rotate(110deg)',
+      variables: PINK_VARIABLES, paper: '#FBF0F6', paperText: '#2A0F1C', photoFilter: 'hue-rotate(110deg)',
     },
     dark: {
       hue: 220, satScale: 0.1, satMin: 0.02, lightScale: 0.85, purpleTo: 340, warm: true,
@@ -14573,12 +14588,25 @@ html.theme-8s@P .reaction-btn-inline svg { filter: drop-shadow(1px 0 0 var(--tex
       const rgb = mapped[index] || PALETTE_SOURCE_COLORS[index];
       return alpha === undefined ? paletteHex(rgb) : `rgba(${rgb.join(',')},${alpha})`;
     });
-    // Hand rules: the offer panel's paper, text and photo, the marathon cell, and Delve's own yellow touches.
+    // Hand rules: the offer panel's paper, text and photo, the small player docked over a scrolled guide, the music strip, the profile page, the marathon cell, and Delve's own yellow touches.
     const current = mappedColor('128,128,255'), accent = mappedColor('255,255,0');
     let extra = `
 html.theme-8s@P .hp-newspaper-ad::before { background: ${config.paper} !important; }
 html.theme-8s@P .hp-ad-header, html.theme-8s@P .hp-ad-nb, html.theme-8s@P .hp-ad-line { color: ${config.paperText} !important; }
 html.theme-8s@P .hp-ad-image { filter: ${config.photoFilter}; }
+html.theme-8s@P body .wd-info { color: var(--text); }
+html.theme-8s@P body .wd-ch b { color: var(--text-mid); }
+html.theme-8s@P body :is(.wd-name, .wd-title, .wd-next strong, .wd-next time) { color: var(--8s-yellow); }
+html.theme-8s@P body .wd-next { border-color: var(--border-color); }
+html.theme-8s@P body .wd-bar i { background: var(--8s-deep); border-color: var(--border-color); }
+html.theme-8s@P body .wd-bar u { background: var(--8s-fill); }
+html.theme-8s@P body .audio-overlay-now-playing { box-shadow: inset 0 0 0 1px var(--border-color); }
+html.theme-8s@P body .audio-overlay-np-link { border-color: var(--border-color); }
+html.theme-8s@P body :is(.profile-box, .profile-row-name, .profile-picker-input) { color: var(--text); }
+html.theme-8s@P body .profile-row { background: var(--8s-deep); border-color: var(--border-color); }
+html.theme-8s@P body :is(.profile-picker-input, .profile-picker-list) { background: var(--bg-deep); border-color: var(--border-color); }
+html.theme-8s@P body .profile-fav { background: var(--bg-deep); }
+html.theme-8s@P body :is(.profile-picker-opt--lit, .profile-fav--on) { background: color-mix(in srgb, var(--border-color) 25%, var(--8s-deep)); }
 `;
     if (current) extra += `html.theme-8s@P .grid-program.marathon.marathon--block.current { background-color: rgba(${current.join(', ')}, .16) !important; }\n`;
     if (accent) {
@@ -14766,8 +14794,8 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   const FLAT = color => `linear-gradient(${color}, ${color})`;
   const MINIMAL_BUTTONS = `:is(.bbtn, .header-nav-item, .guide-ctrl-btn, .player-ch-btn, .player-mute-btn, .player-fullscreen-btn, .comment-btn, .popup-toggle-btn, .react-toggle,
   .keys-more-btn, .stage-visit-channel-btn, .reaction-btn-inline, .cog-key, .grid-later-key, .gs-guide-key, .page-menu-item, .cc-panel-key, .report-menu-row, .desc-toggle-arrow)`;
-  const MINIMAL_MAIN_BUTTONS = `:is(.bbtn-gold, .view-switch-key--on, .dvr-pause-btn, .player-spelunk-btn, .popup-toggle-btn--on, .react-toggle--open, .keys-more-btn--open, .header-nav-item.active,
-  .page-menu--open > .page-menu-key, .page-menu-item--here, .skin-switch-opt--on, .tuning-slate-retune, .comment-input-submit, .hp-tunein-btn, .hp-ad-btn, .cast-remote-ch--on, .stage-sound-prompt, .cv-watch)`;
+  const MINIMAL_MAIN_BUTTONS = `:is(.bbtn-gold, .view-switch-key--on, .sched-key--lit, .dvr-pause-btn, .player-spelunk-btn, .popup-toggle-btn--on, .react-toggle--open, .keys-more-btn--open, .header-nav-item.active,
+  .page-menu--open > .page-menu-key, .page-menu-item--here, .skin-switch-opt--on, .tuning-slate-retune, .scard-remind--on, .comment-input-submit, .hp-tunein-btn, .hp-ad-btn, .cast-remote-ch--on, .stage-sound-prompt, .cv-watch)`;
   const MINIMAL_CSS = `
 @S {
   --8s-big-f: ${MINIMAL_SANS}; --8s-label-f: ${MINIMAL_SANS}; --8s-name-f: ${MINIMAL_SANS}; --8s-nav-f: ${MINIMAL_SANS}; --8s-num-f: ${MINIMAL_SANS};
@@ -14794,6 +14822,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
 @M ${MINIMAL_BUTTONS} { background: var(--skin-tint); color: var(--skin-text); border-color: transparent; background-clip: border-box; box-shadow: none; font-weight: 600 !important; }
 @M ${MINIMAL_BUTTONS}:hover { background: color-mix(in srgb, var(--skin-tint) 88%, var(--skin-text)); color: var(--skin-text); }
 @M ${MINIMAL_MAIN_BUTTONS}${MINIMAL_MAIN_BUTTONS} { background: var(--8s-yellow); color: var(--bg-deep); border-color: transparent; box-shadow: none; font-weight: 600 !important; }
+@M ${MINIMAL_MAIN_BUTTONS}${MINIMAL_MAIN_BUTTONS} .key-word { color: inherit; }
 @M ${MINIMAL_MAIN_BUTTONS}${MINIMAL_MAIN_BUTTONS}:hover { background: color-mix(in srgb, var(--8s-yellow) 88%, var(--skin-text)); color: var(--bg-deep); }
 @M ${MINIMAL_BUTTONS} * { font-weight: inherit !important; }
 @M ${MINIMAL_BUTTONS} svg { filter: none; }
@@ -14880,6 +14909,8 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
 @M .vcr-bar .comment-seek-tick { width: 2px; background: var(--skin-panel); opacity: 1; }
 @M .vcr-bar .reaction-heat { height: 4px; margin-top: 3px; border: 0; background: color-mix(in srgb, var(--skin-track) 55%, var(--skin-panel)); }
 
+/* Profile page: a row lies on the page background, so its plain buttons stand out. */
+@M body .profile-row { background: var(--bg-deep); }
 /* Channel view: the panel's cards and schedule rows lie on the page background. */
 @M:not([data-delve-layout]) .app--channel .screen-row--channel { padding-top: 16px; }
 @M:not([data-delve-layout]) .app--channel .stage--watch { padding-top: 0; }
