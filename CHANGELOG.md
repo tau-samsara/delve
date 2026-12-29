@@ -4,6 +4,16 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.68] - 2026-12-29
+
+### Added
+
+- Scroll-down video size, on the Delve menu's Layout page: Default, Medium or Large. It sets how small the video gets when you scroll down in Watch, in the Default and Wide views.
+
+### Changed
+
+- With Video side on Right, the small video shown when you scroll down in Watch is on the right too.
+
 ## [1.0.67] - 2026-12-29
 
 ### Added

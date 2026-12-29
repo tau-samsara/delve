@@ -289,6 +289,8 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     layout: () => [
       menuSection('View type', cards('layout', 'View type', LAYOUTS.map(layout => [layout, LAYOUT_NAMES[layout]]), layoutPlan), choiceNote('layout')),
       menuSection('Video side', segmented('splitSide', 'Video side', SIDES.map(side => [side, SIDE_NAMES[side]]))),
+      menuSection('Scroll-down video size', segmented('scrollDownVideoSize', 'Scroll-down video size', scrollDownVideoSizes().map(({ key, name }) => [key, name])),
+        el('p', 'delve-menu-note', 'The size the video shrinks to when you scroll down in Watch, in Default and Wide.')),
     ],
     theme: () => [
       menuSection('Palette', cards('palette', 'Palette', PALETTES, swatch)),

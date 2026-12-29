@@ -151,6 +151,7 @@
   const guideBreaks = startGuideBreaks();
   const guideMarathons = startGuideMarathons();
   const guidePlayHead = startGuidePlayHead();
+  const scrollDownVideo = startScrollDownVideo();
   startEmptyCellClickGuard();
   const tvLink = startTvLink();
   let pending = false;
@@ -175,6 +176,7 @@
       guideBreaks.ensure();
       guideMarathons.ensure();
       guidePlayHead.ensure();
+      scrollDownVideo.ensure();
       tvLink.ensure();
       ensureGuide();
       ensureHiddenChannelGuard();
@@ -200,5 +202,6 @@
   setInterval(ensureClock24, 1000);
   startPlaybackLock();
   applyMaxReactions = startMaxReactions(() => settings.maxReactions).apply;
+  applyScrollDownVideo = scrollDownVideo.apply;
   ensureButtons();
   updateCheck.start();

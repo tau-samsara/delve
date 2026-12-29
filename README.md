@@ -80,7 +80,11 @@ Changes how the guide page is arranged. Pick one on the menu's Layout page:
 | **Split** | Video and info on one half of the screen, the guide on the other half. Needs a window at least 1400 px wide; on narrower windows it falls back to Wide. |
 | **Adaptive** | Picks for you based on window width: Default when narrow, Wide in the middle, Split on very wide screens. |
 
-**Video side** (Left / Right) chooses which half the video takes in Split, and in Default and Wide it puts the video column on that side too.
+**Video side** (Left / Right) chooses which half the video takes in Split, and in Default and Wide it puts the video column on that side too. When you scroll down in watch mode, the small video at the top is on that side as well.
+
+**Scroll-down video size** (Default / Medium / Large) sets how small the video gets when you scroll down in watch mode, in Default and Wide. Default is the site's own size; Medium is about a third larger and Large about two thirds larger, and the bar around the video grows with it. Narrow windows can limit it.
+
+This and the small video's side need the site's default look and a window wider than 768 px.
 
 ![Split view with the video on the left](images/split.png)
 
@@ -408,7 +412,7 @@ About once an hour Delve reads the version number of the published script on Git
 
 ## Your settings
 
-Everything is saved by your userscript extension, in your browser, and kept between visits: view type, video side, skin, palette, mode, the menu page you used last, the favorites-only toggle, hidden channels, sort, volume, mute, the audio settings (boost, leveling, its target and Auto-hold, Bumps match tape, night mode, hiss reduction, hum filter, equalizer, Mono and its choice, stereo width, pseudo-stereo, sync), the picture settings, the watermark settings, the Tube settings, the auto spelunk interval and its All channels / Favorites choice, the Cable box's settings and keys, Show Mouse in TV mode, and the feature switches. Your saved tapes, the stack and the Cable box's list of video heights are stored separately. None of it is sent anywhere. Favorites are the site's own list (see [Favorites](#favorites)), so the site keeps them, and **Reset all settings** leaves them alone. The Cable box's settings and keys, its other favorite lists, reminders and saved searches are saved with Delve's settings, so the reset deletes them.
+Everything is saved by your userscript extension, in your browser, and kept between visits: view type, video side, scroll-down video size, skin, palette, mode, the menu page you used last, the favorites-only toggle, hidden channels, sort, volume, mute, the audio settings (boost, leveling, its target and Auto-hold, Bumps match tape, night mode, hiss reduction, hum filter, equalizer, Mono and its choice, stereo width, pseudo-stereo, sync), the picture settings, the watermark settings, the Tube settings, the auto spelunk interval and its All channels / Favorites choice, the Cable box's settings and keys, Show Mouse in TV mode, and the feature switches. Your saved tapes, the stack and the Cable box's list of video heights are stored separately. None of it is sent anywhere. Favorites are the site's own list (see [Favorites](#favorites)), so the site keeps them, and **Reset all settings** leaves them alone. The Cable box's settings and keys, its other favorite lists, reminders and saved searches are saved with Delve's settings, so the reset deletes them.
 
 ## Troubleshooting
 

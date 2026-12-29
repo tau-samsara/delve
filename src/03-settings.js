@@ -13,6 +13,7 @@
   const DEFAULTS = {
     layout: 'default',   // guide arrangement
     splitSide: 'left',   // side the video takes in every layout
+    scrollDownVideoSize: 'default',   // the watch page's small video while scrolled down, a scrollDownVideoSizes() key
     palette: 'site',     // color palette, PALETTES
     skin: 'classic',     // look of the elements, SKINS
     mode: 'auto',        // light or dark variant of the palette, MODES
@@ -309,6 +310,7 @@
       if (parsed && typeof parsed === 'object') {
         if (LAYOUTS.indexOf(parsed.layout) !== -1) out.layout = parsed.layout;
         if (SIDES.indexOf(parsed.splitSide) !== -1) out.splitSide = parsed.splitSide;
+        if (scrollDownVideoSizes().some(({ key }) => key === parsed.scrollDownVideoSize)) out.scrollDownVideoSize = parsed.scrollDownVideoSize;
         if (parsed.palette === 'gruvbox') parsed.palette = 'driftwood';   // Driftwood was first called Gruvbox
         if (PALETTES.some(([key]) => key === parsed.palette)) out.palette = parsed.palette;
         else if (parsed.tealOn === true) out.palette = 'teal';   // 'tealOn' was the first form of the Teal palette
@@ -465,6 +467,7 @@
   let settings = load();
   let applyPlaybackLock = () => {};   // set by startPlaybackLock()
   let applyMaxReactions = () => {};   // set in 62-start.js
+  let applyScrollDownVideo = () => {};   // set in 62-start.js
   function setSettings(patch) {
     // Picture tweaks and Tube cannot both be on: the one switched on turns the other off
     if (patch.crtOn) patch = Object.assign({}, patch, { pictureOn: false });
@@ -480,5 +483,6 @@
     applySkin();
     applyPlaybackLock();
     applyMaxReactions();
+    applyScrollDownVideo();
     syncMenu();
   }
