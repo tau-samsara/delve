@@ -77,20 +77,23 @@
 @M .tv-grid :is(.grid-channel-name, .grid-channel-name-text) { height: 17px; color: var(--8s-yellow); font-size: 13px; line-height: 17px; }
 @M .tv-grid .grid-channel-name-text { font-weight: 600 !important; }
 @M .tv-grid :is(.grid-channel-tags, .grid-channel-tags *, .grid-time-viewers) { color: var(--text-mid); font-size: 12px; line-height: 16px; }
-@media (min-width: 769px) {   /* the longest channel name fits its line at 8.65% of the line's width; Delve's buttons in the cell make it narrower */
+@media (min-width: 769px) {
   @M .tv-grid.tv-grid--tiles .grid-channel-info { gap: 8px; padding: 0 4px; }
   @M .tv-grid .grid-channel-num { font-size: 22px; line-height: 28px; }
   @M .tv-grid .grid-channel-logomark { width: 44px; height: 44px; }
   @M .tv-grid .grid-channel-name-wrap { flex: 1 1 0; container-type: inline-size; }
-  @M .tv-grid :is(.grid-channel-name, .grid-channel-name-text) { height: 22px; font-size: clamp(13px, 8.65cqi, 17px); display: block; overflow: hidden; line-height: 22px; white-space: nowrap; text-overflow: ellipsis; }
-  @M .tv-grid .grid-channel-name.overflows .grid-channel-name-text { animation: none; }   /* the site scrolls names that were too long for its own column */
+  @M .tv-grid :is(.grid-channel-name, .grid-channel-name-text) { height: 22px; font-size: 17px; display: block; overflow: hidden; line-height: 22px; white-space: nowrap; text-overflow: ellipsis; }
 }
 @media (min-width: 1101px) {   /* a wider channel column than the site's 300px, for names that can be read from a distance */
   @M .tv-grid.tv-grid--tiles :is(.grid-row, .grid-time-header) { grid-template-columns: 360px 1fr; }
   @M .tv-grid .grid-channel-num { font-size: 26px; line-height: 32px; }
   @M .tv-grid .grid-channel-logomark { width: 52px; height: 52px; }
-  @M .tv-grid :is(.grid-channel-name, .grid-channel-name-text) { height: 26px; font-size: clamp(13px, 8.65cqi, 20px); line-height: 26px; }
+  @M .tv-grid :is(.grid-channel-name, .grid-channel-name-text) { height: 26px; font-size: 20px; line-height: 26px; }
 }
+@media (min-width: 769px) and (prefers-reduced-motion: no-preference) {   /* a name longer than its line pans to its end and back; one that fits moves 0px */
+  @M .tv-grid .grid-channel-name .grid-channel-name-text { display: inline-block; width: max-content; overflow: visible; animation: delve-name-pan 8s ease-in-out infinite; }
+}
+@keyframes delve-name-pan { 0%, 20% { transform: none; } 50%, 70% { transform: translateX(min(0px, 100cqi - 100%)); } 100% { transform: none; } }
 @M .tv-grid.tv-grid--tiles .grid-program { display: flex; flex-direction: column; justify-content: center; padding: 0 9px; }
 @M .tv-grid.tv-grid--tiles .grid-program .grid-program-cut { display: none; }   /* the arrow on programs that started earlier */
 @M .tv-grid.tv-grid--tiles .grid-program.current { background: var(--skin-tint) padding-box !important; }   /* !important: the palettes' marathon rule has it */
