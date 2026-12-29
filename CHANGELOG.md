@@ -4,6 +4,16 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.58] - 2026-12-29
+
+### Changed
+
+- Minimalist skin: programs in the guide that started earlier no longer show an arrow before the title.
+
+### Fixed
+
+- Minimalist skin: the site's Big guide setting no longer enlarges the buttons and years in the Tapes tab, which made them overflow.
+
 ## [1.0.57] - 2026-12-29
 
 ### Changed

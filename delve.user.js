@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.57
+// @version      1.0.58
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -14847,6 +14847,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
 @media (min-width: 769px) { @M .tv-grid.tv-grid--tiles .grid-row { height: 71px; min-height: 71px; } }   /* two title lines and the details; on phones they fit the site's 54px */
 @M .tv-grid :is(.delve-bar, .delve-modebar) { padding-left: 1px; padding-right: 1px; }   /* in line with the cells */
 @M .tv-grid :is(.delve-bar, .delve-modebar, .guide-card .scard-acts) { --8s-text-s: 13px; --8s-text-lh: 24px; --8s-text-ls: 0; }   /* button text, which the site's Big guide setting doubles */
+@M .tv-grid .delve-tapes-view { --8s-text-s: 13px; --8s-text-lh: 24px; --8s-text-ls: 0; --8s-label-s: 12px; --8s-label-lh: 16px; --8s-label-ls: 0; }   /* the same for the tape rows and their years */
 @M .tv-grid.tv-grid--tiles .grid-time-header, @M .tv-grid .grid-time-header > *, @M .tv-grid .grid-axis-track { height: 32px; box-sizing: border-box; }
 @M .tv-grid .grid-time-label-cell { align-items: center; padding: 0 12px 0 3px; }
 @M .tv-grid .grid-later-keys { align-items: center; gap: 2px; height: 24px; }
@@ -14877,6 +14878,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   @M .tv-grid :is(.grid-channel-name, .grid-channel-name-text) { height: 26px; font-size: clamp(13px, 8.65cqi, 20px); line-height: 26px; }
 }
 @M .tv-grid.tv-grid--tiles .grid-program { display: flex; flex-direction: column; justify-content: center; padding: 0 9px; }
+@M .tv-grid.tv-grid--tiles .grid-program .grid-program-cut { display: none; }   /* the arrow on programs that started earlier */
 @M .tv-grid.tv-grid--tiles .grid-program.current { background: var(--skin-tint) padding-box !important; }   /* !important: the palettes' marathon rule has it */
 @M .tv-grid.tv-grid--tiles .grid-row .grid-program:not(.current):hover { background: color-mix(in srgb, var(--skin-panel), var(--skin-tint)) padding-box; }
 @M .tv-grid.tv-grid--tiles .grid-program .grid-program-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--text-mid); font-size: 13px; line-height: 17px; white-space: normal; text-overflow: ellipsis; font-weight: 500 !important; }
