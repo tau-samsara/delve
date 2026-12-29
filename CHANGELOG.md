@@ -4,193 +4,44 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
-## [1.0.68] - 2026-12-29
-
-### Added
-
-- Scroll-down video size, on the Delve menu's Layout page: Default, Medium or Large. It sets how small the video gets when you scroll down in Watch, in the Default and Wide views.
-
-### Changed
-
-- With Video side on Right, the small video shown when you scroll down in Watch is on the right too.
-
-## [1.0.67] - 2026-12-29
-
-### Added
-
-- Show play head, on the Delve menu's Guide page, off by default. A thin red line marks the current time down the whole guide, behind the programs' titles.
-
-## [1.0.66] - 2026-12-29
+## [1.0.47 to 1.0.68] - 2026-12-29
 
 ### Added
 
 - Group marathons, on the Delve menu's Guide page, with three choices. On, the default, keeps the site's marathon blocks; Container shows the marathon's name over a line where each program starts; Off gives every program its own cell.
-- With Container or Off, clicking a marathon's program that has not started opens a card for that program. With Program information on, so does clicking one that is playing or already aired.
-
-## [1.0.65] - 2026-12-29
-
-### Added
-
+- With Group marathons on Container or Off, clicking a marathon's program that has not started opens a card for that program. With Program information on, so does clicking one that is playing or already aired.
 - Show breaks, on the Delve menu's Guide page, off by default. The break between two programs in the guide is marked with a pale strip as wide as the break is long.
 - Show previously aired program, on the Delve menu's Guide page, on by default. When off, a program in the guide that already ended is an empty cell.
-
-## [1.0.64] - 2026-12-29
-
-### Added
-
+- Show play head, on the Delve menu's Guide page, off by default. A thin red line marks the current time down the whole guide, behind the programs' titles.
+- Watcher count, on the Delve menu's Guide page, off by default. The total number of people watching moves from the guide to the top bar, left of the clock, and is shown in full instead of shortened. On phones and in narrow windows it stays in the guide.
+- Scroll-down video size, on the Delve menu's Layout page: Default, Medium or Large. It sets how small the video gets when you scroll down in Watch, in the Default and Wide views.
 - Show Mouse, a row in the menu of the site's TV mode, off by default. When on, the mouse pointer shows while it moves and hides after 3 seconds without movement.
-
-## [1.0.63] - 2026-12-29
-
-### Added
-
 - The site's Pages menu (☰) has a TV link that opens the site's TV mode.
-
-## [1.0.62] - 2026-12-29
-
-### Changed
-
-- The site no longer scrolls while the Delve menu is open.
-- Text in everything Delve adds, the Cable box included, can no longer be selected. Text fields still can.
-
-## [1.0.61] - 2026-12-29
-
-### Fixed
-
-- Program information: clicking a program in the guide that already aired opens its card instead of tuning the channel.
-
-## [1.0.60] - 2026-12-29
-
-### Changed
-
-- Minimalist skin: a channel name too long for its cell in the guide pans left and right. Windows 768 pixels wide or less still wrap it.
-
-### Fixed
-
-- Minimalist skin: channel names in the guide keep the same size whichever Delve features add buttons beside them.
-
-## [1.0.59] - 2026-12-29
-
-### Fixed
-
-- Tapes tab on phones: a tape's title has its own line above the buttons and the due time, so it is no longer cut to a few letters.
-
-## [1.0.58] - 2026-12-29
-
-### Changed
-
-- Minimalist skin: programs in the guide that started earlier no longer show an arrow before the title.
-
-### Fixed
-
-- Minimalist skin: the site's Big guide setting no longer enlarges the buttons and years in the Tapes tab, which made them overflow.
-
-## [1.0.57] - 2026-12-29
-
-### Changed
-
-- Minimalist skin: the text of the program card in the guide is larger in windows over 1100 pixels.
-
-### Fixed
-
-- Minimalist skin: the site's Big guide setting no longer enlarges the text of the Guide and Tapes tabs, the guide toolbar and the program card's buttons.
-
-## [1.0.56] - 2026-12-29
-
-### Fixed
-
-- Default and Wide layouts: in watch mode, the Guide and Tapes tabs, the guide toolbar and the time row stay visible below the small player when the page is scrolled.
-
-## [1.0.55] - 2026-12-29
-
-### Changed
-
-- Minimalist skin: guide rows are taller, and program titles are larger and take up to two lines.
-- Minimalist skin: channel names, numbers and icons in the guide are larger, and names stay on one line. The channel column is wider in windows over 1100 pixels.
-- Minimalist skin: the guide shows the channel icons again.
-- Minimalist skin: program cells have the same small gap between them as channel cells.
-
-### Fixed
-
-- Split layout: the guide scrolls in watch mode.
-- Split layout: the guide's time row stays at the top in watch mode.
-
-## [1.0.54] - 2026-12-29
-
-### Changed
-
-- Light palettes: panel frames now go from a dark outer edge to the panel's own color.
-- The small player at the top of a scrolled guide and the profile page use the palette's colors.
-- Pink palette (dark): plain buttons are a deeper pink, so their white text is easier to read.
-
-### Fixed
-
-- Light palettes: unreadable text on the Schedules page (search results, grid and program details), on each channel's schedule page, in the small player at the top of a scrolled guide and in the music strip under the video.
-- Minimalist skin: selected buttons on the Schedules pages are readable in light palettes.
-
-## [1.0.53] - 2026-12-29
-
-### Changed
-
-- Minimalist skin redesigned to be easier to read: larger type, flat square panels with gaps between them, and no frames.
-- Minimalist skin: the main button and the selected choice are filled with the accent color, and other buttons are tinted.
-- Minimalist skin: in the guide, every channel, time and program is a separate cell. Titles stay on one line (two on phones), and what is on now is tinted with a bold title.
-- Minimalist skin: the player's popups, the Delve menu, What's new, the program list and the small player at the top of a scrolled guide match the new look.
-
-## [1.0.52] - 2026-12-29
-
-### Added
-
-- Watcher count (Guide switch, off by default): the total number of people watching moves from the guide to the top bar, left of the clock, and is shown in full instead of shortened. On phones and in narrow windows it stays in the guide.
-
-## [1.0.51] - 2026-12-29
-
-### Added
-
-- Delve menu: the About page has a link to Delve on GitHub and a notice that Delve is not affiliated with Spelunkr.
-- Delve menu: every feature has a short explanation, and Guide and Player show how many of their features are on.
-
-### Changed
-
-- The Delve menu is a window in the middle of the screen, with its pages listed on the left: Layout, Theme, Guide, Player and About. On phones it fills the screen.
-- Delve menu: the page behind it is not dimmed, so theme and layout changes show at once.
-- Delve menu: it opens on the page you used last.
-- Delve menu: view types are shown as small drawings, and palettes with their colors.
-- What's new opens inside the Delve menu's window, with the versions in a list and one version's changes shown at a time.
-
-## [1.0.50] - 2026-12-29
-
-### Added
-
 - Program list: < and > buttons show the previous or next channel's programs, in the guide's order, without going back to the guide or tuning.
 - Program list: a REMOVED button lists the programs that the channel's previous line-up had and the current one does not.
-- Program list: the version of the channel's line-up and the day it went live are shown under the number of programs.
+- Program list: the number of programs, their total run time, the version of the channel's line-up and the day it went live are shown.
+- Delve menu: the About page has a link to Delve on GitHub and a notice that Delve is not affiliated with Spelunkr.
+- Delve menu: every feature has a short explanation, and Guide and Player show how many of their features are on.
+- Cable box: a User Guide button in the quick menu and the Main Menu opens the Cable Box User Guide (PDF) in a new tab. The guide shows the button and has new pictures of both menus.
 
 ### Changed
 
-- Program list: on phones, the title and the ALL, NEW and REMOVED buttons each have their own line.
-
-## [1.0.49] - 2026-12-29
-
-### Added
-
-- Cable box: a User Guide button in the quick menu and the Main Menu opens the Cable Box User Guide (PDF) in a new tab.
-
-### Changed
-
-- Program list: the total run time reads in hours and minutes with a label, as "Run Time: 2h 17m".
-- The Cable Box User Guide shows the new button and has new pictures of both menus.
-
-## [1.0.48] - 2026-12-29
-
-### Added
-
-- Program list: the total run time of the listed programs, in hours and minutes, is shown beside the number of programs.
-
-### Changed
-
+- The Delve menu is a window in the middle of the screen, with its pages listed on the left: Layout, Theme, Guide, Player and About. On phones it fills the screen. It opens on the page you used last.
+- Delve menu: the page behind it is not dimmed, so theme and layout changes show at once, and it does not scroll while the menu is open.
+- Delve menu: view types are shown as small drawings, and palettes with their colors.
+- What's new opens inside the Delve menu's window, with the versions in a list and one version's changes shown at a time.
+- Minimalist skin redesigned to be easier to read: larger type, flat square panels with gaps between them, and no frames. The main button and the selected choice are filled with the accent color, and other buttons are tinted.
+- Minimalist skin: in the guide, every channel, time and program is a separate cell in a taller row. Program titles take up to two lines, what is on now is tinted with a bold title, and programs that started earlier have no arrow.
+- Minimalist skin: channel names, numbers and icons in the guide are larger. A name too long for its cell pans left and right, or wraps in windows 768 pixels wide or less.
+- Minimalist skin: the player's popups, the Delve menu, What's new, the program list and the small player at the top of a scrolled guide match the new look.
+- Light palettes: panel frames go from a dark outer edge to the panel's own color.
+- The small player at the top of a scrolled guide and the profile page use the palette's colors.
+- Pink palette (dark): plain buttons are a deeper pink, so their white text is easier to read.
 - Program list: every channel in the guide has a list button to the right of its name that opens its programs without tuning to it.
 - Program list: the window is as wide as the guide, with the programs on the left and the selected program's details on the right. On phones a program's details open under it.
+- With Video side on Right, the small video shown when you scroll down in Watch is on the right too.
+- Tube: the popup has the same layout as the Audio tweaks popup, with larger buttons and each slider under its name and value. The Presets, Basic and Advanced buttons stay at the top while it scrolls.
+- Text in everything Delve adds, the Cable box included, can no longer be selected. Text fields still can.
 
 ### Removed
 
@@ -198,19 +49,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Program information: clicking a program in the guide that already aired opens its card instead of tuning the channel.
+- Default and Wide layouts: in watch mode, the Guide and Tapes tabs, the guide toolbar and the time row stay visible below the small player when the page is scrolled.
+- Split layout: in watch mode the guide scrolls, and its time row stays at the top.
+- Light palettes: unreadable text on the Schedules page (search results, grid and program details), on each channel's schedule page, in the small player at the top of a scrolled guide and in the music strip under the video.
+- Minimalist skin: selected buttons on the Schedules pages are readable in light palettes.
+- Minimalist skin: channel names in the guide keep the same size whichever Delve features add buttons beside them.
+- Minimalist skin: the site's Big guide setting no longer enlarges the Guide and Tapes tabs, the guide toolbar, the program card's buttons, or the buttons and years in the Tapes tab.
+- Tapes tab on phones: a tape's title has its own line above the buttons and the due time, so it is no longer cut to a few letters.
 - On phones, the Favorites star and the Hide channels button no longer push the channel's number, icon and name out of place in the guide.
-
-## [1.0.47] - 2026-12-29
-
-### Changed
-
-- Tube: the popup has the same layout as the Audio tweaks popup, with larger buttons and each slider under its name and value.
-- Tube: the Presets, Basic and Advanced buttons stay at the top of the popup while it scrolls.
-
-### Fixed
-
-- Tube: the Shape and From buttons in the Reflection group no longer run past the edge of the popup.
 - On phones, the Tube, Audio tweaks, Picture tweaks, Watermark and Auto spelunk popups open in the center of the screen. They no longer run off the bottom or sit behind the guide's time row.
+- Tube: the Shape and From buttons in the Reflection group no longer run past the edge of the popup.
 
 ## [1.0.46] - 2026-12-28
 
