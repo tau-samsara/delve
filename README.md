@@ -406,7 +406,7 @@ The site's TV mode always hides the mouse pointer. Delve adds a **SHOW MOUSE** r
 
 ### Updates
 
-About once an hour Delve reads the version number of the published script on GitHub. When a newer one exists, the DELVE button (on a phone, the ☰ button) pulses with a gold glow, and the Cable box's quick menu says so. The menu's **About** page shows the installed version and a button. When an update is available it reads **Update Available** (gold) and opens the script so your userscript extension can install it; otherwise it reads **Check for Updates** and checks GitHub right away.
+About once an hour Delve reads the version number of the published script on GitHub. When a newer one exists, the DELVE button (on a phone, the ☰ button) pulses with a gold glow, and the Cable box's quick menu says so. The menu's **About** page shows the installed version and a button. When an update is available it reads **Update Available** (gold) and opens the script (in a new tab on phones and tablets) so your userscript extension can install it, and the page reloads when you come back to it; otherwise it reads **Check for Updates** and checks GitHub right away.
 
 **What's new** (beside the update button) opens in the menu's window, on the notes of the version you have installed (marked **Yours**).
 

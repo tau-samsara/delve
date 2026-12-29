@@ -249,7 +249,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     updateCheck.start();
     const quickMenu = startCableQuickMenu({
       isUpdateAvailable: updateCheck.isAvailable,
-      installUpdate: () => window.open(updateCheck.scriptUrl, '_blank', 'noopener,noreferrer'),
+      installUpdate: () => { updateCheck.reloadOnReturn(); window.open(updateCheck.scriptUrl, '_blank', 'noopener,noreferrer'); },
       openMainMenu: () => switchTo(mainMenu), openGuide: () => switchTo(guide), openWhatsNew: () => switchTo(whatsNew),
       openSearch: () => switchTo(mainMenu, { page: 'search' }),
       openFavorites: () => switchTo(mainMenu, { page: 'favoriteLists', highlight: favorites.lists().indexOf(favorites.active()) }),

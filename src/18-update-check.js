@@ -1,6 +1,7 @@
   // ---------------------------------------------------------------------------
   // Update check. About once an hour (shared across tabs) the published @version is read from GitHub. A newer one makes
-  // the DELVE button glow and the Delve menu's Update button gold; Update opens the script URL, which Tampermonkey installs.
+  // the DELVE button glow and the Delve menu's Update button gold; Update opens the script URL, which Tampermonkey installs,
+  // and the page reloads when the viewer comes back to it.
   // The Cable box shows it in its quick menu. 14-cablebox.js returns before this file runs there, so what the Cable box
   // uses stays inside the hoisted function.
   // ---------------------------------------------------------------------------
@@ -71,7 +72,19 @@
         setInterval(check, UPDATE_EVERY_MS);
       } else console.warn('[delve] GM_xmlhttpRequest or script version not available; update check unavailable');
     }
-    return { scriptUrl: SCRIPT_URL, installedVersion, latestVersion: () => updateState.latest, isAvailable, check, start };
+
+    let isReloadPlanned = false;
+    function reloadOnReturn() {
+      if (isReloadPlanned) return;
+      isReloadPlanned = true;
+      let hasLeft = false;
+      const leave = () => { hasLeft = true; };
+      const comeBack = () => { if (hasLeft) location.reload(); };
+      window.addEventListener('blur', leave);
+      window.addEventListener('focus', comeBack);
+      document.addEventListener('visibilitychange', () => (document.hidden ? leave() : comeBack()));
+    }
+    return { reloadOnReturn, scriptUrl: SCRIPT_URL, installedVersion, latestVersion: () => updateState.latest, isAvailable, check, start };
   }
 
   const updateCheck = createUpdateCheck(syncUpdate);

@@ -241,8 +241,12 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
   function updateButton() {
     const button = el('a', 'delve-update-btn bbtn bbtn-outline');
     button.href = updateCheck.scriptUrl;
+    if (cableUsedByFinger().matches) {
+      button.target = '_blank';
+      button.rel = 'noopener';
+    }
     button.addEventListener('click', e => {
-      if (updateCheck.isAvailable()) return;   // the link installs
+      if (updateCheck.isAvailable()) { updateCheck.reloadOnReturn(); return; }   // the link installs
       e.preventDefault();
       updateCheck.check(true);
     });

@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.69
+// @version      1.0.70
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2211,7 +2211,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     updateCheck.start();
     const quickMenu = startCableQuickMenu({
       isUpdateAvailable: updateCheck.isAvailable,
-      installUpdate: () => window.open(updateCheck.scriptUrl, '_blank', 'noopener,noreferrer'),
+      installUpdate: () => { updateCheck.reloadOnReturn(); window.open(updateCheck.scriptUrl, '_blank', 'noopener,noreferrer'); },
       openMainMenu: () => switchTo(mainMenu), openGuide: () => switchTo(guide), openWhatsNew: () => switchTo(whatsNew),
       openSearch: () => switchTo(mainMenu, { page: 'search' }),
       openFavorites: () => switchTo(mainMenu, { page: 'favoriteLists', highlight: favorites.lists().indexOf(favorites.active()) }),
@@ -6370,8 +6370,12 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
   function updateButton() {
     const button = el('a', 'delve-update-btn bbtn bbtn-outline');
     button.href = updateCheck.scriptUrl;
+    if (cableUsedByFinger().matches) {
+      button.target = '_blank';
+      button.rel = 'noopener';
+    }
     button.addEventListener('click', e => {
-      if (updateCheck.isAvailable()) return;   // the link installs
+      if (updateCheck.isAvailable()) { updateCheck.reloadOnReturn(); return; }   // the link installs
       e.preventDefault();
       updateCheck.check(true);
     });
@@ -6578,7 +6582,8 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
 
   // ---------------------------------------------------------------------------
   // Update check. About once an hour (shared across tabs) the published @version is read from GitHub. A newer one makes
-  // the DELVE button glow and the Delve menu's Update button gold; Update opens the script URL, which Tampermonkey installs.
+  // the DELVE button glow and the Delve menu's Update button gold; Update opens the script URL, which Tampermonkey installs,
+  // and the page reloads when the viewer comes back to it.
   // The Cable box shows it in its quick menu. 14-cablebox.js returns before this file runs there, so what the Cable box
   // uses stays inside the hoisted function.
   // ---------------------------------------------------------------------------
@@ -6649,7 +6654,19 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
         setInterval(check, UPDATE_EVERY_MS);
       } else console.warn('[delve] GM_xmlhttpRequest or script version not available; update check unavailable');
     }
-    return { scriptUrl: SCRIPT_URL, installedVersion, latestVersion: () => updateState.latest, isAvailable, check, start };
+
+    let isReloadPlanned = false;
+    function reloadOnReturn() {
+      if (isReloadPlanned) return;
+      isReloadPlanned = true;
+      let hasLeft = false;
+      const leave = () => { hasLeft = true; };
+      const comeBack = () => { if (hasLeft) location.reload(); };
+      window.addEventListener('blur', leave);
+      window.addEventListener('focus', comeBack);
+      document.addEventListener('visibilitychange', () => (document.hidden ? leave() : comeBack()));
+    }
+    return { reloadOnReturn, scriptUrl: SCRIPT_URL, installedVersion, latestVersion: () => updateState.latest, isAvailable, check, start };
   }
 
   const updateCheck = createUpdateCheck(syncUpdate);
