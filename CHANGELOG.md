@@ -4,6 +4,16 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.44] - 2026-12-28
+
+### Changed
+
+- The README's Cable box and Tube sections are split into short sections and tables.
+
+### Fixed
+
+- The README now says what Reset all settings erases in the Cable box, when the MP4Box library is downloaded, and where the Cable box's volume keys are off.
+
 ## [1.0.43] - 2026-12-28
 
 ### Changed

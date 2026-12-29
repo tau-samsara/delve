@@ -30,13 +30,13 @@ The script only runs on `spelunkr.tv`. Outside requests:
 | `archive.org` | The video streams, the start of nearby and favorite channels' videos (see [Audio tweaks](#audio-tweaks)), and music the site plays from archive.org | Only with Audio tweaks on |
 | `archive.org` | A video file's height, for the picture size icon (LD to 8K) | In the Cable box, once for each tape whose details you look at; the answer is saved |
 | `query.wikidata.org` | Which programs are movies, and their genres. It is sent the IMDb IDs of long programs, or their titles | In the Cable box, once for each program of the channels you look at in the guides (all channels when you open Movies); the answers are saved |
-| `cdn.jsdelivr.net` | The MP4Box library (pinned to one version and checked against a hash by Tampermonkey) | Only with Audio tweaks on |
+| `cdn.jsdelivr.net` | The MP4Box library (pinned to one version and checked against a hash by Tampermonkey). Only Audio tweaks uses it | Tampermonkey downloads it when it installs or updates Delve |
 
 ## The DELVE menu
 
 Click **DELVE** in the top bar (at the far right, after the clock). It's on every page of the site; on the landing page it sits with the Directory, About and Updates links. On a phone, DELVE is the last item in the site's ☰ menu. A drawer slides in from the right. Click anywhere outside it, or the **✕**, to close it. The drawer also closes when you go to another page.
 
-The drawer has four groups: **Layout**, **Theme**, **Guide** and **Player**. Click a group's arrow to fold or unfold it; the drawer remembers which are folded. The title and the footer stay in place while the list scrolls. **Reset all settings** in the footer puts every setting back to its default, including your remembered volume; click it twice to confirm. Your favorites (the site keeps them) and your tapes are left alone, but the Cable box's other [favorite lists](#cable-box-favorite-lists) and its [saved searches](#cable-box-saved-searches) are deleted.
+The drawer has four groups: **Layout**, **Theme**, **Guide** and **Player**. Click a group's arrow to fold or unfold it; the drawer remembers which are folded. The title and the footer stay in place while the list scrolls. **Reset all settings** in the footer puts every setting back to its default, including your remembered volume; click it twice to confirm. Your favorites (the site keeps them) and your tapes are left alone, but everything you set in the Cable box goes too: its settings and keys, its other [favorite lists](#cable-box-favorite-lists), [reminders](#cable-box-reminders) and [saved searches](#cable-box-saved-searches).
 
 Every feature has an On/Off switch and is **off by default**. Below the groups, the **CABLE BOX** button opens the [Cable box](#cable-box) in the same tab.
 
@@ -80,7 +80,7 @@ The first drop-down in the Theme group. **Classic (Default)** is the site's own 
 
 ### Palette
 
-A drop-down under Skin recolors the site's default look. **Blue (Default)** is the site's own colors and is the default; **Teal** (it has a dark and a light version), **Pink** (hot pink; it has a dark and a light version), **Graphite** (near-black and gray, with a muted gold for what was yellow; it has a dark and a light version, the light one warm bone paper with a deep brass highlight), **Coastal** (cream and mint with steel blue and orange accents; it has a dark and a light version, the dark one deep sea blue with orange) **Stormy Morning** (blue-gray, with amber highlights; it has a dark and a light version), **Matinee** (wine and oxblood with amber highlights; it has a dark and a light version) **Lichen** (evergreen with a cream highlight; it has a dark and a light version) and **Driftwood** (muted warm gray and cream with blue highlights; it has a dark and a light version) replace its indigo and blue. Teal and Stormy Morning turn the yellow amber; the light Coastal turns it burnt orange and flips the text to dark, the dark Coastal turns it orange; the dark Pink keeps it yellow and the light Pink turns it deep violet. Layout, fonts and sizes stay as they are, Delve's own panels follow the palette, and it applies to every page of the site. Channel logos, the channel number badges on the Schedule page and the pictures in Updates keep their own colors. The home page's offer panel changes its paper, text and photo to suit. The palettes need the site's default look (the one it opens with) and do nothing if you have switched the site to another skin. It is saved like the other settings.
+A drop-down under Skin recolors the site's default look. **Blue (Default)** is the site's own colors and is the default; **Teal** (it has a dark and a light version), **Pink** (hot pink; it has a dark and a light version), **Graphite** (near-black and gray, with a muted gold for what was yellow; it has a dark and a light version, the light one warm bone paper with a deep brass highlight), **Coastal** (cream and mint with steel blue and orange accents; it has a dark and a light version, the dark one deep sea blue with orange), **Stormy Morning** (blue-gray, with amber highlights; it has a dark and a light version), **Matinee** (wine and oxblood with amber highlights; it has a dark and a light version), **Lichen** (evergreen with a cream highlight; it has a dark and a light version) and **Driftwood** (muted warm gray and cream with blue highlights; it has a dark and a light version) replace its indigo and blue. Teal and Stormy Morning turn the yellow amber; the light Coastal turns it burnt orange and flips the text to dark, the dark Coastal turns it orange; the dark Pink keeps it yellow and the light Pink turns it deep violet. Layout, fonts and sizes stay as they are, Delve's own panels follow the palette, and it applies to every page of the site. Channel logos, the channel number badges on the Schedule page and the pictures in Updates keep their own colors. The home page's offer panel changes its paper, text and photo to suit. The palettes need the site's default look (the one it opens with) and do nothing if you have switched the site to another skin. It is saved like the other settings.
 
 ### Mode
 
@@ -145,7 +145,7 @@ A personal playlist of programs. With this on, a **Check out tape** button check
 
 A checked-out tape keeps the program's details (description, director, stars, season and episode, IMDb link), so the TAPES channel shows them under the player. Tapes checked out before 0.42.7 get theirs after one page load.
 
-The guide panel gets two tabs, **GUIDE** and **TAPES (n/5)**. TAPES hides the guide and shows every tape you have checked out, one row each, in play order (the order of the TAPES channel).:
+The guide panel gets two tabs, **GUIDE** and **TAPES (n/5)**. TAPES hides the guide and shows every tape you have checked out, one row each, in play order (the order of the TAPES channel):
 
 - **☰**: drag a row to reorder
 - **Play**: reloads the guide with the TAPES channel tuned in the preview, starting at that tape; you stay in the view you were in (guide or watch) and on the TAPES tab
@@ -253,9 +253,38 @@ The settings are remembered.
 
 ![Tube looks: the plain picture, then four built-in screens and a glass, lighting and reflection setup, some with a cabinet](images/tube-looks.png)
 
-A **TUBE** button in the player's key row opens a popup (Tube and [Picture tweaks](#picture-tweaks) cannot be on together: switching one on switches the other off) that redraws the video like an old CRT TV, on a canvas over the video. The popup has three tabs, **Presets**, **Basic** (combo sliders, each moving several Advanced sliders at once; for now **Screen size**, Small to Large, which sets Curve, Corners, Glass thickness and Tint, a small screen being more curved, rounder and thicker with less tint; and **Ambient lighting**, Dark to Bright, which sets Ambient, both Veiling glare sliders, the glare size, Frame glow (high when dark, low when bright) and Shadow sharpness and length (soft and short when dark, crisp and long when bright), and moves your Diffusion, Halation, Tint, Brightness, Saturation and Dim by the amount you slide, a bright room washing the picture out and a dark one boosting it; **Screen brightness**, Dim to Bright, which shifts Brightness, Gamma, Dim, Bloom and Halation together; and **Tube age**, Fresh to Worn, which sets Burn-in and Afterglow and adds to Halation, Diffusion and Color fringing; and **Moire reduction**, which lowers Scanlines and Mask strength by up to 50 points over the slider, with a **Decouple from curve** button that turns Follow curve off for both the scanlines and the mask; and a **Dust and scratches** button that adds both to the glass, or clears them) and **Advanced**, which is a list of groups (**Scanlines**, **Phosphor**, **Mask**, **Screen**, **Signal**, **Tuner**, **Glass**, **Cabinet**, **Lighting**, **Reflection** and **Picture**), each folded open or shut with its arrow like the groups in the Delve menu; **Presets** opens first. It has three groups: **Built-in screens** (Consumer TV, Trinitron, Arcade cabinet, Green terminal, Clean CRT and Subtle scanlines), which never change the cabinet; **Built-in cabinets** (No cabinet, Pro monitor, Trinitron, Terminal, Consumer TV and Arcade cabinet), which set only the cabinet; and **My presets**, your own saved looks: type a name and press Save to store the whole look (every Tube setting except the on switch). The **Overwrite** row at the top of My presets (Both, Cabinet or Screen) decides which part of a saved look a click applies. A click applies a preset, the one matching the current look is lit, × deletes a saved one, and saving under an existing name replaces it. Tube remembers which are shut (Phosphor, Signal, Tuner, Glass, Cabinet, Lighting, Reflection and Picture start shut), and the popup scrolls when the window is short. The Scanlines, Mask and Screen sliders run from 0% to 100%:
+A **TUBE** button in the player's key row opens a popup that redraws the video like an old CRT TV, on a canvas over the video. Tube and [Picture tweaks](#picture-tweaks) cannot be on together: switching one on switches the other off. The settings are remembered.
+
+The popup has three tabs and opens on **Presets**. It scrolls when the window is short.
 
 While a bump or the up-next card is on screen, the tube redraws it as its picture, so it bends and scans like the show; a bump's music line is shown as a closed caption on the tube. Tuning shows the tube's own static.
+
+#### Presets tab
+
+A click applies a preset, and the one matching the current look is lit.
+
+- **Built-in screens**: Consumer TV, Trinitron, Arcade cabinet, Green terminal, Clean CRT and Subtle scanlines. They never change the cabinet.
+- **Built-in cabinets**: No cabinet, Pro monitor, Trinitron, Terminal, Consumer TV and Arcade cabinet. They set only the cabinet.
+- **My presets**: your own saved looks. Type a name and press Save to store the whole look (every Tube setting except the on switch). Saving under an existing name replaces it, and × deletes a saved one. The **Overwrite** row at the top (Both, Cabinet or Screen) decides which part of a saved look a click applies.
+
+#### Basic tab
+
+Combo sliders, each moving several Advanced sliders at once, and a button:
+
+| Control | Range | What it does |
+|---|---|---|
+| **Screen size** | Small to Large | Sets Curvature, Corners, Glass thickness and Tint. A small screen is more curved, rounder and thicker, with less tint. |
+| **Ambient lighting** | Dark to Bright | Sets Ambient, both Veiling glare sliders, the glare size, Frame glow (high when dark, low when bright) and Shadow sharpness and length (soft and short when dark, crisp and long when bright). It also moves your Diffusion, Halation, Tint, Brightness, Saturation and Dim by the amount you slide: a bright room washes the picture out and a dark one boosts it. |
+| **Screen brightness** | Dim to Bright | Shifts Brightness, Gamma, Dim, Bloom and Halation together. |
+| **Tube age** | Fresh to Worn | Sets Burn-in and Afterglow, and adds to Halation, Diffusion and Color fringing. |
+| **Moire reduction** | Off to Max | Lowers Scanlines and Mask strength by up to 50 points over the slider. Its **Decouple from curve** button turns Follow curve off for both the scanlines and the mask. |
+| **Dust and scratches** | On or off | Adds both to the glass, or clears them. |
+
+#### Advanced tab
+
+A list of groups: **Scanlines**, **Phosphor**, **Mask**, **Screen**, **Signal**, **Tuner**, **Glass**, **Cabinet**, **Lighting**, **Reflection** and **Picture**. Each folds open or shut with its arrow, like the groups in the Delve menu, and Tube remembers which are shut (all but Scanlines, Mask and Screen start shut).
+
+The Scanlines, Mask and Screen sliders run from 0% to 100%. These are the controls in the Scanlines, Phosphor, Mask and Screen groups:
 
 - **Scanlines**: how dark the gaps between the picture's lines are
 - **Beam width**: how much of each line is lit (narrow lines show the gaps most)
@@ -265,8 +294,8 @@ While a bump or the up-next card is on screen, the tube redraws it as its pictur
 - **Afterglow**: how long a bright spot takes to fade after the picture moves on, 0 to 500 ms (0, the default, is off); a paused picture keeps fading until the trail is gone
 - **Burn-in**: areas lit for a long time dim, building over about a minute of playing and lost on reload, 0 to 100% (0, the default, is off); a paused picture adds nothing
 - **Mask**: how strongly the tube's screen pattern shows
-- **Mask type**: the pattern, Grille (stripes, the default), Shadow (a staggered grid of dots) or Slot (stripes broken by slots)
-- **Scanlines follow curve** and **Mask follows curve** (both On by default): Off keeps the scanlines, or the mask, straight while the picture is still bowed by Curvature
+- **Type** (in the Mask group): the pattern, Grille (stripes, the default), Shadow (a staggered grid of dots) or Slot (stripes broken by slots)
+- **Follow curve** (in both the Scanlines and the Mask group, On by default): Off keeps the scanlines, or the mask, straight while the picture is still bowed by Curvature
 - **Curvature**: bows the picture, and the scanlines with it
 - **Deflection angle** (70°, 90° or 110°, 90° by default): how much the same curvature bends the picture; a wider angle bends it more
 - **Corners**: rounds the picture's corners
@@ -280,7 +309,13 @@ The Lighting group is the room's light on the screen, all off until you raise it
 
 The Reflection group puts a pale reflection of a room object in the glass, off until you raise **Reflection**: a window, lamp, ceiling lights, bar, hotel lamps, big window, two windows, sunbeams or fireplace. Choosing a **Shape** also sets its size and place; **From** picks the side it comes from (by default opposite the shadow, following the Light direction), and the scale, foreshortening (either way on X and Y), edge sharpness and position sliders adjust it. Dust on the glass hides the reflection where it lies.
 
-The Picture group holds Tube's own picture settings, the same controls and ranges as [Picture tweaks](#picture-tweaks) (Brightness, Contrast, Saturation, Dim, Zoom, Width, Height, Left / right, Up / down; except that Tube's Brightness and Contrast start at 0% instead of 50%), kept separately so that Picture's values are not changed, plus three that only Tube has: **Gamma** (lightens or darkens the mid-tones without moving black and white), **Tint** (rotates the colors toward green or magenta) and **White point** (4000 K is warmer, 12000 K is bluer, 6500 K is neutral). They move, scale and crop only the picture; the scanlines, mask, vignette and frame stay in place. **Aspect ratio** (Off, 4:3, 5:4, 16:9) sets the shape of the whole tube, Off matching the video, and **Picture fit** (Fill, Fit) chooses whether the video fills the tube, cutting off the overflow, or fits inside it with bars. The picture is drawn with 480 scan lines and 640 pixels per line (sharpness 0.3), fixed for now; a tube shorter than 960 pixels gets half its height in lines. The **Signal** choice is how clean the picture is when it reaches the tube: RGB is untouched; S-Video smears the color sideways so it is softer than the brightness; Composite does that more, delays the color slightly and adds dot crawl (a rainbow shimmer on color edges); RF does that a little more again and adds faint snow over the picture. **Ghost strength** (0% to 50%, off at 0%) lays a faint second copy of the picture to the right, as from a reflected signal, and **Ghost offset** (1 to 20 px) sets how far to the right. The **Tuner** choice (TV or VCR) changes the between-channels look: the TV shows static; the VCR shows a blue screen, tears the picture with tracking noise for a second when a channel arrives, and draws its own text, a status line (PLAY, PAUSE, FF, RW) and the channel number at the top left. While the site shows its static between channels, Tube draws its own snow inside the tube, so the scanlines, mask and curve apply to it. The channel number, channel info and tuning text are drawn in a dot-matrix font on the tube (the site's own are hidden), and captions are drawn on the tube too. Bumps, the ad hold and the up-next card get the scanlines, mask, vignette and frame over the whole player. The panel scrolls when the window is short. If the browser has no WebGL (LibreWolf and other privacy-hardened browsers often turn it off), the scanline, mask and frame layers are drawn on a normal canvas instead: the same picture, but it takes a moment to draw after a slider moves. That work runs in the background so playback keeps its frame rate, and a small "Drawing 42%" readout appears at the top left of the player while it runs. The console says so once. The settings are remembered.
+The Picture group holds Tube's own picture settings, the same controls and ranges as [Picture tweaks](#picture-tweaks) (Brightness, Contrast, Saturation, Dim, Zoom, Width, Height, Left / right, Up / down; except that Tube's Brightness and Contrast start at 0% instead of 50%), kept separately so that Picture's values are not changed, plus three that only Tube has: **Gamma** (lightens or darkens the mid-tones without moving black and white), **Tint** (rotates the colors toward green or magenta) and **White point** (4000 K is warmer, 12000 K is bluer, 6500 K is neutral). They move, scale and crop only the picture; the scanlines, mask, vignette and frame stay in place. **Aspect ratio** (Off, 4:3, 5:4, 16:9) sets the shape of the whole tube, Off matching the video, and **Picture fit** (Fill, Fit) chooses whether the video fills the tube, cutting off the overflow, or fits inside it with bars. The picture is drawn with 480 scan lines and 640 pixels per line (sharpness 0.3), fixed for now; a tube shorter than 960 pixels gets half its height in lines.
+
+In the Signal group, **Type** is how clean the picture is when it reaches the tube: RGB is untouched; S-Video smears the color sideways so it is softer than the brightness; Composite does that more, delays the color slightly and adds dot crawl (a rainbow shimmer on color edges); RF does that a little more again and adds faint snow over the picture. **Ghost strength** (0% to 50%, off at 0%) lays a faint second copy of the picture to the right, as from a reflected signal, and **Ghost offset** (1 to 20 px) sets how far to the right.
+
+In the Tuner group, **Type** (TV or VCR) changes the between-channels look: the TV shows static; the VCR shows a blue screen, tears the picture with tracking noise for a second when a channel arrives, and draws its own text, a status line (PLAY, PAUSE, FF, RW) and the channel number at the top left. While the site shows its static between channels, Tube draws its own snow inside the tube, so the scanlines, mask and curve apply to it. The channel number, channel info and tuning text are drawn in a dot-matrix font on the tube (the site's own are hidden), and captions are drawn on the tube too. Bumps, the ad hold and the up-next card get the scanlines, mask, vignette and frame over the whole player.
+
+If the browser has no WebGL (LibreWolf and other privacy-hardened browsers often turn it off), the scanline, mask and frame layers are drawn on a normal canvas instead: the same picture, but it takes a moment to draw after a slider moves. That work runs in the background so playback keeps its frame rate, and a small "Drawing 42%" readout appears at the top left of the player while it runs. The console says so once.
 
 ### Volume slider
 
@@ -294,7 +329,215 @@ The popup's **Spelunk among** row switches between **All channels** and **★ Fa
 
 ## Cable box
 
-A TV mode modeled on an old cable box, built one piece at a time. Open it with the **CABLE BOX** button at the bottom of the drawer, or at `spelunkr.tv/?cablebox`. So far it plays the site's last channel, or the Startup Channel you choose in Cable Box Setup, full-window, the whole picture with black bars at the sides, and **W** and **S** change the channel up and down, **F** jumps to the next channel of your active [favorite list](#cable-box-favorite-lists), whose name shows on a tab beside the banner, and **Backspace** goes back to the channel that was on before; pressed again, it returns. The keys named here are the defaults; the [table below](#cable-box-keys) lists them all, and the Keybindings page changes them. **/** opens a box listing the keys that work on the screen you are on, as you have set them; **/** or **Esc** closes it. In the Title Search text box, **/** types instead. A line at the bottom of the guides, the menus and the lists shows the most useful keys, drawn as keycaps, and what they do. You can also type a channel number: three digits tune at once, and a shorter number tunes after 2 seconds (unless Channel Entry in Guide Setup waits for Select) or with **E** or **Enter** (**Esc** cancels). The digits show in the banner; in the guide they show in a small box with the channel's name and move the highlight to that channel instead of tuning. A number with no channel says "Channel not available", as does one you have hidden when typed in the guide. While watching, a hidden channel's number shows a NOT AUTHORIZED box instead of a program. Boxes over the picture, also the small picture beside the guides and menus, also say when a program can't be played (PROGRAM UNAVAILABLE), when a stream has not played for 5 seconds (ONE MOMENT PLEASE), or when your internet connection is off (NETWORK ISSUE). **E** closes the channel banner while it is up, and otherwise opens a mini-guide along the bottom while the channel keeps playing: two channels (three at single height) by three half-hours, with the time now before the times. **W**, **A**, **S**, **D** and **Shift+W** / **Shift+S** move around it, **E** or **Q** opens the highlighted program's screen, where Watch tunes its channel, **F** goes through your favorite lists and back to all channels, **G** opens the full guide, and **Esc** or 10 seconds without a key (or your Mini-Guide Time) closes it. **+** and **-** change the volume in 20 steps and **M** mutes, on every Cable box screen except TV Title Search; the volume is the same one Delve remembers for the normal site. If you leave the Cable box muted, it opens muted next time; muting the normal site doesn't affect it. While you watch a program, **P** pauses and plays, **;** goes back 15 seconds and **'** forward 15 seconds (no further than live); holding one keeps skipping until you let go or press another key. **[** goes to the program's start and **]** back to live. Each of them shows a scrub bar for 3 seconds, or for as long as you are paused: the program's title and length, how much has aired in green, what is loaded as a lighter band, where you are, what is playing, paused or skipping (a round arrow for a single skip back), and a blinking red light with "Live" while you are at live. They do nothing during the site's ad breaks. **Favorites** in the quick menu opens your [favorite lists](#cable-box-favorite-lists), and **F** in the guide goes through them and back to all channels; a small heart marks the active list's channels in both Cable box guides. Changing the channel wraps around at the ends of the dial and skips channels you have hidden with [Hide channels](#hide-channels) (while Hide channels is on). The screen goes black while the channel changes. When the Cable box opens and on every channel change, a channel banner shows across the bottom (or the top, with Banner Position in Guide Setup), staying 3 seconds (or your Banner Time) once the program is playing: the program's title, the channel number and name, the time, the program's time slot, icons, and two lines of its description. A description starts with the first two stars and the year, and ends with the director and the length in brackets, as far as the site has them; the program screen and the information panel name every star. The icons are NEW for a program that wasn't in the channel's previous line-up, CC when the site has subtitles for it, one for the size of its video (LD below 360 lines, SD from 360, ED from 480, HD from 720, FHD from 1080, QHD from 1440, UHD from 2160, 8K from 4320), the site's REWIND tape when it was recorded off real TV, TV-MA when the site marks it mature, a heart on a favorite channel, a bell when you have set a reminder for it, and a lock when Content Control hides it; the guide, the program screen, the information panel, Title Search, TV Listings By Channel, Other Airtimes and Series Information show them too. During the site's ad breaks the banner shows the next program instead: "Up Next" with its title, when it starts, and its description. **Q** (info) brings the banner up, and a line at the bottom of the banner says what Q does next; pressed while the banner is up, it opens an information panel over the picture instead, with the whole title and description and a row of buttons (**A** and **D** pick one, **E** presses it): Back, Other Airtimes, Series Information, the heart, the Internet Archive and IMDb, each only when the program has it. The panel stays until you press **Q** or **Esc**, choose Back, open another screen, skip or change the channel. **Esc** closes the banner too. **G** opens the grid guide: the picture moves to the top right corner and keeps playing, the highlighted program's details show top left, and below them five channels at a time, in dial order and each with its icon (names too long for their cell scroll), list their programs over an hour and a half, with long titles wrapping onto a second line and programs too short for a title marked with a line. Before the times is a listings icon, with a heart in place of its clock while only favorites are listed, and a left arrow once you have moved ahead. **W**, **A**, **S** and **D** move through channels and programs (up to 14 days ahead), **Shift+D** and **Shift+A** move a day later or earlier at the same time of day (the cell before the times shows the day, and a program after today has the date after its time), **Shift+W** and **Shift+S** move five channels at a time, the list stops at the last channel and moving down from there goes back to the first (up from the first goes to the last), **E** tunes the highlighted channel and closes the guide, **Q** opens the program's own screen: its title, time slot and rating, the channel's icon, number and name, the program's whole description, and buttons under it (**A** and **D** pick one, **E** presses it): Back goes to the previous screen, the bell, shown before the program starts, sets a [reminder](#cable-box-reminders), the clock opens Other Airtimes, the table, shown for a program with a series, opens Series Information (every episode any channel has, once each, with its season and episode number and its next airing; the channel of the highlighted one is at the top; up and down move through them, **Shift+W** and **Shift+S** six at a time, and **E** or **Q** opens an episode's program screen), Watch tunes the program's channel, whatever is on it now, and closes the guide, the heart adds the channel to your active favorite list or removes it, the temple opens the tape on the Internet Archive in a new tab, and IMDb, shown when the program has a page there, opens that page (**Esc** also goes back), **G** opens TV Listings By Channel on the highlighted channel (**G** again returns to the guide, on the channel the list shows, or where you left it if the guide shows only favorites and that channel isn't one), and **Esc** closes the guide. **A** from the program on now highlights the channel itself: the top of the guide then shows the channel's icon, number, name and description and how many people are watching it, **Q** opens the channel's own screen, which also shows its line-up version with the date it started, with Back, Watch, the channel's listings, its new programs (What's New?) and the heart, and **D** returns to the programs. The mini-guide's channels work the same way, without the details at the top. Other Airtimes lists every showing of exactly the same title in the next 14 days, on any channel: up and down move through them, **Shift+W** and **Shift+S** move six at a time, **E** or **Q** opens one, and **Esc** goes back. The listings come from the site's own scheduling code, which the Cable box asks a few seconds after it opens and again when the guide opens if they are over 30 minutes old. If a site update stops that from working, it reads the site's schedule grid in a hidden frame instead, which covers about a day and takes longer: the first hours show first and later hours keep loading behind them. Until there are listings, the guide shows only its top bar and time row. **Tab** opens the quick menu from any Cable box screen, a strip across the bottom with Main Menu, Guide, What's New?, Search, Favorites, Audio Setup, Sign In and Exit Cable Box buttons: left and right pick one and loop around at the ends, **E** presses it, **Tab** again opens the Main Menu, and **Esc** closes the menu and returns to the screen behind it. On the Main Menu, **Tab** closes it to the picture. While a [Delve update](#updates) is available, the menu's title says so and an Update Available button before Exit Cable Box opens the script in a new tab so Tampermonkey can install it; refresh the Cable box afterwards. Guide opens the guide, Favorites opens your favorite lists, Sign In leaves the Cable box for the site's Profile page, where you sign in with Discord (the button is gone once you are signed in), Exit Cable Box returns to the normal site on the channel you are watching, Search opens a Search Menu with Movies, TV Title Search, Keyword Search and [Saved Search](#cable-box-saved-searches), and Main Menu opens a menu screen with eight buttons: Find Shows, which opens the same Search Menu, TV Listings, which opens the guide (**Esc** there returns to the Main Menu), TV Listings By Channel, which lists one channel's programs for the next 14 days (left and right or a typed number change the channel, **Shift+D** and **Shift+A** move a day later or earlier, **E** or **Q** opens a program's screen, **G** opens the guide on that channel), [Messages](#cable-box-messages), [What's New?](#cable-box-whats-new), Favorites, which opens your favorite lists, Content Control, which opens the same page as [Content Control Setup](#cable-box-content-control), and Setup, which opens a Setup page with Guide Setup, Favorite Lists Setup, Cable Box Setup, [Screen Saver Setup](#cable-box-screen-saver), [Audio Setup](#cable-box-audio), [Content Control Setup](#cable-box-content-control), Guide Colors Setup and [Comments and Reactions](#cable-box-comments-and-reactions) (Esc goes back one screen). On a menu page with More Choices, **Shift+W** and **Shift+S** turn its pages. Cable Box Setup has Keybindings and settings picked with left and right. Aspect Ratio is remembered: Auto fills the window, and 16:9 and 4:3 fit the whole Cable box screen (guide, menus, banner and picture) to that shape, with black around it. Clock shows times as 12-hour or 24-hour; it is the same setting as Delve's 24-hour clock. Sleep Timer is the site's own sleep timer (15, 30, 45 or 60 minutes): the picture and sound fade out, a GOODNIGHT screen shows, and any key or click tunes back in. The site also stops after 4 hours without a key press or click and asks if you are still watching; any key or click answers it, and using the Cable box counts as watching. Startup Channel is the channel the Cable box opens on: Last Channel (the default) or any channel you haven't hidden; refreshing the page stays on the channel you are watching, and if you later hide your choice or the site drops it, the last channel plays instead. Keybindings lists every action with a primary and a secondary key, four to a page: **E** on a key waits for the new one (**Esc** cancels), **Delete** clears it, and a button under the list resets every key. A key another action already uses is refused, and the page names that action; the keys for watching and the keys for guides and menus are separate, so the same key can be used in both. Up, Down, Left, Right and Select always keep at least one key. Letters can be combined with Shift; Esc, Delete, the number keys, F1 to F12 and combinations with Ctrl, Alt or the Windows key can't be used, and Backspace works only for a watching action. Guide Colors Setup lists 21 color palettes over three pages, the last eight (Copper, Cherry Red, Harvest Gold, Dusty Rose, Hot Pink, Tangerine, Slime Green and Electric Violet) Delve's own: highlighting one recolors every Cable box screen at once (the guide's program cells stay blue), **E** keeps it (and it stays after a reload), and Esc without it puts back the one you had. Topaz Blue is the default. Guide Setup has thirteen settings over three pages, remembered like the others: Banner Position (Bottom, or Top for the channel banner and the information panel), Banner Time (how long the channel banner stays up: 2 to 15 seconds, 3 by default, or Until Closed), Channel Entry (Auto-Tune, or Wait for Select, which keeps a number of one or two digits up until **E**, a third digit or **Esc**), Mini-Guide Time (how long the mini-guide stays open without a key: 5, 10 (the default), 15 or 30 seconds, or Until Closed; Until Closed means until you press **Esc** or open another screen), Reminder Time and Push Notifications (see [reminders](#cable-box-reminders)), Grid Cell Height (Double, or Single for twice as many channels in the guide with titles on one line), Mini-Guide Cell Height (Double, or Single for three channels), Message Indicator (see [Messages](#cable-box-messages)), Group Marathons (on by default: a marathon is one listing, green in the guides, and its screen lists its programs with their times, four to a page: up and down pick one, whose details show at the top, **E** or **Q** opens its own screen, and down from the last one reaches the buttons; off lists each program on its own), Show Breaks (off by default: a program lasts until the next one starts; on shows the breaks between programs as black gaps, except inside a marathon, where the site doesn't give them), Sort Channels (Number, Name, Watchers with the most first, or Favorites with yours first; the order is set when the guide opens, and changing the channel while watching always goes by number) and Series Titles (off by default: the guides, lists, search results, banner and program screen show a program's series as its title, and start its description with the episode's name in quotes and its season and episode number, where the site has them; programs the site labels REWIND stay as they are). In both guides, TV-MA programs are dark red, and programs whose tape's server at the Internet Archive is offline are gray; their description says so too. TV Listings By Channel, TV Title Search and Other Airtimes list a marathon's programs one by one either way, except that Other Airtimes opened from a marathon lists that marathon. TV Title Search finds programs of the next 14 days by any part of their title: it opens in the text box, where the keyboard types, or press **Down** or **Esc** to leave the box and pick letters with **W**, **A**, **S**, **D** and **E** (**?!&** switches to the special characters and **ABC** back, and **Save** keeps the search; moving up from the top row returns to the text box). The matching titles are listed beside the letters from A to Z, each once with its current or next showing. With Series Titles on, it finds series by their own name instead of their episodes', each once, and opens the series' current or next showing; Keyword Search and Actor/Director Search still list every episode. **Enter** in the text box, or moving right past the letters, goes to the results, **E** or **Q** on one opens its program screen, and **Esc** outside the text box goes back. Punctuation is ignored unless you type some; then the title must contain exactly what you typed. The volume and mute keys do nothing while the search is open. Every other key does nothing, and the mouse pointer hides after 3 seconds without movement. If the browser blocks sound, a mute icon with **PRESS ANY KEY FOR SOUND** (**TAP FOR SOUND** on a phone or tablet) shows at the top right; a click or any key except Esc turns sound on (that first click does nothing else). If the last channel is hidden, the next visible channel plays; if every channel is hidden, the screen stays black. The channel is shared with the normal site. Of Delve's other features, only Audio tweaks runs in the Cable box. To leave, use Exit Cable Box in the quick menu.
+A TV mode modeled on an old cable box, built one piece at a time. Open it with the **CABLE BOX** button at the bottom of the drawer, or at `spelunkr.tv/?cablebox`. To leave, use Exit Cable Box in the quick menu.
+
+It plays the site's last channel, or the Startup Channel you choose in Cable Box Setup, full-window: the whole picture, with black bars at the sides. The channel is shared with the normal site. Of Delve's other features, only Audio tweaks runs in the Cable box.
+
+The keys named here are the defaults; the [table below](#cable-box-keys) lists them all, and the Keybindings page changes them. **/** opens a box listing the keys that work on the screen you are on, as you have set them; **/** or **Esc** closes it. In a text box, **/** types instead. A line at the bottom of the guides, the menus and the lists shows the most useful keys, drawn as keycaps, and what they do. Keys without an action do nothing.
+
+### Cable box channels and playback
+
+**Changing the channel**
+
+- **W** and **S** change the channel up and down. They wrap around at the ends of the dial and skip channels you have hidden with [Hide channels](#hide-channels) (while Hide channels is on). The screen goes black while the channel changes.
+- **F** jumps to the next channel of your active [favorite list](#cable-box-favorite-lists), whose name shows on a tab beside the banner.
+- **Backspace** goes back to the channel that was on before; pressed again, it returns.
+- You can type a channel number: three digits tune at once, and a shorter number tunes after 2 seconds (unless Channel Entry in Guide Setup waits for Select) or with **E** or **Enter**. **Esc** cancels. The digits show in the banner. In the guide they show in a small box with the channel's name, and move the highlight to that channel instead of tuning.
+- A number with no channel says "Channel not available", as does one you have hidden when typed in the guide. While watching, a hidden channel's number shows a NOT AUTHORIZED box instead of a program.
+- If the last channel is hidden, the next visible channel plays; if every channel is hidden, the screen stays black.
+
+**Pausing and skipping**, while you watch a program:
+
+- **P** pauses and plays.
+- **;** goes back 15 seconds and **'** forward 15 seconds (no further than live). Holding one keeps skipping until you let go or press another key.
+- **[** goes to the program's start and **]** back to live.
+
+Each of them shows a scrub bar for 3 seconds, or for as long as you are paused: the program's title and length, how much has aired in green, what is loaded as a lighter band, where you are, what is playing, paused or skipping (a round arrow for a single skip back), and a blinking red light with "Live" while you are at live. They do nothing during the site's ad breaks.
+
+**Sound**
+
+- **+** and **-** change the volume in 20 steps and **M** mutes, on every Cable box screen except the ones where you type: TV Title Search, the typing pages of Keyword Search and Actor/Director Search, and the box that renames a favorite list.
+- The volume is the same one Delve remembers for the normal site. If you leave the Cable box muted, it opens muted next time; muting the normal site doesn't affect it.
+- If the browser blocks sound, a mute icon with **PRESS ANY KEY FOR SOUND** (**TAP FOR SOUND** on a phone or tablet) shows at the top right. A click or any key except Esc turns sound on (that first click does nothing else).
+
+**When a program can't play**, a box over the picture, also over the small picture beside the guides and menus, says why:
+
+- PROGRAM UNAVAILABLE: the program can't be played.
+- ONE MOMENT PLEASE: the stream has not played for 5 seconds.
+- NETWORK ISSUE: your internet connection is off.
+
+### Cable box banner
+
+When the Cable box opens and on every channel change, a channel banner shows across the bottom (or the top, with Banner Position in Guide Setup). It stays 3 seconds (or your Banner Time) once the program is playing, and shows the program's title, the channel number and name, the time, the program's time slot, icons, and two lines of its description.
+
+- **Q** (info) brings the banner up, and a line at the bottom of the banner says what Q does next. **E** or **Esc** closes it.
+- **Q** while the banner is up opens an information panel over the picture instead, with the whole title and description and a row of buttons (**A** and **D** pick one, **E** presses it): Back, Other Airtimes, Series Information, the heart, the Internet Archive and IMDb, each only when the program has it. The panel stays until you press **Q** or **Esc**, choose Back, open another screen, skip or change the channel.
+- During the site's ad breaks the banner shows the next program instead: "Up Next" with its title, when it starts, and its description.
+- A description starts with the first two stars and the year, and ends with the director and the length in brackets, as far as the site has them; the program screen and the information panel name every star.
+
+The guide, the program screen, the information panel, Title Search, TV Listings By Channel, Other Airtimes and Series Information show the same icons as the banner:
+
+| Icon | Meaning |
+|---|---|
+| NEW | The program wasn't in the channel's previous line-up |
+| CC | The site has subtitles for it |
+| LD, SD, ED, HD, FHD, QHD, UHD, 8K | The size of its video: LD below 360 lines, SD from 360, ED from 480, HD from 720, FHD from 1080, QHD from 1440, UHD from 2160, 8K from 4320 |
+| REWIND tape | It was recorded off real TV |
+| TV-MA | The site marks it mature |
+| Heart | The channel is a favorite |
+| Bell | You have set a [reminder](#cable-box-reminders) for it |
+| Lock | [Content Control](#cable-box-content-control) hides it |
+
+### Cable box guide
+
+**G** opens the grid guide. The picture moves to the top right corner and keeps playing, and the highlighted program's details show top left. Below them, five channels at a time, in dial order and each with its icon (names too long for their cell scroll), list their programs over an hour and a half. Long titles wrap onto a second line, and programs too short for a title are marked with a line. Before the times is a listings icon, with a heart in place of its clock while only favorites are listed, and a left arrow once you have moved ahead.
+
+- **W**, **A**, **S** and **D** move through channels and programs, up to 14 days ahead. The list stops at the last channel; moving down from there goes back to the first, and up from the first goes to the last.
+- **Shift+W** and **Shift+S** move five channels at a time.
+- **Shift+D** and **Shift+A** move a day later or earlier at the same time of day. The cell before the times shows the day, and a program after today has the date after its time.
+- **E** tunes the highlighted channel and closes the guide.
+- **Q** opens the program's own [screen](#cable-box-program-and-channel-screens).
+- **F** goes through your [favorite lists](#cable-box-favorite-lists) and back to all channels. A small heart marks the active list's channels in both the guide and the mini-guide.
+- **G** opens TV Listings By Channel on the highlighted channel. **G** again returns to the guide, on the channel the list shows, or where you left it if the guide shows only favorites and that channel isn't one.
+- **A** from the program on now highlights the channel itself: the top of the guide then shows the channel's icon, number, name and description and how many people are watching it, and **Q** opens the channel's own screen. **D** returns to the programs.
+- **Esc** closes the guide.
+
+In the guide and the mini-guide, TV-MA programs are dark red, and programs whose tape's server at the Internet Archive is offline are gray; their description says so too.
+
+**TV Listings By Channel** lists one channel's programs for the next 14 days. Left and right or a typed number change the channel, **Shift+D** and **Shift+A** move a day later or earlier, **E** or **Q** opens a program's screen, and **G** opens the guide on that channel.
+
+**Where the listings come from.** The site's own scheduling code, which the Cable box asks a few seconds after it opens and again when the guide opens if they are over 30 minutes old. If a site update stops that from working, it reads the site's schedule grid in a hidden frame instead, which covers about a day and takes longer: the first hours show first and later hours keep loading behind them. Until there are listings, the guide shows only its top bar and time row.
+
+### Cable box mini-guide
+
+**E** opens a mini-guide along the bottom while the channel keeps playing (while the banner is up, **E** closes that first). It shows two channels (three at single height) by three half-hours, with the time now before the times.
+
+- **W**, **A**, **S**, **D** and **Shift+W** / **Shift+S** move around it.
+- **E** or **Q** opens the highlighted program's screen, where Watch tunes its channel.
+- **A** from the program on now highlights the channel itself, as in the guide, without the details at the top.
+- **F** goes through your favorite lists and back to all channels, and **G** opens the full guide.
+- **Esc** or 10 seconds without a key (or your Mini-Guide Time) closes it.
+
+### Cable box program and channel screens
+
+A program's own screen shows its title, time slot and rating, the channel's icon, number and name, the program's whole description, and buttons under it. **A** and **D** pick one, **E** presses it, and **Esc** goes back.
+
+| Button | What it does |
+|---|---|
+| Back | Goes to the previous screen |
+| Bell | Sets a [reminder](#cable-box-reminders); shown before the program starts |
+| Clock | Opens Other Airtimes |
+| Table | Opens Series Information; shown for a program with a series |
+| Watch | Tunes the program's channel, whatever is on it now, and closes the guide |
+| Heart | Adds the channel to your active favorite list or removes it |
+| Temple | Opens the tape on the Internet Archive in a new tab |
+| IMDb | Opens the program's IMDb page; shown when it has one |
+
+**Other Airtimes** lists every showing of exactly the same title in the next 14 days, on any channel. Up and down move through them, **Shift+W** and **Shift+S** move six at a time, **E** or **Q** opens one, and **Esc** goes back.
+
+**Series Information** lists every episode any channel has, once each, with its season and episode number and its next airing; the channel of the highlighted one is at the top. Up and down move through them, **Shift+W** and **Shift+S** six at a time, and **E** or **Q** opens an episode's program screen.
+
+**A channel's own screen** shows what the top of the guide shows for it and its line-up version with the date it started, with Back, Watch, the channel's listings, its new programs ([What's New?](#cable-box-whats-new)) and the heart.
+
+### Cable box menus
+
+**Tab** opens the **quick menu** from any Cable box screen, a strip across the bottom. Left and right pick a button and loop around at the ends, **E** presses it, **Tab** again opens the Main Menu, and **Esc** closes the menu and returns to the screen behind it. On the Main Menu, **Tab** closes it to the picture.
+
+| Quick menu button | What it does |
+|---|---|
+| Main Menu | Opens the Main Menu |
+| Guide | Opens the guide |
+| What's New? | Opens [What's New?](#cable-box-whats-new) |
+| Search | Opens the [Search Menu](#cable-box-search) |
+| Favorites | Opens your [favorite lists](#cable-box-favorite-lists) |
+| Audio Setup | Opens [Audio Setup](#cable-box-audio) |
+| Sign In | Leaves the Cable box for the site's Profile page, where you sign in with Discord; gone once you are signed in |
+| Update Available | Shown while a [Delve update](#updates) is available, when the menu's title says so too. Opens the script in a new tab so Tampermonkey can install it; refresh the Cable box afterwards |
+| Exit Cable Box | Returns to the normal site on the channel you are watching |
+
+The **Main Menu** has eight buttons:
+
+| Main Menu button | What it does |
+|---|---|
+| Find Shows | Opens the same Search Menu |
+| TV Listings | Opens the guide; **Esc** there returns to the Main Menu |
+| TV Listings By Channel | Opens [one channel's listings](#cable-box-guide) |
+| Messages | Opens [Messages](#cable-box-messages) |
+| What's New? | Opens [What's New?](#cable-box-whats-new) |
+| Favorites | Opens your favorite lists |
+| Content Control | Opens the same page as [Content Control Setup](#cable-box-content-control) |
+| Setup | Opens the [Setup page](#cable-box-setup) |
+
+**Esc** goes back one screen. On a menu page with More Choices, **Shift+W** and **Shift+S** turn its pages.
+
+### Cable box setup
+
+Setup, on the Main Menu, has these pages: [Guide Setup](#guide-setup), [Favorite Lists Setup](#cable-box-favorite-lists), [Cable Box Setup](#cable-box-setup-page), [Screen Saver Setup](#cable-box-screen-saver), [Audio Setup](#cable-box-audio), [Content Control Setup](#cable-box-content-control), [Guide Colors Setup](#guide-colors-setup) and [Comments and Reactions](#cable-box-comments-and-reactions). Settings are picked with left and right, and remembered.
+
+#### Cable Box Setup page
+
+| Setting | What it does |
+|---|---|
+| **Keybindings** | Changes the keys (see below) |
+| **Aspect Ratio** | Auto fills the window; 16:9 and 4:3 fit the whole Cable box screen (guide, menus, banner and picture) to that shape, with black around it |
+| **Clock** | Shows times as 12-hour or 24-hour; the same setting as Delve's [24-hour clock](#24-hour-clock) |
+| **Sleep Timer** | The site's own sleep timer (15, 30, 45 or 60 minutes): the picture and sound fade out, a GOODNIGHT screen shows, and any key or click tunes back in |
+| **Startup Channel** | The channel the Cable box opens on: Last Channel (the default) or any channel you haven't hidden. Refreshing the page stays on the channel you are watching. If you later hide your choice or the site drops it, the last channel plays instead |
+| **Mouse Input**, **Hide Mouse** | See [mouse](#cable-box-mouse) |
+| **Gamepad Input** | See [gamepad](#cable-box-gamepad) |
+| **Subtitles** | See [subtitles](#cable-box-subtitles) |
+| **Factory Reset** | See [factory reset](#cable-box-factory-reset) |
+
+The site also stops after 4 hours without a key press or click and asks if you are still watching; any key or click answers it, and using the Cable box counts as watching.
+
+**Keybindings** lists every action with a primary and a secondary key, four to a page. **E** on a key waits for the new one (**Esc** cancels), **Delete** clears it, and a button under the list resets every key.
+
+- A key another action already uses is refused, and the page names that action. The keys for watching and the keys for guides and menus are separate, so the same key can be used in both.
+- Up, Down, Left, Right and Select always keep at least one key.
+- Letters can be combined with Shift. Esc, Delete, the number keys, F1 to F12 and combinations with Ctrl, Alt or the Windows key can't be used, and Backspace works only for a watching action.
+
+#### Guide Setup
+
+Thirteen settings over three pages:
+
+| Setting | Choices |
+|---|---|
+| **Banner Position** | Bottom, or Top, for the channel banner and the information panel |
+| **Banner Time** | How long the channel banner stays up: 2 to 15 seconds (3 by default), or Until Closed |
+| **Channel Entry** | Auto-Tune, or Wait for Select, which keeps a number of one or two digits up until **E**, a third digit or **Esc** |
+| **Mini-Guide Time** | How long the mini-guide stays open without a key: 5, 10 (the default), 15 or 30 seconds, or Until Closed, which means until you press **Esc** or open another screen |
+| **Reminder Time**, **Push Notifications** | See [reminders](#cable-box-reminders) |
+| **Grid Cell Height** | Double, or Single for twice as many channels in the guide with titles on one line |
+| **Mini-Guide Cell Height** | Double, or Single for three channels |
+| **Message Indicator** | See [Messages](#cable-box-messages) |
+| **Group Marathons** | On by default: a marathon is one listing, green in the guides, and its screen lists its programs with their times, four to a page. Up and down pick one, whose details show at the top, **E** or **Q** opens its own screen, and down from the last one reaches the buttons. Off lists each program on its own |
+| **Show Breaks** | Off by default: a program lasts until the next one starts. On shows the breaks between programs as black gaps, except inside a marathon, where the site doesn't give them |
+| **Sort Channels** | Number, Name, Watchers with the most first, or Favorites with yours first. The order is set when the guide opens, and changing the channel while watching always goes by number |
+| **Series Titles** | Off by default. On, the guides, lists, search results, banner and program screen show a program's series as its title, and start its description with the episode's name in quotes and its season and episode number, where the site has them. Programs the site labels REWIND stay as they are |
+
+TV Listings By Channel, TV Title Search and Other Airtimes list a marathon's programs one by one whatever Group Marathons says, except that Other Airtimes opened from a marathon lists that marathon.
+
+#### Guide Colors Setup
+
+Lists 21 color palettes over three pages, the last eight (Copper, Cherry Red, Harvest Gold, Dusty Rose, Hot Pink, Tangerine, Slime Green and Electric Violet) Delve's own. Topaz Blue is the default. Highlighting one recolors every Cable box screen at once (the guide's program cells stay blue), **E** keeps it (and it stays after a reload), and **Esc** without it puts back the one you had.
+
+### Cable box search
+
+The **Search Menu** has Movies, TV Title Search, Actor/Director Search, Keyword Search and [Saved Search](#cable-box-saved-searches).
+
+**TV Title Search** finds programs of the next 14 days by any part of their title. The matching titles are listed beside the letters from A to Z, each once with its current or next showing.
+
+- It opens in the text box, where the keyboard types. Press **Down** or **Esc** to leave the box and pick letters with **W**, **A**, **S**, **D** and **E**; moving up from the top row returns to the text box.
+- **?!&** switches to the special characters and **ABC** back, and **Save** keeps the search.
+- **Enter** in the text box, or moving right past the letters, goes to the results. **E** or **Q** on one opens its program screen, and **Esc** outside the text box goes back.
+- Punctuation is ignored unless you type some; then the title must contain exactly what you typed.
+- With Series Titles on, it finds series by their own name instead of their episodes', each once, and opens the series' current or next showing. Keyword Search and Actor/Director Search still list every episode.
+
+**Movies** are purple in the guides, TV Title Search and TV Listings By Channel. A program is a movie when Wikidata lists it as a film and it runs 40 minutes or more; a movie rated TV-MA stays dark red in the guides, and one Wikidata does not know under the same title and year stays blue. **Movies** on the Search Menu lists the genres that have movies in the next 14 days, and **E** opens one: its movies' titles from A to Z, with the highlighted one's next airing and channel at the top. The first time, finding them all takes about a minute; the list fills in meanwhile.
+
+**Actor/Director Search** on the Search Menu finds programs by the people in them. Type the start of a last name and the matching names appear at the right, last name first; **E** on a name lists that person's programs in the next 14 days, each title once, sorted by title; the highlighted one's current or next showing is at the top. The buttons at the left go back to the names, switch the sorting to date, and save the search. Only programs whose cast or director the site names can be found.
+
+**Keyword Search** on the Search Menu finds words in program titles and descriptions. Type a word and choose **Search Now** (or press **Enter** while typing). A part of a word finds the words that start with it, and with several words a program must have them all. The results list each title in the next 14 days once, sorted by title, with the highlighted one's current or next showing at the top; the buttons at the left go back to the word, switch the sorting to date, and save the search.
 
 ### Cable box favorite lists
 
@@ -309,12 +552,6 @@ One list is active at a time: the last one you opened, or a new one. The hearts 
 - When you rename a list, type the name and press **Enter**, or press **Down** or **Esc** to pick letters on the screen. Names have letters, digits and spaces, up to 20, and each word gets a capital.
 
 ### Cable box saved searches
-
-**Movies** are purple in the guides, TV Title Search and TV Listings By Channel. A program is a movie when Wikidata lists it as a film and it runs 40 minutes or more; a movie rated TV-MA stays dark red in the guides, and one Wikidata does not know under the same title and year stays blue. **Movies** on the Search Menu lists the genres that have movies in the next 14 days, and **E** opens one: its movies' titles from A to Z, with the highlighted one's next airing and channel at the top. The first time, finding them all takes about a minute; the list fills in meanwhile.
-
-**Actor/Director Search** on the Search Menu finds programs by the people in them. Type the start of a last name and the matching names appear at the right, last name first; **E** on a name lists that person's programs in the next 14 days, each title once, sorted by title; the highlighted one's current or next showing is at the top. The buttons at the left go back to the names, switch the sorting to date, and save the search. Only programs whose cast or director the site names can be found.
-
-**Keyword Search** on the Search Menu finds words in program titles and descriptions. Type a word and choose **Search Now** (or press **Enter** while typing). A part of a word finds the words that start with it, and with several words a program must have them all. The results list each title in the next 14 days once, sorted by title, with the highlighted one's current or next showing at the top; the buttons at the left go back to the word, switch the sorting to date, and save the search.
 
 **Save** beside the letters in TV Title Search keeps what you typed, as **Save Search** does in Keyword Search and Actor/Director Search, up to 16 searches in all; saving one you already have moves it to the top. **Saved Search** on the Search Menu lists them, newest first: **E** opens one with its current results, a row's right side says whether it is a title, keyword or actor/director search (which opens on the list of names), and moving right leads to the X, which deletes the highlighted search at once. They are saved by Delve in this browser.
 
@@ -334,15 +571,17 @@ When a guide or menu screen is left open without a key press or mouse movement, 
 
 **Screen Saver Setup**, in the Main Menu under Setup, turns it on (the default) or off and sets the **Activation Time**: 1 to 15 minutes, 3 by default.
 
-### Cable box mouse
+### Cable box on a phone or tablet
 
-**On a phone or tablet** the Cable box shows a bar of buttons that change with the screen, in place of the key line: along the bottom when the phone is upright, down the right side when it is on its side. It needs a browser that can run userscripts. It works whether Mouse Input is on or off, and there is nothing to turn on.
+On a phone or tablet the Cable box shows a bar of buttons that change with the screen, in place of the key line: along the bottom when the phone is upright, down the right side when it is on its side. It needs a browser that can run userscripts. It works whether Mouse Input is on or off, and there is nothing to turn on.
 
 - While watching, the buttons are Menu, Guide, Info, Ch − and Ch +. In the guide, the lists and the menus they are Back and Menu, then Info or Guide, then Page ▲ and Page ▼ where there is another page.
 - The first tap on a program or a list row highlights it and shows its details; a second tap does what Select does. Menu buttons, setting arrows and the letters in Title Search take one tap.
 - Swipe left or right in the guide to move later or earlier.
 - While you watch with the phone on its side, the bar goes away after 5 seconds; tap the picture to bring it back.
 - Use the phone's own buttons for the volume. Channel numbers can't be typed.
+
+### Cable box mouse
 
 **Mouse Input** in Cable Box Setup is off by default: the keyboard controls the Cable box, and the mouse works as on any page, so links can be clicked, text can be selected and a right-click opens the browser's own menu. Turned on, the mouse controls the Cable box:
 
@@ -436,11 +675,11 @@ The Cable box shows the site's own English subtitles, for the programs and ads t
 
 | Action | Primary | Secondary |
 |---|---|---|
-| **Everywhere** (except Title Search) | | |
+| **Everywhere** (except the screens where you type) | | |
 | Volume up / down | + / - | = / _ |
 | Mute | M | |
-| Quick menu (also in Title Search); in it, Main Menu; on the Main Menu, close | Tab | |
-| Show the keys of this screen (also in Title Search, outside the text box) | / | |
+| Quick menu (also where you type); in it, Main Menu; on the Main Menu, close | Tab | |
+| Show the keys of this screen (also where you type, outside the text box) | / | |
 | **Watching** | | |
 | Channel up / down | W / S | Page Up / Page Down |
 | Close the banner, or open the mini-guide | E | Enter |
@@ -481,7 +720,7 @@ About once an hour Delve reads the version number of the published script on Git
 
 ## Your settings
 
-Everything is saved by Tampermonkey, in your browser, and kept between visits: view type, video side, skin, palette, mode, which drawer groups are folded, the favorites-only toggle, hidden channels, sort, volume, mute, the audio settings (boost, leveling and its target, Bumps match tape, night mode, hiss reduction, hum filter, equalizer, Mono and its choice, stereo width, pseudo-stereo, sync), the picture settings, the watermark settings, the Tube settings, the auto spelunk interval and its All channels / Favorites choice, the Cable box's settings and keys, and the feature switches. Your saved tapes, the stack and the Cable box's list of video heights are stored separately. None of it is sent anywhere. Favorites are the site's own list (see [Favorites](#favorites)), so the site keeps them, and **Reset all settings** leaves them alone. The Cable box's other [favorite lists](#cable-box-favorite-lists) and its [saved searches](#cable-box-saved-searches) are saved with Delve's settings, so the reset deletes them.
+Everything is saved by Tampermonkey, in your browser, and kept between visits: view type, video side, skin, palette, mode, which drawer groups are folded, the favorites-only toggle, hidden channels, sort, volume, mute, the audio settings (boost, leveling and its target, Bumps match tape, night mode, hiss reduction, hum filter, equalizer, Mono and its choice, stereo width, pseudo-stereo, sync), the picture settings, the watermark settings, the Tube settings, the auto spelunk interval and its All channels / Favorites choice, the Cable box's settings and keys, and the feature switches. Your saved tapes, the stack and the Cable box's list of video heights are stored separately. None of it is sent anywhere. Favorites are the site's own list (see [Favorites](#favorites)), so the site keeps them, and **Reset all settings** leaves them alone. The Cable box's settings and keys, its other [favorite lists](#cable-box-favorite-lists), [reminders](#cable-box-reminders) and [saved searches](#cable-box-saved-searches) are saved with Delve's settings, so the reset deletes them.
 
 ## Troubleshooting
 
@@ -498,8 +737,8 @@ Everything is saved by Tampermonkey, in your browser, and kept between visits: v
 Ideas under consideration:
 
 - More color palettes and skins
-- Hotkeys
-- An ambient screensaver mode
+- Hotkeys on the normal site (the Cable box has its own)
+- An ambient screensaver mode on the normal site
 
 ## License
 
