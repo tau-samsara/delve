@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box channel number input: typed digits tune a channel, or highlight it in the guide. They show in the channel
-  // banner while watching and in a small box over the guide, with the name of the channel they make. Keys come from 14-cablebox.js.
+  // banner while watching and in a small box over the guide, with the name of the channel they make. Keys come from 140-cablebox-key-presses.js.
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   // Channel Entry (Guide Setup): whether a number of one or two digits tunes by itself.

@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box search pages, shared by Keyword Search (144) and Actor/Director Search (146): a page to type on, with letters to pick, and a
-  // results page with Go Back, Sort Results and Save Search. They have Title Search's look (64).
+  // results page with Go Back, Sort Results and Save Search. They have Title Search's look (640).
   // 14-cablebox.js returns before this file runs; its searches call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableSearchRowCount() { return 7; }

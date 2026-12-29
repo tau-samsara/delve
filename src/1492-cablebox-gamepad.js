@@ -46,7 +46,7 @@
     if (Math.abs(x) > Math.abs(y)) return x < 0 ? 'left' : 'right';
     return y < 0 ? 'up' : 'down';
   }
-  // press gets each press as 14 uses it, and again while the button is held; wakes is true when a press only woke the screen.
+  // press gets each press as 140 uses it, and again while the button is held; wakes is true when a press only woke the screen.
   function startCableGamepad({ keptKey, keepSetting, wakes, press, release, inUseChanged }) {
     const HOLD_DELAY_MS = 450, REPEAT_MS = 100;
     const TRIGGER_PRESSED = 0.5;

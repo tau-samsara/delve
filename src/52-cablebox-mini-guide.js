@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Cable box mini-guide: the guide's time row and two channel rows (three at single height) and a key line along the
   // bottom while the channel keeps playing. Select opens the highlighted program's information; the Favorites key goes
-  // through the favorite lists and back to all channels. It closes after Mini-Guide Time without a key. Keys come from 14-cablebox.js.
+  // through the favorite lists and back to all channels. It closes after Mini-Guide Time without a key. Keys come from 140-cablebox-key-presses.js.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMiniGuide({ schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, keyLines, screenTimes, showInfo, isCovered }) {

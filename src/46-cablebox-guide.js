@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box grid guide: program info top left, the playing channel top right, five channel rows by three half-hours,
-  // and a line of key hints. Opened from Favorite Lists, or after the Favorites key, it lists only one list's channels. Listings come from startCableSchedule; keys come from 14-cablebox.js.
+  // and a line of key hints. Opened from Favorite Lists, or after the Favorites key, it lists only one list's channels. Listings come from startCableSchedule; keys come from 140-cablebox-key-presses.js.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableGuide({ schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, marksOf, keys, keyLines, watch, showInfo }) {
