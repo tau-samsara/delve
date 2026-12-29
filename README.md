@@ -104,10 +104,10 @@ Under Palette: **Auto** (the default) follows your system's light or dark settin
 
 ### Program information
 
-Adds IMDb and Internet Archive links to the site's program cards, and makes the playing program open its card.
+Adds IMDb and Internet Archive links to the site's program cards, and makes the playing program and those that already aired open their cards.
 
 - Click a program in the guide and the site opens its program card under the channel's row. With this on, the card also shows links to **IMDb** and the **Internet Archive**, each with a small copy-link button, under the description.
-- Clicking the program that is playing now opens its card instead of tuning the channel, as for a program that has not started. Click it again to close the card.
+- Clicking the program that is playing now, or one that already aired, opens its card instead of tuning the channel, as for a program that has not started. Click it again to close the card.
 - The same links appear under the currently playing program in the guide, watch and channel views.
 
 ### Favorites

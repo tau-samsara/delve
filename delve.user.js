@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.60
+// @version      1.0.61
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -6046,7 +6046,7 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
 
   // ---------------------------------------------------------------------------
   // Program information: IMDb / Internet Archive links on the site's program card and in its "now playing" blocks, and a click on
-  // the playing program opens the site's card instead of tuning the channel.
+  // the playing program or one that already aired opens the site's card instead of tuning the channel.
   // ---------------------------------------------------------------------------
   const DATA_BASE = 'https://data.spelunkr.tv/';
   function getJSON(url) {
@@ -6234,11 +6234,11 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
     });
   }
 
-  // The site opens its program card for programs that have not started and tunes the channel for the playing one. To open the
-  // card for the playing program, its cell is shown to the site as a future one for the length of one re-sent click.
+  // The site opens its program card for programs that have not started and tunes the channel for the others. To open the
+  // card for a program that has started, its cell is shown to the site as a future one for the length of one re-sent click.
   let resendingClick = false;
-  function openSiteCardForPlaying(cell, e) {
-    const start = cell.getAttribute('data-start');
+  function openSiteCardForStarted(cell, e) {
+    const start = cell.getAttribute('data-start'), wasCurrent = cell.classList.contains('current');
     cell.setAttribute('data-start', String(Date.now() + 365 * 86400000));
     cell.classList.remove('current');
     // A site version without cards here does not cancel the click, so it tunes as before.
@@ -6246,17 +6246,20 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
     try { cell.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, clientX: e.clientX, clientY: e.clientY })); }
     finally { resendingClick = false; }
     if (start === null) cell.removeAttribute('data-start'); else cell.setAttribute('data-start', start);
-    cell.classList.add('current');
+    if (wasCurrent) cell.classList.add('current');
   }
 
-  // Capture phase, before the site: a hidden channel's dimmed row can't be tuned, and the playing program opens the card.
+  const programHasStarted = cell => cell.classList.contains('current')
+    || (cell.hasAttribute('data-start') && Number(cell.dataset.start) <= Date.now());
+
+  // Capture phase, before the site: a hidden channel's dimmed row can't be tuned, and a program that has started opens the card.
   document.addEventListener('click', e => {
     if (resendingClick) return;
     const t = e.target;
     if (!t || !t.closest || t.closest('.delve-star, .delve-hidebtn, .delve-programs-btn')) return;
     if (t.closest('.grid-row[data-delve-dim]')) { e.stopPropagation(); e.preventDefault(); return; }
-    const playingCell = settings.programInfo && t.closest(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid-body .grid-program.current');
-    if (playingCell) { e.stopPropagation(); e.preventDefault(); openSiteCardForPlaying(playingCell, e); }
+    const programCell = settings.programInfo && t.closest(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid-body .grid-program');
+    if (programCell && programHasStarted(programCell)) { e.stopPropagation(); e.preventDefault(); openSiteCardForStarted(programCell, e); }
   }, true);
 
   // Program information adds IMDb / Archive links to the site's program card, under its description; Tape stack adds a Check out
