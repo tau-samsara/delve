@@ -4,6 +4,12 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.59] - 2026-12-29
+
+### Fixed
+
+- Tapes tab on phones: a tape's title has its own line above the buttons and the due time, so it is no longer cut to a few letters.
+
 ## [1.0.58] - 2026-12-29
 
 ### Changed

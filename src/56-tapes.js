@@ -24,7 +24,12 @@ html[data-delve-tapes-mode] :is(.app--guide, .app--watch:not(.app--channel)) .tv
 .delve-tape-head, .delve-tape-row { display: grid; align-items: center; gap: var(--space-2, 8px); padding: 6px 8px; }
 .delve-stack-row { grid-template-columns: 28px 72px minmax(0, 1fr) 84px 84px 72px 80px; }
 @media (max-width: 640px) {
-  .delve-stack-row { grid-template-columns: 20px 56px minmax(0, 1fr) 64px 56px 72px; }
+  .delve-stack-row { grid-template-columns: 20px 56px minmax(0, 1fr) 56px 72px; }   /* the title above, the buttons and the due time below */
+  .delve-stack-row > .delve-tape-title { grid-area: 1 / 2 / 2 / -1; }
+  .delve-stack-row > .delve-tape-play { grid-area: 2 / 2; }
+  .delve-stack-row > .delve-tape-due { grid-area: 2 / 3; }
+  .delve-stack-row > .delve-tape-action { grid-area: 2 / 4; }
+  .delve-stack-row > .delve-tape-remove { grid-area: 2 / 5; }
   .delve-stack-row > .delve-tape-length { display: none; }
   .delve-tape-head { display: none; }
 }
