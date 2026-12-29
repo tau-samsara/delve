@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.48
+// @version      1.0.49
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2171,7 +2171,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       guideSettings: [bannerPosition.setting, screenTimes.bannerSetting, channelEntry.setting, screenTimes.miniGuideSetting, ...reminders.settings, ...guideSetup.settings],
       commentSettings: [...commentsAndReactions.settings, ...maxReactions.settings], subtitleSettings: subtitles.settings, mouseSettings: [mouseInputSetting, gamepad.setting, hideMouseSetting], startupSettings: startupChannel.settings, playbackLockSettings: playbackLock.settings, resetSettings: factoryReset.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings, contentSettings: contentControl.settings,
       screenSaverSettings: screenSaver.settings,
-      openTitleSearch: () => titleSearch.open(), openActorSearch: () => actorSearch.open(), openKeywordSearch: () => keywordSearch.open(), openMovies: () => movies.open(), openSavedSearches: () => savedSearchPage.open(), openMessages: () => messages.open(), openWhatsNew: () => whatsNew.open(), openGuide: (goBack, favoritesOnly) => switchTo(guide, { goBack, favoritesOnly }), favorites, openChannelList: () => channelList.open(),
+      openTitleSearch: () => titleSearch.open(), openActorSearch: () => actorSearch.open(), openKeywordSearch: () => keywordSearch.open(), openMovies: () => movies.open(), openSavedSearches: () => savedSearchPage.open(), openMessages: () => messages.open(), openWhatsNew: () => whatsNew.open(), openGuide: (goBack, favoritesOnly) => switchTo(guide, { goBack, favoritesOnly }), favorites, openChannelList: () => channelList.open(), openUserGuide: openCableUserGuide,
       openFavoriteListsSetup: () => favoriteListsSetup.open(), openKeybindings: () => keybindings.open(),
     });
     updateCheck.start();
@@ -2182,6 +2182,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       openSearch: () => switchTo(mainMenu, { page: 'search' }),
       openFavorites: () => switchTo(mainMenu, { page: 'favoriteLists', highlight: favorites.lists().indexOf(favorites.active()) }),
       openAudioSetup: () => switchTo(mainMenu, { page: 'audio' }),
+      openUserGuide: openCableUserGuide,
       openSignIn: () => location.assign('/profile'),   // the site's page with its sign-in button
       isSignedIn: () => !!document.querySelector('.header-user'),   // the account button in the site's header
       exitCableBox: () => location.assign(location.pathname),   // the same channel on the normal site
@@ -4747,10 +4748,10 @@ html.theme-8s .delve-programs { padding: 8px; box-shadow: var(--8s-ring), 0 0 0 
       return { button, showsNew };
     }
 
-    // Hours and minutes, with the hours running past 24: "101:07".
+    // Hours and minutes, with the hours running past 24: "Run Time: 101h 7m".
     function totalRunTime(listed) {
       const minutes = Math.round(listed.reduce((seconds, { item }) => seconds + (Number(item.duration) || 0), 0) / 60);
-      return Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0');
+      return 'Run Time: ' + Math.floor(minutes / 60) + 'h ' + minutes % 60 + 'm';
     }
     const note = text => el('p', 'delve-changelog-note', text);
     function render() {
@@ -4908,6 +4909,20 @@ html.theme-8s .delve-programs { padding: 8px; box-shadow: var(--8s-ring), 0 0 0 
       if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
     }
     return { ensure: ensureProgramButtons };
+  }
+  // ---------------------------------------------------------------------------
+  // Cable Box User Guide: the quick menu and the Main Menu open the PDF in a new browser tab.
+  // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
+  // ---------------------------------------------------------------------------
+  function openCableUserGuide() {
+    // This wrapper serves the repo's PDF as a normal PDF; GitHub's raw file would only download.
+    window.open('https://pdfgithub.com/tau-samsara/delve/blob/main/documents/cablebox-user-guide.pdf', '_blank', 'noopener,noreferrer');
+  }
+  // An open book with lines of text, on a 24-unit square. The lines run against their page's direction, which cuts them out.
+  function cableUserGuidePath() {
+    const pages = 'M1 4.2C4.6 3 8.4 3.3 11.3 5.2V20.8C8.4 18.9 4.6 18.6 1 19.8zM23 4.2C19.4 3 15.6 3.3 12.7 5.2V20.8C15.6 18.9 19.4 18.6 23 19.8z';
+    const lines = [7.6, 11, 14.4].map(y => `M3.2 ${y}v1.5h5.9v-1.5zM14.9 ${y}h5.9v1.5h-5.9z`).join('');
+    return pages + lines;
   }
 
   function applyPicture() {
@@ -11419,11 +11434,11 @@ ${cableButtonStripCss()}`;
   }
   // ---------------------------------------------------------------------------
   // Cable box quick menu (Tab): a strip across the bottom over any Cable box screen, with Main Menu, Guide, What's New?, Search,
-  // Favorites, Audio Setup, Sign In and Exit Cable Box buttons and the highlighted button's label.
+  // Favorites, Audio Setup, User Guide, Sign In and Exit Cable Box buttons and the highlighted button's label.
   // Sign In is left out for a signed-in viewer. While a newer Delve is published, the title says so and an Update Available button comes before Exit.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableQuickMenu({ openMainMenu, openGuide, openWhatsNew, openSearch, openFavorites, openAudioSetup, openSignIn, isSignedIn, isUpdateAvailable, installUpdate, exitCableBox }) {
+  function startCableQuickMenu({ openMainMenu, openGuide, openWhatsNew, openSearch, openFavorites, openAudioSetup, openUserGuide, openSignIn, isSignedIn, isUpdateAvailable, installUpdate, exitCableBox }) {
     const MENU_CSS = `
 .delve-cablebox-quick {
   --u: var(--cb-u);
@@ -11440,7 +11455,7 @@ ${cableButtonStripCss()}`;
   display: flex; flex-direction: column; align-items: center; min-width: 0; padding-top: calc(var(--u) * 1.5);
   background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
 }
-.delve-cablebox-quick-buttons { display: flex; gap: calc(var(--u) * 2); max-width: 100%; }   /* nine shrink to fit an upright phone */
+.delve-cablebox-quick-buttons { display: flex; gap: calc(var(--u) * 2); max-width: 100%; }   /* ten shrink to fit an upright phone */
 .delve-cablebox-quick-button {
   display: flex; align-items: center; justify-content: center; width: calc(var(--u) * 9); height: calc(var(--u) * 8);
   background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: var(--cb-large-shadow);
@@ -11470,6 +11485,8 @@ ${cableButtonStripCss()}`;
       { name: 'Audio Setup', about: 'Adjust the sound of your programs.', press: () => openAudioSetup(),
         icon: [['path', { d: 'M2 9h4.5L12 4.5v15L6.5 15H2z', fill: 'currentColor', stroke: 'none' }],
           ['path', { d: 'M15.4 8.8a4.6 4.6 0 0 1 0 6.4M18.6 5.8a8.8 8.8 0 0 1 0 12.4', 'stroke-width': 2 }]] },
+      { name: 'User Guide', about: 'Read how to use your cable box.', press: () => openUserGuide(),
+        icon: [['path', { d: cableUserGuidePath(), fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Sign In', about: 'Sign in on the Spelunkr site.', press: () => openSignIn(), isShown: () => !isSignedIn(),
         icon: [['path', { d: 'M12 2.5a4.8 4.8 0 1 1 0 9.6a4.8 4.8 0 0 1 0-9.6zM2.8 21.5c0-4.6 3.7-7.6 9.2-7.6s9.2 3 9.2 7.6z', fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Update Available', about: 'Install the new version of Delve.', press: () => installUpdate(), isShown: () => isUpdateAvailable(),
@@ -11565,7 +11582,7 @@ ${cableButtonStripCss()}`;
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ keyLines, palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, playbackLockSettings, resetSettings, audioSettings, advancedAudioSettings, contentSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openWhatsNew, openKeybindings, openTitleSearch, openActorSearch, openKeywordSearch, openMovies, openSavedSearches, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, playbackLockSettings, resetSettings, audioSettings, advancedAudioSettings, contentSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openWhatsNew, openKeybindings, openTitleSearch, openActorSearch, openKeywordSearch, openMovies, openSavedSearches, openGuide, openChannelList, openUserGuide }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
@@ -11650,6 +11667,7 @@ ${cableButtonStripCss()}`;
         { name: 'Favorites', about: 'Browse your favorite channels.', icon: cableHeartPath(), press: openFavoriteLists },
         { name: 'What\'s New?', about: 'View the programs new to each channel.', icon: cableWhatsNewPath(), press: () => openWhatsNew() },
         { name: 'Content Control', about: 'Choose which programs to hide.', icon: cableLockPath(), press: () => openSubpage('content') },
+        { name: 'User Guide', about: 'Read how to use your cable box.', icon: cableUserGuidePath(), press: () => openUserGuide() },
       ] },
       favoriteLists: { heading: 'Favorite Lists', icon: cableFavoriteListingsPath(),
         get buttons() {

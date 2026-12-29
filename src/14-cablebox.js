@@ -242,7 +242,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       guideSettings: [bannerPosition.setting, screenTimes.bannerSetting, channelEntry.setting, screenTimes.miniGuideSetting, ...reminders.settings, ...guideSetup.settings],
       commentSettings: [...commentsAndReactions.settings, ...maxReactions.settings], subtitleSettings: subtitles.settings, mouseSettings: [mouseInputSetting, gamepad.setting, hideMouseSetting], startupSettings: startupChannel.settings, playbackLockSettings: playbackLock.settings, resetSettings: factoryReset.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings, contentSettings: contentControl.settings,
       screenSaverSettings: screenSaver.settings,
-      openTitleSearch: () => titleSearch.open(), openActorSearch: () => actorSearch.open(), openKeywordSearch: () => keywordSearch.open(), openMovies: () => movies.open(), openSavedSearches: () => savedSearchPage.open(), openMessages: () => messages.open(), openWhatsNew: () => whatsNew.open(), openGuide: (goBack, favoritesOnly) => switchTo(guide, { goBack, favoritesOnly }), favorites, openChannelList: () => channelList.open(),
+      openTitleSearch: () => titleSearch.open(), openActorSearch: () => actorSearch.open(), openKeywordSearch: () => keywordSearch.open(), openMovies: () => movies.open(), openSavedSearches: () => savedSearchPage.open(), openMessages: () => messages.open(), openWhatsNew: () => whatsNew.open(), openGuide: (goBack, favoritesOnly) => switchTo(guide, { goBack, favoritesOnly }), favorites, openChannelList: () => channelList.open(), openUserGuide: openCableUserGuide,
       openFavoriteListsSetup: () => favoriteListsSetup.open(), openKeybindings: () => keybindings.open(),
     });
     updateCheck.start();
@@ -253,6 +253,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       openSearch: () => switchTo(mainMenu, { page: 'search' }),
       openFavorites: () => switchTo(mainMenu, { page: 'favoriteLists', highlight: favorites.lists().indexOf(favorites.active()) }),
       openAudioSetup: () => switchTo(mainMenu, { page: 'audio' }),
+      openUserGuide: openCableUserGuide,
       openSignIn: () => location.assign('/profile'),   // the site's page with its sign-in button
       isSignedIn: () => !!document.querySelector('.header-user'),   // the account button in the site's header
       exitCableBox: () => location.assign(location.pathname),   // the same channel on the normal site

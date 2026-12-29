@@ -4,6 +4,17 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.49] - 2026-12-29
+
+### Added
+
+- Cable box: a User Guide button in the quick menu and the Main Menu opens the Cable Box User Guide (PDF) in a new tab.
+
+### Changed
+
+- Program list: the total run time reads in hours and minutes with a label, as "Run Time: 2h 17m".
+- The Cable Box User Guide shows the new button and has new pictures of both menus.
+
 ## [1.0.48] - 2026-12-29
 
 ### Added

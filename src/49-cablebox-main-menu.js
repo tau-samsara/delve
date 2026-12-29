@@ -7,7 +7,7 @@
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ keyLines, palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, playbackLockSettings, resetSettings, audioSettings, advancedAudioSettings, contentSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openWhatsNew, openKeybindings, openTitleSearch, openActorSearch, openKeywordSearch, openMovies, openSavedSearches, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, playbackLockSettings, resetSettings, audioSettings, advancedAudioSettings, contentSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openWhatsNew, openKeybindings, openTitleSearch, openActorSearch, openKeywordSearch, openMovies, openSavedSearches, openGuide, openChannelList, openUserGuide }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
@@ -92,6 +92,7 @@
         { name: 'Favorites', about: 'Browse your favorite channels.', icon: cableHeartPath(), press: openFavoriteLists },
         { name: 'What\'s New?', about: 'View the programs new to each channel.', icon: cableWhatsNewPath(), press: () => openWhatsNew() },
         { name: 'Content Control', about: 'Choose which programs to hide.', icon: cableLockPath(), press: () => openSubpage('content') },
+        { name: 'User Guide', about: 'Read how to use your cable box.', icon: cableUserGuidePath(), press: () => openUserGuide() },
       ] },
       favoriteLists: { heading: 'Favorite Lists', icon: cableFavoriteListingsPath(),
         get buttons() {

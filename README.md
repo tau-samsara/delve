@@ -16,7 +16,7 @@ Quality-of-life tools for [Spelunkr](https://spelunkr.tv/). Delve is a userscrip
 
 A TV mode modeled on an old digital cable box: a channel banner, a grid guide, menus, search, reminders and favorite lists, all worked with the keyboard, a mouse, a gamepad or a touch screen.
 
-**[Read the Cable Box User Guide (PDF)](documents/cablebox-user-guide.pdf)** for everything it does and all its settings.
+**[Read the Cable Box User Guide (PDF)](documents/cablebox-user-guide.pdf)** for everything it does and all its settings. **User Guide** in the Cable box's quick menu and Main Menu opens it too.
 
 - **To open it:** once Delve is [installed](#install), click **CABLE BOX** at the bottom of the [DELVE menu](#the-delve-menu), or go to `spelunkr.tv/?cablebox`.
 - **To leave:** press **Tab** and choose **Exit Cable Box**.

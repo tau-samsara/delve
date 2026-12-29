@@ -1,10 +1,10 @@
   // ---------------------------------------------------------------------------
   // Cable box quick menu (Tab): a strip across the bottom over any Cable box screen, with Main Menu, Guide, What's New?, Search,
-  // Favorites, Audio Setup, Sign In and Exit Cable Box buttons and the highlighted button's label.
+  // Favorites, Audio Setup, User Guide, Sign In and Exit Cable Box buttons and the highlighted button's label.
   // Sign In is left out for a signed-in viewer. While a newer Delve is published, the title says so and an Update Available button comes before Exit.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableQuickMenu({ openMainMenu, openGuide, openWhatsNew, openSearch, openFavorites, openAudioSetup, openSignIn, isSignedIn, isUpdateAvailable, installUpdate, exitCableBox }) {
+  function startCableQuickMenu({ openMainMenu, openGuide, openWhatsNew, openSearch, openFavorites, openAudioSetup, openUserGuide, openSignIn, isSignedIn, isUpdateAvailable, installUpdate, exitCableBox }) {
     const MENU_CSS = `
 .delve-cablebox-quick {
   --u: var(--cb-u);
@@ -21,7 +21,7 @@
   display: flex; flex-direction: column; align-items: center; min-width: 0; padding-top: calc(var(--u) * 1.5);
   background: linear-gradient(var(--cb-hints-top), var(--cb-hints-bottom));
 }
-.delve-cablebox-quick-buttons { display: flex; gap: calc(var(--u) * 2); max-width: 100%; }   /* nine shrink to fit an upright phone */
+.delve-cablebox-quick-buttons { display: flex; gap: calc(var(--u) * 2); max-width: 100%; }   /* ten shrink to fit an upright phone */
 .delve-cablebox-quick-button {
   display: flex; align-items: center; justify-content: center; width: calc(var(--u) * 9); height: calc(var(--u) * 8);
   background: var(--cb-bar); border-radius: calc(var(--u) * 1); box-shadow: var(--cb-large-shadow);
@@ -51,6 +51,8 @@
       { name: 'Audio Setup', about: 'Adjust the sound of your programs.', press: () => openAudioSetup(),
         icon: [['path', { d: 'M2 9h4.5L12 4.5v15L6.5 15H2z', fill: 'currentColor', stroke: 'none' }],
           ['path', { d: 'M15.4 8.8a4.6 4.6 0 0 1 0 6.4M18.6 5.8a8.8 8.8 0 0 1 0 12.4', 'stroke-width': 2 }]] },
+      { name: 'User Guide', about: 'Read how to use your cable box.', press: () => openUserGuide(),
+        icon: [['path', { d: cableUserGuidePath(), fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Sign In', about: 'Sign in on the Spelunkr site.', press: () => openSignIn(), isShown: () => !isSignedIn(),
         icon: [['path', { d: 'M12 2.5a4.8 4.8 0 1 1 0 9.6a4.8 4.8 0 0 1 0-9.6zM2.8 21.5c0-4.6 3.7-7.6 9.2-7.6s9.2 3 9.2 7.6z', fill: 'currentColor', stroke: 'none' }]] },
       { name: 'Update Available', about: 'Install the new version of Delve.', press: () => installUpdate(), isShown: () => isUpdateAvailable(),

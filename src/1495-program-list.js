@@ -113,10 +113,10 @@ html.theme-8s .delve-programs { padding: 8px; box-shadow: var(--8s-ring), 0 0 0 
       return { button, showsNew };
     }
 
-    // Hours and minutes, with the hours running past 24: "101:07".
+    // Hours and minutes, with the hours running past 24: "Run Time: 101h 7m".
     function totalRunTime(listed) {
       const minutes = Math.round(listed.reduce((seconds, { item }) => seconds + (Number(item.duration) || 0), 0) / 60);
-      return Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0');
+      return 'Run Time: ' + Math.floor(minutes / 60) + 'h ' + minutes % 60 + 'm';
     }
     const note = text => el('p', 'delve-changelog-note', text);
     function render() {
