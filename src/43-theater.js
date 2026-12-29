@@ -20,7 +20,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
 .delve-picture-panel[hidden] { display: none; }
 /* Panel, heading and button come from the site's CRT/ZZZ popups (cc-panel); only the slider sizing is ours. */
 .delve-picture-ctl .delve-picture-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; }
-@media (max-width: 480px) { :root .delve-picture-ctl .delve-picture-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
+@media (max-width: 480px) { :root .delve-picture-ctl .delve-picture-panel { position: fixed; z-index: 1000; left: 50% !important; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%) !important; max-height: calc(100vh - 40px); overflow-y: auto; } }
 .delve-picture-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
 .delve-picture-panel .delve-seg { gap: 4px; margin-bottom: 8px; }
 :root .delve-picture-panel .delve-seg button { padding-left: 2px; padding-right: 2px; letter-spacing: 0; }

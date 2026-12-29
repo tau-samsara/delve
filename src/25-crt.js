@@ -24,29 +24,36 @@ html[data-delve-tube][data-delve-theater] .app--watch .stage--watch .stage-video
 .delve-crt-progress { position: absolute; left: 8px; top: 8px; z-index: 30; padding: 2px 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.6); color: #ddd; font: 11px/1.4 system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
 .delve-crt-progress[hidden] { display: none; }
 .delve-crt-ctl .delve-crt-panel { width: 320px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; max-height: min(480px, calc(100vh - 120px)); overflow-y: auto; }
-@media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
-.delve-crt-panel .delve-crt-tabs { margin: 0 0 8px; }
+@media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; z-index: 1000; left: 50% !important; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%) !important; max-height: calc(100vh - 40px); overflow-y: auto; } }
+.delve-crt-panel .delve-seg.delve-crt-tabs { position: sticky; top: -8px; z-index: 1; margin: -8px -10px 0; padding: 8px 10px; background: inherit; }
 .delve-crt-panel .delve-crt-tabs button { flex: 1; }
 .delve-crt-panel .delve-crt-empty { margin: 0; font-size: 11px; opacity: 0.7; white-space: normal; }
-.delve-crt-panel .delve-crt-subhead { margin: 8px 0 6px; font-size: 12px; color: var(--cyan, #00ccdd); letter-spacing: 0.04em; text-transform: uppercase; }
-.delve-crt-panel .delve-crt-subhead:first-child { margin-top: 0; }
+.delve-crt-panel .cc-panel-head { text-align: left; }
+:root .delve-crt-panel .delve-crt-subhead { margin: 12px 0 6px; font-size: 12px; text-transform: uppercase; }
+:root .delve-crt-panel .delve-crt-subhead:first-child { margin-top: 0; }
 .delve-crt-save { display: flex; gap: 6px; margin: 0 0 8px; }
-.delve-crt-save input { flex: 1; min-width: 0; box-sizing: border-box; min-height: 22px; padding: 2px 6px; font: inherit; font-size: 11px; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 3px; }
+.delve-crt-save input { flex: 1; min-width: 0; box-sizing: border-box; min-height: 34px; padding: 2px 6px; font: inherit; font-size: 16px; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 3px; }
 .delve-crt-preset { display: flex; gap: 6px; margin: 0 0 4px; }
-:root .delve-crt-panel :is(.delve-crt-preset, .delve-crt-save) button { padding: 2px 8px; min-height: 22px; font-size: 11px; line-height: 1.2; letter-spacing: 0; }
+:root .delve-crt-panel :is(.delve-crt-preset, .delve-crt-save) button { padding: 0 8px; min-height: 34px; font-size: 16px; letter-spacing: 0; }
 .delve-crt-preset button:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-.delve-crt-panel .delve-group-head { margin: 8px 0 6px; font-size: 12px; }
+.delve-crt-panel .delve-group-head { margin: 12px 0 6px; font-size: 12px; }
 .delve-crt-panel .delve-group-head:first-child { margin-top: 0; }
 .delve-crt-panel .delve-group-body { margin-bottom: 4px; }
-.delve-crt-panel .delve-row { margin: 0 0 6px; gap: 8px; }
-.delve-crt-panel .delve-label { font-size: 11px; }
-.delve-crt-panel .delve-crt-stack { flex-wrap: wrap; }
-.delve-crt-panel .delve-crt-stack .delve-seg { flex: 1 0 100%; }
-.delve-crt-panel .delve-seg { flex: 0 0 auto; gap: 4px; margin: 0; }
-:root .delve-crt-panel .delve-seg button { padding: 2px 8px; min-height: 22px; font-size: 11px; line-height: 1.2; letter-spacing: 0; }
-.delve-crt-slider { display: grid; grid-template-columns: 104px 1fr 40px; gap: 6px; align-items: center; margin: 0 0 6px; font-size: 11px; color: var(--cyan, #00ccdd); letter-spacing: 0.04em; text-transform: uppercase; }
-.delve-crt-slider > :last-child { text-align: right; }
-.delve-crt-slider > :first-child { white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+.delve-crt-panel .delve-row { flex-wrap: wrap; margin: 0 0 12px; gap: 4px 8px; }
+.delve-crt-panel [data-crt-section="basic"] > :last-child { margin-bottom: 0; }
+.delve-crt-panel .delve-seg { gap: 4px; margin: 0; }
+.delve-crt-panel .delve-row .delve-seg { flex: 1 0 100%; }
+.delve-crt-panel .delve-seg[data-crt-choices^="crtReflection"] { display: grid; grid-template-columns: repeat(3, 1fr); }
+.delve-crt-panel .delve-seg[data-crt-choices="crtReflectionFrom"] { grid-template-columns: repeat(2, 1fr); }
+.delve-crt-panel [data-crt-choices="crtReflectionFrom"] [data-crt-key="light"] { grid-column: 1 / -1; }
+:root .delve-crt-panel .delve-seg button { padding: 0 2px; min-height: 34px; font-size: 16px; letter-spacing: 0; }
+.delve-crt-panel .delve-seg[data-crt-choices="crtTintColor"] button { flex: 1 1 auto; }
+/* The Minimalist font is wider. */
+:root[data-delve-skin="minimal"] .delve-crt-panel .delve-row .delve-seg button { flex: 1 1 auto; font-size: 14px; }
+[data-delve-skin="minimal"] .delve-crt-panel .delve-seg[data-crt-choices="crtReflectionShape"] { grid-template-columns: repeat(3, auto); }
+:root .delve-crt-panel .delve-row > button { padding: 0 8px; min-height: 34px; font-size: 16px; letter-spacing: 0; }
+.delve-crt-slider { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; margin: 0 0 12px; }
+.delve-crt-slider > input { grid-area: 2 / 1 / 3 / 3; }
 :root .delve-crt-panel .delve-slider.player-volume-slider { display: block; flex: none; width: 100%; max-width: none; margin: 0; box-sizing: border-box; }
 `;
   const CRT_VIEW_DISTANCE = 2.5;

@@ -7,7 +7,7 @@
   const AUDIO_CSS = `
 .delve-audio-panel[hidden] { display: none; }
 .delve-audio-ctl .delve-audio-panel { width: 300px; max-width: calc(100vw - 40px); left: 0; right: auto; transform: none; }
-@media (max-width: 480px) { :root .delve-audio-ctl .delve-audio-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
+@media (max-width: 480px) { :root .delve-audio-ctl .delve-audio-panel { position: fixed; z-index: 1000; left: 50% !important; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%) !important; max-height: calc(100vh - 40px); overflow-y: auto; } }
 .delve-audio-panel .delve-seg { gap: 4px; }
 :root .delve-audio-panel .delve-seg button { padding-left: 2px; padding-right: 2px; letter-spacing: 0; font-size: 16px; }
 .delve-audio-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }

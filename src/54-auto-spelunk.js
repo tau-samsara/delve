@@ -8,7 +8,7 @@
 .delve-auto-panel[hidden],.delve-auto-favorites[hidden] { display: none; }
 .delve-auto-favorites { display: contents; }
 .delve-auto-ctl .delve-auto-panel { width: 300px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; }
-@media (max-width: 480px) { :root .delve-auto-ctl .delve-auto-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); } }
+@media (max-width: 480px) { :root .delve-auto-ctl .delve-auto-panel { position: fixed; z-index: 1000; left: 50% !important; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%) !important; } }
 .delve-auto-panel .delve-seg { gap: 4px; }
 :root .delve-auto-panel .delve-seg button { padding-left: 2px; padding-right: 2px; letter-spacing: 0; font-size: 16px; }
 `;

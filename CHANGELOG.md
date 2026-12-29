@@ -4,6 +4,18 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.47] - 2026-12-29
+
+### Changed
+
+- Tube: the popup has the same layout as the Audio tweaks popup, with larger buttons and each slider under its name and value.
+- Tube: the Presets, Basic and Advanced buttons stay at the top of the popup while it scrolls.
+
+### Fixed
+
+- Tube: the Shape and From buttons in the Reflection group no longer run past the edge of the popup.
+- On phones, the Tube, Audio tweaks, Picture tweaks, Watermark and Auto spelunk popups open in the center of the screen. They no longer run off the bottom or sit behind the guide's time row.
+
 ## [1.0.46] - 2026-12-28
 
 ### Added

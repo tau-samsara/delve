@@ -11,7 +11,7 @@
 .delve-wm-mark svg { display: block; width: 100%; height: 100%; }
 .delve-watermark-panel[hidden] { display: none; }
 .delve-watermark-ctl .delve-watermark-panel { width: 300px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; }
-@media (max-width: 480px) { :root .delve-watermark-ctl .delve-watermark-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); } }
+@media (max-width: 480px) { :root .delve-watermark-ctl .delve-watermark-panel { position: fixed; z-index: 1000; left: 50% !important; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%) !important; } }
 .delve-watermark-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
 .delve-watermark-panel .delve-seg { gap: 4px; }
 :root .delve-watermark-panel .delve-seg button { padding-left: 2px; padding-right: 2px; letter-spacing: 0; font-size: 16px; }

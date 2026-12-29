@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.46
+// @version      1.0.47
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -526,7 +526,7 @@
   const AUDIO_CSS = `
 .delve-audio-panel[hidden] { display: none; }
 .delve-audio-ctl .delve-audio-panel { width: 300px; max-width: calc(100vw - 40px); left: 0; right: auto; transform: none; }
-@media (max-width: 480px) { :root .delve-audio-ctl .delve-audio-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
+@media (max-width: 480px) { :root .delve-audio-ctl .delve-audio-panel { position: fixed; z-index: 1000; left: 50% !important; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%) !important; max-height: calc(100vh - 40px); overflow-y: auto; } }
 .delve-audio-panel .delve-seg { gap: 4px; }
 :root .delve-audio-panel .delve-seg button { padding-left: 2px; padding-right: 2px; letter-spacing: 0; font-size: 16px; }
 .delve-audio-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
@@ -6389,29 +6389,36 @@ html[data-delve-tube][data-delve-theater] .app--watch .stage--watch .stage-video
 .delve-crt-progress { position: absolute; left: 8px; top: 8px; z-index: 30; padding: 2px 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.6); color: #ddd; font: 11px/1.4 system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
 .delve-crt-progress[hidden] { display: none; }
 .delve-crt-ctl .delve-crt-panel { width: 320px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; max-height: min(480px, calc(100vh - 120px)); overflow-y: auto; }
-@media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
-.delve-crt-panel .delve-crt-tabs { margin: 0 0 8px; }
+@media (max-width: 480px) { :root .delve-crt-ctl .delve-crt-panel { position: fixed; z-index: 1000; left: 50% !important; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%) !important; max-height: calc(100vh - 40px); overflow-y: auto; } }
+.delve-crt-panel .delve-seg.delve-crt-tabs { position: sticky; top: -8px; z-index: 1; margin: -8px -10px 0; padding: 8px 10px; background: inherit; }
 .delve-crt-panel .delve-crt-tabs button { flex: 1; }
 .delve-crt-panel .delve-crt-empty { margin: 0; font-size: 11px; opacity: 0.7; white-space: normal; }
-.delve-crt-panel .delve-crt-subhead { margin: 8px 0 6px; font-size: 12px; color: var(--cyan, #00ccdd); letter-spacing: 0.04em; text-transform: uppercase; }
-.delve-crt-panel .delve-crt-subhead:first-child { margin-top: 0; }
+.delve-crt-panel .cc-panel-head { text-align: left; }
+:root .delve-crt-panel .delve-crt-subhead { margin: 12px 0 6px; font-size: 12px; text-transform: uppercase; }
+:root .delve-crt-panel .delve-crt-subhead:first-child { margin-top: 0; }
 .delve-crt-save { display: flex; gap: 6px; margin: 0 0 8px; }
-.delve-crt-save input { flex: 1; min-width: 0; box-sizing: border-box; min-height: 22px; padding: 2px 6px; font: inherit; font-size: 11px; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 3px; }
+.delve-crt-save input { flex: 1; min-width: 0; box-sizing: border-box; min-height: 34px; padding: 2px 6px; font: inherit; font-size: 16px; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 3px; }
 .delve-crt-preset { display: flex; gap: 6px; margin: 0 0 4px; }
-:root .delve-crt-panel :is(.delve-crt-preset, .delve-crt-save) button { padding: 2px 8px; min-height: 22px; font-size: 11px; line-height: 1.2; letter-spacing: 0; }
+:root .delve-crt-panel :is(.delve-crt-preset, .delve-crt-save) button { padding: 0 8px; min-height: 34px; font-size: 16px; letter-spacing: 0; }
 .delve-crt-preset button:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-.delve-crt-panel .delve-group-head { margin: 8px 0 6px; font-size: 12px; }
+.delve-crt-panel .delve-group-head { margin: 12px 0 6px; font-size: 12px; }
 .delve-crt-panel .delve-group-head:first-child { margin-top: 0; }
 .delve-crt-panel .delve-group-body { margin-bottom: 4px; }
-.delve-crt-panel .delve-row { margin: 0 0 6px; gap: 8px; }
-.delve-crt-panel .delve-label { font-size: 11px; }
-.delve-crt-panel .delve-crt-stack { flex-wrap: wrap; }
-.delve-crt-panel .delve-crt-stack .delve-seg { flex: 1 0 100%; }
-.delve-crt-panel .delve-seg { flex: 0 0 auto; gap: 4px; margin: 0; }
-:root .delve-crt-panel .delve-seg button { padding: 2px 8px; min-height: 22px; font-size: 11px; line-height: 1.2; letter-spacing: 0; }
-.delve-crt-slider { display: grid; grid-template-columns: 104px 1fr 40px; gap: 6px; align-items: center; margin: 0 0 6px; font-size: 11px; color: var(--cyan, #00ccdd); letter-spacing: 0.04em; text-transform: uppercase; }
-.delve-crt-slider > :last-child { text-align: right; }
-.delve-crt-slider > :first-child { white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+.delve-crt-panel .delve-row { flex-wrap: wrap; margin: 0 0 12px; gap: 4px 8px; }
+.delve-crt-panel [data-crt-section="basic"] > :last-child { margin-bottom: 0; }
+.delve-crt-panel .delve-seg { gap: 4px; margin: 0; }
+.delve-crt-panel .delve-row .delve-seg { flex: 1 0 100%; }
+.delve-crt-panel .delve-seg[data-crt-choices^="crtReflection"] { display: grid; grid-template-columns: repeat(3, 1fr); }
+.delve-crt-panel .delve-seg[data-crt-choices="crtReflectionFrom"] { grid-template-columns: repeat(2, 1fr); }
+.delve-crt-panel [data-crt-choices="crtReflectionFrom"] [data-crt-key="light"] { grid-column: 1 / -1; }
+:root .delve-crt-panel .delve-seg button { padding: 0 2px; min-height: 34px; font-size: 16px; letter-spacing: 0; }
+.delve-crt-panel .delve-seg[data-crt-choices="crtTintColor"] button { flex: 1 1 auto; }
+/* The Minimalist font is wider. */
+:root[data-delve-skin="minimal"] .delve-crt-panel .delve-row .delve-seg button { flex: 1 1 auto; font-size: 14px; }
+[data-delve-skin="minimal"] .delve-crt-panel .delve-seg[data-crt-choices="crtReflectionShape"] { grid-template-columns: repeat(3, auto); }
+:root .delve-crt-panel .delve-row > button { padding: 0 8px; min-height: 34px; font-size: 16px; letter-spacing: 0; }
+.delve-crt-slider { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; margin: 0 0 12px; }
+.delve-crt-slider > input { grid-area: 2 / 1 / 3 / 3; }
 :root .delve-crt-panel .delve-slider.player-volume-slider { display: block; flex: none; width: 100%; max-width: none; margin: 0; box-sizing: border-box; }
 `;
   const CRT_VIEW_DISTANCE = 2.5;
@@ -7773,7 +7780,7 @@ void main() {
     const addSlider = (body, key) => {
       const [, name, range] = CRT_PANEL_SLIDERS.find(([sliderKey]) => sliderKey === key);
       const row = document.createElement('label');
-      row.className = 'delve-crt-slider';
+      row.className = 'cc-panel-head delve-crt-slider';
       const label = document.createElement('span');
       label.textContent = name;
       const value = document.createElement('span');
@@ -7787,11 +7794,11 @@ void main() {
     };
     const addChoice = (body, setting, name, choices) => {
       const row = document.createElement('div');
-      row.className = 'delve-row' + (choices.length > 3 ? ' delve-crt-stack' : '');
+      row.className = 'delve-row';
       const label = document.createElement('span');
-      label.className = 'delve-label'; label.textContent = name;
+      label.className = 'cc-panel-head'; label.textContent = name;
       const seg = document.createElement('div');
-      seg.className = 'delve-seg';
+      seg.className = 'delve-seg'; seg.dataset.crtChoices = setting;
       choices.forEach(([key, text]) => {
         const button = document.createElement('button');
         button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = text;
@@ -7814,9 +7821,9 @@ void main() {
     basic.dataset.crtSection = 'basic';
     CRT_COMBOS.forEach(([key, name, lowLabel, highLabel, atLow, atHigh, shifts, decouple]) => {
       const heading = document.createElement('p');
-      heading.className = 'delve-crt-subhead'; heading.textContent = name;
+      heading.className = 'cc-panel-head delve-crt-subhead'; heading.textContent = name;
       const row = document.createElement('label');
-      row.className = 'delve-crt-slider';
+      row.className = 'cc-panel-head delve-crt-slider';
       const low = document.createElement('span');
       low.textContent = lowLabel;
       const high = document.createElement('span');
@@ -7846,7 +7853,7 @@ void main() {
       const toggleRow = document.createElement('div');
       toggleRow.className = 'delve-row';
       const toggleLabel = document.createElement('span');
-      toggleLabel.className = 'delve-label'; toggleLabel.textContent = decoupleLabel;
+      toggleLabel.className = 'cc-panel-head'; toggleLabel.textContent = decoupleLabel;
       const toggle = document.createElement('button');
       toggle.type = 'button'; toggle.className = 'popup-toggle-btn'; toggle.textContent = 'On'; toggle.dataset.crtDecouple = bendKeys.join(' ');
       toggle.addEventListener('click', () => {
@@ -7860,7 +7867,7 @@ void main() {
       const toggleRow = document.createElement('div');
       toggleRow.className = 'delve-row';
       const toggleLabel = document.createElement('span');
-      toggleLabel.className = 'delve-label'; toggleLabel.textContent = label;
+      toggleLabel.className = 'cc-panel-head'; toggleLabel.textContent = label;
       const toggle = document.createElement('button');
       toggle.type = 'button'; toggle.className = 'popup-toggle-btn'; toggle.textContent = 'On'; toggle.dataset.crtToggle = index;
       toggle.addEventListener('click', () => {
@@ -7891,7 +7898,7 @@ void main() {
     const presetList = document.createElement('div');
     presetList.dataset.crtPresetList = '';
     saveRow.append(nameInput, saveButton);
-    const subhead = text => { const heading = document.createElement('p'); heading.className = 'delve-crt-subhead'; heading.textContent = text; return heading; };
+    const subhead = text => { const heading = document.createElement('p'); heading.className = 'cc-panel-head delve-crt-subhead'; heading.textContent = text; return heading; };
     const builtInList = document.createElement('div');
     builtInList.dataset.crtBuiltinList = '';
     const cabinetList = document.createElement('div');
@@ -9933,7 +9940,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
 .delve-picture-panel[hidden] { display: none; }
 /* Panel, heading and button come from the site's CRT/ZZZ popups (cc-panel); only the slider sizing is ours. */
 .delve-picture-ctl .delve-picture-panel { width: 240px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; }
-@media (max-width: 480px) { :root .delve-picture-ctl .delve-picture-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100vh - 40px); overflow-y: auto; } }
+@media (max-width: 480px) { :root .delve-picture-ctl .delve-picture-panel { position: fixed; z-index: 1000; left: 50% !important; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%) !important; max-height: calc(100vh - 40px); overflow-y: auto; } }
 .delve-picture-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
 .delve-picture-panel .delve-seg { gap: 4px; margin-bottom: 8px; }
 :root .delve-picture-panel .delve-seg button { padding-left: 2px; padding-right: 2px; letter-spacing: 0; }
@@ -12603,7 +12610,7 @@ ${cableButtonStripCss()}`;
 .delve-auto-panel[hidden],.delve-auto-favorites[hidden] { display: none; }
 .delve-auto-favorites { display: contents; }
 .delve-auto-ctl .delve-auto-panel { width: 300px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; }
-@media (max-width: 480px) { :root .delve-auto-ctl .delve-auto-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); } }
+@media (max-width: 480px) { :root .delve-auto-ctl .delve-auto-panel { position: fixed; z-index: 1000; left: 50% !important; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%) !important; } }
 .delve-auto-panel .delve-seg { gap: 4px; }
 :root .delve-auto-panel .delve-seg button { padding-left: 2px; padding-right: 2px; letter-spacing: 0; font-size: 16px; }
 `;
@@ -12744,7 +12751,7 @@ ${cableButtonStripCss()}`;
 .delve-wm-mark svg { display: block; width: 100%; height: 100%; }
 .delve-watermark-panel[hidden] { display: none; }
 .delve-watermark-ctl .delve-watermark-panel { width: 300px; max-width: calc(100vw - 40px); left: auto; right: 0; transform: none; }
-@media (max-width: 480px) { :root .delve-watermark-ctl .delve-watermark-panel { position: fixed; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); } }
+@media (max-width: 480px) { :root .delve-watermark-ctl .delve-watermark-panel { position: fixed; z-index: 1000; left: 50% !important; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%) !important; } }
 .delve-watermark-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
 .delve-watermark-panel .delve-seg { gap: 4px; }
 :root .delve-watermark-panel .delve-seg button { padding-left: 2px; padding-right: 2px; letter-spacing: 0; font-size: 16px; }

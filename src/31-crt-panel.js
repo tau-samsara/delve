@@ -142,7 +142,7 @@
     const addSlider = (body, key) => {
       const [, name, range] = CRT_PANEL_SLIDERS.find(([sliderKey]) => sliderKey === key);
       const row = document.createElement('label');
-      row.className = 'delve-crt-slider';
+      row.className = 'cc-panel-head delve-crt-slider';
       const label = document.createElement('span');
       label.textContent = name;
       const value = document.createElement('span');
@@ -156,11 +156,11 @@
     };
     const addChoice = (body, setting, name, choices) => {
       const row = document.createElement('div');
-      row.className = 'delve-row' + (choices.length > 3 ? ' delve-crt-stack' : '');
+      row.className = 'delve-row';
       const label = document.createElement('span');
-      label.className = 'delve-label'; label.textContent = name;
+      label.className = 'cc-panel-head'; label.textContent = name;
       const seg = document.createElement('div');
-      seg.className = 'delve-seg';
+      seg.className = 'delve-seg'; seg.dataset.crtChoices = setting;
       choices.forEach(([key, text]) => {
         const button = document.createElement('button');
         button.type = 'button'; button.className = 'popup-toggle-btn'; button.textContent = text;
@@ -183,9 +183,9 @@
     basic.dataset.crtSection = 'basic';
     CRT_COMBOS.forEach(([key, name, lowLabel, highLabel, atLow, atHigh, shifts, decouple]) => {
       const heading = document.createElement('p');
-      heading.className = 'delve-crt-subhead'; heading.textContent = name;
+      heading.className = 'cc-panel-head delve-crt-subhead'; heading.textContent = name;
       const row = document.createElement('label');
-      row.className = 'delve-crt-slider';
+      row.className = 'cc-panel-head delve-crt-slider';
       const low = document.createElement('span');
       low.textContent = lowLabel;
       const high = document.createElement('span');
@@ -215,7 +215,7 @@
       const toggleRow = document.createElement('div');
       toggleRow.className = 'delve-row';
       const toggleLabel = document.createElement('span');
-      toggleLabel.className = 'delve-label'; toggleLabel.textContent = decoupleLabel;
+      toggleLabel.className = 'cc-panel-head'; toggleLabel.textContent = decoupleLabel;
       const toggle = document.createElement('button');
       toggle.type = 'button'; toggle.className = 'popup-toggle-btn'; toggle.textContent = 'On'; toggle.dataset.crtDecouple = bendKeys.join(' ');
       toggle.addEventListener('click', () => {
@@ -229,7 +229,7 @@
       const toggleRow = document.createElement('div');
       toggleRow.className = 'delve-row';
       const toggleLabel = document.createElement('span');
-      toggleLabel.className = 'delve-label'; toggleLabel.textContent = label;
+      toggleLabel.className = 'cc-panel-head'; toggleLabel.textContent = label;
       const toggle = document.createElement('button');
       toggle.type = 'button'; toggle.className = 'popup-toggle-btn'; toggle.textContent = 'On'; toggle.dataset.crtToggle = index;
       toggle.addEventListener('click', () => {
@@ -260,7 +260,7 @@
     const presetList = document.createElement('div');
     presetList.dataset.crtPresetList = '';
     saveRow.append(nameInput, saveButton);
-    const subhead = text => { const heading = document.createElement('p'); heading.className = 'delve-crt-subhead'; heading.textContent = text; return heading; };
+    const subhead = text => { const heading = document.createElement('p'); heading.className = 'cc-panel-head delve-crt-subhead'; heading.textContent = text; return heading; };
     const builtInList = document.createElement('div');
     builtInList.dataset.crtBuiltinList = '';
     const cabinetList = document.createElement('div');
