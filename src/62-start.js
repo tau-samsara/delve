@@ -150,6 +150,7 @@
   const watcherTotal = startWatcherTotal();
   const guideBreaks = startGuideBreaks();
   const guideMarathons = startGuideMarathons();
+  const guidePlayHead = startGuidePlayHead();
   startEmptyCellClickGuard();
   const tvLink = startTvLink();
   let pending = false;
@@ -173,6 +174,7 @@
       watcherTotal.ensure();
       guideBreaks.ensure();
       guideMarathons.ensure();
+      guidePlayHead.ensure();
       tvLink.ensure();
       ensureGuide();
       ensureHiddenChannelGuard();
@@ -190,7 +192,7 @@
   // The site updates viewer counts in place (text node and title), which childList alone misses.
   observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title'] });
   window.addEventListener('resize', () => {
-    applyLayout(); ensureButtons(); placeWatermark(); watcherTotal.ensure();
+    applyLayout(); ensureButtons(); placeWatermark(); watcherTotal.ensure(); guidePlayHead.ensure();
   });
   window.addEventListener('popstate', checkRoute);
   window.addEventListener('hashchange', checkRoute);

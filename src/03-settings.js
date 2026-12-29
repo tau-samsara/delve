@@ -64,6 +64,7 @@
     watcherTotal: false,  // the guide's total watcher count, in full, in the nav bar
     showBreaks: false,    // the breaks between programs in the guide
     showAired: true,      // a program that already ended keeps its cell's text in the guide
+    showPlayHead: false,  // a line at the current time in the guide
     groupMarathons: 'on', // how the guide draws a marathon, a groupMarathonsChoices() key
     pictureOn: false,     // brightness and contrast sliders for the video
     brightness: 100,      // percent, PICTURE_SLIDERS
@@ -199,6 +200,7 @@
     ['watcherTotal', 'Watcher count', 'guide', 'Move the total to the top bar and show it in full.'],
     ['showBreaks', 'Show breaks', 'guide', 'Mark the breaks between programs.'],
     ['showAired', 'Show previously aired program', 'guide', 'Off leaves its cell empty.'],
+    ['showPlayHead', 'Show play head', 'guide', 'Mark the current time with a red line.'],
     ['tapesOn', 'Tape stack', 'guide', 'Check out programs and play them as your own channel.'],
     ['programList', 'Program list', 'guide', "See every program in a channel's line-up."],
     ['theater', 'Theater mode', 'player', 'Fill the window with the video, on black.'],

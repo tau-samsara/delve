@@ -136,7 +136,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     if (!s) {
       s = document.createElement('style');
       s.id = STYLE_ID;
-      s.textContent = LAYOUT_CSS + MENU_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + watcherTotalCss() + guideBreaksCss() + guideAiredCss() + guideMarathonsCss() + disclaimerCss() + allPaletteCss() + MINIMAL_CSS;
+      s.textContent = LAYOUT_CSS + MENU_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + watcherTotalCss() + guideBreaksCss() + guideAiredCss() + guideMarathonsCss() + guidePlayHeadCss() + disclaimerCss() + allPaletteCss() + MINIMAL_CSS;
       (document.head || root).appendChild(s);
     }
   }
@@ -169,6 +169,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     const button = menuButton(cls, '', () => {
       setSettings({ [setting]: value });
       guideMarathons.ensure();
+      guidePlayHead.ensure();
     });
     button.dataset.value = value;
     button.append(...content);
@@ -216,6 +217,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     watcherTotal.ensure();
     guideBreaks.ensure();
     guideMarathons.ensure();
+    guidePlayHead.ensure();
     applyGuideAired();
     ensureTapes();
   }

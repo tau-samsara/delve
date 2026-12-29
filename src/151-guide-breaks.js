@@ -25,6 +25,7 @@ html[data-delve-skin="minimal"] .tv-grid { --delve-break-shift: 0px; }   /* its 
         .then(channels => {
           breakStarts = new Map(Object.entries(channels).map(([id, programs]) => [id, breaksBetween(programs)]));
           ensure();
+          guidePlayHead.ensure();
         })
         .catch(err => {
           isUnavailable = true;

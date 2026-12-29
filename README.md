@@ -62,7 +62,7 @@ The menu has five pages: **Layout**, **Theme**, **Guide**, **Player** and **Abou
 |---|---|
 | Layout | [View type](#view-type) |
 | Theme | [Skin](#skin) · [Palette](#palette) · [Mode](#mode) |
-| Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [24-hour clock](#24-hour-clock) · [Watcher count](#watcher-count) · [Show breaks](#show-breaks) · [Show previously aired program](#show-previously-aired-program) · [Tape stack](#tape-stack) · [Program list](#program-list) · [Group marathons](#group-marathons) |
+| Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [24-hour clock](#24-hour-clock) · [Watcher count](#watcher-count) · [Show breaks](#show-breaks) · [Show previously aired program](#show-previously-aired-program) · [Show play head](#show-play-head) · [Tape stack](#tape-stack) · [Program list](#program-list) · [Group marathons](#group-marathons) |
 | Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Watermark](#watermark) · [Tube](#tube) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) · [Lock playback controls](#lock-playback-controls) · [Max reactions](#max-reactions) |
 
 Two things work without a switch: [volume and mute](#volume-and-mute) and [updates](#updates). The [Cable box](#cable-box) has its own address instead of a switch.
@@ -162,6 +162,10 @@ Marks the break between two programs in the guide with a pale strip as wide as t
 ### Show previously aired program
 
 On by default, as on the site: a program that already ended stays in the guide, before the playing one, while there is room for it. Switched off, its cell is empty and clicking it does nothing.
+
+### Show play head
+
+Marks the current time with a thin red line down the whole guide, behind the programs' titles. It moves as time passes, and is out of view when the guide is moved to later times.
 
 ### Tape stack
 

@@ -4,6 +4,12 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.67] - 2026-12-29
+
+### Added
+
+- Show play head, on the Delve menu's Guide page, off by default. A thin red line marks the current time down the whole guide, behind the programs' titles.
+
 ## [1.0.66] - 2026-12-29
 
 ### Added
