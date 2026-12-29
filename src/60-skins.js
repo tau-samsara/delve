@@ -60,6 +60,7 @@
 @M .tv-grid.tv-grid--tiles .grid-program { top: 0; bottom: 0; }
 @media (min-width: 769px) { @M .tv-grid.tv-grid--tiles .grid-row { height: 71px; min-height: 71px; } }   /* two title lines and the details; on phones they fit the site's 54px */
 @M .tv-grid :is(.delve-bar, .delve-modebar) { padding-left: 1px; padding-right: 1px; }   /* in line with the cells */
+@M .tv-grid :is(.delve-bar, .delve-modebar, .guide-card .scard-acts) { --8s-text-s: 13px; --8s-text-lh: 24px; --8s-text-ls: 0; }   /* button text, which the site's Big guide setting doubles */
 @M .tv-grid.tv-grid--tiles .grid-time-header, @M .tv-grid .grid-time-header > *, @M .tv-grid .grid-axis-track { height: 32px; box-sizing: border-box; }
 @M .tv-grid .grid-time-label-cell { align-items: center; padding: 0 12px 0 3px; }
 @M .tv-grid .grid-later-keys { align-items: center; gap: 2px; height: 24px; }
@@ -96,6 +97,15 @@
 @media (min-width: 1101px) { @M .tv-grid.tv-grid--tiles .grid-program .grid-program-title { font-size: 18px; line-height: 24px; } }   /* two lines and the details fill the 71px row */
 @M .tv-grid .grid-row .grid-program.current .grid-program-title, @M .tv-grid.tv-grid--tiles .grid-row .grid-program.current .grid-program-title { color: var(--8s-yellow); font-weight: 600 !important; }
 @M .tv-grid.tv-grid--tiles :is(.grid-program-duration, .grid-program-duration *) { color: var(--text-mid); font-size: 12px; line-height: 16px; }
+
+/* The program card a program opens in the guide, sized like the guide's titles. */
+@media (min-width: 1101px) {
+  @M .tv-grid .guide-card .scard-title { font-size: 22px; line-height: 28px; font-weight: 600 !important; }
+  @M .tv-grid .guide-card :is(.scard-desc, .scard-shows, .scard-shows *, .scard-notice p) { font-size: 16px; line-height: 23px; }
+  @M .tv-grid .guide-card :is(.scard-meta, .scard-meta span, .scard-more, .scard-soon, .scard-aired, .delve-card-links, .delve-card-links a) { font-size: 14px; line-height: 20px; }
+  @M .tv-grid .guide-card .scard-meta .scard-num { height: 26px; font-size: 16px; }
+  @M .tv-grid .guide-card .scard-acts .scard-soon { font-size: 18px; line-height: 22px; white-space: nowrap; }   /* as tall as the Tune in button it replaces */
+}
 
 /* Guide view: the video with its strip, and the info panel. */
 @M .stage { gap: 16px; }
