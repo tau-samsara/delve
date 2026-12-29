@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.55
+// @version      1.0.56
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -5352,10 +5352,8 @@ html[data-delve-layout="split"] .app--watch:not(.app--channel) > .statusbar { gr
 html[data-delve-layout="split"] .app--watch:not(.app--channel) > .screen-row { grid-row: 2; grid-column: 1; display: flex; min-width: 0; min-height: 0; padding: 0 0 0 8px; }
 html[data-delve-layout="split"] .app--watch:not(.app--channel) > .screen-row > .stage--watch { flex: 1 1 0; height: auto; min-width: 0; margin: 0; }
 html[data-delve-layout="split"] .app--watch:not(.app--channel) > .tv-grid { grid-row: 2; grid-column: 2; margin: 8px 16px 8px 8px; min-height: 0; overflow: hidden auto !important; }   /* !important: the site's own watch mode rule is overflow: clip */
-/* The site keeps the time row below its docked player (--dock-h), which Split never shows; here it stays below Delve's bars. */
-html[data-delve-layout="split"] .app--watch:not(.app--channel) > .tv-grid { --dock-h: 0px; }
-html[data-delve-layout="split"]:is([data-delve-bar], [data-delve-modes]) .app--watch:not(.app--channel) > .tv-grid { --dock-h: 52px; }
-html[data-delve-layout="split"][data-delve-bar][data-delve-modes] .app--watch:not(.app--channel) > .tv-grid { --dock-h: 104px; }
+/* --dock-h is the height of the site's docked player, which only watch mode's scrolling page shows. */
+.app--guide > .tv-grid, html[data-delve-layout="split"] .app--watch:not(.app--channel) > .tv-grid { --dock-h: 0px; }
 html[data-delve-side="right"][data-delve-layout="split"] .app--watch:not(.app--channel) > .screen-row { grid-column: 2; padding: 0 8px 0 0; }
 html[data-delve-side="right"][data-delve-layout="split"] .app--watch:not(.app--channel) > .tv-grid { grid-column: 1; margin: 8px 8px 8px 16px; }
 `;
@@ -6311,7 +6309,7 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
   // Channels are hidden / re-ordered with an attribute and CSS `order`, so the site's elements are never moved or rebuilt.
   // ---------------------------------------------------------------------------
   const BAR_CSS = `
-.delve-bar { position: sticky; top: 0; z-index: 8; flex: 0 0 auto; box-sizing: border-box; height: 52px; padding: 8px; display: flex; align-items: center; gap: 8px; background: inherit; }
+.delve-bar { position: sticky; top: var(--dock-h, 0px); z-index: 8; flex: 0 0 auto; box-sizing: border-box; height: 52px; padding: 8px; display: flex; align-items: center; gap: 8px; background: inherit; }
 .delve-bar button { min-height: 36px; padding: 0 14px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
 .delve-bar .delve-select { display: inline-block; width: auto; min-width: 190px; }
 .delve-bar > [hidden] { display: none !important; }   /* the site's button classes set a display that beats [hidden] */
@@ -6320,7 +6318,7 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
   .delve-bar .delve-select { min-width: 0; flex: 1 1 0; width: 0; }
   .delve-bar .delve-fav-label, .delve-bar .delve-hidden-label { display: none; }
 }
-html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .grid-time-header { top: 52px; }
+html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .grid-time-header { top: calc(var(--dock-h, 0px) + 52px) !important; }   /* !important: the site has a heavier rule in watch mode */
 :is(.app--guide, .app--watch:not(.app--channel)) .grid-time-header { order: -1; }
 :is(.app--guide, .app--watch:not(.app--channel)) :is(.grid-row[data-delve-hide], .grid-row[data-delve-hide] + .guide-card) { display: none !important; }
 :is(.app--guide, .app--watch:not(.app--channel)) .grid-row[data-delve-dim] { opacity: .45; }
@@ -13390,12 +13388,12 @@ ${cableButtonStripCss()}`;
   const TAPE_LOAN_MS = 48 * 60 * 60 * 1000;   // a checked-out tape is returned this long after checkout
 
   const TAPES_CSS = `
-.delve-modebar { position: sticky; top: 0; left: 0; z-index: 9; flex: 0 0 auto; box-sizing: border-box; height: 52px; padding: 8px; display: flex; gap: var(--space-2, 8px); background: inherit; }
+.delve-modebar { position: sticky; top: var(--dock-h, 0px); left: 0; z-index: 9; flex: 0 0 auto; box-sizing: border-box; height: 52px; padding: 8px; display: flex; gap: var(--space-2, 8px); background: inherit; }
 .delve-modebar .view-switch-key { flex: 1 1 0; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
 /* The tab bar takes the top 52px; the toolbar and the time header sit below it. */
-html[data-delve-modes] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .delve-bar { top: 52px; }
-html[data-delve-modes] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .grid-time-header { top: 52px; }
-html[data-delve-modes][data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .grid-time-header { top: 104px; }
+html[data-delve-modes] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .delve-bar { top: calc(var(--dock-h, 0px) + 52px); }
+html[data-delve-modes] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .grid-time-header { top: calc(var(--dock-h, 0px) + 52px) !important; }
+html[data-delve-modes][data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .grid-time-header { top: calc(var(--dock-h, 0px) + 104px) !important; }
 html[data-delve-tapes-mode] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid > :not(.delve-modebar):not(.delve-tapes-view) { display: none !important; }
 .delve-tapes-view { position: sticky; left: 0; flex: 1 1 auto; box-sizing: border-box; padding: 0 8px 8px; }
 .delve-tapes-empty { margin: 0; padding: 8px; }

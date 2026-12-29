@@ -3,7 +3,7 @@
   // Channels are hidden / re-ordered with an attribute and CSS `order`, so the site's elements are never moved or rebuilt.
   // ---------------------------------------------------------------------------
   const BAR_CSS = `
-.delve-bar { position: sticky; top: 0; z-index: 8; flex: 0 0 auto; box-sizing: border-box; height: 52px; padding: 8px; display: flex; align-items: center; gap: 8px; background: inherit; }
+.delve-bar { position: sticky; top: var(--dock-h, 0px); z-index: 8; flex: 0 0 auto; box-sizing: border-box; height: 52px; padding: 8px; display: flex; align-items: center; gap: 8px; background: inherit; }
 .delve-bar button { min-height: 36px; padding: 0 14px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
 .delve-bar .delve-select { display: inline-block; width: auto; min-width: 190px; }
 .delve-bar > [hidden] { display: none !important; }   /* the site's button classes set a display that beats [hidden] */
@@ -12,7 +12,7 @@
   .delve-bar .delve-select { min-width: 0; flex: 1 1 0; width: 0; }
   .delve-bar .delve-fav-label, .delve-bar .delve-hidden-label { display: none; }
 }
-html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .grid-time-header { top: 52px; }
+html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .grid-time-header { top: calc(var(--dock-h, 0px) + 52px) !important; }   /* !important: the site has a heavier rule in watch mode */
 :is(.app--guide, .app--watch:not(.app--channel)) .grid-time-header { order: -1; }
 :is(.app--guide, .app--watch:not(.app--channel)) :is(.grid-row[data-delve-hide], .grid-row[data-delve-hide] + .guide-card) { display: none !important; }
 :is(.app--guide, .app--watch:not(.app--channel)) .grid-row[data-delve-dim] { opacity: .45; }

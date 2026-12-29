@@ -161,10 +161,8 @@ html[data-delve-layout="split"] .app--watch:not(.app--channel) > .statusbar { gr
 html[data-delve-layout="split"] .app--watch:not(.app--channel) > .screen-row { grid-row: 2; grid-column: 1; display: flex; min-width: 0; min-height: 0; padding: 0 0 0 8px; }
 html[data-delve-layout="split"] .app--watch:not(.app--channel) > .screen-row > .stage--watch { flex: 1 1 0; height: auto; min-width: 0; margin: 0; }
 html[data-delve-layout="split"] .app--watch:not(.app--channel) > .tv-grid { grid-row: 2; grid-column: 2; margin: 8px 16px 8px 8px; min-height: 0; overflow: hidden auto !important; }   /* !important: the site's own watch mode rule is overflow: clip */
-/* The site keeps the time row below its docked player (--dock-h), which Split never shows; here it stays below Delve's bars. */
-html[data-delve-layout="split"] .app--watch:not(.app--channel) > .tv-grid { --dock-h: 0px; }
-html[data-delve-layout="split"]:is([data-delve-bar], [data-delve-modes]) .app--watch:not(.app--channel) > .tv-grid { --dock-h: 52px; }
-html[data-delve-layout="split"][data-delve-bar][data-delve-modes] .app--watch:not(.app--channel) > .tv-grid { --dock-h: 104px; }
+/* --dock-h is the height of the site's docked player, which only watch mode's scrolling page shows. */
+.app--guide > .tv-grid, html[data-delve-layout="split"] .app--watch:not(.app--channel) > .tv-grid { --dock-h: 0px; }
 html[data-delve-side="right"][data-delve-layout="split"] .app--watch:not(.app--channel) > .screen-row { grid-column: 2; padding: 0 8px 0 0; }
 html[data-delve-side="right"][data-delve-layout="split"] .app--watch:not(.app--channel) > .tv-grid { grid-column: 1; margin: 8px 8px 8px 16px; }
 `;
