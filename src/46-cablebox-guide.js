@@ -17,15 +17,16 @@
 }
 .delve-cablebox-guide[hidden] { display: none; }
 .delve-cablebox-guide-box { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--cb-header-height) 5.7% 1fr 6.6%; }
-.delve-cablebox-guide-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; }
+.delve-cablebox-guide-panel { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--cb-header-rows); min-height: 0; }
 .delve-cablebox-guide-bar {
   display: flex; align-items: last baseline; justify-content: space-between; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
   background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
 .delve-cablebox-guide-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
-.delve-cablebox-guide-heading { display: flex; flex-direction: column; line-height: 1.15; white-space: nowrap; }
+.delve-cablebox-guide-heading { display: flex; flex-direction: column; min-width: 0; margin-left: calc(var(--u) * -0.6); line-height: 1.15; white-space: nowrap; }
 .delve-cablebox-guide-heading > .delve-cablebox-guide-clock { align-self: flex-end; }
-.delve-cablebox-guide-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
+.delve-cablebox-guide-heading > :not(.delve-cablebox-guide-clock) { overflow-x: clip; text-overflow: ellipsis; }
+.delve-cablebox-guide-logo { flex: none; height: calc(var(--u) * 8); image-rendering: pixelated; }
 .delve-cablebox-guide-info {
   display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr; gap: var(--cb-info-gap); line-height: var(--cb-info-line-height);
   padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));

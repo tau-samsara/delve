@@ -42,7 +42,6 @@
   const tapeIndexes = new Map();   // archiveFileKey() -> what has been read of its index, see newTapeIndex(): the running tape's and those read ahead
   const indexPreload = { timer: 0, request: null, urls: [], askedFor: '', askedAt: 0, failedAt: new Map(), warned: false };
   const audioWatchedVideos = new WeakSet();
-  let changeAudioSettings = patch => setSettings(patch);   // the Cable box has its own
   let cableAudioChanged = () => {};   // the Cable box's Audio Setup page, in place of the AUDIO panel
 
   const HISS_SHELF_HZ = 6000, HISS_CUT_DB = -6;   // Light

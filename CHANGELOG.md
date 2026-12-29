@@ -4,6 +4,30 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.45] - 2026-12-28
+
+### Added
+
+- Audio tweaks: Auto-hold, off by default, keeps Leveling from turning up scenes much quieter than the rest of the tape. In the Cable box it is in Advanced Audio.
+- Lock playback controls, off by default, blocks pause, rewind and fast forward. Play and returning to live keep working. The same switch is in Cable Box Setup.
+- Max reactions sets how many reactions can float over the video at once: Normal, x2, x3 or Uncapped. The Cable box has the same setting under Comments and Reactions.
+- Program list, off by default, adds a PROGRAMS button to the guide and to channel pages. It lists the channel's programs with their details and next showing, and can show only the ones that are new since the previous line-up.
+- A Cable Box User Guide (PDF), linked from the README.
+
+### Changed
+
+- Audio tweaks: Mono's Auto stays selected and tests each new tape. It plays Mix until it has heard enough sound to decide, then Left, Right, Mix or normal stereo.
+- Audio tweaks: Mono's Auto no longer counts very quiet sound, such as tape hiss, when it decides.
+- Audio tweaks: Hum filter's Auto stays selected and tests each new tape. The filter is off until it finds hum, and stays off on tapes without any.
+- The README's Cable box section is now a short introduction; the details are in the user guide.
+
+### Fixed
+
+- Minimalist skin: the selected button in a group stands out again, with a frame and text in the accent color.
+- Light palettes: program titles in the guide's highlighted row are dark instead of white.
+- Cable box: the site's welcome, how-to and update cards no longer open unseen and take the key presses.
+- Cable box: a long name in the corner of the guide and the Channel Selector is cut short instead of squeezing the logo.
+
 ## [1.0.44] - 2026-12-28
 
 ### Changed

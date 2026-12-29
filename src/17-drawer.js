@@ -82,7 +82,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     if (!s) {
       s = document.createElement('style');
       s.id = STYLE_ID;
-      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + allPaletteCss() + MINIMAL_CSS;
+      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + allPaletteCss() + MINIMAL_CSS;
       (document.head || root).appendChild(s);
     }
   }
@@ -213,6 +213,26 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     modeSelect.addEventListener('change', () => setSettings({ mode: modeSelect.value }));
     modeRow.append(modeLabel, modeSelect);
 
+    // Max reactions: drop-down.
+    const reactionsRow = document.createElement('div');
+    reactionsRow.className = 'delve-row';
+    reactionsRow.dataset.group = 'player';
+    const reactionsLabel = document.createElement('label');
+    reactionsLabel.className = 'delve-label';
+    reactionsLabel.htmlFor = 'delve-max-reactions';
+    reactionsLabel.textContent = 'Max reactions';
+    const reactionsSelect = document.createElement('select');
+    reactionsSelect.id = 'delve-max-reactions';
+    reactionsSelect.className = 'delve-select bbtn bbtn-outline';
+    maxReactionsChoices().forEach(({ key, name }) => {
+      const option = document.createElement('option');
+      option.value = key;
+      option.textContent = name;
+      reactionsSelect.append(option);
+    });
+    reactionsSelect.addEventListener('change', () => setSettings({ maxReactions: reactionsSelect.value }));
+    reactionsRow.append(reactionsLabel, reactionsSelect);
+
     // Feature switches: one toggle each
     const featRows = FEATURES.map(([key, name, group]) => {
       const row = document.createElement('div');
@@ -258,7 +278,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       const body = document.createElement('div');
       body.className = 'delve-group-body';
       body.dataset.group = key;
-      body.append(...[viewRow, sideRow, skinRow, paletteRow, modeRow, ...featRows].filter(row => row.dataset.group === key));
+      body.append(...[viewRow, sideRow, skinRow, paletteRow, modeRow, ...featRows, reactionsRow].filter(row => row.dataset.group === key));
       scroll.append(heading, body);
     });
 
@@ -321,6 +341,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     drawer.querySelector('#delve-palette').value = settings.palette;
     drawer.querySelector('#delve-skin').value = settings.skin;
     drawer.querySelector('#delve-mode').value = settings.mode;
+    drawer.querySelector('#delve-max-reactions').value = settings.maxReactions;
     drawer.querySelectorAll('.delve-group-head').forEach(h => {
       const open = !settings.drawerClosed.includes(h.dataset.group);
       h.setAttribute('aria-expanded', String(open));

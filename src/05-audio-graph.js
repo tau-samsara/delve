@@ -66,7 +66,7 @@
 
   function routeAudio() {
     const graph = audioGraph;
-    const route = settings.audioOn && settings.mono ? settings.monoSource : 'stereo';
+    const route = settings.audioOn && settings.mono ? monoRoute() : 'stereo';
     if (route === graph.route) return;
     graph.route = route;
     graph.splitter.disconnect();

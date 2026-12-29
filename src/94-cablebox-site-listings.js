@@ -16,7 +16,8 @@
 
     // channelId -> [{ title, tape, start, end, shows }] of the programs overlapping [from, to); tape is its cableProgramTape(), and shows a
     // marathon's programs [{ title, tape, start }], empty for a single program. Rejects when the site's functions can't be used.
-    const read = (from, to) => ask({ from, to }).then(answer => answer.channels);
+    // Every channel, or only `onlyChannel`.
+    const read = (from, to, onlyChannel) => ask({ from, to, onlyChannel }).then(answer => answer.channels);
     // [{ id, file }]: what is on now (or next, during a break) on the channels before and after `channel`, then on the favorites.
     const readNearbyTapes = ({ channel, favorites, hidden }) => ask({ nearChannel: channel, favorites, hidden }).then(answer => answer.tapes);
 
@@ -64,9 +65,9 @@
       return parts;
     }
 
-    async function readChannels({ from, to, hideTvma }) {
+    async function readChannels({ from, to, onlyChannel, hideTvma }) {
       const { channels, loadChannel, gridCells, cellTitle } = await findSiteParts();
-      const onAir = channels.filter(channel => !channel.comingSoon);
+      const onAir = channels.filter(channel => !channel.comingSoon && (!onlyChannel || channel.id === onlyChannel));
       await Promise.allSettled(onAir.map(channel => loadChannel(channel)));
       const tapeOf = ({ id, file, mp4, inS }) => [id, file || mp4, inS || 0].join('\n');   // as cableProgramTape()
       const listings = {};

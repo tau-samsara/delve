@@ -5,7 +5,7 @@
   const LEVEL_TAU_CUT = 0.8, LEVEL_TAU_LIFT = 4, LEVEL_TAU_SETTLE = 1, LEVEL_SETTLE_MS = 6000, LEVEL_MIN_VOLUME = 0.02, LEVEL_FADE_SEC = 1;
   const LUFS_OFFSET = -0.43;
   const lufsToPower = lufs => Math.pow(10, (lufs - LUFS_OFFSET) / 10);
-  const levelers = { tape: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0 }, bump: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0 } };
+  const levelers = { tape: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0, usualPower: 0, heardSec: 0 }, bump: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0, usualPower: 0, heardSec: 0 } };
   let levelFadePending = false;
   const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
   function meanSquare(samples) {   // a plain loop: runs on 8192 samples every tick
@@ -22,7 +22,7 @@
     if (!keepTape) releaseLevelHold();
     Object.values(levelers).forEach(leveler => {
       if (keepTape && leveler === levelers.tape) { leveler.lastTickMs = 0; return; }
-      leveler.powers = []; leveler.gainDb = 0; leveler.lastTickMs = 0; leveler.settleUntil = performance.now() + LEVEL_SETTLE_MS;
+      leveler.powers = []; leveler.gainDb = 0; forgetUsualLoudness(leveler); leveler.lastTickMs = 0; leveler.settleUntil = performance.now() + LEVEL_SETTLE_MS;
     });
     syncAudioPanel();
     if (!audioGraph) return;
@@ -45,6 +45,7 @@
   function stepLeveler(leveler, power, seconds, nowMs) {
     leveler.powers.push(power >= lufsToPower(LEVEL_GATE_LUFS) ? power : 0);
     if (leveler.powers.length > LEVEL_SHORT_TICKS) leveler.powers.shift();
+    if (leveler === levelers.tape && autoHoldKeeps(leveler, power, seconds)) return;
     const audible = leveler.powers.filter(value => value > 0);
     const recent = leveler.powers.slice(-LEVEL_MOMENTARY_TICKS);
     const shortTerm = audible.length >= LEVEL_SHORT_MIN_TICKS ? mean(audible) : 0;
@@ -58,16 +59,33 @@
     leveler.gainDb += (wantedDb - leveler.gainDb) * (1 - Math.exp(-seconds / tau));
   }
 
-  // Channel detection (the AUTO choice next to LEFT | MIX | RIGHT). Listens to the left and right meters; once it is confident
-  // it turns Mono on with Left (right side dead), Right (left side dead) or Mix (sides uneven), then stops until the user
-  // selects AUTO again. Evenly balanced sound changes nothing.
+  // Mono's Auto choice. Listens to the left and right meters at the start of each tape and plays Mix until it is confident:
+  // then Left (right side dead), Right (left side dead), Mix (sides uneven) or plain stereo (evenly balanced).
   const DETECT_MIN_SOUNDS = 100, DETECT_WINDOW_SOUNDS = 300;   // 10 s of sound before deciding, the last 30 s kept
+  const DETECT_MIN_LUFS = -45;   // quieter than this in both channels counts as silence
   const DETECT_DEAD_DB = 30, DETECT_UNEVEN_DB = 1;               // left-right energy difference that counts as dead / uneven
-  let monoDetection = null;   // { sounds: [[left power, right power], ...] } while listening, otherwise null
+  let monoDetection = { sounds: [] };   // [[left power, right power], ...] while listening, null once decided
+  let autoMonoRoute = 'mix';
+  let monoTestedUrl = '';
+
+  const isMonoAuto = () => settings.mono && settings.monoSource === 'auto';
+  const monoRoute = () => (isMonoAuto() ? autoMonoRoute : settings.monoSource);
+
+  function setAutoMonoRoute(route) {
+    autoMonoRoute = route;
+    if (audioGraph) routeAudio();
+  }
 
   function startMonoDetection() {
     monoDetection = { sounds: [] };
-    syncAudioPanel();
+    setAutoMonoRoute('mix');
+  }
+
+  // A tape that is only reloaded (same stream) keeps its result.
+  function detectMonoOnNewTape(url) {
+    if (url === monoTestedUrl) return;
+    monoTestedUrl = url;
+    startMonoDetection();
   }
 
   function classifyChannels(sounds) {
@@ -75,16 +93,20 @@
     const differenceDb = 10 * Math.log10((left + 1e-20) / (right + 1e-20));
     if (differenceDb >= DETECT_DEAD_DB) return 'left';
     if (differenceDb <= -DETECT_DEAD_DB) return 'right';
-    return Math.abs(differenceDb) >= DETECT_UNEVEN_DB ? 'mix' : 'even';
+    return Math.abs(differenceDb) >= DETECT_UNEVEN_DB ? 'mix' : 'stereo';
   }
 
   function detectTick() {
-    if (!monoDetection || !audioGraph || !settings.audioOn) return;
+    if (!monoDetection || !isMonoAuto() || !audioGraph || !settings.audioOn) return;
     const { video, context, meterLeft, meterRight, meterBufferLeft, meterBufferRight } = audioGraph;
     if (context.state !== 'running' || video.paused || video.muted || video.ended || !(video.volume >= LEVEL_MIN_VOLUME)) return;
     meterLeft.getFloatTimeDomainData(meterBufferLeft); meterRight.getFloatTimeDomainData(meterBufferRight);
-    const left = meanSquare(meterBufferLeft) / (video.volume * video.volume), right = meanSquare(meterBufferRight) / (video.volume * video.volume);
-    if (Math.max(left, right) < lufsToPower(LEVEL_GATE_LUFS)) return;   // silence says nothing about the channels
+    const volumePower = video.volume * video.volume;
+    addMonoSound(meanSquare(meterBufferLeft) / volumePower, meanSquare(meterBufferRight) / volumePower);
+  }
+
+  function addMonoSound(left, right) {
+    if (Math.max(left, right) < lufsToPower(DETECT_MIN_LUFS)) return;   // silence says nothing about the channels
     const sounds = monoDetection.sounds;
     sounds.push([left, right]);
     if (sounds.length > DETECT_WINDOW_SOUNDS) sounds.shift();
@@ -93,8 +115,7 @@
     const verdict = classifyChannels(sounds);
     if (classifyChannels(sounds.slice(0, half)) !== verdict || classifyChannels(sounds.slice(half)) !== verdict) return;   // not steady yet
     monoDetection = null;
-    if (verdict === 'even') syncAudioPanel();
-    else changeAudioSettings({ mono: true, monoSource: verdict });
+    setAutoMonoRoute(verdict);
   }
 
   // What the meters hear: a playing bump or sting, else the video. A bump's volume is the page's own (your volume x 0.3);

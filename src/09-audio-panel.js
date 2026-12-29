@@ -2,7 +2,7 @@
   const AUDIO_TABS = [['volume', 'Volume'], ['sound', 'Sound']];
   const MONO_CHOICE_TIPS = {
     off: 'Plays both sides as recorded',
-    auto: 'Listen for a silent or weak side, then turn Mono on with Left, Right or Mix',
+    auto: 'Listens to each new tape for a silent or weak side, then plays Left, Right, Mix or stereo; plays Mix until it knows',
     left: 'Plays the left side in both ears',
     mix: 'Plays both sides mixed together in both ears',
     right: 'Plays the right side in both ears',
@@ -60,11 +60,12 @@
     audioPanel.querySelector('[data-level-value]').textContent = settings.levelTarget + ' LUFS';
     audioPanel.querySelectorAll('[data-mono-choice]').forEach(button => {
       const choice = button.dataset.monoChoice;
-      const on = choice === 'auto' ? !!monoDetection : !monoDetection && (choice === 'off' ? !settings.mono : settings.mono && settings.monoSource === choice);
+      const on = choice === (settings.mono ? settings.monoSource : 'off');
       button.setAttribute('aria-pressed', String(on));
       button.classList.toggle('popup-toggle-btn--on', on);
     });
     syncLevelHoldControls(audioPanel);
+    syncAutoHoldControl(audioPanel);
     syncHumControls(audioPanel);
     syncEqualizerControls(audioPanel);
     syncStereoControls(audioPanel);
@@ -87,13 +88,12 @@
     monoHead.append('Mono');
     const monoChoices = document.createElement('div');
     monoChoices.className = 'delve-seg';
-    [['off', 'Off'], ['auto', 'Auto'], ...MONO_SOURCES].forEach(([key, name]) => {
+    [['off', 'Off'], ...MONO_SOURCES].forEach(([key, name]) => {
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'popup-toggle-btn'; button.dataset.monoChoice = key; button.textContent = name;
       button.title = MONO_CHOICE_TIPS[key];
       button.addEventListener('click', () => {
-        if (key === 'auto') { startMonoDetection(); return; }
-        monoDetection = null;
+        if (key === 'auto') startMonoDetection();
         setSettings(key === 'off' ? { mono: false } : { mono: true, monoSource: key });
       });
       monoChoices.append(button);
@@ -167,7 +167,7 @@
     });
     const volumeSection = document.createElement('div');
     volumeSection.dataset.audioSection = 'volume';
-    volumeSection.append(label, slider, levelHead, ...buildLevelHoldControls(), targetLabel, targetSlider, bumpHead, nightHead);
+    volumeSection.append(label, slider, levelHead, ...buildLevelHoldControls(), buildAutoHoldControl(), targetLabel, targetSlider, bumpHead, nightHead);
     const soundSection = document.createElement('div');
     soundSection.dataset.audioSection = 'sound';
     soundSection.append(hissHead, hissChoices, ...buildHumControls(), ...buildEqualizerControls(), monoHead, monoChoices, ...buildStereoControls(), syncLabel, syncSlider);

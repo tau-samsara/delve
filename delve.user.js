@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.44
+// @version      1.0.45
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -144,10 +144,11 @@
     hiss: 'off',          // hiss reduction, HISS_CHOICES
     level: false,         // loudness leveling: quiet channels lifted, loud ones trimmed
     levelTarget: -23,     // LUFS, LEVEL_RANGE
+    levelAutoHold: false, // leveling keeps its gain during scenes quiet for the tape
     bumpMatch: false,     // leveling brings bumps to the tape's loudness instead of the page's 10.5 dB gap
     stereoWidth: 100,     // percent, STEREO_WIDTH_RANGE: 0 mono, 100 as recorded
     pseudoStereo: false,  // a mono tape spread across both speakers
-    hum: 0,               // Hz of the mains hum cut (50 or 60), 0 off, HUM_FREQUENCIES
+    hum: 0,               // Hz of the mains hum cut (HUM_FREQUENCIES), 0 off, or 'auto'
     eqBass: 0,            // dB, EQ_BANDS and EQ_RANGE
     eqLow: 0,
     eqMid: 0,
@@ -241,10 +242,13 @@
     autoSpelunkOn: false, // AUTO button beside SPELUNK: tunes a random channel on a timer
     autoSpelunkSeconds: 0,   // AUTO_SPELUNK_INTERVALS; 0 is off
     spelunkFavoritesOnly: false,   // in the AUTO popup: SPELUNK and the timer pick only starred channels
+    playbackLocked: false,   // pause, rewind, fast forward and scrubbing do nothing, also in the Cable box
+    programList: false,      // PROGRAMS buttons that list a channel's whole line-up
+    maxReactions: 'normal',   // how many reactions float at once, a maxReactionsChoices() key, also in the Cable box
     tapesOn: false,       // tape stack: Check out tape on program cards, a TAPES tab, and a TAPES channel
   };
   const DRAWER_GROUPS = [['layout', 'Layout'], ['theme', 'Theme'], ['guide', 'Guide'], ['player', 'Player']];
-  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['clock24', '24-hour clock', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player']];
+  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['clock24', '24-hour clock', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['programList', 'Program list', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player'], ['playbackLocked', 'Lock playback controls', 'player']];
   const AUTO_SPELUNK_INTERVALS = [[0, 'Off'], [15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min']];
   const WATERMARK_SLIDERS = [['watermarkSize', 'Size', { min: 4, max: 20, step: 1 }], ['watermarkOpacity', 'Opacity', { min: 1, max: 50, step: 1 }], ['watermarkAcross', 'In from the side', { min: 0, max: 50, step: 1 }], ['watermarkDown', 'In from the top/bottom', { min: 0, max: 50, step: 1 }]];
   const WATERMARK_CORNERS = [['top-left', '↖', 'Top left'], ['top-right', '↗', 'Top right'], ['bottom-left', '↙', 'Bottom left'], ['bottom-right', '↘', 'Bottom right']];
@@ -255,7 +259,7 @@
   const SYNC_RANGE = { min: -500, max: 500, step: 10 };   // ms
   const SYNC_IDLE_MS = 1500;   // pause in slider input after which the stream is refetched
   const LEVEL_RANGE = { min: -30, max: -10, step: 1 };
-  const MONO_SOURCES = [['left', 'Left'], ['mix', 'Mix'], ['right', 'Right']];
+  const MONO_SOURCES = [['auto', 'Auto'], ['left', 'Left'], ['mix', 'Mix'], ['right', 'Right']];
   const HISS_CHOICES = [['off', 'Off'], ['light', 'Light'], ['strong', 'Strong'], ['removed', 'Removed']];
   const HUM_FREQUENCIES = [50, 60];
   const STEREO_WIDTH_RANGE = { min: 0, max: 200, step: 10 };
@@ -387,6 +391,7 @@
         if (cableIsVersion(parsed.cableBoxReadMessage)) out.cableBoxReadMessage = parsed.cableBoxReadMessage;
         out.cableBoxKeys = cableChangedKeys(parsed.cableBoxKeys);
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
+        if (maxReactionsChoices().some(({ key }) => key === parsed.maxReactions)) out.maxReactions = parsed.maxReactions;
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;
         if (typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 1) out.volume = parsed.volume;
         if (typeof parsed.muted === 'boolean') out.muted = parsed.muted;
@@ -406,8 +411,9 @@
         if (HISS_CHOICES.some(([key]) => key === parsed.hiss)) out.hiss = parsed.hiss;
         if (typeof parsed.level === 'boolean') out.level = parsed.level;
         if (Number.isInteger(parsed.levelTarget) && parsed.levelTarget >= LEVEL_RANGE.min && parsed.levelTarget <= LEVEL_RANGE.max) out.levelTarget = parsed.levelTarget;
+        if (typeof parsed.levelAutoHold === 'boolean') out.levelAutoHold = parsed.levelAutoHold;
         if (typeof parsed.bumpMatch === 'boolean') out.bumpMatch = parsed.bumpMatch;
-        if (HUM_FREQUENCIES.includes(parsed.hum)) out.hum = parsed.hum;
+        if (parsed.hum === 'auto' || HUM_FREQUENCIES.includes(parsed.hum)) out.hum = parsed.hum;
         if (Number.isInteger(parsed.stereoWidth) && parsed.stereoWidth >= STEREO_WIDTH_RANGE.min && parsed.stereoWidth <= STEREO_WIDTH_RANGE.max) out.stereoWidth = parsed.stereoWidth;
         if (typeof parsed.pseudoStereo === 'boolean') out.pseudoStereo = parsed.pseudoStereo;
         EQ_BANDS.forEach(([key]) => {
@@ -492,6 +498,8 @@
   }
 
   let settings = load();
+  let applyPlaybackLock = () => {};   // set by startPlaybackLock()
+  let applyMaxReactions = () => {};   // set in 62-start.js
   function setSettings(patch) {
     // Picture tweaks and Tube cannot both be on: the one switched on turns the other off
     if (patch.crtOn) patch = Object.assign({}, patch, { pictureOn: false });
@@ -505,6 +513,8 @@
     applyCrt();
     applyPalette();
     applySkin();
+    applyPlaybackLock();
+    applyMaxReactions();
     syncDrawer();
   }
   // ---------------------------------------------------------------------------
@@ -551,7 +561,6 @@
   const tapeIndexes = new Map();   // archiveFileKey() -> what has been read of its index, see newTapeIndex(): the running tape's and those read ahead
   const indexPreload = { timer: 0, request: null, urls: [], askedFor: '', askedAt: 0, failedAt: new Map(), warned: false };
   const audioWatchedVideos = new WeakSet();
-  let changeAudioSettings = patch => setSettings(patch);   // the Cable box has its own
   let cableAudioChanged = () => {};   // the Cable box's Audio Setup page, in place of the AUDIO panel
 
   const HISS_SHELF_HZ = 6000, HISS_CUT_DB = -6;   // Light
@@ -625,7 +634,7 @@
 
   function routeAudio() {
     const graph = audioGraph;
-    const route = settings.audioOn && settings.mono ? settings.monoSource : 'stereo';
+    const route = settings.audioOn && settings.mono ? monoRoute() : 'stereo';
     if (route === graph.route) return;
     graph.route = route;
     graph.splitter.disconnect();
@@ -668,7 +677,7 @@
   const LEVEL_TAU_CUT = 0.8, LEVEL_TAU_LIFT = 4, LEVEL_TAU_SETTLE = 1, LEVEL_SETTLE_MS = 6000, LEVEL_MIN_VOLUME = 0.02, LEVEL_FADE_SEC = 1;
   const LUFS_OFFSET = -0.43;
   const lufsToPower = lufs => Math.pow(10, (lufs - LUFS_OFFSET) / 10);
-  const levelers = { tape: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0 }, bump: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0 } };
+  const levelers = { tape: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0, usualPower: 0, heardSec: 0 }, bump: { powers: [], gainDb: 0, settleUntil: 0, lastTickMs: 0, usualPower: 0, heardSec: 0 } };
   let levelFadePending = false;
   const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
   function meanSquare(samples) {   // a plain loop: runs on 8192 samples every tick
@@ -685,7 +694,7 @@
     if (!keepTape) releaseLevelHold();
     Object.values(levelers).forEach(leveler => {
       if (keepTape && leveler === levelers.tape) { leveler.lastTickMs = 0; return; }
-      leveler.powers = []; leveler.gainDb = 0; leveler.lastTickMs = 0; leveler.settleUntil = performance.now() + LEVEL_SETTLE_MS;
+      leveler.powers = []; leveler.gainDb = 0; forgetUsualLoudness(leveler); leveler.lastTickMs = 0; leveler.settleUntil = performance.now() + LEVEL_SETTLE_MS;
     });
     syncAudioPanel();
     if (!audioGraph) return;
@@ -708,6 +717,7 @@
   function stepLeveler(leveler, power, seconds, nowMs) {
     leveler.powers.push(power >= lufsToPower(LEVEL_GATE_LUFS) ? power : 0);
     if (leveler.powers.length > LEVEL_SHORT_TICKS) leveler.powers.shift();
+    if (leveler === levelers.tape && autoHoldKeeps(leveler, power, seconds)) return;
     const audible = leveler.powers.filter(value => value > 0);
     const recent = leveler.powers.slice(-LEVEL_MOMENTARY_TICKS);
     const shortTerm = audible.length >= LEVEL_SHORT_MIN_TICKS ? mean(audible) : 0;
@@ -721,16 +731,33 @@
     leveler.gainDb += (wantedDb - leveler.gainDb) * (1 - Math.exp(-seconds / tau));
   }
 
-  // Channel detection (the AUTO choice next to LEFT | MIX | RIGHT). Listens to the left and right meters; once it is confident
-  // it turns Mono on with Left (right side dead), Right (left side dead) or Mix (sides uneven), then stops until the user
-  // selects AUTO again. Evenly balanced sound changes nothing.
+  // Mono's Auto choice. Listens to the left and right meters at the start of each tape and plays Mix until it is confident:
+  // then Left (right side dead), Right (left side dead), Mix (sides uneven) or plain stereo (evenly balanced).
   const DETECT_MIN_SOUNDS = 100, DETECT_WINDOW_SOUNDS = 300;   // 10 s of sound before deciding, the last 30 s kept
+  const DETECT_MIN_LUFS = -45;   // quieter than this in both channels counts as silence
   const DETECT_DEAD_DB = 30, DETECT_UNEVEN_DB = 1;               // left-right energy difference that counts as dead / uneven
-  let monoDetection = null;   // { sounds: [[left power, right power], ...] } while listening, otherwise null
+  let monoDetection = { sounds: [] };   // [[left power, right power], ...] while listening, null once decided
+  let autoMonoRoute = 'mix';
+  let monoTestedUrl = '';
+
+  const isMonoAuto = () => settings.mono && settings.monoSource === 'auto';
+  const monoRoute = () => (isMonoAuto() ? autoMonoRoute : settings.monoSource);
+
+  function setAutoMonoRoute(route) {
+    autoMonoRoute = route;
+    if (audioGraph) routeAudio();
+  }
 
   function startMonoDetection() {
     monoDetection = { sounds: [] };
-    syncAudioPanel();
+    setAutoMonoRoute('mix');
+  }
+
+  // A tape that is only reloaded (same stream) keeps its result.
+  function detectMonoOnNewTape(url) {
+    if (url === monoTestedUrl) return;
+    monoTestedUrl = url;
+    startMonoDetection();
   }
 
   function classifyChannels(sounds) {
@@ -738,16 +765,20 @@
     const differenceDb = 10 * Math.log10((left + 1e-20) / (right + 1e-20));
     if (differenceDb >= DETECT_DEAD_DB) return 'left';
     if (differenceDb <= -DETECT_DEAD_DB) return 'right';
-    return Math.abs(differenceDb) >= DETECT_UNEVEN_DB ? 'mix' : 'even';
+    return Math.abs(differenceDb) >= DETECT_UNEVEN_DB ? 'mix' : 'stereo';
   }
 
   function detectTick() {
-    if (!monoDetection || !audioGraph || !settings.audioOn) return;
+    if (!monoDetection || !isMonoAuto() || !audioGraph || !settings.audioOn) return;
     const { video, context, meterLeft, meterRight, meterBufferLeft, meterBufferRight } = audioGraph;
     if (context.state !== 'running' || video.paused || video.muted || video.ended || !(video.volume >= LEVEL_MIN_VOLUME)) return;
     meterLeft.getFloatTimeDomainData(meterBufferLeft); meterRight.getFloatTimeDomainData(meterBufferRight);
-    const left = meanSquare(meterBufferLeft) / (video.volume * video.volume), right = meanSquare(meterBufferRight) / (video.volume * video.volume);
-    if (Math.max(left, right) < lufsToPower(LEVEL_GATE_LUFS)) return;   // silence says nothing about the channels
+    const volumePower = video.volume * video.volume;
+    addMonoSound(meanSquare(meterBufferLeft) / volumePower, meanSquare(meterBufferRight) / volumePower);
+  }
+
+  function addMonoSound(left, right) {
+    if (Math.max(left, right) < lufsToPower(DETECT_MIN_LUFS)) return;   // silence says nothing about the channels
     const sounds = monoDetection.sounds;
     sounds.push([left, right]);
     if (sounds.length > DETECT_WINDOW_SOUNDS) sounds.shift();
@@ -756,8 +787,7 @@
     const verdict = classifyChannels(sounds);
     if (classifyChannels(sounds.slice(0, half)) !== verdict || classifyChannels(sounds.slice(half)) !== verdict) return;   // not steady yet
     monoDetection = null;
-    if (verdict === 'even') syncAudioPanel();
-    else changeAudioSettings({ mono: true, monoSource: verdict });
+    setAutoMonoRoute(verdict);
   }
 
   // What the meters hear: a playing bump or sting, else the video. A bump's volume is the page's own (your volume x 0.3);
@@ -866,8 +896,8 @@
     stopIndexPreload();
     resetLeveler(url);
     forgetLearnedHiss();
-    if (monoDetection) monoDetection.sounds = [];
-    if (humDetection) humDetection = { spectrumSum: null, ticks: 0 };
+    detectMonoOnNewTape(url);
+    detectHumOnNewTape(url);
     const mediaSource = new MediaSource();
     const objectUrl = URL.createObjectURL(mediaSource);
     const mp4 = MP4Box.createFile();
@@ -1282,7 +1312,7 @@
   const AUDIO_TABS = [['volume', 'Volume'], ['sound', 'Sound']];
   const MONO_CHOICE_TIPS = {
     off: 'Plays both sides as recorded',
-    auto: 'Listen for a silent or weak side, then turn Mono on with Left, Right or Mix',
+    auto: 'Listens to each new tape for a silent or weak side, then plays Left, Right, Mix or stereo; plays Mix until it knows',
     left: 'Plays the left side in both ears',
     mix: 'Plays both sides mixed together in both ears',
     right: 'Plays the right side in both ears',
@@ -1340,11 +1370,12 @@
     audioPanel.querySelector('[data-level-value]').textContent = settings.levelTarget + ' LUFS';
     audioPanel.querySelectorAll('[data-mono-choice]').forEach(button => {
       const choice = button.dataset.monoChoice;
-      const on = choice === 'auto' ? !!monoDetection : !monoDetection && (choice === 'off' ? !settings.mono : settings.mono && settings.monoSource === choice);
+      const on = choice === (settings.mono ? settings.monoSource : 'off');
       button.setAttribute('aria-pressed', String(on));
       button.classList.toggle('popup-toggle-btn--on', on);
     });
     syncLevelHoldControls(audioPanel);
+    syncAutoHoldControl(audioPanel);
     syncHumControls(audioPanel);
     syncEqualizerControls(audioPanel);
     syncStereoControls(audioPanel);
@@ -1367,13 +1398,12 @@
     monoHead.append('Mono');
     const monoChoices = document.createElement('div');
     monoChoices.className = 'delve-seg';
-    [['off', 'Off'], ['auto', 'Auto'], ...MONO_SOURCES].forEach(([key, name]) => {
+    [['off', 'Off'], ...MONO_SOURCES].forEach(([key, name]) => {
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'popup-toggle-btn'; button.dataset.monoChoice = key; button.textContent = name;
       button.title = MONO_CHOICE_TIPS[key];
       button.addEventListener('click', () => {
-        if (key === 'auto') { startMonoDetection(); return; }
-        monoDetection = null;
+        if (key === 'auto') startMonoDetection();
         setSettings(key === 'off' ? { mono: false } : { mono: true, monoSource: key });
       });
       monoChoices.append(button);
@@ -1447,7 +1477,7 @@
     });
     const volumeSection = document.createElement('div');
     volumeSection.dataset.audioSection = 'volume';
-    volumeSection.append(label, slider, levelHead, ...buildLevelHoldControls(), targetLabel, targetSlider, bumpHead, nightHead);
+    volumeSection.append(label, slider, levelHead, ...buildLevelHoldControls(), buildAutoHoldControl(), targetLabel, targetSlider, bumpHead, nightHead);
     const soundSection = document.createElement('div');
     soundSection.dataset.audioSection = 'sound';
     soundSection.append(hissHead, hissChoices, ...buildHumControls(), ...buildEqualizerControls(), monoHead, monoChoices, ...buildStereoControls(), syncLabel, syncSlider);
@@ -1611,8 +1641,8 @@
   }
   // ---------------------------------------------------------------------------
   // Audio: hum filter. Narrow notches on the mains frequency (50 or 60 Hz) and its overtones, switched in between the volume
-  // boost and the equalizer. Auto averages a fine spectrum of the video for a few seconds and compares the peaks at 50 Hz
-  // and its overtones with those at 60 Hz, each against the level just around it; it picks the stronger if it stands out.
+  // boost and the equalizer. Auto averages a fine spectrum of each new tape for a few seconds and compares the peaks at 50 Hz
+  // and its overtones with those at 60 Hz, each against the level just around it; it picks the stronger if it stands out, else no filter.
   // ---------------------------------------------------------------------------
   const HUM_HARMONICS = 5, HUM_NOTCH_Q = 25;
   const HUM_METER_FFT = 32768;   // about 1.5 Hz per bin at 48 kHz
@@ -1620,7 +1650,11 @@
   const HUM_SCORED_OVERTONES = 4, HUM_NEIGHBOR_HZ = 12, HUM_PEAK_HALF_WIDTH_HZ = 3;
   const HUM_MIN_PROMINENCE_DB = 8;   // average peak height above its surroundings that counts as hum
   const HUM_CHOICES = [['off', 'Off'], ['auto', 'Auto'], ...HUM_FREQUENCIES.map(hz => [String(hz), hz + ' Hz'])];
-  let humDetection = null;   // { spectrumSum, ticks } while listening, otherwise null
+  let humDetection = { spectrumSum: null, ticks: 0 };   // while listening, null once decided
+  let autoHumHz = 0;   // 0: none found, or still listening
+  let humTestedUrl = '';
+
+  const humHz = () => (settings.hum === 'auto' ? autoHumHz : settings.hum);
 
   function createHumFilter(context, next) {
     const notches = Array.from({ length: HUM_HARMONICS }, () => {
@@ -1641,7 +1675,7 @@
 
   function applyHumFilter() {
     const graph = audioGraph;
-    const hz = settings.audioOn ? settings.hum : 0;
+    const hz = settings.audioOn ? humHz() : 0;
     if (hz) graph.humFilter.forEach((notch, i) => { notch.frequency.value = hz * (i + 1); });
     if (!!hz === graph.humOn) return;
     graph.humOn = !!hz;
@@ -1649,9 +1683,21 @@
     graph.gain.connect(hz ? graph.humFilter[0] : graph.equalizer[0]);
   }
 
+  function setAutoHum(hz) {
+    autoHumHz = hz;
+    if (audioGraph) applyHumFilter();
+  }
+
   function startHumDetection() {
     humDetection = { spectrumSum: null, ticks: 0 };
-    syncAudioPanel();
+    setAutoHum(0);
+  }
+
+  // A tape that is only reloaded (same stream) keeps its result.
+  function detectHumOnNewTape(url) {
+    if (url === humTestedUrl) return;
+    humTestedUrl = url;
+    startHumDetection();
   }
 
   // How far, on average, the peaks at the base frequency's first overtones rise above the median level around them (dB).
@@ -1671,23 +1717,31 @@
   }
 
   function humTick() {
-    if (!humDetection || !audioGraph || !settings.audioOn || playingBumpAudio()) return;
+    if (!humDetection || settings.hum !== 'auto' || !audioGraph || !settings.audioOn || playingBumpAudio()) return;
     const { video, context, humMeter } = audioGraph;
     if (context.state !== 'running' || video.paused || video.muted || video.ended) return;
+    const samples = new Float32Array(humMeter.fftSize);
+    humMeter.getFloatTimeDomainData(samples);
+    const heardVolume = video.volume * settings.boost / 100;
+    if (!(meanSquare(samples) >= lufsToPower(LEVEL_GATE_LUFS) * heardVolume * heardVolume)) return;   // near silence says nothing about hum
     const spectrum = new Float32Array(humMeter.frequencyBinCount);
     humMeter.getFloatFrequencyData(spectrum);
     if (!Number.isFinite(spectrum[10])) return;   // silence reads as -Infinity
+    addHumSpectrum(spectrum, context.sampleRate / humMeter.fftSize);
+  }
+
+  function addHumSpectrum(spectrum, binHz) {
     if (!humDetection.spectrumSum) humDetection.spectrumSum = new Float32Array(spectrum.length);
     for (let i = 0; i < spectrum.length; i++) humDetection.spectrumSum[i] += spectrum[i];
     if (++humDetection.ticks < HUM_LISTEN_TICKS) return;
     const average = humDetection.spectrumSum.map(sum => sum / humDetection.ticks);
-    const binHz = context.sampleRate / humMeter.fftSize;
     const scores = HUM_FREQUENCIES.map(hz => [hz, humProminence(average, binHz, hz)]);
     const [bestHz, bestScore] = scores.reduce((best, score) => (score[1] > best[1] ? score : best));
     humDetection = null;
-    if (bestScore >= HUM_MIN_PROMINENCE_DB) changeAudioSettings({ hum: bestHz });
-    else syncAudioPanel();
+    setAutoHum(bestScore >= HUM_MIN_PROMINENCE_DB ? bestHz : 0);
   }
+
+  const savedHum = choice => (choice === 'off' ? 0 : choice === 'auto' ? 'auto' : Number(choice));
 
   // The popup's Hum filter row: Off, Auto and one button per mains frequency.
   function buildHumControls() {
@@ -1700,11 +1754,10 @@
     HUM_CHOICES.forEach(([key, name]) => {
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'popup-toggle-btn'; button.dataset.humChoice = key; button.textContent = name;
-      button.title = key === 'off' ? 'No hum filter' : key === 'auto' ? 'Listen for mains hum, then pick 50 or 60 Hz' : 'Cuts hum at ' + name + ' and its overtones';
+      button.title = key === 'off' ? 'No hum filter' : key === 'auto' ? 'Listens to each new tape for mains hum, then cuts it at 50 or 60 Hz; off until it knows' : 'Cuts hum at ' + name + ' and its overtones';
       button.addEventListener('click', () => {
-        if (key === 'auto') { startHumDetection(); return; }
-        humDetection = null;
-        setSettings({ hum: key === 'off' ? 0 : Number(key) });
+        if (key === 'auto') startHumDetection();
+        setSettings({ hum: savedHum(key) });
       });
       choices.append(button);
     });
@@ -1714,7 +1767,7 @@
   function syncHumControls(panel) {
     panel.querySelectorAll('[data-hum-choice]').forEach(button => {
       const choice = button.dataset.humChoice;
-      const on = choice === 'auto' ? !!humDetection : !humDetection && choice === (settings.hum ? String(settings.hum) : 'off');
+      const on = choice === (settings.hum ? String(settings.hum) : 'off');
       button.setAttribute('aria-pressed', String(on));
       button.classList.toggle('popup-toggle-btn--on', on);
     });
@@ -1796,7 +1849,7 @@
   }
   // ---------------------------------------------------------------------------
   // Audio: Hold level. Freezes Leveling's gain for the show playing now, until the stream changes or Leveling goes off.
-  // Bumps keep leveling. Not saved: a reload releases it.
+  // Bumps keep leveling. Not saved: a reload releases it. Auto-hold, below, is a saved setting of its own.
   // ---------------------------------------------------------------------------
   let levelHold = null;   // { url } of the stream it was set on, otherwise null
 
@@ -1838,6 +1891,41 @@
     toggle.disabled = !held && !(audioGraph && audioGraph.leveling && audioStreamUrl);
     toggle.setAttribute('aria-pressed', String(held));
     toggle.classList.toggle('popup-toggle-btn--on', held);
+  }
+
+  // Auto-hold: Leveling keeps the show's gain while the sound is well below the tape's usual loudness, so quiet scenes stay
+  // quiet. Usual is an average over the last minutes, so a tape that turns quiet for good is leveled again.
+  const AUTO_HOLD_BELOW_DB = 10, AUTO_HOLD_MEMORY_SEC = 300;
+
+  function forgetUsualLoudness(leveler) {
+    leveler.usualPower = 0; leveler.heardSec = 0;
+  }
+
+  function autoHoldKeeps(leveler, power, seconds) {
+    if (power >= lufsToPower(LEVEL_GATE_LUFS)) {
+      leveler.heardSec = Math.min(leveler.heardSec + seconds, AUTO_HOLD_MEMORY_SEC);
+      leveler.usualPower += (power - leveler.usualPower) * seconds / leveler.heardSec;
+    }
+    const powerNow = mean(leveler.powers.slice(-LEVEL_MOMENTARY_TICKS));
+    return settings.levelAutoHold && powerNow < leveler.usualPower * Math.pow(10, -AUTO_HOLD_BELOW_DB / 10);
+  }
+
+  function buildAutoHoldControl() {
+    const head = document.createElement('div');
+    head.className = 'cc-panel-head';
+    const toggle = document.createElement('button');
+    toggle.type = 'button'; toggle.className = 'popup-toggle-btn'; toggle.dataset.levelAutoHold = '';
+    toggle.addEventListener('click', () => setSettings({ levelAutoHold: !settings.levelAutoHold }));
+    head.append('Auto-hold', toggle);
+    head.title = 'Leveling holds still while a scene is much quieter than the rest of the tape, so it is not turned up';
+    return head;
+  }
+
+  function syncAutoHoldControl(panel) {
+    const toggle = panel.querySelector('[data-level-auto-hold]');
+    toggle.textContent = settings.levelAutoHold ? 'On' : 'Off';
+    toggle.setAttribute('aria-pressed', String(settings.levelAutoHold));
+    toggle.classList.toggle('popup-toggle-btn--on', settings.levelAutoHold);
   }
   // ---------------------------------------------------------------------------
   // Cable box (?cablebox): the site's video fills the window. 78-cablebox-keys.js says what each key does;
@@ -1998,7 +2086,8 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       isFavorite: favorites.has(channel.id), hasReminder: [program, ...(program.shows || [])].some(each => reminders.find(channel, each)),
     });
     const banner = startCableBanner(schedule, keyLines, marksOf, seriesTitles, screenTimes, channel => pictureNotices.tapeWontPlay(channel), () => infoPanel.close());
-    const videoControls = startCableVideoControls({ hideBanner });
+    const playbackLock = createCablePlaybackLock({ keptKey, keepSetting });
+    const videoControls = startCableVideoControls({ hideBanner, isBlocked: playbackLock.isBlocked });
     let dialOrder = null;   // [{ id, dial, name, versions, description, color, logomark, family }] in dial order
     const visibleChannels = () => (dialOrder ? dialOrder.filter(channel => hiddenChannelIds().indexOf(channel.id) === -1) : []);
     const comparisonBy = createCableChannelSorter(favorites);
@@ -2051,6 +2140,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     showClock24(keptKey('clock24', [{ key: false }, { key: true }]));
     const sleepTimer = startCableSleepTimer({ onChange: () => mainMenu.render() });
     const commentsAndReactions = startCableCommentsAndReactions({ keptKey, keepSetting });
+    const maxReactions = startCableMaxReactions({ keptKey, keepSetting });
     const reminders = startCableReminders({
       schedule, savedReminders: () => savedSetting('cableBoxReminders'), keptKey, keepSetting, visibleChannels, currentChannelId, isAsleep: sleepTimer.isAsleep,
       beforeNotice: () => { screenSaver.wake(); if (keybindings.isCapturing()) keybindings.capture({ key: 'Escape' }); },
@@ -2079,7 +2169,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       changeClock24: on => { showClock24(on); keepSetting('clock24', on); },
       sleepTimer,
       guideSettings: [bannerPosition.setting, screenTimes.bannerSetting, channelEntry.setting, screenTimes.miniGuideSetting, ...reminders.settings, ...guideSetup.settings],
-      commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, mouseSettings: [mouseInputSetting, gamepad.setting, hideMouseSetting], startupSettings: startupChannel.settings, resetSettings: factoryReset.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings, contentSettings: contentControl.settings,
+      commentSettings: [...commentsAndReactions.settings, ...maxReactions.settings], subtitleSettings: subtitles.settings, mouseSettings: [mouseInputSetting, gamepad.setting, hideMouseSetting], startupSettings: startupChannel.settings, playbackLockSettings: playbackLock.settings, resetSettings: factoryReset.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings, contentSettings: contentControl.settings,
       screenSaverSettings: screenSaver.settings,
       openTitleSearch: () => titleSearch.open(), openActorSearch: () => actorSearch.open(), openKeywordSearch: () => keywordSearch.open(), openMovies: () => movies.open(), openSavedSearches: () => savedSearchPage.open(), openMessages: () => messages.open(), openWhatsNew: () => whatsNew.open(), openGuide: (goBack, favoritesOnly) => switchTo(guide, { goBack, favoritesOnly }), favorites, openChannelList: () => channelList.open(),
       openFavoriteListsSetup: () => favoriteListsSetup.open(), openKeybindings: () => keybindings.open(),
@@ -2215,7 +2305,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     }
 
     const sendReactions = startCableSendReactions();
-    const keyList = startCableKeyList({ keys, mouseInput, gamepad, currentScreen, mainMenu });
+    const keyList = startCableKeyList({ keys, mouseInput, gamepad, currentScreen, mainMenu, playbackLock });
     function currentScreen() {
       if (quickMenu.isOpen()) return 'quickMenu';
       if (factoryReset.isOpen()) return 'factoryReset';
@@ -2281,7 +2371,13 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       movesOn = false;
       changeChannel(1);
     }
+    // The site's cards (welcome, how-to, what's new) open unseen here and take every key, also the digits Delve types. A click beside a card closes it.
+    function closeSiteCards() {
+      document.querySelectorAll('.welcome-backdrop, .onboarding-backdrop, .release-backdrop').forEach(backdrop => backdrop.click());
+    }
+    closeSiteCards();
     new MutationObserver(() => {
+      closeSiteCards();
       if (document.querySelector('.stage-video') !== watchedVideo) guardHiddenChannel();
       volume.refresh();
       audioSetup.refresh();
@@ -3638,7 +3734,7 @@ html.delve-cablebox-new-message ${CLOCK}::before { background: #000; translate: 
   // version, so a previous line-up is read once. The NEW icon (75) and the What's New? page (149) use it.
   // 14-cablebox.js returns before this file runs; its schedule calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function createCableNewPrograms({ readLineup, readPreviousLineup }) {
+  function createCableNewPrograms({ readLineup, readPreviousLineup, unavailable = 'Cable box NEW icons and What\'s New? incomplete' }) {
     const SAVED_AS = 'cableBoxNewPrograms';   // { channel id: { version number: [{ title, tape, mature }] } }
     const asking = new Map();
     let warned = false;
@@ -3680,7 +3776,7 @@ html.delve-cablebox-new-message ${CLOCK}::before { background: #000; translate: 
         save(channelId, version.v, programs);
         return programs;
       } catch (e) {
-        if (!warned) console.warn('[delve] data.spelunkr.tv previous line-up not loaded; Cable box NEW icons and What\'s New? incomplete');
+        if (!warned) console.warn('[delve] data.spelunkr.tv previous line-up not loaded; ' + unavailable);
         warned = true;
         return null;
       } finally { asking.delete(channelId + '/' + version.v); }
@@ -4166,6 +4262,604 @@ html.delve-cablebox.delve-cablebox-unauthorized :is(.stage-video-wrap, .stage-pi
       },
     };
   }
+  // ---------------------------------------------------------------------------
+  // Lock playback controls: pause, rewind, fast forward and scrubbing do nothing; Play and Live always work. One setting for the
+  // normal site (its buttons, scrub bar and keys) and the Cable box, whose video controls (77) and key list (80) ask isLocked.
+  // Hoisted functions only: 14-cablebox.js returns before this file runs. 62-start.js starts the normal site's part.
+  // ---------------------------------------------------------------------------
+  function playbackLockCss() {
+    return `
+[data-delve-locked] { cursor: default !important; }
+button[data-delve-locked] { opacity: .45 !important; }
+`;
+  }
+  function isSiteVideoPaused() {
+    const video = document.querySelector('.stage-video');
+    return !!video && video.paused;
+  }
+  // The pause of media keys, headsets and picture-in-picture. The site's own handler can't be read back, so unlocking puts an equal one in its place.
+  function createMediaPauseLock(isLocked) {
+    const session = navigator.mediaSession;
+    let isReplaced = false;
+    function pressPause() {
+      const button = document.querySelector('.dvr-pause-btn');
+      if (button && !isSiteVideoPaused()) button.click();
+    }
+    function apply() {
+      if (!session || (!isLocked() && !isReplaced)) return;
+      session.setActionHandler('pause', isLocked() ? () => {} : pressPause);
+      isReplaced = isLocked();
+    }
+    // The site sets its handler again around these.
+    ['play', 'enterpictureinpicture', 'leavepictureinpicture'].forEach(type => document.addEventListener(type, () => setTimeout(apply), true));
+    apply();
+    return { apply };
+  }
+
+  function startPlaybackLock() {
+    const TOOLTIP = 'Playback controls are locked in Delve';
+    const PAUSE = '.stage-dvr-bar .dvr-pause-btn', SKIPS = '.stage-dvr-bar :is(.dvr-rw-btn, .dvr-ff-btn)';
+    const SCRUB_BAR = '.vcr-bar--scrubable', COMMENT = '.comment-marker-sc', COMMENT_JUMPS = '.comment-seek-tick, .comment-popover-time--jump';
+    const PAUSE_KEYS = [' ', 'k', 'K', 'MediaPlayPause', 'MediaPause'];
+    const ARROWS = ['ArrowLeft', 'ArrowRight'], SKIP_KEYS = [...ARROWS, 'MediaRewind', 'MediaFastForward'];
+    const isLocked = () => settings.playbackLocked;
+    const lockedControls = () => (isLocked() ? [SKIPS, SCRUB_BAR, COMMENT_JUMPS, ...(isSiteVideoPaused() ? [] : [PAUSE])].join(', ') : '');
+    const mediaPauseLock = createMediaPauseLock(isLocked);
+
+    function lock(control) {
+      if (control.title !== TOOLTIP) {
+        control.dataset.delveSiteTitle = control.title;
+        control.title = TOOLTIP;
+      }
+      control.dataset.delveLocked = '';
+      control.setAttribute('aria-disabled', 'true');
+    }
+    function unlock(control) {
+      const siteTitle = control.dataset.delveSiteTitle;
+      if (control.title === TOOLTIP) {   // else the site has changed it since
+        if (siteTitle) control.title = siteTitle;
+        else control.removeAttribute('title');
+      }
+      delete control.dataset.delveSiteTitle;
+      delete control.dataset.delveLocked;
+      control.removeAttribute('aria-disabled');
+    }
+    function apply() {
+      const controls = lockedControls();
+      document.querySelectorAll('[data-delve-locked]').forEach(control => { if (!controls || !control.matches(controls)) unlock(control); });
+      if (!controls) return;
+      document.querySelectorAll(controls).forEach(lock);
+      if (document.querySelector('.app--watch .stage--watch') && !document.querySelector(PAUSE)) warnMissing('.dvr-pause-btn', 'Lock playback controls');
+    }
+
+    function block(event) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+    document.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (button && isLocked() && button.matches(lockedControls())) block(event);
+    }, true);
+    // A comment on the bar still opens; only its jump is blocked.
+    document.addEventListener('mousedown', event => {
+      if (!isLocked()) return;
+      const isJump = event.target.closest(COMMENT_JUMPS), isScrub = event.target.closest(SCRUB_BAR) && !event.target.closest(COMMENT);
+      if (isJump || isScrub) block(event);
+    }, true);
+    document.addEventListener('touchstart', event => {
+      if (isLocked() && event.target.closest(SCRUB_BAR)) event.stopImmediatePropagation();   // the tap still becomes a mousedown
+    }, { capture: true, passive: true });
+
+    // The site's keys are read on window, after this.
+    const hasOpenDialog = () => [...document.querySelectorAll('[role="dialog"]')].some(dialog => dialog.getClientRects().length);
+    document.addEventListener('keydown', event => {
+      if (!isLocked() || event.ctrlKey || event.altKey || event.metaKey || !document.querySelector('.app--watch')) return;
+      if (event.target.closest('input, textarea, select, [role="checkbox"], [role="dialog"]')) return;
+      if (ARROWS.includes(event.key) && hasOpenDialog()) return;   // the site moves through it with these
+      if (!SKIP_KEYS.includes(event.key) && !(PAUSE_KEYS.includes(event.key) && !isSiteVideoPaused())) return;
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    ['play', 'pause', 'emptied'].forEach(type => document.addEventListener(type, apply, true));
+
+    applyPlaybackLock = () => { mediaPauseLock.apply(); apply(); };
+    applyPlaybackLock();
+  }
+
+  function createCablePlaybackLock({ keptKey, keepSetting }) {
+    let locked = keptKey('playbackLocked', [{ key: false }, { key: true }]);
+    const isLocked = () => locked;
+    const mediaPauseLock = createMediaPauseLock(isLocked);
+    return {
+      isLocked,
+      // The video controls' action ids (78) that do nothing now.
+      isBlocked: action => locked && (['rewind', 'forward', 'start'].includes(action) || (action === 'pause' && !isSiteVideoPaused())),
+      settings: [{
+        name: 'Lock Playback Controls', about: 'Block pause, rewind and fast forward.', choices: ['Off', 'On'],
+        get chosen() { return locked ? 1 : 0; },
+        change: index => { locked = index === 1; keepSetting('playbackLocked', locked); mediaPauseLock.apply(); },
+      }],
+    };
+  }
+  // ---------------------------------------------------------------------------
+  // Max reactions: more than the site's 12 floating reactions at once, on the normal site and in the Cable box. The site's limit is
+  // fixed in its code, so with a higher one Delve hides the site's and draws them all, from the site's public files, by its rules and in its look.
+  // Hoisted functions only: 14-cablebox.js returns before this file runs. 62-start.js starts it on the normal site.
+  // ---------------------------------------------------------------------------
+  function maxReactionsChoices() {
+    return [{ key: 'normal', name: 'Normal', most: 12 }, { key: 'x2', name: 'x2', most: 24 }, { key: 'x3', name: 'x3', most: 36 }, { key: 'uncapped', name: 'Uncapped', most: Infinity }];
+  }
+  function maxReactionsCss() {
+    return `
+html[data-delve-reactions] .reaction-animator:not(.delve-reactions) { display: none !important; }
+`;
+  }
+  // The rows of a tape's reactions file, [id, seconds, emoji], as { id, seconds, emoji }.
+  function reactionsInFile(file) {
+    if (!file || typeof file.video_id !== 'string' || !Array.isArray(file.reactions)) throw new Error('unexpected reactions file');
+    return file.reactions.filter(row => Array.isArray(row) && Number.isFinite(row[1])).map(([id, seconds, emoji]) => ({ id, seconds, emoji }));
+  }
+
+  function startMaxReactions(chosenKey) {
+    const DATA_URL = 'https://data.spelunkr.tv/', RECENT_URL = DATA_URL + 'recent-reactions.json';
+    const TAPE_FILE = /^https:\/\/data\.spelunkr\.tv\/reactions\/[0-9a-f]+\.json\?m=\d+$/;
+    const TICK_MS = 250, RECENT_EVERY_MS = 30000;
+    const FLOAT_MS = 3200, SPACING_MS = 300;           // the site's
+    const LARGEST_STEP = 5, LIVE_WITHIN = 120;         // seconds, the site's
+    const NEW_FILE_WAIT_MS = 3000;
+    const OWN_WITHIN = 3;   // seconds between a sent reaction and its row in the recent ones
+    const isOn = () => chosenKey() !== 'normal';
+    const most = () => maxReactionsChoices().find(({ key }) => key === chosenKey()).most;
+
+    const warned = new Set();
+    function warnOnce(message) {
+      if (!warned.has(message)) console.warn('[delve] ' + message + '; the site\'s own reactions show');
+      warned.add(message);
+    }
+
+    // The site asks for a tape's file when the tape starts, so its last request names the tape that is on.
+    let tapeFile = null;   // { url, askedAt }
+    let tape = null;       // { url, videoId, reactions, programs } once loaded
+    let loadingUrl = '';
+    function loadTape() {
+      // Asked for under another address, so that Delve's request isn't taken for the site's.
+      if (!isOn() || !tapeFile || loadingUrl === tapeFile.url) return;
+      const { url } = tapeFile;
+      loadingUrl = url;
+      tape = null;
+      recentIds = null;
+      recentAt = 0;
+      getJSON(url.replace('?m=', '?minute=')).then(async file => {
+        const reactions = reactionsInFile(file), programs = await programsOnTape(file.video_id);
+        if (loadingUrl === url) tape = { url, videoId: file.video_id, reactions, programs };
+      }).catch(err => {
+        if (err.message !== 'HTTP 404') warnOnce('data.spelunkr.tv reactions not loaded');   // 404: a tape without any
+      });
+    }
+    // The channel's programs on the tape, which can start partway through it: [{ title, start }] in seconds.
+    async function programsOnTape(videoId) {
+      const { channels } = await getJSON(DATA_URL + 'lineup.json');
+      const channel = channels.find(({ id }) => id === location.pathname.split('/')[1]);
+      const manifests = await Promise.all((channel ? channel.versions : []).map(({ manifest }) => getJSON(DATA_URL + manifest)));
+      return manifests.flatMap(({ items }) => items).filter(({ id }) => videoId === id || videoId.startsWith(id + '/')).map(({ title, inS }) => ({ title, start: inS || 0 }));
+    }
+    function noteTapeFile(entries) {
+      const request = entries.filter(({ name }) => TAPE_FILE.test(name)).pop();
+      if (!request) return;
+      tapeFile = { url: request.name, askedAt: request.startTime };
+      loadTape();
+    }
+    if (typeof PerformanceObserver === 'function') {
+      new PerformanceObserver(list => noteTapeFile(list.getEntries())).observe({ type: 'resource', buffered: true });
+    }
+
+    const icons = new Map();   // emoji -> the site's icon
+    function iconOf(emoji) {
+      if (!icons.has(emoji)) {
+        const icon = [...document.querySelectorAll('.reaction-btn-inline')].find(button => emojiOf(button) === emoji)?.querySelector('svg');
+        if (!icon) return null;
+        icons.set(emoji, icon.cloneNode(true));
+      }
+      return icons.get(emoji).cloneNode(true);
+    }
+    // "React: sad face" is "sad" in the files.
+    const emojiOf = button => (button.getAttribute('aria-label') || '').replace('React: ', '').split(' ')[0];
+
+    let layer = null, floating = 0;
+    const timers = new Set();
+    function later(action, ms) {
+      const timer = setTimeout(() => { timers.delete(timer); action(); }, ms);
+      timers.add(timer);
+    }
+    function clearLayer() {
+      timers.forEach(clearTimeout);
+      timers.clear();
+      floating = 0;
+      if (layer) layer.remove();
+      layer = null;
+    }
+    function float(emoji) {
+      const picture = document.querySelector('.stage-video')?.closest('.stage-pic, .stage-video-wrap');
+      const icon = iconOf(emoji);
+      if (!picture || !icon || floating >= most()) return;
+      if (!layer || layer.parentElement !== picture) {
+        if (layer) layer.remove();
+        layer = document.createElement('div');
+        layer.className = 'reaction-animator delve-reactions';
+        layer.setAttribute('aria-hidden', 'true');
+        picture.append(layer);
+      }
+      const floater = document.createElement('div'), sway = document.createElement('span');
+      floater.className = 'reaction-floater';
+      floater.dataset.emoji = emoji;
+      floater.style.left = 70 + Math.random() * 20 + '%';
+      sway.className = 'reaction-sway';
+      sway.style.animationDelay = -Math.random() * 3.2 + 's';
+      sway.append(icon);
+      floater.append(sway);
+      layer.append(floater);
+      floating++;
+      later(() => { floating--; floater.remove(); }, FLOAT_MS);
+    }
+
+    const programTitle = () => document.querySelector('.stage-player-info .player-info-title')?.textContent || '';
+    // Seconds into the tape, as in the files: the site's clock, which the video can be behind, and where on the tape the program starts.
+    function secondsNow() {
+      const sinceStart = cableClockSeconds((document.querySelector('.stage-player-info .vcr-elapsed')?.textContent || '').trim());
+      return sinceStart === null ? null : sinceStart + programStart(sinceStart);
+    }
+    function programStart(sinceStart) {
+      const titled = tape.programs.filter(({ title }) => title === programTitle());
+      const starts = (titled.length ? titled : tape.programs).map(({ start }) => start);
+      const byVideo = document.querySelector('.stage-video').currentTime - sinceStart;
+      return starts.length ? starts.reduce((best, start) => (Math.abs(start - byVideo) < Math.abs(best - byVideo) ? start : best)) : 0;
+    }
+    const isProgramOn = () => !!document.querySelector('.app--watch .stage--watch') && !document.querySelector('.stage-player-info--break');
+    function areReactionsHidden() {
+      if (root.classList.contains('delve-cablebox') && !root.classList.contains('delve-cablebox-reactions')) return true;
+      try {
+        return localStorage.getItem('spelunkr-popup-comments') === 'off' || (localStorage.getItem('spelunkr-hide-parts') || '').split(',').includes('reactions');
+      } catch (e) { return false; }
+    }
+
+    let shownIds = new Set(), lastSecond = null, programKey = '', programSince = 0;
+    // The reactions between the last second and this one, as the site picks them: none after a jump, and again after going back.
+    function floatDue() {
+      const second = secondsNow(), before = lastSecond;
+      if (second === null || second === before) return;
+      lastSecond = second;
+      if (before === null) return;
+      if (second < before - 1) {
+        tape.reactions.forEach(({ id, seconds }) => { if (seconds > second) shownIds.delete(id); });
+        return;
+      }
+      if (second <= before || second - before > LARGEST_STEP) return;
+      const due = tape.reactions.filter(({ id, seconds }) => seconds > before && seconds <= second && !shownIds.has(id));
+      due.forEach(({ id }) => shownIds.add(id));
+      due.slice(0, most()).forEach(({ emoji }, index) => later(() => float(emoji), index * SPACING_MS));
+    }
+
+    // Reactions sent since the tape's file was made. The first look only adds them; later ones float as they come in.
+    let recentIds = null, recentAt = 0, ownSent = [];
+    function readRecent() {
+      if (Date.now() - recentAt < RECENT_EVERY_MS) return;
+      recentAt = Date.now();
+      const readFor = tape;
+      getJSON(RECENT_URL).then(file => {
+        if (tape !== readFor || !file || !Array.isArray(file.rows)) return;
+        const rows = file.rows.filter(row => row && row.video_id === tape.videoId && Number.isFinite(row.timestamp_s));
+        const isFirstLook = !recentIds;
+        if (isFirstLook) recentIds = new Set();
+        const known = new Set(tape.reactions.map(({ id }) => id));
+        const added = rows.filter(({ id }) => !known.has(id) && !recentIds.has(id));
+        added.forEach(({ id, timestamp_s: seconds, emoji }) => { recentIds.add(id); tape.reactions.push({ id, seconds, emoji }); });
+        if (isFirstLook) return;
+        added.forEach((row, index) => later(() => floatRecent(row), index * RECENT_EVERY_MS / added.length));
+      }).catch(() => warnOnce('data.spelunkr.tv recent-reactions.json not loaded'));
+    }
+    function floatRecent({ id, timestamp_s: seconds, emoji }) {
+      if (isPaused() || shownIds.has(id) || Math.abs(seconds - lastSecond) > LIVE_WITHIN) return;
+      shownIds.add(id);
+      const own = ownSent.findIndex(sent => sent.emoji === emoji && Math.abs(sent.second - seconds) <= OWN_WITHIN);
+      if (own !== -1) ownSent.splice(own, 1);   // it floated when it was sent
+      else float(emoji);
+    }
+    const isPaused = () => !!document.querySelector('.stage-video')?.paused;
+
+    // The site shows the viewer's own at once.
+    document.addEventListener('click', event => {
+      const button = event.target.closest('.reaction-btn-inline');
+      if (!button || !root.hasAttribute('data-delve-reactions') || button.getAttribute('aria-disabled') === 'true') return;
+      ownSent = [...ownSent.slice(-20), { emoji: emojiOf(button), second: secondsNow() }];
+      float(emojiOf(button));
+    }, true);
+
+    function noteProgram() {
+      const key = location.pathname + '|' + programTitle();
+      if (key === programKey) return;
+      programSince = programKey ? performance.now() : 0;
+      programKey = key;
+      shownIds = new Set();
+      ownSent = [];
+      lastSecond = null;
+      clearLayer();
+    }
+    // A program can change a moment before the site asks for its file.
+    const isFileForProgram = () => tapeFile.askedAt > programSince - NEW_FILE_WAIT_MS || performance.now() - programSince > NEW_FILE_WAIT_MS;
+    function tick() {
+      noteProgram();
+      const draws = !!tape && isProgramOn() && isFileForProgram();
+      root.toggleAttribute('data-delve-reactions', draws);
+      if (!draws) {
+        clearLayer();
+        return;
+      }
+      if (areReactionsHidden() || isPaused()) return;
+      floatDue();
+      readRecent();
+    }
+
+    let timer = 0;
+    function apply() {
+      if (isOn() === !!timer) return;
+      clearInterval(timer);
+      timer = isOn() ? setInterval(tick, TICK_MS) : 0;
+      if (timer) {
+        loadTape();
+        return;
+      }
+      root.removeAttribute('data-delve-reactions');
+      clearLayer();
+      tape = null;
+      loadingUrl = '';
+    }
+    apply();
+    return { apply };
+  }
+
+  function startCableMaxReactions({ keptKey, keepSetting }) {
+    const choices = maxReactionsChoices();
+    let chosen = keptKey('maxReactions', choices);
+    const style = document.createElement('style');
+    style.textContent = maxReactionsCss();
+    root.appendChild(style);
+    const maxReactions = startMaxReactions(() => chosen);
+    return {
+      settings: [{
+        name: 'Max Reactions', about: 'Choose how many reactions can float at once.', choices: choices.map(({ name }) => name),
+        get chosen() { return choices.findIndex(({ key }) => key === chosen); },
+        change: index => { chosen = choices[index].key; keepSetting('maxReactions', chosen); maxReactions.apply(); },
+      }],
+    };
+  }
+  // ---------------------------------------------------------------------------
+  // Program list: a PROGRAMS button in the guide and on a channel's own page opens a popup with every program in the channel's
+  // line-up, once each, A to Z. NEW marks the ones the previous line-up did not have, and a program opens to its details.
+  // Main site only. Hoisted functions only: 14-cablebox.js returns before this file runs. 62-start.js starts it.
+  // ---------------------------------------------------------------------------
+  function programListCss() {
+    return `
+.delve-programs { height: min(84vh, 760px); }
+.delve-programs .delve-head { padding: 0 0 var(--space-2, 8px); gap: 12px; }
+.delve-programs-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: var(--space-2, 8px); color: var(--gold, #ffd740); }
+.delve-programs-filter { display: flex; gap: 4px; }
+.delve-programs-body { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+.delve-program { border-bottom: 1px solid var(--border-color, #2a3a6a); }
+.delve-program-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; box-sizing: border-box; padding: 7px 8px; border: 0; background: none; color: var(--text, #e8eaf0); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+.delve-program-row:hover, .delve-program-row[aria-expanded="true"] { background: var(--bg-panel, rgba(255, 255, 255, .08)); }
+.delve-program-meta { flex: none; font-size: 13px; opacity: .75; white-space: nowrap; }
+.delve-program-new { display: inline-block; margin-left: 8px; padding: 1px 4px; line-height: 1.2; background: var(--gold, #ffd740); color: var(--bg-deep, #060b1e); font-size: 12px; text-shadow: none; }
+.delve-program-details { padding: 4px 8px 12px; font-size: 14px; line-height: 1.5; }
+.delve-program-details p { margin: 0 0 6px; }
+.delve-program-next { color: var(--gold, #ffd740); }
+html.stv-1997 .guide-ctrl-actions .delve-programs-btn::after { content: "Programs"; }
+`;
+  }
+
+  function startProgramList() {
+    const AHEAD_MS = cableListingsAheadMs(), DAY_MS = 24 * 3600 * 1000;
+    const channelInAddress = () => decodeURIComponent(location.pathname.split('/')[1] || '');
+    const BUTTON_PLACES = [
+      { after: '.guide-actions > .guide-channel-btn:not(.delve-programs-btn)', looksLike: 'guide-channel-btn', channelId: highlightedChannel },
+      { after: '.guide-ctrl-actions > .guide-ctrl-channel', looksLike: '', channelId: highlightedChannel },   // the guide's buttons on phones
+      { after: '.cv-keys > .cv-guide', looksLike: '', channelId: channelInAddress },
+    ];
+    const PAGES = [['.app--guide .guide-info-channel-name', '.guide-channel-btn'], ['.cv-box', '.cv-guide']];
+
+    function ensureProgramButtons() {
+      if (!settings.programList) {
+        document.querySelectorAll('.delve-programs-btn').forEach(button => button.remove());
+        close();
+        return;
+      }
+      PAGES.forEach(([page, siteButton]) => {
+        if (document.querySelector(page) && !document.querySelector(siteButton)) warnMissing(siteButton, 'Program list button');
+      });
+      BUTTON_PLACES.forEach(({ after, looksLike, channelId }) => document.querySelectorAll(after).forEach(siteButton => {
+        if (siteButton.parentElement.querySelector('.delve-programs-btn')) return;
+        const button = el('button', 'delve-programs-btn bbtn bbtn-outline ' + looksLike, 'PROGRAMS');
+        button.type = 'button';
+        button.addEventListener('click', () => open(channelId()));
+        siteButton.after(button);
+      }));
+    }
+
+    let scrim = null, parts = null, lastFocus = null;
+    let programs = [], onlyNew = false, newStatus = 'loading', nextShowings = null, openedFor = 0;   // openedFor: tells a late answer for an earlier channel apart
+    function build() {
+      scrim = el('div', 'delve-changelog-scrim');
+      scrim.hidden = true;
+      scrim.addEventListener('click', event => { if (event.target === scrim) close(); });
+      const box = el('div', 'delve-changelog delve-programs');
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-label', 'Program list');
+      const head = el('div', 'delve-head'), closeButton = el('button', 'delve-close bbtn bbtn-outline', '✕');
+      closeButton.type = 'button';
+      closeButton.setAttribute('aria-label', 'Close program list');
+      closeButton.addEventListener('click', close);
+      const bar = el('div', 'delve-programs-bar'), filter = el('span', 'delve-programs-filter');
+      parts = { title: el('h2', 'delve-title'), count: el('span'), filters: [['ALL', false], ['NEW', true]].map(makeFilter), body: el('div', 'delve-programs-body') };
+      head.append(parts.title, closeButton);
+      filter.append(...parts.filters.map(({ button }) => button));
+      bar.append(parts.count, filter);
+      box.append(head, bar, parts.body);
+      scrim.append(box);
+      root.append(scrim);
+    }
+    function makeFilter([name, showsNew]) {
+      const button = el('button', 'popup-toggle-btn', name);
+      button.type = 'button';
+      button.addEventListener('click', () => { onlyNew = showsNew; parts.body.scrollTop = 0; render(); });
+      return { button, showsNew };
+    }
+
+    const note = text => el('p', 'delve-changelog-note', text);
+    function render() {
+      parts.filters.forEach(({ button, showsNew }) => {
+        button.classList.toggle('popup-toggle-btn--on', showsNew === onlyNew);
+        button.setAttribute('aria-pressed', String(showsNew === onlyNew));
+      });
+      const shown = onlyNew ? programs.filter(({ isNew }) => isNew) : programs;
+      if (onlyNew && newStatus !== 'known') {
+        parts.count.textContent = '';
+        parts.body.replaceChildren(note(newStatus === 'loading' ? 'Loading…' : "Couldn't check what is new. Try again later."));
+        return;
+      }
+      parts.count.textContent = shown.length + (onlyNew ? ' new' : '') + (shown.length === 1 ? ' program' : ' programs');
+      parts.body.replaceChildren(...(shown.length ? shown.map(makeRow) : [note('No new programs since the last line-up.')]));
+    }
+    function makeRow(program) {
+      const { item, isNew } = program;
+      const row = el('div', 'delve-program'), button = el('button', 'delve-program-row'), title = el('span', 'delve-program-title', item.title);
+      button.type = 'button';
+      button.setAttribute('aria-expanded', 'false');
+      if (isNew) title.append(el('span', 'delve-program-new', 'NEW'));
+      button.append(title, el('span', 'delve-program-meta', [item.year, fmtDur(item.duration)].filter(Boolean).join(' · ')));
+      button.addEventListener('click', () => {
+        const wasOpen = button.getAttribute('aria-expanded') === 'true';
+        closeDetails();
+        if (wasOpen) return;
+        button.setAttribute('aria-expanded', 'true');
+        row.append(makeDetails(program));
+      });
+      row.append(button);
+      return row;
+    }
+    function closeDetails() {
+      parts.body.querySelectorAll('.delve-program-details').forEach(details => details.remove());
+      parts.body.querySelectorAll('[aria-expanded="true"]').forEach(button => button.setAttribute('aria-expanded', 'false'));
+    }
+    function makeDetails(program) {
+      const details = el('div', 'delve-program-details'), links = makeLinks(program.detail, program.item, 'delve-program-links');
+      const next = el('p', 'delve-program-next');
+      next.dataset.key = program.key;
+      if (program.detail.description) details.append(el('p', '', program.detail.description));
+      details.append(next);
+      if (links) details.append(links);
+      fillNext(next);
+      return details;
+    }
+
+    function fillNext(line) {
+      line.hidden = !nextShowings;
+      if (!nextShowings) return;
+      const showing = (nextShowings.get(line.dataset.key) || []).find(({ end }) => end > Date.now());
+      line.textContent = !showing ? 'Not on in the next 14 days' : showing.start <= Date.now() ? 'On now' : 'Next on: ' + showingTime(showing.start);
+    }
+    // "Tue 9:30 PM", with the date once the weekday alone could mean two days.
+    function showingTime(start) {
+      const isFar = start - Date.now() > 6 * DAY_MS;
+      const day = new Date(start).toLocaleDateString('en-US', { weekday: 'short', ...(isFar ? { month: 'short', day: 'numeric' } : {}) });
+      return day + ' ' + new Date(start).toLocaleTimeString('en-US', settings.clock24 ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { hour: 'numeric', minute: '2-digit' });
+    }
+    // A marathon's programs give only their start, so each one ends where the next begins.
+    function showingsByProgram(listings) {
+      const byProgram = new Map();
+      const add = (title, tape, start, end) => {
+        const key = cableProgramKey({ title, tape });
+        byProgram.set(key, [...(byProgram.get(key) || []), { start, end }]);
+      };
+      listings.forEach(({ title, tape, start, end, shows }) => {
+        if (!shows.length) add(title, tape, start, end);
+        shows.forEach((show, index) => add(show.title, show.tape, show.start, shows[index + 1] ? shows[index + 1].start : end));
+      });
+      return byProgram;
+    }
+
+    async function readPrograms(version) {
+      const { m: lineup, d: details } = await getVersion(version);
+      const byKey = new Map();
+      lineup.items.forEach((item, index) => {
+        const key = cableProgramKey({ title: item.title, tape: cableProgramTape(item) });
+        if (!byKey.has(key)) byKey.set(key, { key, item, detail: (details.items || [])[index] || {}, isNew: false, sortKey: cableTitleSortKey(item.title) });
+      });
+      return [...byKey.values()].sort((a, b) => a.sortKey.localeCompare(b.sortKey, 'en', { numeric: true }));
+    }
+    let newPrograms = null, siteListings = null;
+    async function readNew(channel, version) {
+      newPrograms = newPrograms || createCableNewPrograms({ readLineup: async wanted => (await getVersion(wanted)).m, readPreviousLineup: path => getJSON(DATA_BASE + path), unavailable: 'Program list NEW unavailable' });
+      return newPrograms.read(channel.id, version);
+    }
+    async function readShowings(channel) {
+      siteListings = siteListings || createCableSiteListings();
+      const now = Date.now(), channels = await siteListings.read(now, now + AHEAD_MS, channel.id);
+      return showingsByProgram(channels[channel.id] || []);
+    }
+
+    async function open(channelId) {
+      if (!scrim) build();
+      const opening = ++openedFor, isCurrent = () => opening === openedFor;
+      programs = []; onlyNew = false; newStatus = 'loading'; nextShowings = null;
+      render();
+      parts.title.textContent = 'PROGRAMS';
+      parts.count.textContent = '';
+      parts.body.replaceChildren(note('Loading…'));
+      lastFocus = document.activeElement;
+      scrim.hidden = false;
+      scrim.querySelector('.delve-close').focus({ preventScroll: true });
+      try {
+        const channel = (await getLineup()).channels.find(({ id }) => id === channelId);
+        const version = cableCurrentVersion(channel), found = await readPrograms(version);
+        if (!isCurrent()) return;
+        programs = found;
+        parts.title.textContent = channel.name + ' PROGRAMS';
+        render();
+        markNew(channel, version, isCurrent);
+        addShowings(channel, isCurrent);
+      } catch (err) {
+        console.warn('[delve] data.spelunkr.tv line-up not loaded; Program list unavailable', err);
+        if (isCurrent()) parts.body.replaceChildren(note("Couldn't load this channel's programs. Check your connection and try again."));
+      }
+    }
+    async function markNew(channel, version, isCurrent) {
+      const found = await readNew(channel, version);
+      if (!isCurrent()) return;
+      newStatus = found ? 'known' : 'unknown';
+      const newKeys = new Set((found || []).map(cableProgramKey));
+      programs.forEach(program => { program.isNew = newKeys.has(program.key); });
+      const openTitle = parts.body.querySelector('[aria-expanded="true"]');
+      const openIndex = openTitle ? [...parts.body.children].indexOf(openTitle.parentElement) : -1, scrolled = parts.body.scrollTop;
+      if (!onlyNew && !newKeys.size) return;
+      render();
+      if (openIndex !== -1 && !onlyNew) parts.body.children[openIndex].querySelector('button').click();
+      parts.body.scrollTop = scrolled;
+    }
+    async function addShowings(channel, isCurrent) {
+      try {
+        const showings = await readShowings(channel);
+        if (!isCurrent()) return;
+        nextShowings = showings;
+        parts.body.querySelectorAll('.delve-program-next').forEach(fillNext);
+      } catch (err) { console.warn('[delve] spelunkr.tv scheduling functions not available; Program list next showings unavailable', err); }
+    }
+    function close() {
+      if (!scrim || scrim.hidden) return;
+      openedFor++;
+      scrim.hidden = true;
+      if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
+    }
+    return { ensure: ensureProgramButtons };
+  }
 
   function applyPicture() {
     if (!settings.pictureOn) { root.removeAttribute('data-delve-picture'); return; }
@@ -4450,7 +5144,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     if (!s) {
       s = document.createElement('style');
       s.id = STYLE_ID;
-      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + allPaletteCss() + MINIMAL_CSS;
+      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + allPaletteCss() + MINIMAL_CSS;
       (document.head || root).appendChild(s);
     }
   }
@@ -4581,6 +5275,26 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     modeSelect.addEventListener('change', () => setSettings({ mode: modeSelect.value }));
     modeRow.append(modeLabel, modeSelect);
 
+    // Max reactions: drop-down.
+    const reactionsRow = document.createElement('div');
+    reactionsRow.className = 'delve-row';
+    reactionsRow.dataset.group = 'player';
+    const reactionsLabel = document.createElement('label');
+    reactionsLabel.className = 'delve-label';
+    reactionsLabel.htmlFor = 'delve-max-reactions';
+    reactionsLabel.textContent = 'Max reactions';
+    const reactionsSelect = document.createElement('select');
+    reactionsSelect.id = 'delve-max-reactions';
+    reactionsSelect.className = 'delve-select bbtn bbtn-outline';
+    maxReactionsChoices().forEach(({ key, name }) => {
+      const option = document.createElement('option');
+      option.value = key;
+      option.textContent = name;
+      reactionsSelect.append(option);
+    });
+    reactionsSelect.addEventListener('change', () => setSettings({ maxReactions: reactionsSelect.value }));
+    reactionsRow.append(reactionsLabel, reactionsSelect);
+
     // Feature switches: one toggle each
     const featRows = FEATURES.map(([key, name, group]) => {
       const row = document.createElement('div');
@@ -4626,7 +5340,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       const body = document.createElement('div');
       body.className = 'delve-group-body';
       body.dataset.group = key;
-      body.append(...[viewRow, sideRow, skinRow, paletteRow, modeRow, ...featRows].filter(row => row.dataset.group === key));
+      body.append(...[viewRow, sideRow, skinRow, paletteRow, modeRow, ...featRows, reactionsRow].filter(row => row.dataset.group === key));
       scroll.append(heading, body);
     });
 
@@ -4689,6 +5403,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     drawer.querySelector('#delve-palette').value = settings.palette;
     drawer.querySelector('#delve-skin').value = settings.skin;
     drawer.querySelector('#delve-mode').value = settings.mode;
+    drawer.querySelector('#delve-max-reactions').value = settings.maxReactions;
     drawer.querySelectorAll('.delve-group-head').forEach(h => {
       const open = !settings.drawerClosed.includes(h.dataset.group);
       h.setAttribute('aria-expanded', String(open));
@@ -10044,15 +10759,16 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
 }
 .delve-cablebox-guide[hidden] { display: none; }
 .delve-cablebox-guide-box { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--cb-header-height) 5.7% 1fr 6.6%; }
-.delve-cablebox-guide-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; }
+.delve-cablebox-guide-panel { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--cb-header-rows); min-height: 0; }
 .delve-cablebox-guide-bar {
   display: flex; align-items: last baseline; justify-content: space-between; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
   background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
 .delve-cablebox-guide-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
-.delve-cablebox-guide-heading { display: flex; flex-direction: column; line-height: 1.15; white-space: nowrap; }
+.delve-cablebox-guide-heading { display: flex; flex-direction: column; min-width: 0; margin-left: calc(var(--u) * -0.6); line-height: 1.15; white-space: nowrap; }
 .delve-cablebox-guide-heading > .delve-cablebox-guide-clock { align-self: flex-end; }
-.delve-cablebox-guide-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
+.delve-cablebox-guide-heading > :not(.delve-cablebox-guide-clock) { overflow-x: clip; text-overflow: ellipsis; }
+.delve-cablebox-guide-logo { flex: none; height: calc(var(--u) * 8); image-rendering: pixelated; }
 .delve-cablebox-guide-info {
   display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr; gap: var(--cb-info-gap); line-height: var(--cb-info-line-height);
   padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
@@ -10781,7 +11497,7 @@ ${cableButtonStripCss()}`;
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ keyLines, palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, resetSettings, audioSettings, advancedAudioSettings, contentSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openWhatsNew, openKeybindings, openTitleSearch, openActorSearch, openKeywordSearch, openMovies, openSavedSearches, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, playbackLockSettings, resetSettings, audioSettings, advancedAudioSettings, contentSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openWhatsNew, openKeybindings, openTitleSearch, openActorSearch, openKeywordSearch, openMovies, openSavedSearches, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
@@ -10906,6 +11622,7 @@ ${cableButtonStripCss()}`;
         ...mouseSettings,
         ...startupSettings,
         ...subtitleSettings,
+        ...playbackLockSettings,
         ...resetSettings,
       ] },
       comments: { heading: 'Comments and Reactions', icon: WRENCH, buttons: commentSettings },
@@ -12928,6 +13645,7 @@ html.theme-8s@P {
 html.theme-8s@P, html.theme-8s@P body, html.theme-8s@P .about-copy { color: var(--text); }
 html.theme-8s@P body :is(.app-box-title, .bbtn-outline, .header-nav-item, .header-signin, .header-user, .prevue-header-clock, .player-channel-num, .view-switch-key, .dvr-rw-btn, .dvr-ff-btn, .vcr-elapsed, .player-upcoming-title, .guide-ctrl-ch, .guide-ctrl-ch-word, .player-live, .player-viewers-num, .guide-info-now-title, .guide-info-upcoming-title, .guide-channel-btn, .grid-program-title, .grid-program.current .grid-program-title, .key-word, .player-spelunk-btn, .guide-watch-btn, .sb-left, .sb-right, .sched-dial-name, .sched-key, .sched-key--lit, .sched-pick-select, .directory-card-desc, .directory-card-now-title, .bbtn-gold) { color: var(--text); }
 html.theme-8s@P body .grid-row.highlighted .grid-channel-info :is(.grid-channel-num, .grid-channel-name-text, .grid-channel-viewers) { color: var(--text); }
+html.theme-8s@P .tv-grid--tiles.tv-grid--tiles .grid-row:is(.active, .highlighted) .grid-program-title { color: var(--text); }
 html.theme-8s@P :is(.bbtn-outline, .bbtn-gold) { color: var(--text); }
 html.theme-8s@P .popup-toggle-btn--on { color: var(--text); background: var(--8s-orange-btn); }
 html.theme-8s@P .popup-toggle-btn:not(.popup-toggle-btn--on) { color: var(--text-mid); }
@@ -13712,8 +14430,10 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
 @S .cast-remote-ch--on,
 @S .react-toggle--open,
 @S .keys-more-btn--open,
+@S .popup-toggle-btn--on,
 @S .stage-sound-prompt,
 @S .about-page .header-nav-item.header-nav-schedule { background: var(--bg-panel); box-shadow: inset 0 0 0 1px var(--8s-yellow) !important; }
+@S .popup-toggle-btn--on { color: var(--8s-yellow); }
 @S .view-switch .view-switch-key--on.bbtn, @S .view-switch .view-switch-key--on.bbtn:hover { color: var(--8s-yellow); }   /* the site's dark text expects its gold fill */
 @S .popup-toggle-btn:not(.popup-toggle-btn--on), @S .stage-volume-bar--social-hidden .comment-btn, @S .stage-volume-bar--social-hidden .react-toggle, @S .stage-volume-bar--social-hidden .reaction-btn-inline { background: var(--bg-panel); box-shadow: inset 0 0 0 1px var(--border-color); }
 @S .grid-channel-logomark { display: none !important; }   /* !important: the site sets display inline */
@@ -13933,6 +14653,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
     });
   }
 
+  const programList = startProgramList();
   let pending = false;
   const observer = new MutationObserver(() => {
     if (pending) return;
@@ -13950,8 +14671,10 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
       ensureCrt();
       ensureClock24();
       ensureTapes();
+      programList.ensure();
       ensureGuide();
       ensureHiddenChannelGuard();
+      applyPlaybackLock();
     });
   });
 
@@ -13970,6 +14693,8 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   window.addEventListener('hashchange', checkRoute);
   // Every second: the 24-hour clock.
   setInterval(ensureClock24, 1000);
+  startPlaybackLock();
+  applyMaxReactions = startMaxReactions(() => settings.maxReactions).apply;
   ensureButtons();
   updateCheck.start();
   // ---------------------------------------------------------------------------
@@ -15324,14 +16049,15 @@ ${cableListRowCss()}`;
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
 }
 .delve-cablebox-favorites[hidden] { display: none; }
-.delve-cablebox-favorites-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; min-width: 0; }
+.delve-cablebox-favorites-panel { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--cb-header-rows); min-height: 0; min-width: 0; }
 .delve-cablebox-favorites-bar {
   display: flex; align-items: last baseline; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
   background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
 .delve-cablebox-favorites-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
-.delve-cablebox-favorites-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
-.delve-cablebox-favorites-corner { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; white-space: nowrap; }
+.delve-cablebox-favorites-logo { flex: none; height: calc(var(--u) * 8); image-rendering: pixelated; }
+.delve-cablebox-favorites-corner { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; line-height: 1.15; white-space: nowrap; }
+.delve-cablebox-favorites-list-line { max-width: 100%; overflow-x: clip; text-overflow: ellipsis; }
 .delve-cablebox-favorites-corner svg { height: 0.85em; width: 0.93em; margin-right: 0.4em; vertical-align: -0.08em; }
 .delve-cablebox-favorites-info {
   padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
@@ -15387,7 +16113,7 @@ ${cableListRowCss()}
       logo.src = LOGO_URL;
       logo.alt = '';
       const corner = node('div', 'delve-cablebox-favorites-corner',
-        node('span', '', cablePathIcon(cableFavoriteListingsPath()), parts.listName), parts.clock);
+        node('span', 'delve-cablebox-favorites-list-line', cablePathIcon(cableFavoriteListingsPath()), parts.listName), parts.clock);
       const bar = node('div', 'delve-cablebox-favorites-bar', node('span', 'delve-cablebox-favorites-name', 'Spelunkr'), corner, logo);
       const info = node('div', 'delve-cablebox-favorites-info', parts.channel,
         node('div', 'delve-cablebox-favorites-text', 'Select a channel to add or remove it.'));
@@ -15710,7 +16436,7 @@ ${cableListRowCss()}
   // loaded (lighter) and the play head, with a tab centered under it. It presses the site's own (hidden) controls.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableVideoControls({ hideBanner }) {
+  function startCableVideoControls({ hideBanner, isBlocked }) {
     const SHOW_MS = 3000, REFRESH_MS = 250, ICON_MS = 1000;
     const HOLD_DELAY_MS = 500, HOLD_SKIP_MS = 250;
     const EDGE_SECONDS = 1;       // this close to the start counts as there
@@ -15935,7 +16661,7 @@ ${cableListRowCss()}
     // True when the action is one of these.
     function key(action, pressedKey, once) {
       if (!SKIPS.includes(action) && !OTHER_ACTIONS[action]) return false;
-      if (!once || !readProgram()) return true;
+      if (!once || isBlocked(action) || !readProgram()) return true;
       if (SKIPS.includes(action)) {
         if (skip(action)) hold(pressedKey.toLowerCase(), action);
       } else {
@@ -16303,7 +17029,7 @@ ${cableButtonStripCss()}
         ['Open / press', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
     };
   }
-  function startCableKeyList({ keys, mouseInput, gamepad, currentScreen, mainMenu }) {
+  function startCableKeyList({ keys, mouseInput, gamepad, currentScreen, mainMenu, playbackLock }) {
     const KEY_LIST_CSS = `
 .delve-cablebox-key-list {
   --u: var(--cb-u);
@@ -16343,9 +17069,9 @@ ${cableButtonStripCss()}
       }
       const { name, lines } = cableScreenKeys({ menuHasPages: mainMenu.hasPages(), isOnMainMenu: mainMenu.isOnFirstPage() })[currentScreen()];
       const mouseIcons = button => (button && mouseInput.isOn() && !gamepad.isInUse() ? [cableMouseIcon(button)] : []);
-      const shown = lines.filter(([, key, mouseButton]) => labels(key) || mouseIcons(mouseButton).length);
+      const shown = lines.filter(([, key, mouseButton]) => !playbackLock.isBlocked(key) && (labels(key) || mouseIcons(mouseButton).length));
       const list = node('delve-cablebox-key-list-lines', ...shown.map(([does, key, mouseButton]) =>
-        node('delve-cablebox-key-list-line', node('', does), node('delve-cablebox-key-list-keys', labels(key), ...mouseIcons(mouseButton)))));
+        node('delve-cablebox-key-list-line', node('', playbackLock.isLocked() && key === 'pause' ? 'Play' : does), node('delve-cablebox-key-list-keys', labels(key), ...mouseIcons(mouseButton)))));
       list.style.gridTemplateRows = 'repeat(' + Math.ceil(shown.length / 2) + ', auto)';
       const closeKeys = gamepad.isInUse() ? cableGamepadLabel('showKeys') + ' or ' + cableGamepadLabel({ always: 'Esc' }) : keys.label('showKeys') + ' or Esc';
       box.replaceChildren(node('delve-cablebox-key-list-name', name + ' Keys'), list, node('delve-cablebox-key-list-close', node('delve-cablebox-key-list-keys', closeKeys, ...mouseIcons('right')), ' - Close'));
@@ -16957,7 +17683,6 @@ html.delve-cablebox .popup-bubble-user { color: var(--cb-highlight); }
 `;
     const BOOSTS = Array.from({ length: 15 }, (_, step) => 50 + step * 25);   // percent
     cableAudioChanged = onChange;
-    changeAudioSettings = change;
 
     function change(patch) {
       settings = { ...settings, ...patch };
@@ -17095,21 +17820,19 @@ html.delve-cablebox .popup-bubble-user { color: var(--cb-highlight); }
     };
     const signed = unit => value => (value > 0 ? '+' : '') + value + unit;
 
-    // Auto shows while it listens, then what it picked.
-    const hum = choice('Hum Filter', 'Cut a low, steady buzz. Auto listens for one first.', HUM_CHOICES,
-      () => (humDetection ? 'auto' : settings.hum ? String(settings.hum) : 'off'), key => {
-        if (key === 'auto') { startHumDetection(); return; }
-        humDetection = null;
-        change({ hum: key === 'off' ? 0 : Number(key) });
+    const hum = choice('Hum Filter', 'Cut a low, steady buzz. Auto tests each new tape.', HUM_CHOICES,
+      () => (settings.hum ? String(settings.hum) : 'off'), key => {
+        if (key === 'auto') startHumDetection();
+        change({ hum: savedHum(key) });
       });
-    const mono = choice('Mono', 'Play one side, or both mixed, in both speakers. Auto listens first.', [['off', 'Off'], ['auto', 'Auto'], ...MONO_SOURCES],
-      () => (monoDetection ? 'auto' : settings.mono ? settings.monoSource : 'off'), key => {
-        if (key === 'auto') { startMonoDetection(); return; }
-        monoDetection = null;
+    const mono = choice('Mono', 'Play one side, or both mixed, in both speakers. Auto tests each new tape.', [['off', 'Off'], ...MONO_SOURCES],
+      () => (settings.mono ? settings.monoSource : 'off'), key => {
+        if (key === 'auto') startMonoDetection();
         change(key === 'off' ? { mono: false } : { mono: true, monoSource: key });
       });
     return [
       number('Target Loudness', 'Set how loud Volume Leveling makes every channel.', 'levelTarget', LEVEL_RANGE, value => value + ' LUFS'),
+      offOrOn('Auto-Hold', 'Volume Leveling holds still during quiet scenes.', 'levelAutoHold'),
       offOrOn('Bumps Match Tape', 'Play bumps as loud as the program.', 'bumpMatch'),
       choice('Hiss Reduction', 'Soften tape hiss, cut it off, or learn and remove it.', HISS_CHOICES, () => settings.hiss, key => change({ hiss: key })),
       hum,
@@ -17640,7 +18363,8 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
 
     // channelId -> [{ title, tape, start, end, shows }] of the programs overlapping [from, to); tape is its cableProgramTape(), and shows a
     // marathon's programs [{ title, tape, start }], empty for a single program. Rejects when the site's functions can't be used.
-    const read = (from, to) => ask({ from, to }).then(answer => answer.channels);
+    // Every channel, or only `onlyChannel`.
+    const read = (from, to, onlyChannel) => ask({ from, to, onlyChannel }).then(answer => answer.channels);
     // [{ id, file }]: what is on now (or next, during a break) on the channels before and after `channel`, then on the favorites.
     const readNearbyTapes = ({ channel, favorites, hidden }) => ask({ nearChannel: channel, favorites, hidden }).then(answer => answer.tapes);
 
@@ -17688,9 +18412,9 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
       return parts;
     }
 
-    async function readChannels({ from, to, hideTvma }) {
+    async function readChannels({ from, to, onlyChannel, hideTvma }) {
       const { channels, loadChannel, gridCells, cellTitle } = await findSiteParts();
-      const onAir = channels.filter(channel => !channel.comingSoon);
+      const onAir = channels.filter(channel => !channel.comingSoon && (!onlyChannel || channel.id === onlyChannel));
       await Promise.allSettled(onAir.map(channel => loadChannel(channel)));
       const tapeOf = ({ id, file, mp4, inS }) => [id, file || mp4, inS || 0].join('\n');   // as cableProgramTape()
       const listings = {};

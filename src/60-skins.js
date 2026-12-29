@@ -38,8 +38,10 @@
 @S .cast-remote-ch--on,
 @S .react-toggle--open,
 @S .keys-more-btn--open,
+@S .popup-toggle-btn--on,
 @S .stage-sound-prompt,
 @S .about-page .header-nav-item.header-nav-schedule { background: var(--bg-panel); box-shadow: inset 0 0 0 1px var(--8s-yellow) !important; }
+@S .popup-toggle-btn--on { color: var(--8s-yellow); }
 @S .view-switch .view-switch-key--on.bbtn, @S .view-switch .view-switch-key--on.bbtn:hover { color: var(--8s-yellow); }   /* the site's dark text expects its gold fill */
 @S .popup-toggle-btn:not(.popup-toggle-btn--on), @S .stage-volume-bar--social-hidden .comment-btn, @S .stage-volume-bar--social-hidden .react-toggle, @S .stage-volume-bar--social-hidden .reaction-btn-inline { background: var(--bg-panel); box-shadow: inset 0 0 0 1px var(--border-color); }
 @S .grid-channel-logomark { display: none !important; }   /* !important: the site sets display inline */

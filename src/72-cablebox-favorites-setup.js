@@ -15,14 +15,15 @@
   color: var(--cb-text); font: var(--cb-weight) var(--cb-size-text) / 1.2 var(--cb-font); text-align: left;
 }
 .delve-cablebox-favorites[hidden] { display: none; }
-.delve-cablebox-favorites-panel { display: grid; grid-template-rows: var(--cb-header-rows); min-height: 0; min-width: 0; }
+.delve-cablebox-favorites-panel { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--cb-header-rows); min-height: 0; min-width: 0; }
 .delve-cablebox-favorites-bar {
   display: flex; align-items: last baseline; gap: var(--cb-bar-gap); padding: var(--cb-bar-padding);
   background: var(--cb-bar); border-bottom: var(--cb-divider-width) solid var(--cb-divider);
 }
 .delve-cablebox-favorites-name { flex: 1; font-size: var(--cb-size-name); font-weight: bold; line-height: 1; }
-.delve-cablebox-favorites-logo { height: calc(var(--u) * 8); image-rendering: pixelated; }
-.delve-cablebox-favorites-corner { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; white-space: nowrap; }
+.delve-cablebox-favorites-logo { flex: none; height: calc(var(--u) * 8); image-rendering: pixelated; }
+.delve-cablebox-favorites-corner { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; line-height: 1.15; white-space: nowrap; }
+.delve-cablebox-favorites-list-line { max-width: 100%; overflow-x: clip; text-overflow: ellipsis; }
 .delve-cablebox-favorites-corner svg { height: 0.85em; width: 0.93em; margin-right: 0.4em; vertical-align: -0.08em; }
 .delve-cablebox-favorites-info {
   padding: var(--cb-info-padding); background: linear-gradient(var(--cb-info-dark), var(--cb-info-light));
@@ -78,7 +79,7 @@ ${cableListRowCss()}
       logo.src = LOGO_URL;
       logo.alt = '';
       const corner = node('div', 'delve-cablebox-favorites-corner',
-        node('span', '', cablePathIcon(cableFavoriteListingsPath()), parts.listName), parts.clock);
+        node('span', 'delve-cablebox-favorites-list-line', cablePathIcon(cableFavoriteListingsPath()), parts.listName), parts.clock);
       const bar = node('div', 'delve-cablebox-favorites-bar', node('span', 'delve-cablebox-favorites-name', 'Spelunkr'), corner, logo);
       const info = node('div', 'delve-cablebox-favorites-info', parts.channel,
         node('div', 'delve-cablebox-favorites-text', 'Select a channel to add or remove it.'));

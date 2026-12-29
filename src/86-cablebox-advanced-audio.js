@@ -23,21 +23,19 @@
     };
     const signed = unit => value => (value > 0 ? '+' : '') + value + unit;
 
-    // Auto shows while it listens, then what it picked.
-    const hum = choice('Hum Filter', 'Cut a low, steady buzz. Auto listens for one first.', HUM_CHOICES,
-      () => (humDetection ? 'auto' : settings.hum ? String(settings.hum) : 'off'), key => {
-        if (key === 'auto') { startHumDetection(); return; }
-        humDetection = null;
-        change({ hum: key === 'off' ? 0 : Number(key) });
+    const hum = choice('Hum Filter', 'Cut a low, steady buzz. Auto tests each new tape.', HUM_CHOICES,
+      () => (settings.hum ? String(settings.hum) : 'off'), key => {
+        if (key === 'auto') startHumDetection();
+        change({ hum: savedHum(key) });
       });
-    const mono = choice('Mono', 'Play one side, or both mixed, in both speakers. Auto listens first.', [['off', 'Off'], ['auto', 'Auto'], ...MONO_SOURCES],
-      () => (monoDetection ? 'auto' : settings.mono ? settings.monoSource : 'off'), key => {
-        if (key === 'auto') { startMonoDetection(); return; }
-        monoDetection = null;
+    const mono = choice('Mono', 'Play one side, or both mixed, in both speakers. Auto tests each new tape.', [['off', 'Off'], ...MONO_SOURCES],
+      () => (settings.mono ? settings.monoSource : 'off'), key => {
+        if (key === 'auto') startMonoDetection();
         change(key === 'off' ? { mono: false } : { mono: true, monoSource: key });
       });
     return [
       number('Target Loudness', 'Set how loud Volume Leveling makes every channel.', 'levelTarget', LEVEL_RANGE, value => value + ' LUFS'),
+      offOrOn('Auto-Hold', 'Volume Leveling holds still during quiet scenes.', 'levelAutoHold'),
       offOrOn('Bumps Match Tape', 'Play bumps as loud as the program.', 'bumpMatch'),
       choice('Hiss Reduction', 'Soften tape hiss, cut it off, or learn and remove it.', HISS_CHOICES, () => settings.hiss, key => change({ hiss: key })),
       hum,

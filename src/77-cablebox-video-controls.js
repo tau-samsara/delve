@@ -4,7 +4,7 @@
   // loaded (lighter) and the play head, with a tab centered under it. It presses the site's own (hidden) controls.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableVideoControls({ hideBanner }) {
+  function startCableVideoControls({ hideBanner, isBlocked }) {
     const SHOW_MS = 3000, REFRESH_MS = 250, ICON_MS = 1000;
     const HOLD_DELAY_MS = 500, HOLD_SKIP_MS = 250;
     const EDGE_SECONDS = 1;       // this close to the start counts as there
@@ -229,7 +229,7 @@
     // True when the action is one of these.
     function key(action, pressedKey, once) {
       if (!SKIPS.includes(action) && !OTHER_ACTIONS[action]) return false;
-      if (!once || !readProgram()) return true;
+      if (!once || isBlocked(action) || !readProgram()) return true;
       if (SKIPS.includes(action)) {
         if (skip(action)) hold(pressedKey.toLowerCase(), action);
       } else {

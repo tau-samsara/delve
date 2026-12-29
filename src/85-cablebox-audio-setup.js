@@ -16,7 +16,6 @@
 `;
     const BOOSTS = Array.from({ length: 15 }, (_, step) => 50 + step * 25);   // percent
     cableAudioChanged = onChange;
-    changeAudioSettings = change;
 
     function change(patch) {
       settings = { ...settings, ...patch };

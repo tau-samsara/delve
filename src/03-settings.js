@@ -81,10 +81,11 @@
     hiss: 'off',          // hiss reduction, HISS_CHOICES
     level: false,         // loudness leveling: quiet channels lifted, loud ones trimmed
     levelTarget: -23,     // LUFS, LEVEL_RANGE
+    levelAutoHold: false, // leveling keeps its gain during scenes quiet for the tape
     bumpMatch: false,     // leveling brings bumps to the tape's loudness instead of the page's 10.5 dB gap
     stereoWidth: 100,     // percent, STEREO_WIDTH_RANGE: 0 mono, 100 as recorded
     pseudoStereo: false,  // a mono tape spread across both speakers
-    hum: 0,               // Hz of the mains hum cut (50 or 60), 0 off, HUM_FREQUENCIES
+    hum: 0,               // Hz of the mains hum cut (HUM_FREQUENCIES), 0 off, or 'auto'
     eqBass: 0,            // dB, EQ_BANDS and EQ_RANGE
     eqLow: 0,
     eqMid: 0,
@@ -178,10 +179,13 @@
     autoSpelunkOn: false, // AUTO button beside SPELUNK: tunes a random channel on a timer
     autoSpelunkSeconds: 0,   // AUTO_SPELUNK_INTERVALS; 0 is off
     spelunkFavoritesOnly: false,   // in the AUTO popup: SPELUNK and the timer pick only starred channels
+    playbackLocked: false,   // pause, rewind, fast forward and scrubbing do nothing, also in the Cable box
+    programList: false,      // PROGRAMS buttons that list a channel's whole line-up
+    maxReactions: 'normal',   // how many reactions float at once, a maxReactionsChoices() key, also in the Cable box
     tapesOn: false,       // tape stack: Check out tape on program cards, a TAPES tab, and a TAPES channel
   };
   const DRAWER_GROUPS = [['layout', 'Layout'], ['theme', 'Theme'], ['guide', 'Guide'], ['player', 'Player']];
-  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['clock24', '24-hour clock', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player']];
+  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['clock24', '24-hour clock', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['programList', 'Program list', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player'], ['playbackLocked', 'Lock playback controls', 'player']];
   const AUTO_SPELUNK_INTERVALS = [[0, 'Off'], [15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min']];
   const WATERMARK_SLIDERS = [['watermarkSize', 'Size', { min: 4, max: 20, step: 1 }], ['watermarkOpacity', 'Opacity', { min: 1, max: 50, step: 1 }], ['watermarkAcross', 'In from the side', { min: 0, max: 50, step: 1 }], ['watermarkDown', 'In from the top/bottom', { min: 0, max: 50, step: 1 }]];
   const WATERMARK_CORNERS = [['top-left', '↖', 'Top left'], ['top-right', '↗', 'Top right'], ['bottom-left', '↙', 'Bottom left'], ['bottom-right', '↘', 'Bottom right']];
@@ -192,7 +196,7 @@
   const SYNC_RANGE = { min: -500, max: 500, step: 10 };   // ms
   const SYNC_IDLE_MS = 1500;   // pause in slider input after which the stream is refetched
   const LEVEL_RANGE = { min: -30, max: -10, step: 1 };
-  const MONO_SOURCES = [['left', 'Left'], ['mix', 'Mix'], ['right', 'Right']];
+  const MONO_SOURCES = [['auto', 'Auto'], ['left', 'Left'], ['mix', 'Mix'], ['right', 'Right']];
   const HISS_CHOICES = [['off', 'Off'], ['light', 'Light'], ['strong', 'Strong'], ['removed', 'Removed']];
   const HUM_FREQUENCIES = [50, 60];
   const STEREO_WIDTH_RANGE = { min: 0, max: 200, step: 10 };
@@ -324,6 +328,7 @@
         if (cableIsVersion(parsed.cableBoxReadMessage)) out.cableBoxReadMessage = parsed.cableBoxReadMessage;
         out.cableBoxKeys = cableChangedKeys(parsed.cableBoxKeys);
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
+        if (maxReactionsChoices().some(({ key }) => key === parsed.maxReactions)) out.maxReactions = parsed.maxReactions;
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;
         if (typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 1) out.volume = parsed.volume;
         if (typeof parsed.muted === 'boolean') out.muted = parsed.muted;
@@ -343,8 +348,9 @@
         if (HISS_CHOICES.some(([key]) => key === parsed.hiss)) out.hiss = parsed.hiss;
         if (typeof parsed.level === 'boolean') out.level = parsed.level;
         if (Number.isInteger(parsed.levelTarget) && parsed.levelTarget >= LEVEL_RANGE.min && parsed.levelTarget <= LEVEL_RANGE.max) out.levelTarget = parsed.levelTarget;
+        if (typeof parsed.levelAutoHold === 'boolean') out.levelAutoHold = parsed.levelAutoHold;
         if (typeof parsed.bumpMatch === 'boolean') out.bumpMatch = parsed.bumpMatch;
-        if (HUM_FREQUENCIES.includes(parsed.hum)) out.hum = parsed.hum;
+        if (parsed.hum === 'auto' || HUM_FREQUENCIES.includes(parsed.hum)) out.hum = parsed.hum;
         if (Number.isInteger(parsed.stereoWidth) && parsed.stereoWidth >= STEREO_WIDTH_RANGE.min && parsed.stereoWidth <= STEREO_WIDTH_RANGE.max) out.stereoWidth = parsed.stereoWidth;
         if (typeof parsed.pseudoStereo === 'boolean') out.pseudoStereo = parsed.pseudoStereo;
         EQ_BANDS.forEach(([key]) => {
@@ -429,6 +435,8 @@
   }
 
   let settings = load();
+  let applyPlaybackLock = () => {};   // set by startPlaybackLock()
+  let applyMaxReactions = () => {};   // set in 62-start.js
   function setSettings(patch) {
     // Picture tweaks and Tube cannot both be on: the one switched on turns the other off
     if (patch.crtOn) patch = Object.assign({}, patch, { pictureOn: false });
@@ -442,5 +450,7 @@
     applyCrt();
     applyPalette();
     applySkin();
+    applyPlaybackLock();
+    applyMaxReactions();
     syncDrawer();
   }

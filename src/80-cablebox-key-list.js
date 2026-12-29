@@ -63,7 +63,7 @@
         ['Open / press', 'select', 'left'], ['Information', 'info'], ...GO_BACK] },
     };
   }
-  function startCableKeyList({ keys, mouseInput, gamepad, currentScreen, mainMenu }) {
+  function startCableKeyList({ keys, mouseInput, gamepad, currentScreen, mainMenu, playbackLock }) {
     const KEY_LIST_CSS = `
 .delve-cablebox-key-list {
   --u: var(--cb-u);
@@ -103,9 +103,9 @@
       }
       const { name, lines } = cableScreenKeys({ menuHasPages: mainMenu.hasPages(), isOnMainMenu: mainMenu.isOnFirstPage() })[currentScreen()];
       const mouseIcons = button => (button && mouseInput.isOn() && !gamepad.isInUse() ? [cableMouseIcon(button)] : []);
-      const shown = lines.filter(([, key, mouseButton]) => labels(key) || mouseIcons(mouseButton).length);
+      const shown = lines.filter(([, key, mouseButton]) => !playbackLock.isBlocked(key) && (labels(key) || mouseIcons(mouseButton).length));
       const list = node('delve-cablebox-key-list-lines', ...shown.map(([does, key, mouseButton]) =>
-        node('delve-cablebox-key-list-line', node('', does), node('delve-cablebox-key-list-keys', labels(key), ...mouseIcons(mouseButton)))));
+        node('delve-cablebox-key-list-line', node('', playbackLock.isLocked() && key === 'pause' ? 'Play' : does), node('delve-cablebox-key-list-keys', labels(key), ...mouseIcons(mouseButton)))));
       list.style.gridTemplateRows = 'repeat(' + Math.ceil(shown.length / 2) + ', auto)';
       const closeKeys = gamepad.isInUse() ? cableGamepadLabel('showKeys') + ' or ' + cableGamepadLabel({ always: 'Esc' }) : keys.label('showKeys') + ' or Esc';
       box.replaceChildren(node('delve-cablebox-key-list-name', name + ' Keys'), list, node('delve-cablebox-key-list-close', node('delve-cablebox-key-list-keys', closeKeys, ...mouseIcons('right')), ' - Close'));

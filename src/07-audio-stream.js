@@ -80,8 +80,8 @@
     stopIndexPreload();
     resetLeveler(url);
     forgetLearnedHiss();
-    if (monoDetection) monoDetection.sounds = [];
-    if (humDetection) humDetection = { spectrumSum: null, ticks: 0 };
+    detectMonoOnNewTape(url);
+    detectHumOnNewTape(url);
     const mediaSource = new MediaSource();
     const objectUrl = URL.createObjectURL(mediaSource);
     const mp4 = MP4Box.createFile();

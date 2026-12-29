@@ -3,7 +3,7 @@
   // version, so a previous line-up is read once. The NEW icon (75) and the What's New? page (149) use it.
   // 14-cablebox.js returns before this file runs; its schedule calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function createCableNewPrograms({ readLineup, readPreviousLineup }) {
+  function createCableNewPrograms({ readLineup, readPreviousLineup, unavailable = 'Cable box NEW icons and What\'s New? incomplete' }) {
     const SAVED_AS = 'cableBoxNewPrograms';   // { channel id: { version number: [{ title, tape, mature }] } }
     const asking = new Map();
     let warned = false;
@@ -45,7 +45,7 @@
         save(channelId, version.v, programs);
         return programs;
       } catch (e) {
-        if (!warned) console.warn('[delve] data.spelunkr.tv previous line-up not loaded; Cable box NEW icons and What\'s New? incomplete');
+        if (!warned) console.warn('[delve] data.spelunkr.tv previous line-up not loaded; ' + unavailable);
         warned = true;
         return null;
       } finally { asking.delete(channelId + '/' + version.v); }

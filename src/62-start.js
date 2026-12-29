@@ -146,6 +146,7 @@
     });
   }
 
+  const programList = startProgramList();
   let pending = false;
   const observer = new MutationObserver(() => {
     if (pending) return;
@@ -163,8 +164,10 @@
       ensureCrt();
       ensureClock24();
       ensureTapes();
+      programList.ensure();
       ensureGuide();
       ensureHiddenChannelGuard();
+      applyPlaybackLock();
     });
   });
 
@@ -183,5 +186,7 @@
   window.addEventListener('hashchange', checkRoute);
   // Every second: the 24-hour clock.
   setInterval(ensureClock24, 1000);
+  startPlaybackLock();
+  applyMaxReactions = startMaxReactions(() => settings.maxReactions).apply;
   ensureButtons();
   updateCheck.start();
