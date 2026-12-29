@@ -370,6 +370,10 @@ The same setting is in the Cable box, under Comments and Reactions.
 - Whether you left the video muted is remembered too. If you left it unmuted, the first click or key press on the page unmutes it (browsers don't allow sound before that).
 - A mute button is added to the guide's controls when the site hasn't drawn its own.
 
+### TV link
+
+The site's Pages menu (☰) has a **TV** link that opens the site's TV mode, where Delve is off.
+
 ### Updates
 
 About once an hour Delve reads the version number of the published script on GitHub. When a newer one exists, the DELVE button (on a phone, the ☰ button) pulses with a gold glow, and the Cable box's quick menu says so. The menu's **About** page shows the installed version and a button. When an update is available it reads **Update Available** (gold) and opens the script so your userscript extension can install it; otherwise it reads **Check for Updates** and checks GitHub right away.

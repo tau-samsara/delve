@@ -148,6 +148,7 @@
 
   const programList = startProgramList();
   const watcherTotal = startWatcherTotal();
+  const tvLink = startTvLink();
   let pending = false;
   const observer = new MutationObserver(() => {
     if (pending) return;
@@ -167,6 +168,7 @@
       ensureTapes();
       programList.ensure();
       watcherTotal.ensure();
+      tvLink.ensure();
       ensureGuide();
       ensureHiddenChannelGuard();
       applyPlaybackLock();

@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.62
+// @version      1.0.63
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -5154,6 +5154,33 @@ html .prevue-header-bar > .delve-watcher-total.grid-time-viewers { display: inli
       if (badge.lastChild.data !== text) badge.lastChild.data = text;
       if (clock.previousElementSibling !== badge) clock.before(badge);
       root.setAttribute('data-delve-watcher-total', '');
+    }
+    return { ensure };
+  }
+  // ---------------------------------------------------------------------------
+  // TV link: the last page in the site's Pages menu, opening its TV mode (/?tv). Always on; on phones DELVE stays below it.
+  // Hoisted functions only; started by 62-start.js.
+  // ---------------------------------------------------------------------------
+  function startTvLink() {
+    let warned = false;
+
+    function warnIfMissing(pageMenu) {
+      if (warned || !document.querySelector('.header-nav')) return;
+      if (pageMenu && !pageMenu.matches('.page-menu--open')) return;   // the site only draws the list while the menu is open
+      warned = true;
+      console.warn('[delve] ' + (pageMenu ? '.page-menu-list' : '.page-menu') + ' not found; TV link unavailable');
+    }
+
+    function ensure() {
+      const pageMenu = document.querySelector('.header-nav > .page-menu');
+      const list = pageMenu && pageMenu.querySelector(':scope > .page-menu-list');
+      if (!list) return warnIfMissing(pageMenu);
+      if (list.querySelector('.delve-tv-link')) return;
+      const link = document.createElement('a');
+      link.href = '/?tv';
+      link.className = 'page-menu-item delve-tv-link';
+      link.textContent = 'TV';
+      list.insertBefore(link, list.querySelector(':scope > [data-delve-btn]'));
     }
     return { ensure };
   }
@@ -15272,6 +15299,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
 
   const programList = startProgramList();
   const watcherTotal = startWatcherTotal();
+  const tvLink = startTvLink();
   let pending = false;
   const observer = new MutationObserver(() => {
     if (pending) return;
@@ -15291,6 +15319,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
       ensureTapes();
       programList.ensure();
       watcherTotal.ensure();
+      tvLink.ensure();
       ensureGuide();
       ensureHiddenChannelGuard();
       applyPlaybackLock();
