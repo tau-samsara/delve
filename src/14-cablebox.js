@@ -78,6 +78,7 @@ html.delve-cablebox :is(.stage-video-wrap, .stage-pic) > .stage-video {
 }
 html.delve-cablebox .stage-video-wrap.switching .stage-video { visibility: hidden !important; }
 html.delve-cablebox, html.delve-cablebox * { cursor: default !important; }
+html.delve-cablebox { -webkit-user-select: none; user-select: none; }
 html.delve-cablebox:not(.delve-cablebox-idle) a[href] { cursor: pointer !important; }
 html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle * { cursor: none !important; }
 `;

@@ -3,6 +3,12 @@
   // and layout changes show at once. Colors, fonts and borders come from the site's CSS variables.
   // ---------------------------------------------------------------------------
   const MENU_CSS = `
+/* Everything Delve adds; text fields stay selectable. */
+:is([class^="delve-"], [class*=" delve-"], [id^="delve-"], [data-delve-btn]) { -webkit-user-select: none; user-select: none; }
+:is([class^="delve-"], [class*=" delve-"]) input[type="text"] { -webkit-user-select: text; user-select: text; }
+/* The site does not scroll under the open menu; the scrollbar's space stays, so nothing shifts. */
+html[data-delve-menu-open] { overflow: hidden !important; }
+html[data-delve-menu-open="keeps-scrollbar-space"] { scrollbar-gutter: stable; }
 /* Shared with Delve's other windows and the player popups. */
 .delve-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4, 16px); }
 .delve-title { margin: 0; font-size: 20px; letter-spacing: .08em; color: var(--gold, #ffd740); }
@@ -396,11 +402,18 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
 
   function isOpen() { return !!menu && menu.classList.contains('open'); }
 
+  function lockSiteScroll() {
+    const hasScrollbar = window.innerWidth > root.clientWidth;
+    root.setAttribute('data-delve-menu-open', hasScrollbar ? 'keeps-scrollbar-space' : '');
+  }
+  function unlockSiteScroll() { root.removeAttribute('data-delve-menu-open'); }
+
   function openMenu() {
     if (!menu) buildMenu();
     showMenuPages();
     syncMenu();
     lastFocus = document.activeElement;
+    lockSiteScroll();
     scrim.classList.add('open');
     menu.classList.add('open');
     menu.querySelector('.delve-menu-tab[aria-selected="true"]').focus({ preventScroll: true });
@@ -411,6 +424,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     if (!isOpen()) return;
     scrim.classList.remove('open');
     menu.classList.remove('open');
+    unlockSiteScroll();
     setExpanded(false);
     // preventScroll: the DELVE button is at the top; focusing it must not scroll the page up
     if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
