@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.45
+// @version      1.0.46
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -7687,7 +7687,7 @@ void main() {
       crtPanel.querySelector('.delve-group-body[data-group="' + heading.dataset.group + '"]').hidden = !open;
     });
   }
-  // Built-in screen looks from v3, in Tube's units. Each is CRT_BUILTIN_BASE plus its own changes; missing effects (overscan, reflections, wear) are left out, and none sets the lighting. They never set the cabinet.
+  // Built-in screen looks from v3, in Tube's units. Each is CRT_BUILTIN_BASE plus its own changes; missing effects (overscan, reflections, wear) are left out, and none sets the lighting. They leave the cabinet alone unless marked 'both'.
   const CRT_BUILTIN_BASE = {
     crtScan: 80, crtBeam: 46, crtBloom: 50, crtFringe: 17, crtAfterglow: 10, crtBurnIn: 0, crtMask: 50, crtMaskType: 'grille', crtCurve: 12, crtCorner: 33, crtVignette: 25,
     crtDiffusion: 0, crtHalation: 20, crtGlassThickness: 1.4, crtTint: 0, crtTintColor: 'grey', crtScratches: 0, 
@@ -7700,7 +7700,11 @@ void main() {
     ['Green terminal', { crtHalation: 35, crtCorner: 40, crtVignette: 30, crtSignal: 'composite', crtScan: 90, crtBloom: 45, crtCurve: 13, crtFringe: 0, crtContrast: 110, crtPhosphor: 'green', crtAfterglow: 150, crtTint: 20, crtTintColor: 'green', crtBurnIn: 40 }],
     ['Clean CRT', { crtCurve: 8, crtScan: 60, crtBeam: 57, crtBloom: 30, crtMask: 30, crtHalation: 10, crtFringe: 7, crtVignette: 15, crtTint: 5 }],
     ['Subtle scanlines', { crtCurve: 0, crtCorner: 0, crtMask: 0, crtScan: 50, crtBeam: 57, crtBloom: 20, crtHalation: 0, crtVignette: 0, crtFringe: 0 }],
-  ].map(([name, changes]) => ({ name, values: cleanCrtLook(Object.assign({}, CRT_BUILTIN_BASE, changes)) }));
+    ["Tau's Tube", { crtScan: 46, crtBeam: 0, crtBloom: 0, crtFringe: 0, crtAfterglow: 0, crtMask: 54, crtCurve: 33, crtDeflection: '110', crtCorner: 21, crtVignette: 30, crtLineBend: 'off', crtMaskBend: 'off',
+      crtDiffusion: 44, crtHalation: 12, crtGlassThickness: 2.8, crtTintColor: 'blue', crtScratchCount: 15,
+      crtCabinet: 'on', crtBezel: 3, crtFace: 10, crtSlopeRadius: 45, crtSlopeThickness: 50, crtFrameGlow: 30, crtGlowSpecular: 65, crtGlowRate: 30,
+      crtAmbient: 7, crtLightAngle: 55, crtGlare: 20, crtGlareSize: 50, crtGlareHaze: 25, crtShadowSharp: 35, crtShadowLength: 220, crtZoom: 107, crtAlignX: -1, crtFit: 'fit' }, 'both'],
+  ].map(([name, changes, part = 'screen']) => ({ name, part, values: cleanCrtLook(Object.assign({}, CRT_BUILTIN_BASE, changes)) }));
   // Built-in cabinets: v3's presets differ only in bezel width, so these take their names from the sets that used them.
   const CRT_BUILTIN_CABINETS = [['No cabinet', { crtCabinet: 'off' }], ['Pro monitor', { crtCabinet: 'on', crtBezel: 4 }], ['Trinitron', { crtCabinet: 'on', crtBezel: 6 }], ['Terminal', { crtCabinet: 'on', crtBezel: 8 }], ['Consumer TV', { crtCabinet: 'on', crtBezel: 9 }], ['Arcade cabinet', { crtCabinet: 'on', crtBezel: 10 }]]
     .map(([name, changes]) => ({ name, values: cleanCrtLook(changes) }));
@@ -7732,7 +7736,7 @@ void main() {
     const mine = crtPanel.querySelector('[data-crt-preset-list]');
     if (!mine) return;
     builtIn.replaceChildren();
-    CRT_BUILTINS.forEach(preset => addPresetRow(builtIn, preset, 'screen'));
+    CRT_BUILTINS.forEach(preset => addPresetRow(builtIn, preset, preset.part));
     cabinets.replaceChildren();
     CRT_BUILTIN_CABINETS.forEach(preset => addPresetRow(cabinets, preset, 'cabinet'));
     mine.replaceChildren();

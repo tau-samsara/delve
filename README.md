@@ -284,7 +284,7 @@ While a bump or the up-next card is on screen, the tube redraws it as its pictur
 
 A click applies a preset, and the one matching the current look is lit.
 
-- **Built-in screens**: Consumer TV, Trinitron, Arcade cabinet, Green terminal, Clean CRT and Subtle scanlines. They never change the cabinet.
+- **Built-in screens**: Consumer TV, Trinitron, Arcade cabinet, Green terminal, Clean CRT, Subtle scanlines and Tau's Tube. Only Tau's Tube also changes the cabinet.
 - **Built-in cabinets**: No cabinet, Pro monitor, Trinitron, Terminal, Consumer TV and Arcade cabinet. They set only the cabinet.
 - **My presets**: your own saved looks. Type a name and press Save to store the whole look (every Tube setting except the on switch). Saving under an existing name replaces it, and × deletes a saved one. The **Overwrite** row at the top (Both, Cabinet or Screen) decides which part of a saved look a click applies.
 
