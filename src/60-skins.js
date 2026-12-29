@@ -209,7 +209,7 @@
 @M .delve-menu .delve-news-side { background: var(--skin-panel); }
 @M .delve-menu :is(.delve-menu-section h3, .delve-news-changes h4) { color: var(--8s-yellow); font-size: 13px; letter-spacing: 0; font-weight: 600 !important; }
 @M .delve-menu .delve-news-changes h3 { font-size: 20px; font-weight: 600 !important; }
-@M .delve-menu .delve-news-changes li { font-size: 15px; }
+@M .delve-menu .delve-news-text { font-size: 15px; }
 @M .delve-menu .delve-menu-note { font-size: 13px; line-height: 18px; }
 @M .delve-menu .delve-seg button { font-size: 15px; }
 @M .delve-menu :is(.delve-menu-feature, .delve-menu-card) { background: var(--skin-panel); box-shadow: none; }

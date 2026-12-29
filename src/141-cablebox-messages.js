@@ -4,19 +4,23 @@
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableIsVersion(text) { return typeof text === 'string' && /^\d+\.\d+\.\d+$/.test(text); }
-  // [{ first, name, date, sections: [{ name, changes }] }], newest first; first is the oldest version a message covers.
-  function cableMessagesFrom(changelog) {
-    const messages = [];
-    for (const line of changelog.split(/\r?\n/)) {
-      const [, first, last, year, month, day] = /^## \[([\d.]+)(?: to ([\d.]+))?\] - (\d{4})-(\d{2})-(\d{2})/.exec(line) || [];
-      const message = messages.at(-1);
-      if (first) {
-        const date = new Date(year, month - 1, day).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-        messages.push({ first, name: last ? 'Versions ' + first + ' to ' + last : 'Version ' + first, date, sections: [] });
-      } else if (message && line.startsWith('### ')) message.sections.push({ name: line.slice(4), changes: [] });
-      else if (message && message.sections.length && line.startsWith('- ')) message.sections.at(-1).changes.push(line.slice(2));
+  // [{ version, name, date, sections: [{ name, changes }] }], newest first.
+  function cableMessagesFrom({ entries }) {
+    const messages = new Map();
+    for (const entry of entries) {
+      for (const { version, date } of changelogReleases(entry)) {
+        if (!messages.has(version)) messages.set(version, { version, name: 'Version ' + version, date: changelogDate(date), entries: [] });
+        messages.get(version).entries.push(entry);
+      }
     }
-    return messages;
+    return [...messages.values()]
+      .sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }))
+      .map(({ entries: ofVersion, ...message }) => ({
+        ...message,
+        sections: changelogTypes()
+          .map(name => ({ name, changes: ofVersion.filter(({ type }) => type === name).map(({ text }) => text) }))
+          .filter(({ changes }) => changes.length),
+      }));
   }
   function cableEnvelopePath() { return 'M2 5h20l-10 8zM2 7.4V19h20V7.4l-10 8z'; }
 
@@ -58,7 +62,7 @@ html.delve-cablebox-new-message ${CLOCK}::before { background: #000; translate: 
 
     const isAtMost = (version, limit) => version.localeCompare(limit, 'en', { numeric: true }) <= 0;
     // The installed version's message, or the newest one before it when it has none.
-    const newMessage = () => messages.find(({ first }) => isAtMost(first, installedVersion));
+    const newMessage = () => messages.find(({ version }) => isAtMost(version, installedVersion));
     function markRead(message) {
       if (message !== newMessage() || !cableIsVersion(installedVersion) || readVersion === installedVersion) return;
       readVersion = installedVersion;
@@ -117,9 +121,9 @@ html.delve-cablebox-new-message ${CLOCK}::before { background: #000; translate: 
     function load() {
       status = 'Loading...';
       fetchChangelog()
-        .then(changelog => { messages = cableMessagesFrom(changelog); if (!messages.length) throw new Error('no versions'); })
+        .then(changelog => { messages = cableMessagesFrom(changelog); })
         .catch(error => {
-          console.warn('[delve] could not load CHANGELOG.md; Cable box Messages unavailable', error);
+          console.warn('[delve] could not load changelog-index.json; Cable box Messages unavailable', error);
           status = 'Messages are not available right now.';
         })
         .then(() => { if (messages.length) rows.select(0); render(); });

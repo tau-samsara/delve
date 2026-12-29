@@ -408,7 +408,13 @@ The site's TV mode always hides the mouse pointer. Delve adds a **SHOW MOUSE** r
 
 About once an hour Delve reads the version number of the published script on GitHub. When a newer one exists, the DELVE button (on a phone, the ☰ button) pulses with a gold glow, and the Cable box's quick menu says so. The menu's **About** page shows the installed version and a button. When an update is available it reads **Update Available** (gold) and opens the script so your userscript extension can install it; otherwise it reads **Check for Updates** and checks GitHub right away.
 
-**What's new** (beside the update button) opens the changelog in the menu's window: pick a version on the left (newest first, older ones grouped by minor version, the installed one marked **Yours**) to see what changed in it, sorted under Added, Changed, Removed and Fixed. **Back** returns to the menu. It is read from `CHANGELOG.md` on GitHub when you open it, so it also lists versions you haven't installed yet. The same file is in the repository.
+**What's new** (beside the update button) opens in the menu's window, on the notes of the version you have installed (marked **Yours**).
+
+- **List by** picks what the list on the left holds: versions (newest first), dates, areas, features, screens, settings, the kind of problem fixed, devices, keys and more. In every list but Version and Type of change, buttons narrow the changes down to Added, Changed, Removed or Fixed.
+- **The search box** finds changes by their words, tags, version number, or another name of a feature: "crt" finds Tube. It works together with **List by**.
+- **The links on a change** open its version, date, area or feature, or the later version that changed or removed it.
+
+**Back** returns to the menu. It is read from `changelog-index.json` on GitHub when you open it, so it also lists versions you haven't installed yet.
 
 ## Your settings
 

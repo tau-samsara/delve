@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.68
+// @version      1.0.69
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2734,19 +2734,23 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableIsVersion(text) { return typeof text === 'string' && /^\d+\.\d+\.\d+$/.test(text); }
-  // [{ first, name, date, sections: [{ name, changes }] }], newest first; first is the oldest version a message covers.
-  function cableMessagesFrom(changelog) {
-    const messages = [];
-    for (const line of changelog.split(/\r?\n/)) {
-      const [, first, last, year, month, day] = /^## \[([\d.]+)(?: to ([\d.]+))?\] - (\d{4})-(\d{2})-(\d{2})/.exec(line) || [];
-      const message = messages.at(-1);
-      if (first) {
-        const date = new Date(year, month - 1, day).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-        messages.push({ first, name: last ? 'Versions ' + first + ' to ' + last : 'Version ' + first, date, sections: [] });
-      } else if (message && line.startsWith('### ')) message.sections.push({ name: line.slice(4), changes: [] });
-      else if (message && message.sections.length && line.startsWith('- ')) message.sections.at(-1).changes.push(line.slice(2));
+  // [{ version, name, date, sections: [{ name, changes }] }], newest first.
+  function cableMessagesFrom({ entries }) {
+    const messages = new Map();
+    for (const entry of entries) {
+      for (const { version, date } of changelogReleases(entry)) {
+        if (!messages.has(version)) messages.set(version, { version, name: 'Version ' + version, date: changelogDate(date), entries: [] });
+        messages.get(version).entries.push(entry);
+      }
     }
-    return messages;
+    return [...messages.values()]
+      .sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }))
+      .map(({ entries: ofVersion, ...message }) => ({
+        ...message,
+        sections: changelogTypes()
+          .map(name => ({ name, changes: ofVersion.filter(({ type }) => type === name).map(({ text }) => text) }))
+          .filter(({ changes }) => changes.length),
+      }));
   }
   function cableEnvelopePath() { return 'M2 5h20l-10 8zM2 7.4V19h20V7.4l-10 8z'; }
 
@@ -2788,7 +2792,7 @@ html.delve-cablebox-new-message ${CLOCK}::before { background: #000; translate: 
 
     const isAtMost = (version, limit) => version.localeCompare(limit, 'en', { numeric: true }) <= 0;
     // The installed version's message, or the newest one before it when it has none.
-    const newMessage = () => messages.find(({ first }) => isAtMost(first, installedVersion));
+    const newMessage = () => messages.find(({ version }) => isAtMost(version, installedVersion));
     function markRead(message) {
       if (message !== newMessage() || !cableIsVersion(installedVersion) || readVersion === installedVersion) return;
       readVersion = installedVersion;
@@ -2847,9 +2851,9 @@ html.delve-cablebox-new-message ${CLOCK}::before { background: #000; translate: 
     function load() {
       status = 'Loading...';
       fetchChangelog()
-        .then(changelog => { messages = cableMessagesFrom(changelog); if (!messages.length) throw new Error('no versions'); })
+        .then(changelog => { messages = cableMessagesFrom(changelog); })
         .catch(error => {
-          console.warn('[delve] could not load CHANGELOG.md; Cable box Messages unavailable', error);
+          console.warn('[delve] could not load changelog-index.json; Cable box Messages unavailable', error);
           status = 'Messages are not available right now.';
         })
         .then(() => { if (messages.length) rows.select(0); render(); });
@@ -6657,8 +6661,9 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
   }
 
   // ---------------------------------------------------------------------------
-  // What's new. Delve's changelog inside the Delve menu's window: the versions on the left, under a Back button that stays
-  // in view, and the chosen version's changes on the right. CHANGELOG.md is fetched from GitHub until one fetch succeeds.
+  // What's new. Every change in Delve inside the Delve menu's window: it opens on the installed version's notes, List by
+  // picks what the list on the left holds, and the search finds changes by their words, tags and features' other names.
+  // changelog-index.json is fetched from GitHub until one fetch succeeds.
   // ---------------------------------------------------------------------------
   const CHANGELOG_CSS = `
 /* The program list's window. */
@@ -6668,83 +6673,270 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
 html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shadow: var(--8s-ring-thin), 0 0 0 1px #141414; }
 .delve-changelog-note { opacity: .75; }
 
-/* Only the version list scrolls, so Back stays in view. */
+/* Only the list on the left scrolls, so Back stays in view. */
+.delve-news { grid-template-rows: auto minmax(0, 1fr); }
+.delve-news-tools { display: flex; grid-column: 1 / -1; gap: 8px; padding: 10px 8px; background: var(--menu-deep); border-bottom: 1px solid var(--menu-line); }
+.delve-news-tools .ssearch-input { flex: 1; min-width: 0; height: 40px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 0; box-shadow: inset 0 0 0 1px var(--menu-line); background: var(--menu-panel); color: var(--text, #e8eaf0); font: inherit; font-size: 17px; line-height: 40px; }   /* a lower line cuts off the site's tall letters */
+.delve-news-tools .bbtn { min-width: 84px; }
+.delve-news-tools .delve-select { height: 40px; }
+.delve-news-list-by { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .delve-news-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--menu-deep); }
 .delve-news-side > .delve-menu-nav:first-child { flex: none; border-bottom: 1px solid var(--menu-line); }
 .delve-news-back { color: var(--menu-gold); }
-.delve-news-versions { flex: 1; min-height: 0; overflow-y: auto; scrollbar-color: var(--menu-line) var(--menu-deep); }
-.delve-news-versions > * { flex: none; }
+.delve-news-groups { flex: 1; min-height: 0; overflow-y: auto; scrollbar-color: var(--menu-line) var(--menu-deep); }
+.delve-news-groups > * { flex: none; overflow-wrap: anywhere; }
 .delve-news-changes h3 { margin: 0; color: var(--menu-gold); font-size: 24px; font-weight: normal; }
-.delve-news-changes h4 { margin: 20px 0 8px; color: var(--cyan, #00ccdd); font-size: 17px; font-weight: normal; }
+.delve-news-changes h4 { margin: 20px 0 0; color: var(--cyan, #00ccdd); font-size: 17px; font-weight: normal; }
 .delve-news-changes p { margin: 0; }
-.delve-news-changes ul { margin: 0; padding-left: 1.2em; }
-.delve-news-changes li { margin-bottom: 10px; font-size: 16px; }
+.delve-news-types { flex-wrap: wrap; max-width: 640px; margin: 20px 0 6px; }
+.delve-news-change { padding: 14px 0; border-bottom: 1px solid var(--menu-line); }
+.delve-news-changes h4 + .delve-news-change { padding-top: 8px; }
+.delve-news-changes .delve-news-tags { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-bottom: 5px; }
+.delve-news-type { color: var(--cyan, #00ccdd); }
+.delve-news-link { padding: 0; border: 0; background: none; color: var(--menu-gold); font: inherit; text-decoration: underline; cursor: pointer; }
+.delve-news-text { font-size: 16px; }
+.delve-news-text mark { background: none; color: var(--menu-gold); }
+.delve-news-changes .delve-news-later { margin-top: 5px; }
 @media (max-width: 700px) {
+  .delve-news-tools { flex: none; flex-wrap: wrap; }
+  .delve-news-tools .ssearch-input { flex: 1 1 55%; }
+  .delve-news-list-by { order: 1; width: 100%; }
+  .delve-news-list-by .delve-select { flex: 1; }
+  .delve-news-types button { flex: 1 1 28%; }
   .delve-news-side { flex: none; flex-direction: row; }
   .delve-news-side > .delve-menu-nav { display: flex; flex-direction: row; }
   .delve-news-side > .delve-menu-nav:first-child { border-right: 1px solid var(--menu-line); border-bottom: 0; }
-  .delve-news-versions { min-width: 0; overflow: auto hidden; }
-  .delve-news-versions > * { white-space: nowrap; }
+  .delve-news-groups { min-width: 0; overflow: auto hidden; }
+  .delve-news-groups > * { white-space: nowrap; }
 }
 `;
 
+  function changelogTypes() { return ['Added', 'Changed', 'Deprecated', 'Removed', 'Fixed', 'Security']; }
+  function changelogDate(date) {
+    const [year, month, day] = date.split('-');
+    return new Date(year, month - 1, day).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  // The versions a change belongs to: its first one and those that finished it.
+  function changelogReleases(entry) { return [entry, ...(entry.laterVersions || [])]; }
+
   // The Cable box's Messages page uses this too, and 14-cablebox.js returns before this file runs.
   function fetchChangelog() {
-    const CHANGELOG_URL = 'https://raw.githubusercontent.com/tau-samsara/delve/main/CHANGELOG.md';
+    const CHANGELOG_URL = 'https://raw.githubusercontent.com/tau-samsara/delve/main/changelog-index.json';
     return new Promise((resolve, reject) => GM_xmlhttpRequest({
       method: 'GET', url: CHANGELOG_URL,
-      onload: r => { if (r.status < 300) resolve(r.responseText); else reject(new Error('HTTP ' + r.status)); },
+      onload: r => {
+        try {
+          if (r.status >= 300) throw new Error('HTTP ' + r.status);
+          const changelog = JSON.parse(r.responseText);
+          if (!changelog.entries.length) throw new Error('no entries');
+          resolve(changelog);
+        } catch (e) { reject(e); }
+      },
       onerror: reject,
     }));
   }
 
   function createWhatsNew(goBack) {
+    const LISTS = [
+      ['version', 'Version'], ['date', 'Date'], ['areas', 'Area'], ['features', 'Feature'], ['type', 'Type of change'], ['places', 'Screen'], ['settings', 'Setting'],
+      ['problems', 'Problem fixed'], ['effects', 'Effect on you'], ['devices', 'Device'], ['looks', 'Skin and palette'], ['keys', 'Key'], ['buttons', 'Button'],
+      ['services', 'Outside service'], ['status', 'Status'],
+    ];
+    const SEARCHED_TAGS = ['type', 'version', 'areas', 'places', 'settings', 'problems', 'effects', 'devices', 'looks', 'keys', 'buttons', 'services'];
+    const EVERY_GROUP = '', EVERY_TYPE = 'All';
+    let entries = [], entryById = new Map(), listKey = 'version', openGroup = EVERY_GROUP, shownType = EVERY_TYPE;
+
     const view = el('div', 'delve-menu-body delve-news'), side = el('div', 'delve-news-side'), backRow = el('div', 'delve-menu-nav');
-    const versionList = el('nav', 'delve-menu-nav delve-news-versions'), changes = el('div', 'delve-menu-scroll delve-news-changes');
+    const groupList = el('nav', 'delve-menu-nav delve-news-groups'), changes = el('div', 'delve-menu-scroll delve-news-changes');
     const back = menuButton('delve-news-back', '‹ Back', goBack);
-    versionList.setAttribute('role', 'tablist');
-    versionList.setAttribute('aria-label', 'Versions');
+    groupList.setAttribute('role', 'tablist');
+    groupList.setAttribute('aria-label', 'Changes by');
     changes.setAttribute('role', 'tabpanel');
     changes.setAttribute('aria-label', "What's new");
     backRow.append(back);
-    side.append(backRow, versionList);
-    view.append(side, changes);
-    view.hidden = true;
-    let loaded = false;
+    side.append(backRow, groupList);
 
-    function showVersion({ name, date, sections }, tab) {
-      for (const other of versionList.children) other.setAttribute('aria-selected', String(other === tab));
-      changes.replaceChildren(el('h3', '', name), el('p', 'delve-menu-note', date), ...sections.flatMap(section => {
-        const list = el('ul');
-        list.append(...section.changes.map(change => el('li', '', change)));
-        return [el('h4', '', section.name), list];
+    const tools = el('div', 'delve-news-tools'), searchBox = el('input', 'ssearch-input'), listBy = el('label', 'delve-news-list-by', 'List by');
+    const listSelect = el('select', 'delve-select bbtn bbtn-outline');
+    const clear = menuButton('delve-news-clear bbtn bbtn-outline', 'Clear', () => {
+      searchBox.value = '';
+      showFirstGroup();
+      searchBox.focus();
+    });
+    searchBox.type = 'text';
+    searchBox.placeholder = 'Search all changes';
+    searchBox.setAttribute('aria-label', 'Search all changes');
+    LISTS.forEach(([key, name]) => {
+      const option = el('option', '', name);
+      option.value = key;
+      listSelect.append(option);
+    });
+    listBy.append(listSelect);
+    tools.append(searchBox, clear, listBy);
+    view.append(tools, side, changes);
+    view.hidden = true;
+
+    const compareVersions = (a, b) => a.localeCompare(b, 'en', { numeric: true });
+    const groupOrders = {
+      version: (a, b) => compareVersions(b, a),
+      date: (a, b) => b.localeCompare(a),
+      type: (a, b) => changelogTypes().indexOf(a) - changelogTypes().indexOf(b),
+    };
+    const sortGroups = groups => groups.sort(groupOrders[listKey] || ((a, b) => a.localeCompare(b)));
+    const groupsOf = entry => (listKey === 'version' || listKey === 'date'
+      ? [...new Set(changelogReleases(entry).map(release => release[listKey]))]
+      : [].concat(entry[listKey] || []));
+    function groupName(group) {
+      if (group === EVERY_GROUP) return 'All changes';
+      return listKey === 'date' ? changelogDate(group) : group[0].toUpperCase() + group.slice(1);
+    }
+
+    const WORD = /([\p{L}\p{N}]+(?:\.[\p{L}\p{N}]+)*)/u;   // a version number is one word
+    const wordsOf = text => text.toLowerCase().split(WORD).filter((part, i) => i % 2);
+    const hasWords = (words, searched) => searched.every(word => words.some(other => other.startsWith(word)));
+    function prepare(changelog) {
+      const otherNames = changelog.otherNames || {};
+      entries = changelog.entries.map(entry => {
+        const featureWords = wordsOf(entry.features.flatMap(feature => [feature, ...(otherNames[feature] || [])]).join(' '));
+        const words = wordsOf([entry.text, ...SEARCHED_TAGS.flatMap(tag => entry[tag] || [])].join(' '));
+        return { ...entry, featureWords, words: [...featureWords, ...words] };
+      });
+      entryById = new Map(entries.map(entry => [entry.id, entry]));
+    }
+    // The searched feature's own changes come first.
+    function foundEntries(searched) {
+      const found = entries.filter(entry => hasWords(entry.words, searched));
+      const isNamed = entry => hasWords(entry.featureWords, searched);
+      return [...found.filter(isNamed), ...found.filter(entry => !isNamed(entry))];
+    }
+
+    function openList(key, group) {
+      searchBox.value = '';
+      listSelect.value = listKey = key;
+      openGroup = group;
+      shownType = EVERY_TYPE;
+      render();
+    }
+    const link = (key, group, text = group) => menuButton('delve-news-link', text, () => openList(key, group));
+    const dateLink = date => link('date', date, changelogDate(date));
+    const links = (key, groups) => groups.flatMap((group, i) => (i ? [', ', link(key, group)] : [link(key, group)]));
+
+    function markedText(text, searched) {
+      const line = el('p', 'delve-news-text');
+      for (const part of text.split(WORD)) {
+        const isFound = searched.some(word => part.toLowerCase().startsWith(word));
+        line.append(isFound ? el('mark', '', part) : part);
+      }
+      return line;
+    }
+    function changeRow(entry, searched, showsVersion) {
+      const row = el('div', 'delve-news-change'), tags = el('p', 'delve-news-tags delve-menu-note'), where = el('span');
+      if (showsVersion) tags.append(link('version', entry.version), dateLink(entry.date), el('span', 'delve-news-type', entry.type));
+      where.append(...links('areas', entry.areas), ' › ', ...links('features', entry.features));
+      tags.append(where);
+      row.append(tags, markedText(entry.text, searched));
+      const laterEntry = entryById.get(entry.changedBy);
+      if (laterEntry) {
+        const later = el('p', 'delve-news-later delve-menu-note', { removed: 'Removed in ', renamed: 'Renamed in ' }[entry.status] || 'Changed again in ');
+        later.append(link('version', laterEntry.version));
+        row.append(later);
+      }
+      return row;
+    }
+
+    function groupTab(group, count) {
+      const tab = menuButton('delve-news-group', '', () => {
+        openGroup = group;
+        shownType = EVERY_TYPE;
+        render();
+      });
+      const isInstalled = listKey === 'version' && group === updateCheck.installedVersion;
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', String(group === openGroup));
+      tab.append(el('span', '', groupName(group)), isInstalled ? el('span', 'delve-menu-new', 'Yours') : el('span', '', String(count)));
+      return tab;
+    }
+    function typeButtons() {
+      const usedTypes = changelogTypes().filter(type => entries.some(entry => entry.type === type)), row = el('div', 'delve-seg delve-news-types');
+      row.append(...[EVERY_TYPE, ...usedTypes].map(type => {
+        const button = menuButton('popup-toggle-btn', type, () => {
+          shownType = type;
+          render();
+        });
+        button.classList.toggle('popup-toggle-btn--on', type === shownType);
+        button.setAttribute('aria-pressed', String(type === shownType));
+        return button;
       }));
+      return row;
+    }
+    function versionNotes(inGroup, searched) {
+      const { date } = inGroup.flatMap(changelogReleases).find(release => release.version === openGroup);
+      const released = el('p', 'delve-menu-note');
+      released.append(dateLink(date));
+      return [el('h3', '', 'Version ' + openGroup), released, ...changelogTypes().flatMap(type => {
+        const ofType = inGroup.filter(entry => entry.type === type);
+        return ofType.length ? [el('h4', '', type), ...ofType.map(entry => changeRow(entry, searched, false))] : [];
+      })];
+    }
+    function groupChanges(inGroup, searched) {
+      const shown = inGroup.filter(entry => shownType === EVERY_TYPE || entry.type === shownType);
+      const content = [el('h3', '', groupName(openGroup)), el('p', 'delve-menu-note', shown.length === 1 ? '1 change' : shown.length + ' changes')];
+      if (listKey !== 'type') content.push(typeButtons());
+      if (!inGroup.length) content.push(el('p', '', 'Nothing found. Try fewer words, or the name of a feature.'));
+      else if (!shown.length) content.push(el('p', '', 'None of this type. Choose All to see the rest.'));
+      return [...content, ...shown.map(entry => changeRow(entry, searched, true))];
+    }
+
+    function render() {
+      const searched = wordsOf(searchBox.value), found = foundEntries(searched), counts = new Map();
+      found.flatMap(groupsOf).forEach(group => counts.set(group, (counts.get(group) || 0) + 1));
+      if (!counts.has(openGroup)) openGroup = EVERY_GROUP;
+      groupList.replaceChildren(groupTab(EVERY_GROUP, found.length), ...sortGroups([...counts.keys()]).map(group => groupTab(group, counts.get(group))));
+      const openTab = groupList.querySelector('[aria-selected="true"]');
+      if (openTab.scrollIntoView) openTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      clear.hidden = !searchBox.value;
+      const inGroup = openGroup === EVERY_GROUP ? found : found.filter(entry => groupsOf(entry).includes(openGroup));
+      changes.replaceChildren(...(listKey === 'version' && openGroup !== EVERY_GROUP ? versionNotes : groupChanges)(inGroup, searched));
       changes.scrollTop = 0;
     }
-
-    function showVersions(versions) {
-      const { installedVersion } = updateCheck;
-      versionList.replaceChildren(...versions.map(version => {
-        const tab = menuButton('delve-news-version', '', () => showVersion(version, tab));
-        tab.setAttribute('role', 'tab');
-        tab.append(el('span', '', version.name.replace(/^Versions? /, '').replace(' to ', '–')));
-        if (version.name === 'Version ' + installedVersion) tab.append(el('span', 'delve-menu-new', 'Yours'));
-        return tab;
-      }));
-      versionList.firstChild.click();
+    // The installed version, or the newest before it when it has no notes; in the other lists, the first group.
+    function showFirstGroup() {
+      const groups = sortGroups([...new Set(entries.flatMap(groupsOf))]);
+      const installed = listKey === 'version' && groups.find(version => compareVersions(version, updateCheck.installedVersion) <= 0);
+      openGroup = installed || groups[0];
+      shownType = EVERY_TYPE;
+      render();
     }
+    function showSearch() {
+      if (!entries.length) return;
+      if (!searchBox.value) { showFirstGroup(); return; }
+      openGroup = EVERY_GROUP;
+      shownType = EVERY_TYPE;
+      render();
+    }
+    ['keydown', 'keyup', 'keypress'].forEach(type => searchBox.addEventListener(type, event => event.stopPropagation()));   // typing must not trigger the site's keys
+    searchBox.addEventListener('input', showSearch);
+    listSelect.addEventListener('change', () => {
+      listKey = listSelect.value;
+      showSearch();
+    });
 
+    function showInstalledVersion() {
+      searchBox.value = '';
+      listSelect.value = listKey = 'version';
+      showFirstGroup();
+    }
     function load() {
+      tools.hidden = true;
       changes.replaceChildren(el('p', '', 'Loading…'));
       fetchChangelog()
         .then(changelog => {
-          const versions = cableMessagesFrom(changelog);
-          if (!versions.length) throw new Error('no versions');
-          showVersions(versions);
-          loaded = true;
+          prepare(changelog);
+          tools.hidden = false;
+          showInstalledVersion();
         })
         .catch(e => {
-          console.warn('[delve] could not load CHANGELOG.md; what\'s new unavailable', e);
+          console.warn('[delve] could not load changelog-index.json; what\'s new unavailable', e);
           changes.replaceChildren(el('p', '', "Couldn't load the changelog. Check your connection and try again."));
         });
     }
@@ -6754,7 +6946,7 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
       open() {
         view.hidden = false;
         back.focus({ preventScroll: true });
-        if (!loaded) load();
+        if (entries.length) showInstalledVersion(); else load();
       },
     };
   }
@@ -15795,7 +15987,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
 @M .delve-menu .delve-news-side { background: var(--skin-panel); }
 @M .delve-menu :is(.delve-menu-section h3, .delve-news-changes h4) { color: var(--8s-yellow); font-size: 13px; letter-spacing: 0; font-weight: 600 !important; }
 @M .delve-menu .delve-news-changes h3 { font-size: 20px; font-weight: 600 !important; }
-@M .delve-menu .delve-news-changes li { font-size: 15px; }
+@M .delve-menu .delve-news-text { font-size: 15px; }
 @M .delve-menu .delve-menu-note { font-size: 13px; line-height: 18px; }
 @M .delve-menu .delve-seg button { font-size: 15px; }
 @M .delve-menu :is(.delve-menu-feature, .delve-menu-card) { background: var(--skin-panel); box-shadow: none; }
