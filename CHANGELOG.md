@@ -4,6 +4,18 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.50] - 2026-12-29
+
+### Added
+
+- Program list: < and > buttons show the previous or next channel's programs, in the guide's order, without going back to the guide or tuning.
+- Program list: a REMOVED button lists the programs that the channel's previous line-up had and the current one does not.
+- Program list: the version of the channel's line-up and the day it went live are shown under the number of programs.
+
+### Changed
+
+- Program list: on phones, the title and the ALL, NEW and REMOVED buttons each have their own line.
+
 ## [1.0.49] - 2026-12-29
 
 ### Added

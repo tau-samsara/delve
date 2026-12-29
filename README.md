@@ -174,9 +174,9 @@ Tapes are stored by Delve in your browser, apart from the settings, so **Reset a
 
 ### Program list
 
-A list button on every channel in the guide, to the right of the channel's name, opens a window as wide as the guide with every program in that channel's line-up, from A to Z. The TAPES channel has no list button. Programs that the channel's previous line-up did not have are tagged **NEW**, and **ALL** / **NEW** at the top shows all of them or only those. Beside them are the number of programs listed and their total run time in hours and minutes.
+A list button on every channel in the guide, to the right of the channel's name, opens a window as wide as the guide with every program in that channel's line-up, from A to Z. The TAPES channel has no list button. Programs that the channel's previous line-up did not have are tagged **NEW**, and **ALL** / **NEW** / **REMOVED** at the top shows all of them, only those, or the programs that only the previous line-up had. Beside them are the number of programs listed and their total run time in hours and minutes, and under those the version of the channel's line-up on the air and the day it went live.
 
-The list is on the left. The panel on the right shows the selected program: its description, when it is next on (up to 14 days ahead) and its Internet Archive and IMDb links. The first program is selected when the window opens. On phones there is only the list, and a program's details open under it when you tap it. Close the window with ✕ or a click outside it.
+The list is on the left. The panel on the right shows the selected program: its description, when it is next on (up to 14 days ahead) and its Internet Archive and IMDb links. The first program is selected when the window opens. On phones there is only the list, and a program's details open under it when you tap it. **<** and **>** at the top left show the previous or next channel's programs, in the order the guide shows its channels, without tuning. Past the last channel they go back to the first, and channels hidden from the guide are skipped. **ALL**, **NEW** or **REMOVED** stays as you set it. Close the window with ✕ or a click outside it.
 
 ## Player
 
