@@ -1,5 +1,5 @@
   // ---------------------------------------------------------------------------
-  // Skins: the drawer's Skin drop-down sets data-delve-skin on the page root. Minimalist keeps every element of the site's
+  // Skins: the Delve menu's Skin choice sets data-delve-skin on the page root. Minimalist keeps every element of the site's
   // default look (theme-8s) and restyles it: a plain sans-serif at lighter weight, flat fills, one hairline frame instead of
   // the stepped rings, no text shadows, and the guide's channel logos hidden. It takes its colors from the Palette.
   // The site draws with font, ring and gradient variables, so most of it is a variable block; it must come after the

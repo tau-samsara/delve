@@ -18,7 +18,7 @@ A TV mode modeled on an old digital cable box: a channel banner, a grid guide, m
 
 **[Read the Cable Box User Guide (PDF)](documents/cablebox-user-guide.pdf)** for everything it does and all its settings. **User Guide** in the Cable box's quick menu and Main Menu opens it too.
 
-- **To open it:** once Delve is [installed](#install), click **CABLE BOX** at the bottom of the [DELVE menu](#the-delve-menu), or go to `spelunkr.tv/?cablebox`.
+- **To open it:** once Delve is [installed](#install), click **Cable box** in the [DELVE menu](#the-delve-menu), or go to `spelunkr.tv/?cablebox`.
 - **To leave:** press **Tab** and choose **Exit Cable Box**.
 - **To see the keys:** press **/** for the ones that work on the screen you are on.
 
@@ -48,13 +48,13 @@ The script only runs on `spelunkr.tv`. Outside requests:
 
 ## The DELVE menu
 
-Click **DELVE** in the top bar (at the far right, after the clock). It's on every page of the site; on the landing page it sits with the Directory, About and Updates links. On a phone, DELVE is the last item in the site's ☰ menu. A drawer slides in from the right. Click anywhere outside it, or the **✕**, to close it. The drawer also closes when you go to another page.
+Click **DELVE** in the top bar (at the far right, after the clock). It's on every page of the site; on the landing page it sits with the Directory, About and Updates links. On a phone, DELVE is the last item in the site's ☰ menu. A window opens over the page, which stays visible behind it so you can see a theme or layout change as you make it (on a phone the menu fills the screen). Click anywhere outside it, or the **✕**, to close it. It also closes when you go to another page.
 
-The drawer has four groups: **Layout**, **Theme**, **Guide** and **Player**. Click a group's arrow to fold or unfold it; the drawer remembers which are folded. The title and the footer stay in place while the list scrolls. **Reset all settings** in the footer puts every setting back to its default, including your remembered volume; click it twice to confirm. Your favorites (the site keeps them) and your tapes are left alone, but everything you set in the Cable box goes too: its settings and keys, its other favorite lists, reminders and saved searches.
+The menu has five pages: **Layout**, **Theme**, **Guide**, **Player** and **About**. It opens on the one you used last. Every feature on the Guide and Player pages has a line saying what it does and a switch, and is **off by default**; the numbers beside those two pages show how many of their features are on. **Cable box** opens the [Cable box](#cable-box) in the same tab.
 
-Every feature has an On/Off switch and is **off by default**. Below the groups, the **CABLE BOX** button opens the [Cable box](#cable-box) in the same tab.
+**About** has the installed version, **Check for Updates**, **What's new**, a link to this repository and the disclaimer. **Reset all settings** there puts every setting back to its default, including your remembered volume; click it twice to confirm. Your favorites (the site keeps them) and your tapes are left alone, but everything you set in the Cable box goes too: its settings and keys, its other favorite lists, reminders and saved searches.
 
-![The DELVE drawer](images/drawer.png)
+![The DELVE menu, on its Guide page](images/delve-menu.png)
 
 ## Features
 
@@ -71,7 +71,7 @@ Two things work without a switch: [volume and mute](#volume-and-mute) and [updat
 
 ### View type
 
-Changes how the guide page is arranged. Pick one in the drawer:
+Changes how the guide page is arranged. Pick one on the menu's Layout page:
 
 | View | What it does |
 |---|---|
@@ -90,15 +90,15 @@ Wide and Split also apply to watch mode and channel mode, with smooth transition
 
 ### Skin
 
-The first drop-down in the Theme group. **Classic (Default)** is the site's own look. **Minimalist** keeps every element and restyles it: a plain sans-serif at a lighter weight instead of the pixel fonts, flat fills instead of gradients, a single thin frame instead of the stepped rings, and no text shadows. Every border and frame is 1 px, and the video, info and guide cards (and, in channel view, the video and chat) have no gap between them: they touch, share one line where they meet, and line up on both sides, in every layout and on a phone. The only thing it hides is the small channel logo beside each channel in the guide. It takes its colors from the Palette, so it works with Blue, Teal, Pink, Graphite, Coastal, Stormy Morning, Matinee, Lichen and Driftwood. Like the palettes, it needs the site's default look and does nothing if you have switched the site to another skin.
+The last choice on the Theme page. **Classic (Default)** is the site's own look. **Minimalist** keeps every element and restyles it: a plain sans-serif at a lighter weight instead of the pixel fonts, flat fills instead of gradients, a single thin frame instead of the stepped rings, and no text shadows. Every border and frame is 1 px, and the video, info and guide cards (and, in channel view, the video and chat) have no gap between them: they touch, share one line where they meet, and line up on both sides, in every layout and on a phone. The only thing it hides is the small channel logo beside each channel in the guide. It takes its colors from the Palette, so it works with Blue, Teal, Pink, Graphite, Coastal, Stormy Morning, Matinee, Lichen and Driftwood. Like the palettes, it needs the site's default look and does nothing if you have switched the site to another skin.
 
 ### Palette
 
-A drop-down under Skin recolors the site's default look. **Blue (Default)** is the site's own colors and is the default; **Teal** (it has a dark and a light version), **Pink** (hot pink; it has a dark and a light version), **Graphite** (near-black and gray, with a muted gold for what was yellow; it has a dark and a light version, the light one warm bone paper with a deep brass highlight), **Coastal** (cream and mint with steel blue and orange accents; it has a dark and a light version, the dark one deep sea blue with orange), **Stormy Morning** (blue-gray, with amber highlights; it has a dark and a light version), **Matinee** (wine and oxblood with amber highlights; it has a dark and a light version), **Lichen** (evergreen with a cream highlight; it has a dark and a light version) and **Driftwood** (muted warm gray and cream with blue highlights; it has a dark and a light version) replace its indigo and blue. Teal and Stormy Morning turn the yellow amber; the light Coastal turns it burnt orange and flips the text to dark, the dark Coastal turns it orange; the dark Pink keeps it yellow and the light Pink turns it deep violet. Layout, fonts and sizes stay as they are, Delve's own panels follow the palette, and it applies to every page of the site. Channel logos, the channel number badges on the Schedule page and the pictures in Updates keep their own colors. The home page's offer panel changes its paper, text and photo to suit. The palettes need the site's default look (the one it opens with) and do nothing if you have switched the site to another skin. It is saved like the other settings.
+The first choice on the Theme page recolors the site's default look. Each palette shows its colors in the current mode. **Blue (Default)** is the site's own colors and is the default; **Teal** (it has a dark and a light version), **Pink** (hot pink; it has a dark and a light version), **Graphite** (near-black and gray, with a muted gold for what was yellow; it has a dark and a light version, the light one warm bone paper with a deep brass highlight), **Coastal** (cream and mint with steel blue and orange accents; it has a dark and a light version, the dark one deep sea blue with orange), **Stormy Morning** (blue-gray, with amber highlights; it has a dark and a light version), **Matinee** (wine and oxblood with amber highlights; it has a dark and a light version), **Lichen** (evergreen with a cream highlight; it has a dark and a light version) and **Driftwood** (muted warm gray and cream with blue highlights; it has a dark and a light version) replace its indigo and blue. Teal and Stormy Morning turn the yellow amber; the light Coastal turns it burnt orange and flips the text to dark, the dark Coastal turns it orange; the dark Pink keeps it yellow and the light Pink turns it deep violet. Layout, fonts and sizes stay as they are, Delve's own panels follow the palette, and it applies to every page of the site. Channel logos, the channel number badges on the Schedule page and the pictures in Updates keep their own colors. The home page's offer panel changes its paper, text and photo to suit. The palettes need the site's default look (the one it opens with) and do nothing if you have switched the site to another skin. It is saved like the other settings.
 
 ### Mode
 
-A drop-down under Palette: **Auto** (the default) follows your system's light or dark setting; **Light** and **Dark** force one. Each palette can have a light and a dark version; a palette with only one version keeps showing it whatever the mode. Teal, Pink, Graphite, Coastal, Stormy Morning, Matinee, Lichen and Driftwood have both versions (Blue (Default) has one), so Mode changes nothing for that one.
+Under Palette: **Auto** (the default) follows your system's light or dark setting; **Light** and **Dark** force one. Each palette can have a light and a dark version; a palette with only one version keeps showing it whatever the mode. Teal, Pink, Graphite, Coastal, Stormy Morning, Matinee, Lichen and Driftwood have both versions (Blue (Default) has one), so Mode changes nothing for that one.
 
 ## Guide
 
@@ -142,8 +142,6 @@ The **Sort** drop-down in the guide toolbar orders the channels by:
 - Favorites first
 
 When the order changes while you watch (for example a channel's viewer count rises), a channel that moves up flashes briefly in yellow.
-
-![The Sort drop-down open](images/guide-sort.png)
 
 ![Sorted by Most watched](images/guide-sort-most-watched.png)
 
@@ -303,7 +301,7 @@ Combo sliders, each moving several Advanced sliders at once, and a button:
 
 #### Advanced tab
 
-A list of groups: **Scanlines**, **Phosphor**, **Mask**, **Screen**, **Signal**, **Tuner**, **Glass**, **Cabinet**, **Lighting**, **Reflection** and **Picture**. Each folds open or shut with its arrow, like the groups in the Delve menu, and Tube remembers which are shut (all but Scanlines, Mask and Screen start shut).
+A list of groups: **Scanlines**, **Phosphor**, **Mask**, **Screen**, **Signal**, **Tuner**, **Glass**, **Cabinet**, **Lighting**, **Reflection** and **Picture**. Each folds open or shut with its arrow, and Tube remembers which are shut (all but Scanlines, Mask and Screen start shut).
 
 The Scanlines, Mask and Screen sliders run from 0% to 100%. These are the controls in the Scanlines, Phosphor, Mask and Screen groups:
 
@@ -370,13 +368,13 @@ The same setting is in the Cable box, under Comments and Reactions.
 
 ### Updates
 
-About once an hour Delve reads the version number of the published script on GitHub. When a newer one exists, the DELVE button (on a phone, the ☰ button) pulses with a gold glow, and the Cable box's quick menu says so. The bottom of the menu shows the installed version and a button. When an update is available it reads **Update Available** (gold) and opens the script so your userscript extension can install it; otherwise it reads **Check for Updates** and checks GitHub right away.
+About once an hour Delve reads the version number of the published script on GitHub. When a newer one exists, the DELVE button (on a phone, the ☰ button) pulses with a gold glow, and the Cable box's quick menu says so. The menu's **About** page shows the installed version and a button. When an update is available it reads **Update Available** (gold) and opens the script so your userscript extension can install it; otherwise it reads **Check for Updates** and checks GitHub right away.
 
-**What's new** (below the update button) opens a popup with the changelog: what changed in each version (older ones grouped by minor version), newest first, sorted under Added, Changed, Removed and Fixed. It is read from `CHANGELOG.md` on GitHub when you open it, so it also lists versions you haven't installed yet. The same file is in the repository.
+**What's new** (beside the update button) opens the changelog in the menu's window: pick a version on the left (newest first, older ones grouped by minor version, the installed one marked **Yours**) to see what changed in it, sorted under Added, Changed, Removed and Fixed. **Back** returns to the menu. It is read from `CHANGELOG.md` on GitHub when you open it, so it also lists versions you haven't installed yet. The same file is in the repository.
 
 ## Your settings
 
-Everything is saved by your userscript extension, in your browser, and kept between visits: view type, video side, skin, palette, mode, which drawer groups are folded, the favorites-only toggle, hidden channels, sort, volume, mute, the audio settings (boost, leveling, its target and Auto-hold, Bumps match tape, night mode, hiss reduction, hum filter, equalizer, Mono and its choice, stereo width, pseudo-stereo, sync), the picture settings, the watermark settings, the Tube settings, the auto spelunk interval and its All channels / Favorites choice, the Cable box's settings and keys, and the feature switches. Your saved tapes, the stack and the Cable box's list of video heights are stored separately. None of it is sent anywhere. Favorites are the site's own list (see [Favorites](#favorites)), so the site keeps them, and **Reset all settings** leaves them alone. The Cable box's settings and keys, its other favorite lists, reminders and saved searches are saved with Delve's settings, so the reset deletes them.
+Everything is saved by your userscript extension, in your browser, and kept between visits: view type, video side, skin, palette, mode, the menu page you used last, the favorites-only toggle, hidden channels, sort, volume, mute, the audio settings (boost, leveling, its target and Auto-hold, Bumps match tape, night mode, hiss reduction, hum filter, equalizer, Mono and its choice, stereo width, pseudo-stereo, sync), the picture settings, the watermark settings, the Tube settings, the auto spelunk interval and its All channels / Favorites choice, the Cable box's settings and keys, and the feature switches. Your saved tapes, the stack and the Cable box's list of video heights are stored separately. None of it is sent anywhere. Favorites are the site's own list (see [Favorites](#favorites)), so the site keeps them, and **Reset all settings** leaves them alone. The Cable box's settings and keys, its other favorite lists, reminders and saved searches are saved with Delve's settings, so the reset deletes them.
 
 ## Troubleshooting
 

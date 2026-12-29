@@ -25,7 +25,7 @@
     if (eff === 'default') root.removeAttribute('data-delve-layout');
     else root.setAttribute('data-delve-layout', eff);
     root.setAttribute('data-delve-side', settings.splitSide);
-    syncDrawer();
+    syncMenu();
   }
 
   // Wide and Split share the base rules. Row height is left to the site.

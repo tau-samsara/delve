@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Update check. About once an hour (shared across tabs) the published @version is read from GitHub. A newer one makes
-  // the DELVE button glow and the drawer's Update button gold; Update opens the script URL, which Tampermonkey installs.
+  // the DELVE button glow and the Delve menu's Update button gold; Update opens the script URL, which Tampermonkey installs.
   // The Cable box shows it in its quick menu. 14-cablebox.js returns before this file runs there, so what the Cable box
   // uses stays inside the hoisted function.
   // ---------------------------------------------------------------------------
@@ -79,6 +79,6 @@
   function syncUpdate() {
     if (updateCheck.isAvailable()) root.setAttribute('data-delve-update', '');
     else root.removeAttribute('data-delve-update');
-    syncDrawer();
+    syncMenu();
   }
 

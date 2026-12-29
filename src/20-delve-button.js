@@ -62,7 +62,7 @@
   function closePageMenu(pageMenu) {
     const key = pageMenu.querySelector(':scope > .page-menu-key');
     if (!key) return;
-    key.focus({ preventScroll: true });   // the drawer gives focus back to it on closing
+    key.focus({ preventScroll: true });   // the Delve menu gives focus back to it on closing
     key.click();
   }
 
@@ -73,6 +73,6 @@
     e.stopPropagation();
     const pageMenu = t.closest('.page-menu');
     if (pageMenu) closePageMenu(pageMenu);
-    if (isOpen()) closeDrawer(); else openDrawer();
+    if (isOpen()) closeMenu(); else openMenu();
   }, true);
 

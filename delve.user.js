@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.50
+// @version      1.0.51
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -79,7 +79,7 @@
     palette: 'site',     // color palette, PALETTES
     skin: 'classic',     // look of the elements, SKINS
     mode: 'auto',        // light or dark variant of the palette, MODES
-    drawerClosed: [],    // drawer groups folded shut, DRAWER_GROUPS keys
+    menuPage: 'layout',  // the Delve menu's page, a MENU_PAGES key
     favOnly: false,      // show only favorite channels
     hiddenChannels: [],  // channel ids hidden from the guide
     showHidden: false,   // the Hidden button: hidden channels are shown, dimmed
@@ -116,7 +116,7 @@
     cableBoxMessageIndicator: true,   // an envelope for a new Cable box message
     cableBoxReadMessage: '',   // the Delve version whose message was read last
     cableBoxChannelSort: 'number',   // the Cable box guide's order, a cableChannelSorts() key
-    // Feature switches in the drawer; all off by default
+    // Feature switches in the Delve menu; all off by default
     programInfo: false,   // click-for-info card and IMDb / Archive links
     favoritesOn: false,   // stars and Favorites button
     hideChannelsOn: false,   // hide button on every channel and the Hidden button
@@ -247,8 +247,24 @@
     maxReactions: 'normal',   // how many reactions float at once, a maxReactionsChoices() key, also in the Cable box
     tapesOn: false,       // tape stack: Check out tape on program cards, a TAPES tab, and a TAPES channel
   };
-  const DRAWER_GROUPS = [['layout', 'Layout'], ['theme', 'Theme'], ['guide', 'Guide'], ['player', 'Player']];
-  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['clock24', '24-hour clock', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['programList', 'Program list', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player'], ['playbackLocked', 'Lock playback controls', 'player']];
+  const MENU_PAGES = [['layout', 'Layout'], ['theme', 'Theme'], ['guide', 'Guide'], ['player', 'Player'], ['about', 'About']];
+  const FEATURES = [   // key, name, menu page, what it does
+    ['programInfo', 'Program information', 'guide', 'IMDb and Internet Archive links on program cards.'],
+    ['favoritesOn', 'Favorites', 'guide', 'Star channels, and show only the starred ones.'],
+    ['hideChannelsOn', 'Hide channels', 'guide', 'Take channels out of the guide and skip them when flipping.'],
+    ['sortOn', 'Sort', 'guide', 'Choose the order of the channels.'],
+    ['clock24', '24-hour clock', 'guide', 'Show 19:00 instead of 7:00 PM.'],
+    ['tapesOn', 'Tape stack', 'guide', 'Check out programs and play them as your own channel.'],
+    ['programList', 'Program list', 'guide', "See every program in a channel's line-up."],
+    ['theater', 'Theater mode', 'player', 'Fill the window with the video, on black.'],
+    ['pictureOn', 'Picture tweaks', 'player', 'Adjust brightness, color, zoom and crop.'],
+    ['audioOn', 'Audio tweaks', 'player', 'Boost and level the volume, and clean up the sound.'],
+    ['watermarkOn', 'Watermark', 'player', "Put the channel's logo in a corner of the picture."],
+    ['crtOn', 'Tube', 'player', 'Make the video look like an old CRT TV.'],
+    ['volumePopup', 'Volume slider', 'player', 'Hover the mute button in the guide for a slider.'],
+    ['autoSpelunkOn', 'Auto spelunk', 'player', 'Jump to a random channel on a timer.'],
+    ['playbackLocked', 'Lock playback controls', 'player', 'Block pause, rewind and fast forward.'],
+  ];
   const AUTO_SPELUNK_INTERVALS = [[0, 'Off'], [15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min']];
   const WATERMARK_SLIDERS = [['watermarkSize', 'Size', { min: 4, max: 20, step: 1 }], ['watermarkOpacity', 'Opacity', { min: 1, max: 50, step: 1 }], ['watermarkAcross', 'In from the side', { min: 0, max: 50, step: 1 }], ['watermarkDown', 'In from the top/bottom', { min: 0, max: 50, step: 1 }]];
   const WATERMARK_CORNERS = [['top-left', '↖', 'Top left'], ['top-right', '↗', 'Top right'], ['bottom-left', '↙', 'Bottom left'], ['bottom-right', '↘', 'Bottom right']];
@@ -351,7 +367,7 @@
         else if (parsed.tealOn === true) out.palette = 'teal';   // 'tealOn' was the first form of the Teal palette
         if (SKINS.some(([key]) => key === parsed.skin)) out.skin = parsed.skin;
         if (MODES.some(([key]) => key === parsed.mode)) out.mode = parsed.mode;
-        if (Array.isArray(parsed.drawerClosed)) out.drawerClosed = DRAWER_GROUPS.map(g => g[0]).filter(key => parsed.drawerClosed.includes(key));
+        if (MENU_PAGES.some(([key]) => key === parsed.menuPage)) out.menuPage = parsed.menuPage;
         if (Array.isArray(parsed.favorites)) {   // Delve's own list, before favorites moved to the site's list
           addSiteFavorites(parsed.favorites.filter(x => typeof x === 'string'));
           resave = true;
@@ -515,7 +531,7 @@
     applySkin();
     applyPlaybackLock();
     applyMaxReactions();
-    syncDrawer();
+    syncMenu();
   }
   // ---------------------------------------------------------------------------
   // Audio: volume boost. The streams come from archive.org without CORS headers, so Web Audio would play silence from them.
@@ -5014,6 +5030,70 @@ html.theme-8s .delve-programs { padding: 8px; box-shadow: var(--8s-ring), 0 0 0 
     const lines = [7.6, 11, 14.4].map(y => `M3.2 ${y}v1.5h5.9v-1.5zM14.9 ${y}h5.9v1.5h-5.9z`).join('');
     return pages + lines;
   }
+  // ---------------------------------------------------------------------------
+  // Disclaimer: the loud NOT AFFILIATED poster on the Delve menu's About page. Its colors and fonts are fixed on purpose:
+  // it ignores the palette. Hoisted functions only.
+  // ---------------------------------------------------------------------------
+  function disclaimerCss() {
+    return `
+@keyframes delve-disclaimer-stripes { to { background-position: 56.57px 0; } }
+@keyframes delve-disclaimer-burst { from { transform: rotate(4deg) scale(.95); } to { transform: rotate(16deg) scale(1.05); } }
+.delve-disclaimer { flex: 1 1 0; min-height: 260px; container-type: size; }
+/* Every size below is in em, and 1em is the poster's scale: a 76 x 40 em sheet grown to the space there is. */
+.delve-disclaimer-frame { display: flex; box-sizing: border-box; height: 100%; padding: 1.4em; font-size: min(1.315cqw, 2.5cqh); background: repeating-linear-gradient(-45deg, #111 0 20px, #ffd400 20px 40px); background-size: 56.57px 56.57px; animation: delve-disclaimer-stripes 2s linear infinite; }
+.delve-disclaimer-sheet { display: flex; flex: 1; flex-direction: column; min-width: 0; overflow: hidden; border: .5em solid #e2001a; background: #ffee60; color: #111; font-family: Arial, Helvetica, sans-serif; line-height: 1.3; letter-spacing: 0; text-align: center; }
+.delve-disclaimer p { margin: 0; }
+.delve-disclaimer-bar { flex: none; background: #e2001a; color: #fff; font-size: 1.6em; font-weight: 700; line-height: 1.6; white-space: nowrap; }
+.delve-disclaimer-main { display: grid; flex: 1; grid-template-columns: 1fr 1fr; align-items: center; gap: 1.5em; min-height: 0; padding: 0 1.5em; }
+.delve-disclaimer-shout { color: #e2001a; font: 7.6em/.98 Impact, "Arial Black", sans-serif; text-shadow: .03em .03em 0 #111; }
+.delve-disclaimer .delve-disclaimer-text { margin-top: .5em; font: 700 1.75em/1.35 "Comic Sans MS", "Comic Sans", cursive; }
+.delve-disclaimer-text em { padding: 0 .25em; background: #111; color: #ffee60; font-style: normal; }
+.delve-disclaimer-text strong { color: #e2001a; font-size: 1.2em; }
+.delve-disclaimer-row { display: flex; align-items: center; gap: 1em; }
+.delve-disclaimer table { flex: 1; border: .2em solid #111; border-collapse: collapse; background: #fff; font-size: 1.3em; text-align: left; }
+.delve-disclaimer :is(th, td) { padding: .22em .5em; border-bottom: .12em solid #111; font-weight: 700; white-space: nowrap; }
+.delve-disclaimer td + td { color: #e2001a; font: 1.15em/1.1 Impact, "Arial Black", sans-serif; }
+.delve-disclaimer-burst { flex: none; width: 12.5em; animation: delve-disclaimer-burst .7s ease-in-out infinite alternate; }
+.delve-disclaimer .delve-disclaimer-aloud { margin-top: .6em; padding: .4em .6em; border: .2em dashed #e2001a; font-size: 1.2em; }
+.delve-disclaimer-aloud b { color: #e2001a; }
+.delve-disclaimer .delve-disclaimer-fine { flex: none; padding: 0 1.5em .5em; font-size: 1em; text-align: justify; }
+@container (max-aspect-ratio: 5/4) {   /* a phone: one column on a 40 x 46 em sheet */
+  .delve-disclaimer-frame { font-size: min(2.5cqw, 2.17cqh); }
+  .delve-disclaimer-bar { font-size: 1.3em; }
+  .delve-disclaimer-main { grid-template-columns: 1fr; align-content: space-evenly; gap: .5em; padding: 0 1em; }
+  .delve-disclaimer-shout { font-size: 6.4em; }
+  .delve-disclaimer .delve-disclaimer-text { font-size: 1.6em; }
+  .delve-disclaimer .delve-disclaimer-aloud { display: none; }
+  .delve-disclaimer-burst { width: 11.5em; }
+  .delve-disclaimer .delve-disclaimer-fine { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .delve-disclaimer-frame, .delve-disclaimer-burst { animation: none; } }
+`;
+  }
+
+  function createDisclaimer() {
+    const disclaimer = el('div', 'delve-disclaimer');
+    disclaimer.innerHTML = `<div class="delve-disclaimer-frame"><div class="delve-disclaimer-sheet">
+      <div class="delve-disclaimer-bar">⚠ ATTENTION ⚠ ACHTUNG ⚠ ATENCIÓN ⚠ HEY, YOU ⚠</div>
+      <div class="delve-disclaimer-main"><div><div class="delve-disclaimer-shout">NOT<br>AFFILIATED.</div>
+      <p class="delve-disclaimer-text">Delve is an <u>UNOFFICIAL</u>, <u>FAN-MADE</u> userscript. It is <em>NOT</em> made, <em>NOT</em> endorsed and <em>NOT</em> supported by <u>Spelunkr</u> <strong>or its team!!!</strong></p></div><div>
+      <div class="delve-disclaimer-row">
+        <table><tbody>
+          <tr><th>Did Spelunkr…</th><th>Answer</th></tr>
+          <tr><td>make it?</td><td>NO</td></tr>
+          <tr><td>endorse it?</td><td>NO</td></tr>
+          <tr><td>support it?</td><td>ALSO NO</td></tr>
+          <tr><td>…what about its team?</td><td>STILL NO</td></tr>
+          <tr><td>maybe just a little?</td><td>PLEASE STOP</td></tr>
+        </tbody></table>
+        <svg class="delve-disclaimer-burst" viewBox="-2 -2 104 104" role="img" aria-label="Now with 0% affiliation!"><polygon points="50.0,0.0 57.1,9.6 67.1,3.0 70.5,14.5 82.1,11.7 81.4,23.6 93.3,25.0 88.5,36.0 99.2,41.3 91.0,50.0 99.2,58.7 88.5,64.0 93.3,75.0 81.4,76.4 82.1,88.3 70.5,85.5 67.1,97.0 57.1,90.4 50.0,100.0 42.9,90.4 32.9,97.0 29.5,85.5 17.9,88.3 18.6,76.4 6.7,75.0 11.5,64.0 0.8,58.7 9.0,50.0 0.8,41.3 11.5,36.0 6.7,25.0 18.6,23.6 17.9,11.7 29.5,14.5 32.9,3.0 42.9,9.6" fill="#e2001a" stroke="#111" stroke-width="1.5"/><g fill="#fff" font-family="Arial, sans-serif" font-size="8.5" font-weight="700" text-anchor="middle"><text x="50" y="33">NOW WITH</text><text x="50" y="60" fill="#ffee60" font-family="Impact, sans-serif" font-size="27" font-weight="400">0%</text><text x="50" y="72">AFFILIATION!</text></g></svg>
+      </div>
+      <p class="delve-disclaimer-aloud"><b>PLEASE READ ALOUD TO EVERYONE IN THE ROOM:</b> “Not affiliated. Delve is an unofficial, fan-made userscript. It is not made, endorsed or supported by Spelunkr or its team.” <b>NOW READ IT AGAIN, BUT LOUDER.</b></p></div></div>
+      <p class="delve-disclaimer-fine">This disclaimer is not affiliated with any other disclaimer. Side effects of reading it may include knowing that Delve is not affiliated. If you find yourself believing that Delve is affiliated, put down the mouse, return to the top of this page and start over. Not affiliated on weekdays. Not affiliated on weekends or holidays. Void where affiliated, which is nowhere. Batteries not included, and not affiliated either. If you can read this, you are too close to the screen, and it is still not affiliated.</p>
+      <div class="delve-disclaimer-bar">STILL NOT AFFILIATED ⚠ CLOSE THE MENU ⚠ STILL WON’T BE</div>
+    </div></div>`;
+    return disclaimer;
+  }
 
   function applyPicture() {
     if (!settings.pictureOn) { root.removeAttribute('data-delve-picture'); return; }
@@ -5074,7 +5154,7 @@ html.theme-8s .delve-programs { padding: 8px; box-shadow: var(--8s-ring), 0 0 0 
     if (eff === 'default') root.removeAttribute('data-delve-layout');
     else root.setAttribute('data-delve-layout', eff);
     root.setAttribute('data-delve-side', settings.splitSide);
-    syncDrawer();
+    syncMenu();
   }
 
   // Wide and Split share the base rules. Row height is left to the site.
@@ -5215,43 +5295,99 @@ html[data-delve-side="right"][data-delve-layout="split"] .app--watch:not(.app--c
 `;
 
   // ---------------------------------------------------------------------------
-  // Drawer. Colors, fonts and borders come from the site's CSS variables.
+  // Delve menu: a window with a list of pages on the left and the open page on the right, over the undimmed site so theme
+  // and layout changes show at once. Colors, fonts and borders come from the site's CSS variables.
   // ---------------------------------------------------------------------------
-  const DRAWER_CSS = `
-.delve-scrim { position: fixed; inset: 0; z-index: 2147483000; background: transparent; display: none; }
-.delve-scrim.open { display: block; }
-.delve-drawer {
-  position: fixed; top: 0; right: 0; bottom: 0; z-index: 2147483001; box-sizing: border-box;
-  width: min(340px, 100vw); display: flex; flex-direction: column;
-  background: var(--bg-deep, #060b1e); color: var(--text, #e8eaf0);
-  border-left: 1px solid var(--border-color, rgb(38, 82, 178));
-  font-family: var(--font-mono, "Courier New", monospace); font-size: 14px; line-height: 1.4;
-  transform: translateX(100%); visibility: hidden; transition: transform .2s ease, visibility 0s linear .2s;
-}
-/* Only the left edge shows the ring: the other three are pushed 5 px past the window (ring 4 px + outline 1 px). */
-html.theme-8s .delve-drawer { top: -5px; right: -5px; bottom: -5px; width: min(345px, calc(100vw + 5px)); padding: 5px 5px 5px 0; background: var(--8s-box); border: 0; box-shadow: var(--8s-ring-thin), 0 0 0 1px #141414; }
-.delve-drawer.open { transform: none; visibility: visible; transition: transform .2s ease; }
+  const MENU_CSS = `
+/* Shared with Delve's other windows and the player popups. */
 .delve-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4, 16px); }
 .delve-title { margin: 0; font-size: 20px; letter-spacing: .08em; color: var(--gold, #ffd740); }
-.delve-scroll { flex: 1 1 auto; overflow-y: auto; padding: 0 var(--space-4, 16px); }
 .delve-group-head { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: var(--space-3, 12px) 0 var(--space-2, 8px); padding: 0 0 4px; background: none; border: 0; border-bottom: 1px solid var(--border-color, rgb(38, 82, 178)); color: var(--gold, #ffd740); font: inherit; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
 .delve-group-head .desc-toggle-arrow { color: #fff; }
 .delve-group-head[aria-expanded="true"] .desc-toggle-arrow { color: var(--8s-yellow, #ffd740); }
 .delve-group-head[aria-expanded="true"] .desc-toggle-arrow svg { transform: rotate(180deg); }
 .delve-group-head:focus-visible { outline: 2px solid var(--cyan, #00ccdd); outline-offset: 2px; }
 .delve-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3, 12px); margin: 0 0 var(--space-2, 8px); }
-.delve-label { flex: 1 1 auto; color: var(--cyan, #00ccdd); letter-spacing: .06em; text-transform: uppercase; font-size: 12px; }
-/* Buttons and the drop-down reuse the site's button classes (bbtn bbtn-outline / bbtn-gold). */
 .delve-close { min-height: 30px; padding: 0 10px; }
 .delve-select { display: block; box-sizing: border-box; height: 36px; min-height: 36px; padding: 0 10px; line-height: normal; text-align: left; color-scheme: dark; }
-.delve-drawer .delve-select { flex: 0 0 200px; width: 200px; }
 .delve-select option { color: #fff; background: var(--bg-deep, #060b1e); }
 .delve-seg { display: flex; gap: var(--space-2, 8px); }
-.delve-drawer .delve-seg { flex: 0 0 200px; }
-/* Left/Right use the site's toggle buttons: grey when off, blue with gold text when on (popup-toggle-btn--on). */
-.delve-seg button, .delve-toggle { flex: 1 1 0; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
-.delve-toggle { display: block; flex: 0 0 96px; width: 96px; }
-.delve-select:focus-visible, .delve-seg button:focus-visible, .delve-toggle:focus-visible, .delve-close:focus-visible { outline: 2px solid var(--cyan, #00ccdd); outline-offset: 2px; }
+/* The site's toggle buttons: grey when off, blue with gold text when on (popup-toggle-btn--on). */
+.delve-seg button { flex: 1 1 0; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
+.delve-select:focus-visible, .delve-seg button:focus-visible, .delve-close:focus-visible { outline: 2px solid var(--cyan, #00ccdd); outline-offset: 2px; }
+
+.delve-scrim { position: fixed; inset: 0; z-index: 2147483000; display: none; }
+.delve-scrim.open { display: block; }
+.delve-menu {
+  --menu-panel: var(--8s-box, var(--bg-panel, #0d1638)); --menu-deep: var(--8s-deep, var(--bg-deep, #060b1e)); --menu-line: var(--border-color, rgb(38, 82, 178)); --menu-gold: var(--gold, #ffd740);
+  position: fixed; inset: 0; z-index: 2147483001; box-sizing: border-box; margin: auto;
+  width: min(1040px, calc(100vw - 32px)); height: min(700px, 90vh); display: none; flex-direction: column;
+  background: var(--menu-panel); color: var(--text, #e8eaf0); border: 1px solid var(--menu-line);
+  font-family: var(--font-mono, "Courier New", monospace); font-size: 15px; line-height: 1.35;
+}
+.delve-menu.open { display: flex; }
+html.theme-8s .delve-menu { padding: 8px; border: 0; box-shadow: var(--8s-ring), 0 0 0 1px #141414; }
+.delve-menu *, .delve-menu *::before { box-sizing: border-box; }
+.delve-menu .delve-head { padding: 10px 12px; background: var(--8s-head, transparent); }
+.delve-menu .delve-title { font-size: 24px; line-height: 1; }
+.delve-menu :focus-visible { outline: 2px solid var(--cyan, #00ccdd); outline-offset: 2px; }
+.delve-menu .bbtn { flex: none; justify-content: center; min-width: 0; height: auto; min-height: 36px; padding: 4px 14px; text-decoration: none; cursor: pointer; }
+.delve-menu-body { display: grid; grid-template-columns: 210px minmax(0, 1fr); flex: 1; min-height: 0; }
+.delve-menu-nav { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; background: var(--menu-deep); }
+.delve-menu-nav > * { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 0; background: none; color: var(--text-mid, #c0c8dc); font: inherit; font-size: 17px; text-align: left; text-decoration: none; cursor: pointer; }
+.delve-menu-nav > :hover { color: var(--text, #e8eaf0); }
+.delve-menu-nav > [aria-selected="true"] { background: var(--menu-panel); box-shadow: inset 4px 0 0 var(--menu-gold); color: var(--menu-gold); }
+.delve-menu-nav > .delve-cablebox-link { margin-top: auto; color: var(--menu-gold); }
+.delve-menu-new { color: var(--menu-gold); }
+.delve-menu-scroll { min-height: 0; padding: 16px 20px; overflow-y: auto; scrollbar-color: var(--menu-line) var(--menu-deep); }
+.delve-menu-section { display: grid; gap: 8px; margin: 0 0 20px; }
+.delve-menu-section h3 { margin: 0; color: var(--menu-gold); font-size: 15px; font-weight: normal; letter-spacing: .06em; text-transform: uppercase; }
+.delve-menu-section p { margin: 0; }
+:root .delve-menu .delve-seg button { min-height: 36px; font: inherit; font-size: 16px; letter-spacing: 0; text-transform: none; }
+.delve-menu-note { color: var(--text-mid, #c0c8dc); font-size: 14px; }
+.delve-menu-page[data-page="about"] { display: flex; flex-direction: column; height: 100%; }
+.delve-menu-about { display: flex; flex-wrap: wrap; column-gap: 32px; }
+.delve-menu-about .delve-menu-section { align-content: start; margin-bottom: 14px; }
+.delve-menu-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* A feature: its name, what it does and a switch. */
+.delve-menu-features { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; margin-bottom: 20px; }
+.delve-menu-feature { display: flex; align-items: flex-start; gap: 14px; padding: 12px; border: 0; background: var(--menu-deep); box-shadow: inset 0 0 0 1px var(--menu-line); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.delve-menu-feature[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--menu-gold); }
+.delve-menu-feature > span:first-child { flex: 1; min-width: 0; }
+.delve-menu-feature-name { display: block; color: var(--cyan, #00ccdd); font-size: 17px; }
+.delve-menu-feature[aria-pressed="true"] .delve-menu-feature-name { color: var(--menu-gold); }
+.delve-menu-switch { flex: none; width: 46px; height: 24px; padding: 3px; background: var(--menu-deep); box-shadow: inset 0 0 0 1px var(--menu-line); }
+.delve-menu-switch::before { content: ''; display: block; width: 18px; height: 18px; background: var(--text-dim, #9aa4c0); transition: transform .12s; }
+[aria-pressed="true"] > .delve-menu-switch { box-shadow: inset 0 0 0 1px var(--menu-gold); }
+[aria-pressed="true"] > .delve-menu-switch::before { background: var(--menu-gold); transform: translateX(22px); }
+/* Choices with a drawing: the view types' plans and the palettes' colors. */
+.delve-menu-cards { display: grid; gap: 8px; }
+.delve-menu-cards[data-choice="layout"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.delve-menu-cards[data-choice="palette"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.delve-menu-card { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 8px 4px; border: 0; background: var(--menu-deep); box-shadow: inset 0 0 0 1px var(--menu-line); color: var(--text-mid, #c0c8dc); font: inherit; font-size: 14px; cursor: pointer; }
+.delve-menu-card:hover { color: var(--text, #e8eaf0); }
+.delve-menu-card[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--menu-gold); color: var(--menu-gold); }
+.delve-menu-plan { display: grid; gap: 2px; width: 56px; height: 36px; }
+.delve-menu-plan i { background: var(--menu-line); }
+.delve-menu-plan i:first-child { background: var(--menu-gold); }
+.delve-menu-plan--default { grid: 12px 1fr / 1fr 1.3fr; padding: 0 7px; }
+.delve-menu-plan--wide { grid: 14px 1fr / 1fr 1.3fr; }
+.delve-menu-plan--split { grid: 1.5fr 1fr / 1fr 1fr; }
+.delve-menu-plan:is(.delve-menu-plan--default, .delve-menu-plan--wide) i:last-child { grid-column: 1 / -1; }
+.delve-menu-plan--split i:last-child { grid-area: 1 / 2 / 3 / 3; }
+.delve-menu-plan--adaptive { place-content: center; }
+.delve-menu-swatch { display: flex; width: calc(100% - 8px); height: 26px; }
+.delve-menu-swatch i { flex: 1; }
+.delve-menu [hidden] { display: none; }
+@media (max-width: 700px) {
+  .delve-menu { width: 100vw; height: 100vh; height: 100dvh; margin: 0; }
+  .delve-menu-body { display: flex; flex-direction: column; }
+  .delve-menu-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: none; padding: 6px; }
+  .delve-menu-nav > * { padding: 9px 8px; font-size: 15px; }
+  .delve-menu-scroll { flex: 1; padding: 12px 8px; }
+  .delve-menu-cards[data-choice="palette"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 .header-nav-delve { cursor: pointer; }
 /* A newer version is published: the DELVE button pulses with a gold glow. */
 @keyframes delve-update-glow {
@@ -5264,16 +5400,6 @@ html[data-delve-update] [data-delve-btn] { border-color: var(--gold, #ffd740); a
   html[data-delve-update] [data-delve-btn] { animation: none; box-shadow: 0 0 8px 2px var(--gold, #ffd740); }
   @media (max-width: 480px) { html[data-delve-update] .page-menu-key { animation: none; box-shadow: 0 0 8px 2px var(--gold, #ffd740); } }
 }
-.delve-cablebox-bar { padding: var(--space-3, 12px) var(--space-4, 16px); }
-.delve-cablebox-link { display: block; box-sizing: border-box; width: 100%; text-align: center; text-decoration: none; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
-.delve-cablebox-link:focus-visible { outline: 2px solid var(--cyan, #00ccdd); outline-offset: 2px; }
-.delve-footer { padding: var(--space-4, 16px); border-top: 1px solid var(--border-color, rgb(38, 82, 178)); }
-.delve-update-status { display: block; margin-bottom: var(--space-3, 12px); font-size: 12px; }
-.delve-update-btn { display: block; box-sizing: border-box; width: 100%; text-align: center; text-decoration: none; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
-.delve-news-btn { display: block; box-sizing: border-box; width: 100%; margin-top: var(--space-3, 12px); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
-.delve-news-btn:focus-visible { outline: 2px solid var(--cyan, #00ccdd); outline-offset: 2px; }
-.delve-reset-btn { display: block; box-sizing: border-box; width: 100%; margin-top: var(--space-3, 12px); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
-.delve-reset-btn:focus-visible, .delve-update-btn:focus-visible { outline: 2px solid var(--cyan, #00ccdd); outline-offset: 2px; }
 /* The site orders header items with flex "order" (clock last), so give the button the highest. */
 html .prevue-header-bar > .header-nav-item.header-nav-delve { order: 99; margin-left: var(--space-2, 8px); }
 `;
@@ -5290,7 +5416,9 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
 `;
 
   const LAYOUT_NAMES = { default: 'Default', wide: 'Wide', split: 'Split', adaptive: 'Adaptive' };
+  const LAYOUT_NOTES = { default: "The site's normal layout.", wide: 'Uses the full window width.', split: 'Video on one half, guide on the other. Needs a wide window.', adaptive: "Picks a view for the window's width." };
   const SIDE_NAMES = { left: 'Left', right: 'Right' };
+  const SKIN_NOTES = { classic: "The site's own look.", minimal: 'Plain type, flat fills and thin frames.' };
 
   const STYLE_ID = 'delve-style';
   function applyStyle() {
@@ -5298,309 +5426,286 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     if (!s) {
       s = document.createElement('style');
       s.id = STYLE_ID;
-      s.textContent = LAYOUT_CSS + DRAWER_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + allPaletteCss() + MINIMAL_CSS;
+      s.textContent = LAYOUT_CSS + MENU_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + disclaimerCss() + allPaletteCss() + MINIMAL_CSS;
       (document.head || root).appendChild(s);
     }
   }
 
-  let drawer = null, scrim = null, lastFocus = null;
+  let menu = null, scrim = null, lastFocus = null, whatsNew = null;
   const RESET_LABEL = 'Reset all settings';
   // The site's expander chevron (as on the program description toggle), wrapped in its arrow button class.
   const GROUP_ARROW = '<span class="desc-toggle-arrow" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M12.53 16.28a.75.75 0 0 1-1.06 0l-7.5-7.5a.75.75 0 0 1 1.06-1.06L12 14.69l6.97-6.97a.75.75 0 1 1 1.06 1.06l-7.5 7.5Z" fill-rule="evenodd" clip-rule="evenodd"/></svg></span>';
 
-  function buildDrawer() {
-    scrim = document.createElement('div');
-    scrim.className = 'delve-scrim';
-    scrim.addEventListener('click', closeDrawer);
+  const swatches = { site: ['#001040', '#21285A', '#2652B2', '#FFFF00'] };
+  // The palette's background, panel, border and highlight colors in the current mode.
+  function paletteSwatch(palette) {
+    const look = paletteLook(palette, settings.mode);
+    if (!swatches[look]) {
+      const css = buildPaletteCss(look);
+      swatches[look] = ['--8s-deep', '--8s-box', '--border-color', '--8s-yellow'].map(name => Array.from(css.matchAll(new RegExp(name + ': ?([^;]+)', 'g'))).pop()[1]);   // the last one wins
+    }
+    return swatches[look];
+  }
 
-    drawer = document.createElement('aside');
-    drawer.className = 'delve-drawer';
-    drawer.setAttribute('role', 'dialog');
-    drawer.setAttribute('aria-label', 'Delve');
+  function menuButton(cls, text, onClick) {
+    const button = el('button', cls, text);
+    button.type = 'button';
+    button.addEventListener('click', onClick);
+    return button;
+  }
 
-    const head = document.createElement('div');
-    head.className = 'delve-head';
-    const title = document.createElement('h2');
-    title.className = 'delve-title';
-    title.textContent = 'DELVE';
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'delve-close bbtn bbtn-outline';
-    close.setAttribute('aria-label', 'Close Delve');
-    close.textContent = '✕';
-    close.addEventListener('click', closeDrawer);
-    head.append(title, close);
+  // One button per choice of a setting; syncMenu lights the chosen one.
+  function choiceButton(setting, value, cls, content) {
+    const button = menuButton(cls, '', () => setSettings({ [setting]: value }));
+    button.dataset.value = value;
+    button.append(...content);
+    return button;
+  }
+  function choiceGroup(setting, cls, title, buttons) {
+    const group = el('div', cls);
+    group.dataset.choice = setting;
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', title);
+    group.append(...buttons);
+    return group;
+  }
+  const segmented = (setting, title, choices) => choiceGroup(setting, 'delve-seg', title, choices.map(([value, name]) => choiceButton(setting, value, 'popup-toggle-btn', [name])));
+  const cards = (setting, title, choices, drawing) => choiceGroup(setting, 'delve-menu-cards', title, choices.map(([value, name]) => choiceButton(setting, value, 'delve-menu-card', [drawing(value), el('span', '', name)])));
 
-    // View type: a drop-down.
-    const viewRow = document.createElement('div');
-    viewRow.className = 'delve-row';
-    const viewLabel = document.createElement('label');
-    viewLabel.className = 'delve-label';
-    viewLabel.htmlFor = 'delve-view';
-    viewLabel.textContent = 'View type';
-    const select = document.createElement('select');
-    select.id = 'delve-view';
-    select.className = 'delve-select bbtn bbtn-outline';
-    LAYOUTS.forEach(v => {
-      const o = document.createElement('option');
-      o.value = v;
-      o.textContent = LAYOUT_NAMES[v];
-      select.append(o);
-    });
-    select.addEventListener('change', () => setSettings({ layout: select.value }));
-    viewRow.append(viewLabel, select);
+  function layoutPlan(layout) {
+    const plan = el('span', 'delve-menu-plan delve-menu-plan--' + layout, layout === 'adaptive' ? 'AUTO' : '');
+    if (layout !== 'adaptive') plan.append(el('i'), el('i'), el('i'));
+    return plan;
+  }
+  function swatch() {
+    const strip = el('span', 'delve-menu-swatch');
+    strip.append(el('i'), el('i'), el('i'), el('i'));
+    return strip;
+  }
 
-    // Video side: left/right buttons.
-    const sideRow = document.createElement('div');
-    sideRow.className = 'delve-row';
-    const sideLabel = document.createElement('span');
-    sideLabel.className = 'delve-label';
-    sideLabel.id = 'delve-side-label';
-    sideLabel.textContent = 'Video side';
-    const seg = document.createElement('div');
-    seg.className = 'delve-seg';
-    seg.setAttribute('role', 'group');
-    seg.setAttribute('aria-labelledby', 'delve-side-label');
-    SIDES.forEach(v => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'popup-toggle-btn';
-      b.dataset.side = v;
-      b.textContent = SIDE_NAMES[v];
-      b.addEventListener('click', () => setSettings({ splitSide: v }));
-      seg.append(b);
-    });
-    sideRow.append(sideLabel, seg);
+  function menuSection(title, ...content) {
+    const section = el('section', 'delve-menu-section');
+    section.append(el('h3', '', title), ...content);
+    return section;
+  }
+  const choiceNote = setting => {
+    const note = el('p', 'delve-menu-note');
+    note.dataset.note = setting;
+    return note;
+  };
 
-    // Palette: drop-down.
-    const paletteRow = document.createElement('div');
-    paletteRow.className = 'delve-row';
-    const paletteLabel = document.createElement('label');
-    paletteLabel.className = 'delve-label';
-    paletteLabel.htmlFor = 'delve-palette';
-    paletteLabel.textContent = 'Palette';
-    const paletteSelect = document.createElement('select');
-    paletteSelect.id = 'delve-palette';
-    paletteSelect.className = 'delve-select bbtn bbtn-outline';
-    PALETTES.forEach(([key, name]) => {
-      const o = document.createElement('option');
-      o.value = key;
-      o.textContent = name;
-      paletteSelect.append(o);
-    });
-    paletteSelect.addEventListener('change', () => setSettings({ palette: paletteSelect.value }));
-    paletteRow.append(paletteLabel, paletteSelect);
+  function ensureFeatures() {
+    ensureGuide();
+    ensureTheater();
+    ensurePicture();
+    ensureAudio();
+    ensureClock24();
+    ensureTapes();
+  }
 
-    // Skin: drop-down.
-    const skinRow = document.createElement('div');
-    skinRow.className = 'delve-row';
-    const skinLabel = document.createElement('label');
-    skinLabel.className = 'delve-label';
-    skinLabel.htmlFor = 'delve-skin';
-    skinLabel.textContent = 'Skin';
-    const skinSelect = document.createElement('select');
-    skinSelect.id = 'delve-skin';
-    skinSelect.className = 'delve-select bbtn bbtn-outline';
-    SKINS.forEach(([key, name]) => {
-      const o = document.createElement('option');
-      o.value = key;
-      o.textContent = name;
-      skinSelect.append(o);
-    });
-    skinSelect.addEventListener('change', () => setSettings({ skin: skinSelect.value }));
-    skinRow.append(skinLabel, skinSelect);
-
-    // Mode: drop-down.
-    const modeRow = document.createElement('div');
-    modeRow.className = 'delve-row';
-    const modeLabel = document.createElement('label');
-    modeLabel.className = 'delve-label';
-    modeLabel.htmlFor = 'delve-mode';
-    modeLabel.textContent = 'Mode';
-    const modeSelect = document.createElement('select');
-    modeSelect.id = 'delve-mode';
-    modeSelect.className = 'delve-select bbtn bbtn-outline';
-    MODES.forEach(([key, name]) => {
-      const o = document.createElement('option');
-      o.value = key;
-      o.textContent = name;
-      modeSelect.append(o);
-    });
-    modeSelect.addEventListener('change', () => setSettings({ mode: modeSelect.value }));
-    modeRow.append(modeLabel, modeSelect);
-
-    // Max reactions: drop-down.
-    const reactionsRow = document.createElement('div');
-    reactionsRow.className = 'delve-row';
-    reactionsRow.dataset.group = 'player';
-    const reactionsLabel = document.createElement('label');
-    reactionsLabel.className = 'delve-label';
-    reactionsLabel.htmlFor = 'delve-max-reactions';
-    reactionsLabel.textContent = 'Max reactions';
-    const reactionsSelect = document.createElement('select');
-    reactionsSelect.id = 'delve-max-reactions';
-    reactionsSelect.className = 'delve-select bbtn bbtn-outline';
-    maxReactionsChoices().forEach(({ key, name }) => {
-      const option = document.createElement('option');
-      option.value = key;
-      option.textContent = name;
-      reactionsSelect.append(option);
-    });
-    reactionsSelect.addEventListener('change', () => setSettings({ maxReactions: reactionsSelect.value }));
-    reactionsRow.append(reactionsLabel, reactionsSelect);
-
-    // Feature switches: one toggle each
-    const featRows = FEATURES.map(([key, name, group]) => {
-      const row = document.createElement('div');
-      row.className = 'delve-row';
-      const label = document.createElement('span');
-      label.className = 'delve-label';
-      label.id = 'delve-feat-' + key;
-      label.textContent = name;
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'popup-toggle-btn delve-toggle';
-      b.dataset.feature = key;
-      b.setAttribute('aria-labelledby', label.id);
-      b.addEventListener('click', () => {
+  function featureCards(group) {
+    const list = el('div', 'delve-menu-features');
+    FEATURES.filter(feature => feature[2] === group).forEach(([key, name, , description]) => {
+      const card = menuButton('delve-menu-feature', '', () => {
         setSettings({ [key]: !settings[key] });
-        ensureGuide();
-        ensureTheater();
-        ensurePicture();
-        ensureAudio();
-        ensureClock24();
-        ensureTapes();
+        ensureFeatures();
       });
-      row.append(label, b);
-      row.dataset.group = group;
-      return row;
+      card.dataset.feature = key;
+      const text = el('span');
+      text.append(el('span', 'delve-menu-feature-name', name), el('span', 'delve-menu-note', description));
+      card.append(text, el('span', 'delve-menu-switch'));
+      list.append(card);
     });
-    viewRow.dataset.group = sideRow.dataset.group = 'layout';
-    skinRow.dataset.group = paletteRow.dataset.group = modeRow.dataset.group = 'theme';
+    return list;
+  }
 
-    const scroll = document.createElement('div');
-    scroll.className = 'delve-scroll';
-    DRAWER_GROUPS.forEach(([key, name]) => {
-      const heading = document.createElement('button');
-      heading.type = 'button';
-      heading.className = 'delve-group-head';
-      heading.dataset.group = key;
-      heading.textContent = name;
-      heading.insertAdjacentHTML('beforeend', GROUP_ARROW);
-      heading.addEventListener('click', () => {
-        const closed = settings.drawerClosed.includes(key);
-        setSettings({ drawerClosed: closed ? settings.drawerClosed.filter(k => k !== key) : settings.drawerClosed.concat(key) });
-      });
-      const body = document.createElement('div');
-      body.className = 'delve-group-body';
-      body.dataset.group = key;
-      body.append(...[viewRow, sideRow, skinRow, paletteRow, modeRow, ...featRows, reactionsRow].filter(row => row.dataset.group === key));
-      scroll.append(heading, body);
-    });
-
-    const footer = document.createElement('div');
-    footer.className = 'delve-footer';
-    const updateStatus = document.createElement('span');
-    updateStatus.className = 'delve-update-status';
-    const updateBtn = document.createElement('a');
-    updateBtn.className = 'delve-update-btn bbtn bbtn-outline';
-    updateBtn.href = updateCheck.scriptUrl;
-    updateBtn.addEventListener('click', e => {
+  function updateButton() {
+    const button = el('a', 'delve-update-btn bbtn bbtn-outline');
+    button.href = updateCheck.scriptUrl;
+    button.addEventListener('click', e => {
       if (updateCheck.isAvailable()) return;   // the link installs
       e.preventDefault();
       updateCheck.check(true);
     });
-    const resetBtn = document.createElement('button');
-    resetBtn.type = 'button';
-    resetBtn.className = 'delve-reset-btn bbtn bbtn-outline';
-    resetBtn.textContent = RESET_LABEL;
+    return button;
+  }
+
+  function githubLink() {
+    const link = el('a', 'delve-github-link bbtn bbtn-outline', 'Delve on GitHub');
+    link.href = 'https://github.com/tau-samsara/delve';
+    link.target = '_blank';
+    link.rel = 'noopener';
+    return link;
+  }
+
+  function resetButton() {
     let resetTimer = 0;
-    resetBtn.addEventListener('click', () => {
+    const button = menuButton('delve-reset-btn bbtn bbtn-outline', RESET_LABEL, () => {
       clearTimeout(resetTimer);
-      if (resetBtn.textContent === RESET_LABEL) {
-        resetBtn.textContent = 'Click again to confirm';
-        resetTimer = setTimeout(() => { resetBtn.textContent = RESET_LABEL; }, 4000);
+      if (button.textContent === RESET_LABEL) {
+        button.textContent = 'Click again to confirm';
+        resetTimer = setTimeout(() => { button.textContent = RESET_LABEL; }, 4000);
         return;
       }
-      resetBtn.textContent = RESET_LABEL;
-      setSettings(JSON.parse(JSON.stringify(DEFAULTS)));
-      ensureGuide();
-      ensureTheater();
-      ensurePicture();
-      ensureAudio();
-      ensureClock24();
-      ensureTapes();
+      button.textContent = RESET_LABEL;
+      setSettings(Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), { menuPage: settings.menuPage }));   // stay on this page
+      ensureFeatures();
     });
-    const newsBtn = document.createElement('button');
-    newsBtn.type = 'button';
-    newsBtn.className = 'delve-news-btn bbtn bbtn-outline';
-    newsBtn.textContent = "What's new";
-    newsBtn.addEventListener('click', openChangelog);
-    footer.append(updateStatus, updateBtn, newsBtn, resetBtn);
-
-    // Cable box: a link, not a switch; it opens in this tab so Back returns here.
-    const cableBoxBar = document.createElement('div');
-    cableBoxBar.className = 'delve-cablebox-bar';
-    const cableBoxLink = document.createElement('a');
-    cableBoxLink.className = 'delve-cablebox-link bbtn bbtn-outline';
-    cableBoxLink.href = '/?cablebox';
-    cableBoxLink.textContent = 'Cable box';
-    cableBoxBar.append(cableBoxLink);
-
-    drawer.append(head, scroll, cableBoxBar, footer);
-    root.append(scrim, drawer);
+    return button;
   }
 
-  function syncDrawer() {
-    if (!drawer) return;
-    drawer.querySelector('#delve-view').value = settings.layout;
-    drawer.querySelector('#delve-palette').value = settings.palette;
-    drawer.querySelector('#delve-skin').value = settings.skin;
-    drawer.querySelector('#delve-mode').value = settings.mode;
-    drawer.querySelector('#delve-max-reactions').value = settings.maxReactions;
-    drawer.querySelectorAll('.delve-group-head').forEach(h => {
-      const open = !settings.drawerClosed.includes(h.dataset.group);
-      h.setAttribute('aria-expanded', String(open));
-      drawer.querySelector('.delve-group-body[data-group="' + h.dataset.group + '"]').hidden = !open;
+  function menuActions(...buttons) {
+    const row = el('div', 'delve-menu-actions');
+    row.append(...buttons);
+    return row;
+  }
+
+  function aboutSections(...sections) {
+    const row = el('div', 'delve-menu-about');
+    row.append(...sections);
+    return row;
+  }
+
+  const MENU_PAGE_CONTENT = {
+    layout: () => [
+      menuSection('View type', cards('layout', 'View type', LAYOUTS.map(layout => [layout, LAYOUT_NAMES[layout]]), layoutPlan), choiceNote('layout')),
+      menuSection('Video side', segmented('splitSide', 'Video side', SIDES.map(side => [side, SIDE_NAMES[side]]))),
+    ],
+    theme: () => [
+      menuSection('Palette', cards('palette', 'Palette', PALETTES, swatch)),
+      menuSection('Mode', segmented('mode', 'Mode', MODES)),
+      menuSection('Skin', segmented('skin', 'Skin', SKINS), choiceNote('skin')),
+    ],
+    guide: () => [featureCards('guide')],
+    player: () => [
+      featureCards('player'),
+      menuSection('Max reactions', segmented('maxReactions', 'Max reactions', maxReactionsChoices().map(({ key, name }) => [key, name]))),
+    ],
+    about: () => [
+      aboutSections(menuSection('Version', el('p', 'delve-update-status'), menuActions(updateButton(), menuButton('delve-news-btn bbtn bbtn-outline', "What's new", openWhatsNew), githubLink())),
+        menuSection('Start over', el('p', 'delve-menu-note', 'Puts every setting back to its default, the Cable box included.'), menuActions(resetButton()))),
+      createDisclaimer(),
+    ],
+  };
+
+  function buildMenu() {
+    scrim = el('div', 'delve-scrim');
+    scrim.addEventListener('click', closeMenu);
+    menu = el('div', 'delve-menu');
+    menu.setAttribute('role', 'dialog');
+    menu.setAttribute('aria-label', 'Delve');
+
+    const head = el('div', 'delve-head'), close = menuButton('delve-close bbtn bbtn-outline', '✕', closeMenu);
+    close.setAttribute('aria-label', 'Close Delve');
+    head.append(el('h2', 'delve-title', 'DELVE'), close);
+
+    const nav = el('nav', 'delve-menu-nav'), scroll = el('div', 'delve-menu-scroll');
+    nav.setAttribute('role', 'tablist');
+    MENU_PAGES.forEach(([key, name]) => {
+      const tab = menuButton('delve-menu-tab', '', () => {
+        setSettings({ menuPage: key });
+        scroll.scrollTop = 0;
+      });
+      tab.dataset.page = key;
+      tab.setAttribute('role', 'tab');
+      tab.append(el('span', '', name), el('span', 'delve-menu-count'));
+      nav.append(tab);
+      const page = el('div', 'delve-menu-page');
+      page.dataset.page = key;
+      page.setAttribute('role', 'tabpanel');
+      page.setAttribute('aria-label', name);
+      page.append(...MENU_PAGE_CONTENT[key]());
+      scroll.append(page);
     });
-    drawer.querySelectorAll('.delve-seg button').forEach(b => {
-      const on = b.dataset.side === settings.splitSide;
-      b.setAttribute('aria-pressed', String(on));
-      b.classList.toggle('popup-toggle-btn--on', on);   // the site's "on" look: blue with gold text
+    // A link, not a switch; it opens in this tab so Back returns here.
+    const cableBoxLink = el('a', 'delve-cablebox-link', 'Cable box');
+    cableBoxLink.href = '/?cablebox';
+    nav.querySelector('[data-page="about"]').before(cableBoxLink);
+
+    const body = el('div', 'delve-menu-body');
+    body.append(nav, scroll);
+    whatsNew = createWhatsNew(() => {
+      showMenuPages();
+      menu.querySelector('.delve-news-btn').focus({ preventScroll: true });
     });
-    drawer.querySelectorAll('.delve-toggle').forEach(b => {
-      const on = !!settings[b.dataset.feature];
-      b.textContent = on ? 'On' : 'Off';
-      b.setAttribute('aria-pressed', String(on));
-      b.classList.toggle('popup-toggle-btn--on', on);
+    menu.append(head, body, whatsNew.view);
+    root.append(scrim, menu);
+  }
+
+  function setMenuView(title, showsPages) {
+    menu.querySelector('.delve-title').textContent = title;
+    menu.querySelector('.delve-menu-body').hidden = !showsPages;   // the first body holds the pages, the second What's new
+    whatsNew.view.hidden = showsPages;
+  }
+  function showMenuPages() { setMenuView('DELVE', true); }
+  function openWhatsNew() {
+    setMenuView("WHAT'S NEW", false);
+    whatsNew.open();
+  }
+
+  function syncPages() {
+    menu.querySelectorAll('.delve-menu-tab').forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.page === settings.menuPage)));
+    menu.querySelectorAll('.delve-menu-page').forEach(page => { page.hidden = page.dataset.page !== settings.menuPage; });
+    ['guide', 'player'].forEach(group => {
+      const features = FEATURES.filter(feature => feature[2] === group);
+      menu.querySelector(`.delve-menu-tab[data-page="${group}"] .delve-menu-count`).textContent = features.filter(([key]) => settings[key]).length + '/' + features.length;
     });
+  }
+
+  function syncChoices() {
+    menu.querySelectorAll('[data-choice]').forEach(group => {
+      for (const button of group.children) {
+        const on = button.dataset.value === settings[group.dataset.choice];
+        button.setAttribute('aria-pressed', String(on));
+        if (button.classList.contains('popup-toggle-btn')) button.classList.toggle('popup-toggle-btn--on', on);
+      }
+    });
+    menu.querySelectorAll('[data-choice="palette"] > button').forEach(button => {
+      paletteSwatch(button.dataset.value).forEach((color, i) => { button.querySelectorAll('i')[i].style.background = color; });
+    });
+    menu.querySelector('[data-note="layout"]').textContent = LAYOUT_NOTES[settings.layout];
+    menu.querySelector('[data-note="skin"]').textContent = SKIN_NOTES[settings.skin];
+    menu.querySelectorAll('.delve-menu-feature').forEach(card => card.setAttribute('aria-pressed', String(!!settings[card.dataset.feature])));
+  }
+
+  function syncUpdateStatus() {
     const { installedVersion } = updateCheck, latest = updateCheck.latestVersion(), available = updateCheck.isAvailable();
-    drawer.querySelector('.delve-update-status').textContent = available
+    menu.querySelector('.delve-update-status').textContent = available
       ? latest + ' available (installed ' + installedVersion + ')'
       : installedVersion + (latest ? ' (up to date)' : '');
-    const updateBtn = drawer.querySelector('.delve-update-btn');
-    updateBtn.textContent = available ? 'Update Available' : 'Check for Updates';
-    updateBtn.classList.toggle('bbtn-gold', available);
-    updateBtn.classList.toggle('bbtn-outline', !available);
+    const button = menu.querySelector('.delve-update-btn');
+    button.textContent = available ? 'Update Available' : 'Check for Updates';
+    button.classList.toggle('bbtn-gold', available);
+    button.classList.toggle('bbtn-outline', !available);
+    const aboutCount = menu.querySelector('.delve-menu-tab[data-page="about"] .delve-menu-count');
+    aboutCount.textContent = available ? 'Update' : '';
+    aboutCount.classList.toggle('delve-menu-new', available);
   }
 
-  function isOpen() { return !!drawer && drawer.classList.contains('open'); }
+  function syncMenu() {
+    if (!menu) return;
+    syncPages();
+    syncChoices();
+    syncUpdateStatus();
+  }
 
-  function openDrawer() {
-    if (!drawer) buildDrawer();
-    syncDrawer();
+  function isOpen() { return !!menu && menu.classList.contains('open'); }
+
+  function openMenu() {
+    if (!menu) buildMenu();
+    showMenuPages();
+    syncMenu();
     lastFocus = document.activeElement;
     scrim.classList.add('open');
-    drawer.classList.add('open');
-    const first = drawer.querySelector('.delve-select');
-    if (first) first.focus({ preventScroll: true });
+    menu.classList.add('open');
+    menu.querySelector('.delve-menu-tab[aria-selected="true"]').focus({ preventScroll: true });
     setExpanded(true);
   }
 
-  function closeDrawer() {
+  function closeMenu() {
     if (!isOpen()) return;
     scrim.classList.remove('open');
-    drawer.classList.remove('open');
+    menu.classList.remove('open');
     setExpanded(false);
     // preventScroll: the DELVE button is at the top; focusing it must not scroll the page up
     if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
@@ -5612,7 +5717,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
 
   // ---------------------------------------------------------------------------
   // Update check. About once an hour (shared across tabs) the published @version is read from GitHub. A newer one makes
-  // the DELVE button glow and the drawer's Update button gold; Update opens the script URL, which Tampermonkey installs.
+  // the DELVE button glow and the Delve menu's Update button gold; Update opens the script URL, which Tampermonkey installs.
   // The Cable box shows it in its quick menu. 14-cablebox.js returns before this file runs there, so what the Cable box
   // uses stays inside the hoisted function.
   // ---------------------------------------------------------------------------
@@ -5691,26 +5796,40 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
   function syncUpdate() {
     if (updateCheck.isAvailable()) root.setAttribute('data-delve-update', '');
     else root.removeAttribute('data-delve-update');
-    syncDrawer();
+    syncMenu();
   }
 
   // ---------------------------------------------------------------------------
-  // What's new. A popup with CHANGELOG.md, fetched from GitHub each time it opens until one fetch succeeds.
+  // What's new. Delve's changelog inside the Delve menu's window: the versions on the left, under a Back button that stays
+  // in view, and the chosen version's changes on the right. CHANGELOG.md is fetched from GitHub until one fetch succeeds.
   // ---------------------------------------------------------------------------
   const CHANGELOG_CSS = `
+/* The program list's window. */
 .delve-changelog-scrim { position: fixed; inset: 0; z-index: 2147483002; display: flex; align-items: flex-start; justify-content: center; padding: 6vh var(--space-4, 16px) 0; box-sizing: border-box; background: rgba(0, 0, 0, .6); }
 .delve-changelog-scrim[hidden] { display: none; }
 .delve-changelog { display: flex; flex-direction: column; width: min(640px, 100%); height: min(84vh, 680px); box-sizing: border-box; padding: var(--space-4, 16px); background: var(--bg-deep, #060b1e); color: var(--text, #e8eaf0); border: 1px solid var(--border-color, rgb(38, 82, 178)); font-family: var(--font-mono, "Courier New", monospace); font-size: 14px; line-height: 1.4; }
 html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shadow: var(--8s-ring-thin), 0 0 0 1px #141414; }
-.delve-changelog-body { flex: 1 1 0; min-height: 0; overflow-y: auto; }
-.delve-changelog-body h3 { margin: var(--space-4, 16px) 0 var(--space-2, 8px); font-size: 14px; letter-spacing: .08em; color: var(--gold, #ffd740); }
-.delve-changelog-body h3:first-child { margin-top: 0; }
-.delve-changelog-body h4 { margin: var(--space-2, 8px) 0 var(--space-1, 4px); font-size: 13px; font-weight: normal; opacity: .75; }
-.delve-changelog-body ul { margin: 0; padding-left: 1.2em; }
-.delve-changelog-body li { margin-bottom: var(--space-1, 4px); }
 .delve-changelog-note { opacity: .75; }
+
+/* Only the version list scrolls, so Back stays in view. */
+.delve-news-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--menu-deep); }
+.delve-news-side > .delve-menu-nav:first-child { flex: none; border-bottom: 1px solid var(--menu-line); }
+.delve-news-back { color: var(--menu-gold); }
+.delve-news-versions { flex: 1; min-height: 0; overflow-y: auto; scrollbar-color: var(--menu-line) var(--menu-deep); }
+.delve-news-versions > * { flex: none; }
+.delve-news-changes h3 { margin: 0; color: var(--menu-gold); font-size: 24px; font-weight: normal; }
+.delve-news-changes h4 { margin: 20px 0 8px; color: var(--cyan, #00ccdd); font-size: 17px; font-weight: normal; }
+.delve-news-changes p { margin: 0; }
+.delve-news-changes ul { margin: 0; padding-left: 1.2em; }
+.delve-news-changes li { margin-bottom: 10px; font-size: 16px; }
+@media (max-width: 700px) {
+  .delve-news-side { flex: none; flex-direction: row; }
+  .delve-news-side > .delve-menu-nav { display: flex; flex-direction: row; }
+  .delve-news-side > .delve-menu-nav:first-child { border-right: 1px solid var(--menu-line); border-bottom: 0; }
+  .delve-news-versions { min-width: 0; overflow: auto hidden; }
+  .delve-news-versions > * { white-space: nowrap; }
+}
 `;
-  let changelogScrim = null, changelogBody = null, changelogLoaded = false, changelogLastFocus = null;
 
   // The Cable box's Messages page uses this too, and 14-cablebox.js returns before this file runs.
   function fetchChangelog() {
@@ -5722,60 +5841,66 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
     }));
   }
 
-  function renderChangelog(markdown) {
-    let list = null;
-    const nodes = [];
-    markdown.split(/\r?\n/).forEach(line => {
-      if (line.startsWith('## ')) { nodes.push(el('h3', '', line.slice(3).replace(/^\[([^\]]*)\]/, '$1'))); list = null; }
-      else if (line.startsWith('### ') && nodes.length) { nodes.push(el('h4', '', line.slice(4))); list = null; }
-      else if (line.startsWith('- ') && nodes.length) {
-        if (!list) { list = el('ul'); nodes.push(list); }
-        list.append(el('li', '', line.slice(2)));
-      }
-    });
-    changelogBody.replaceChildren(...nodes);
-  }
+  function createWhatsNew(goBack) {
+    const view = el('div', 'delve-menu-body delve-news'), side = el('div', 'delve-news-side'), backRow = el('div', 'delve-menu-nav');
+    const versionList = el('nav', 'delve-menu-nav delve-news-versions'), changes = el('div', 'delve-menu-scroll delve-news-changes');
+    const back = menuButton('delve-news-back', '‹ Back', goBack);
+    versionList.setAttribute('role', 'tablist');
+    versionList.setAttribute('aria-label', 'Versions');
+    changes.setAttribute('role', 'tabpanel');
+    changes.setAttribute('aria-label', "What's new");
+    backRow.append(back);
+    side.append(backRow, versionList);
+    view.append(side, changes);
+    view.hidden = true;
+    let loaded = false;
 
-  function buildChangelog() {
-    changelogScrim = el('div', 'delve-changelog-scrim');
-    changelogScrim.hidden = true;
-    changelogScrim.addEventListener('click', e => { if (e.target === changelogScrim) closeChangelog(); });
-    const box = el('div', 'delve-changelog');
-    box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-label', "What's new");
-    const head = el('div', 'delve-head');
-    const close = el('button', 'delve-close bbtn bbtn-outline', '✕');
-    close.type = 'button';
-    close.setAttribute('aria-label', "Close what's new");
-    close.addEventListener('click', closeChangelog);
-    head.append(el('h2', 'delve-title', "WHAT'S NEW"), close);
-    changelogBody = el('div', 'delve-changelog-body');
-    box.append(head, changelogBody);
-    changelogScrim.append(box);
-    root.append(changelogScrim);
-  }
+    function showVersion({ name, date, sections }, tab) {
+      for (const other of versionList.children) other.setAttribute('aria-selected', String(other === tab));
+      changes.replaceChildren(el('h3', '', name), el('p', 'delve-menu-note', date), ...sections.flatMap(section => {
+        const list = el('ul');
+        list.append(...section.changes.map(change => el('li', '', change)));
+        return [el('h4', '', section.name), list];
+      }));
+      changes.scrollTop = 0;
+    }
 
-  function openChangelog() {
-    if (!changelogScrim) buildChangelog();
-    changelogLastFocus = document.activeElement;
-    changelogScrim.hidden = false;
-    changelogScrim.querySelector('.delve-close').focus({ preventScroll: true });
-    if (changelogLoaded) return;
-    changelogBody.replaceChildren(el('p', 'delve-changelog-note', 'Loading…'));
-    fetchChangelog()
-      .then(text => { renderChangelog(text); changelogLoaded = true; })
-      .catch(e => {
-        console.warn('[delve] could not load CHANGELOG.md; what\'s new unavailable', e);
-        changelogBody.replaceChildren(el('p', 'delve-changelog-note', "Couldn't load the changelog. Check your connection and try again."));
-      });
-  }
+    function showVersions(versions) {
+      const { installedVersion } = updateCheck;
+      versionList.replaceChildren(...versions.map(version => {
+        const tab = menuButton('delve-news-version', '', () => showVersion(version, tab));
+        tab.setAttribute('role', 'tab');
+        tab.append(el('span', '', version.name.replace(/^Versions? /, '').replace(' to ', '–')));
+        if (version.name === 'Version ' + installedVersion) tab.append(el('span', 'delve-menu-new', 'Yours'));
+        return tab;
+      }));
+      versionList.firstChild.click();
+    }
 
-  function closeChangelog() {
-    if (!changelogScrim || changelogScrim.hidden) return;
-    changelogScrim.hidden = true;
-    if (changelogLastFocus && changelogLastFocus.focus) { try { changelogLastFocus.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
-  }
+    function load() {
+      changes.replaceChildren(el('p', '', 'Loading…'));
+      fetchChangelog()
+        .then(changelog => {
+          const versions = cableMessagesFrom(changelog);
+          if (!versions.length) throw new Error('no versions');
+          showVersions(versions);
+          loaded = true;
+        })
+        .catch(e => {
+          console.warn('[delve] could not load CHANGELOG.md; what\'s new unavailable', e);
+          changes.replaceChildren(el('p', '', "Couldn't load the changelog. Check your connection and try again."));
+        });
+    }
 
+    return {
+      view,
+      open() {
+        view.hidden = false;
+        back.focus({ preventScroll: true });
+        if (!loaded) load();
+      },
+    };
+  }
   // ---------------------------------------------------------------------------
   // DELVE button. At the right end of the site's top nav on every page; on the landing page it joins the corner links.
   // On phones the header has no room for it, so it goes in the site's Pages menu.
@@ -5840,7 +5965,7 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
   function closePageMenu(pageMenu) {
     const key = pageMenu.querySelector(':scope > .page-menu-key');
     if (!key) return;
-    key.focus({ preventScroll: true });   // the drawer gives focus back to it on closing
+    key.focus({ preventScroll: true });   // the Delve menu gives focus back to it on closing
     key.click();
   }
 
@@ -5851,7 +5976,7 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
     e.stopPropagation();
     const pageMenu = t.closest('.page-menu');
     if (pageMenu) closePageMenu(pageMenu);
-    if (isOpen()) closeDrawer(); else openDrawer();
+    if (isOpen()) closeMenu(); else openMenu();
   }, true);
 
   // ---------------------------------------------------------------------------
@@ -13787,7 +13912,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   }, true);
 
   // ---------------------------------------------------------------------------
-  // Color palettes: Teal, Pink, Dark and Coastal recolor the site's default look (theme-8s). The drawer's Palette drop-down
+  // Color palettes: Teal, Pink, Dark and Coastal recolor the site's default look (theme-8s). The Delve menu's Palette choice
   // sets data-delve-palette on the page root and every palette rule needs it. Each palette's rules are built when the
   // script loads from PALETTE_TEMPLATE (40b) by shifting the site's blues and purples (and, for Pink and Dark, its orange
   // and red) to the palette's hue; `exact` fixes a source color to a chosen result.
@@ -13871,8 +13996,8 @@ html.theme-8s@P {
 }
 `;
   const STORMY_MORNING_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-menu, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview) { color: var(--text); }
+html.theme-8s@P :is(.delve-menu, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P .delve-select option, html.theme-8s@P .delve-group-head .desc-toggle-arrow { color: var(--text); }
@@ -13902,8 +14027,8 @@ html.theme-8s@P {
 }
 `;
   const TEAL_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-menu, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview) { color: var(--text); }
+html.theme-8s@P :is(.delve-menu, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P .delve-select option, html.theme-8s@P .delve-group-head .desc-toggle-arrow { color: var(--text); }
@@ -13933,8 +14058,8 @@ html.theme-8s@P {
 }
 `;
   const PINK_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-menu, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
+html.theme-8s@P :is(.delve-menu, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P body .grid-row.active .grid-program.current .grid-program-title { color: var(--text); }
@@ -13968,8 +14093,8 @@ html.theme-8s@P {
 }
 `;
   const COASTAL_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-menu, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
+html.theme-8s@P :is(.delve-menu, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P body .grid-row.active .grid-program.current .grid-program-title { color: var(--text); }
@@ -14021,8 +14146,8 @@ html.theme-8s@P {
 }
 `;
   const DARK_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-menu, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
+html.theme-8s@P :is(.delve-menu, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P body .grid-row.active .grid-program.current .grid-program-title { color: var(--text); }
@@ -14074,8 +14199,8 @@ html.theme-8s@P {
 }
 `;
   const MATINEE_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-menu, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
+html.theme-8s@P :is(.delve-menu, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P body .grid-row.active .grid-program.current .grid-program-title { color: var(--text); }
@@ -14127,8 +14252,8 @@ html.theme-8s@P {
 }
 `;
   const LICHEN_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-menu, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
+html.theme-8s@P :is(.delve-menu, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P body .grid-row.active .grid-program.current .grid-program-title { color: var(--text); }
@@ -14180,8 +14305,8 @@ html.theme-8s@P {
 }
 `;
   const DRIFTWOOD_LIGHT_RULES = `
-html.theme-8s@P :is(body, .delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
-html.theme-8s@P :is(.delve-drawer, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
+html.theme-8s@P :is(body, .delve-menu, .delve-search-scrim, .delve-changelog-scrim) :is(.hp-stat-label, .hp-tunein-hint, .hp-pitch-line, .hp-directory-link, .hp-about-link, .hp-ad-btn, .grid-channel-rewind, .cv-desc, .keys-more-btn, .gs-title, .gs-guide-key, .tuning-slate-sub, .tuning-dots, .tuning-slate-notice, .prevue-header-logo, .onboarding-body, .onboarding-items li, .comment-popover-text, .popup-bubble-text, .comment-marker-preview, .player-last-btn) { color: var(--text); }
+html.theme-8s@P :is(.delve-menu, .delve-search-scrim, .delve-changelog-scrim) :is(.bbtn-outline, .bbtn-gold, .guide-info-now-title) { color: var(--text); }
 html.theme-8s@P body .about-copy :is(i, strong, b) { color: var(--text); }
 html.theme-8s@P body .sched-steps li b { color: var(--bg-panel); }
 html.theme-8s@P body .grid-row.active .grid-program.current .grid-program-title { color: var(--text); }
@@ -14567,7 +14692,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
 }
 `;
   // ---------------------------------------------------------------------------
-  // Skins: the drawer's Skin drop-down sets data-delve-skin on the page root. Minimalist keeps every element of the site's
+  // Skins: the Delve menu's Skin choice sets data-delve-skin on the page root. Minimalist keeps every element of the site's
   // default look (theme-8s) and restyles it: a plain sans-serif at lighter weight, flat fills, one hairline frame instead of
   // the stepped rings, no text shadows, and the guide's channel logos hidden. It takes its colors from the Palette.
   // The site draws with font, ring and gradient variables, so most of it is a variable block; it must come after the
@@ -14684,13 +14809,13 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   // ---------------------------------------------------------------------------
   // Start
   // ---------------------------------------------------------------------------
-  // The drawer closes on page change. The site navigates without reloading, so watch the address: each change redraws and
+  // The Delve menu closes on page change. The site navigates without reloading, so watch the address: each change redraws and
   // wakes the observer below, and back/forward fire popstate.
   let lastHref = location.href;
   function checkRoute() {
     if (location.href === lastHref) return;
     lastHref = location.href;
-    closeDrawer();
+    closeMenu();
   }
 
   // Split: going to or from the guide view the page switches between a two-column grid and a single column in one step, so

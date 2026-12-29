@@ -16,7 +16,7 @@
     palette: 'site',     // color palette, PALETTES
     skin: 'classic',     // look of the elements, SKINS
     mode: 'auto',        // light or dark variant of the palette, MODES
-    drawerClosed: [],    // drawer groups folded shut, DRAWER_GROUPS keys
+    menuPage: 'layout',  // the Delve menu's page, a MENU_PAGES key
     favOnly: false,      // show only favorite channels
     hiddenChannels: [],  // channel ids hidden from the guide
     showHidden: false,   // the Hidden button: hidden channels are shown, dimmed
@@ -53,7 +53,7 @@
     cableBoxMessageIndicator: true,   // an envelope for a new Cable box message
     cableBoxReadMessage: '',   // the Delve version whose message was read last
     cableBoxChannelSort: 'number',   // the Cable box guide's order, a cableChannelSorts() key
-    // Feature switches in the drawer; all off by default
+    // Feature switches in the Delve menu; all off by default
     programInfo: false,   // click-for-info card and IMDb / Archive links
     favoritesOn: false,   // stars and Favorites button
     hideChannelsOn: false,   // hide button on every channel and the Hidden button
@@ -184,8 +184,24 @@
     maxReactions: 'normal',   // how many reactions float at once, a maxReactionsChoices() key, also in the Cable box
     tapesOn: false,       // tape stack: Check out tape on program cards, a TAPES tab, and a TAPES channel
   };
-  const DRAWER_GROUPS = [['layout', 'Layout'], ['theme', 'Theme'], ['guide', 'Guide'], ['player', 'Player']];
-  const FEATURES = [['programInfo', 'Program information', 'guide'], ['favoritesOn', 'Favorites', 'guide'], ['hideChannelsOn', 'Hide channels', 'guide'],['sortOn', 'Sort', 'guide'], ['clock24', '24-hour clock', 'guide'], ['tapesOn', 'Tape stack', 'guide'], ['programList', 'Program list', 'guide'], ['theater', 'Theater mode', 'player'], ['pictureOn', 'Picture tweaks', 'player'], ['audioOn', 'Audio tweaks', 'player'], ['watermarkOn', 'Watermark', 'player'], ['crtOn', 'Tube', 'player'],['volumePopup', 'Volume slider', 'player'], ['autoSpelunkOn', 'Auto spelunk', 'player'], ['playbackLocked', 'Lock playback controls', 'player']];
+  const MENU_PAGES = [['layout', 'Layout'], ['theme', 'Theme'], ['guide', 'Guide'], ['player', 'Player'], ['about', 'About']];
+  const FEATURES = [   // key, name, menu page, what it does
+    ['programInfo', 'Program information', 'guide', 'IMDb and Internet Archive links on program cards.'],
+    ['favoritesOn', 'Favorites', 'guide', 'Star channels, and show only the starred ones.'],
+    ['hideChannelsOn', 'Hide channels', 'guide', 'Take channels out of the guide and skip them when flipping.'],
+    ['sortOn', 'Sort', 'guide', 'Choose the order of the channels.'],
+    ['clock24', '24-hour clock', 'guide', 'Show 19:00 instead of 7:00 PM.'],
+    ['tapesOn', 'Tape stack', 'guide', 'Check out programs and play them as your own channel.'],
+    ['programList', 'Program list', 'guide', "See every program in a channel's line-up."],
+    ['theater', 'Theater mode', 'player', 'Fill the window with the video, on black.'],
+    ['pictureOn', 'Picture tweaks', 'player', 'Adjust brightness, color, zoom and crop.'],
+    ['audioOn', 'Audio tweaks', 'player', 'Boost and level the volume, and clean up the sound.'],
+    ['watermarkOn', 'Watermark', 'player', "Put the channel's logo in a corner of the picture."],
+    ['crtOn', 'Tube', 'player', 'Make the video look like an old CRT TV.'],
+    ['volumePopup', 'Volume slider', 'player', 'Hover the mute button in the guide for a slider.'],
+    ['autoSpelunkOn', 'Auto spelunk', 'player', 'Jump to a random channel on a timer.'],
+    ['playbackLocked', 'Lock playback controls', 'player', 'Block pause, rewind and fast forward.'],
+  ];
   const AUTO_SPELUNK_INTERVALS = [[0, 'Off'], [15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min']];
   const WATERMARK_SLIDERS = [['watermarkSize', 'Size', { min: 4, max: 20, step: 1 }], ['watermarkOpacity', 'Opacity', { min: 1, max: 50, step: 1 }], ['watermarkAcross', 'In from the side', { min: 0, max: 50, step: 1 }], ['watermarkDown', 'In from the top/bottom', { min: 0, max: 50, step: 1 }]];
   const WATERMARK_CORNERS = [['top-left', '↖', 'Top left'], ['top-right', '↗', 'Top right'], ['bottom-left', '↙', 'Bottom left'], ['bottom-right', '↘', 'Bottom right']];
@@ -288,7 +304,7 @@
         else if (parsed.tealOn === true) out.palette = 'teal';   // 'tealOn' was the first form of the Teal palette
         if (SKINS.some(([key]) => key === parsed.skin)) out.skin = parsed.skin;
         if (MODES.some(([key]) => key === parsed.mode)) out.mode = parsed.mode;
-        if (Array.isArray(parsed.drawerClosed)) out.drawerClosed = DRAWER_GROUPS.map(g => g[0]).filter(key => parsed.drawerClosed.includes(key));
+        if (MENU_PAGES.some(([key]) => key === parsed.menuPage)) out.menuPage = parsed.menuPage;
         if (Array.isArray(parsed.favorites)) {   // Delve's own list, before favorites moved to the site's list
           addSiteFavorites(parsed.favorites.filter(x => typeof x === 'string'));
           resave = true;
@@ -452,5 +468,5 @@
     applySkin();
     applyPlaybackLock();
     applyMaxReactions();
-    syncDrawer();
+    syncMenu();
   }

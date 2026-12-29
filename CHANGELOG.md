@@ -1,8 +1,23 @@
 # Changelog
 
-All notable changes to Delve are documented in this file, newest first. It is also shown in the Delve menu's What's new popup.
+All notable changes to Delve are documented in this file, newest first. It is also shown in the Delve menu, under What's new.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
+
+## [1.0.51] - 2026-12-29
+
+### Added
+
+- Delve menu: the About page has a link to Delve on GitHub and a notice that Delve is not affiliated with Spelunkr.
+- Delve menu: every feature has a short explanation, and Guide and Player show how many of their features are on.
+
+### Changed
+
+- The Delve menu is a window in the middle of the screen, with its pages listed on the left: Layout, Theme, Guide, Player and About. On phones it fills the screen.
+- Delve menu: the page behind it is not dimmed, so theme and layout changes show at once.
+- Delve menu: it opens on the page you used last.
+- Delve menu: view types are shown as small drawings, and palettes with their colors.
+- What's new opens inside the Delve menu's window, with the versions in a list and one version's changes shown at a time.
 
 ## [1.0.50] - 2026-12-29
 

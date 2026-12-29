@@ -1,13 +1,13 @@
   // ---------------------------------------------------------------------------
   // Start
   // ---------------------------------------------------------------------------
-  // The drawer closes on page change. The site navigates without reloading, so watch the address: each change redraws and
+  // The Delve menu closes on page change. The site navigates without reloading, so watch the address: each change redraws and
   // wakes the observer below, and back/forward fire popstate.
   let lastHref = location.href;
   function checkRoute() {
     if (location.href === lastHref) return;
     lastHref = location.href;
-    closeDrawer();
+    closeMenu();
   }
 
   // Split: going to or from the guide view the page switches between a two-column grid and a single column in one step, so
