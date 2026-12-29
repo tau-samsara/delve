@@ -271,7 +271,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
         return;
       }
       button.textContent = RESET_LABEL;
-      setSettings(Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), { menuPage: settings.menuPage }));   // stay on this page
+      setSettings(JSON.parse(JSON.stringify(DEFAULTS)));
       ensureFeatures();
     });
     return button;
@@ -316,6 +316,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     ],
   };
 
+  let menuPage = 'about';   // a MENU_PAGES key
   function buildMenu() {
     scrim = el('div', 'delve-scrim');
     scrim.addEventListener('click', closeMenu);
@@ -330,10 +331,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     const nav = el('nav', 'delve-menu-nav'), scroll = el('div', 'delve-menu-scroll');
     nav.setAttribute('role', 'tablist');
     MENU_PAGES.forEach(([key, name]) => {
-      const tab = menuButton('delve-menu-tab', '', () => {
-        setSettings({ menuPage: key });
-        scroll.scrollTop = 0;
-      });
+      const tab = menuButton('delve-menu-tab', '', () => selectMenuPage(key));
       tab.dataset.page = key;
       tab.setAttribute('role', 'tab');
       tab.append(el('span', '', name), el('span', 'delve-menu-count'));
@@ -371,9 +369,15 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     whatsNew.open();
   }
 
+  function selectMenuPage(key) {
+    menuPage = key;
+    syncMenu();
+    menu.querySelector('.delve-menu-scroll').scrollTop = 0;
+  }
+
   function syncPages() {
-    menu.querySelectorAll('.delve-menu-tab').forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.page === settings.menuPage)));
-    menu.querySelectorAll('.delve-menu-page').forEach(page => { page.hidden = page.dataset.page !== settings.menuPage; });
+    menu.querySelectorAll('.delve-menu-tab').forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.page === menuPage)));
+    menu.querySelectorAll('.delve-menu-page').forEach(page => { page.hidden = page.dataset.page !== menuPage; });
     ['guide', 'player'].forEach(group => {
       const features = FEATURES.filter(feature => feature[2] === group);
       menu.querySelector(`.delve-menu-tab[data-page="${group}"] .delve-menu-count`).textContent = features.filter(([key]) => settings[key]).length + '/' + features.length;
@@ -428,7 +432,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
   function openMenu() {
     if (!menu) buildMenu();
     showMenuPages();
-    syncMenu();
+    selectMenuPage('about');
     lastFocus = document.activeElement;
     lockSiteScroll();
     scrim.classList.add('open');

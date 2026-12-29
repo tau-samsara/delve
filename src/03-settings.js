@@ -17,7 +17,6 @@
     palette: 'site',     // color palette, PALETTES
     skin: 'classic',     // look of the elements, SKINS
     mode: 'auto',        // light or dark variant of the palette, MODES
-    menuPage: 'layout',  // the Delve menu's page, a MENU_PAGES key
     favOnly: false,      // show only favorite channels
     hiddenChannels: [],  // channel ids hidden from the guide
     showHidden: false,   // the Hidden button: hidden channels are shown, dimmed
@@ -316,7 +315,6 @@
         else if (parsed.tealOn === true) out.palette = 'teal';   // 'tealOn' was the first form of the Teal palette
         if (SKINS.some(([key]) => key === parsed.skin)) out.skin = parsed.skin;
         if (MODES.some(([key]) => key === parsed.mode)) out.mode = parsed.mode;
-        if (MENU_PAGES.some(([key]) => key === parsed.menuPage)) out.menuPage = parsed.menuPage;
         if (Array.isArray(parsed.favorites)) {   // Delve's own list, before favorites moved to the site's list
           addSiteFavorites(parsed.favorites.filter(x => typeof x === 'string'));
           resave = true;
