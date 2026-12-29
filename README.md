@@ -112,7 +112,7 @@ Adds IMDb and Internet Archive links to the site's program cards, and makes the 
 
 ### Favorites
 
-Every channel in the guide has a star at the left. Click it to mark or unmark a channel (it won't tune the channel). On a channel's own page a **FAVORITE** button (gold while the channel is starred) sits above the WATCH and GUIDE buttons. Use the **★ Favorites** button in the guide toolbar to show only your favorites.
+Every channel in the guide has a star at the left (on phones, at the right edge of its cell). Click it to mark or unmark a channel (it won't tune the channel). On a channel's own page a **FAVORITE** button (gold while the channel is starred) sits above the WATCH and GUIDE buttons. Use the **★ Favorites** button in the guide toolbar to show only your favorites.
 
 The stars use the site's own favorites list, the one on its Profile page that the site's FAV key flips through: a channel starred in either place is starred in both, and when you are signed in to the site the list follows your account. Delve's star takes the place of the site's small one next to the channel number. Favorites that Delve kept in its own list, before it used the site's, are added to the site's list the first time the new version loads.
 
@@ -174,9 +174,9 @@ Tapes are stored by Delve in your browser, apart from the settings, so **Reset a
 
 ### Program list
 
-A **PROGRAMS** button in the guide, beside WATCH and VIEW CHANNEL, opens a pop-up with every program in the highlighted channel's line-up, from A to Z. The same button is on a channel's own page. Programs that the channel's previous line-up did not have are tagged **NEW**, and **ALL** / **NEW** at the top shows all of them or only those.
+A list button on every channel in the guide, to the right of the channel's name, opens a window as wide as the guide with every program in that channel's line-up, from A to Z. The TAPES channel has no list button. Programs that the channel's previous line-up did not have are tagged **NEW**, and **ALL** / **NEW** at the top shows all of them or only those. Beside them are the number of programs listed and their total run time in hours and minutes.
 
-Click a program for its description, when it is next on (up to 14 days ahead) and its Internet Archive and IMDb links. Close the pop-up with ✕ or a click outside it.
+The list is on the left. The panel on the right shows the selected program: its description, when it is next on (up to 14 days ahead) and its Internet Archive and IMDb links. The first program is selected when the window opens. On phones there is only the list, and a program's details open under it when you tap it. Close the window with ✕ or a click outside it.
 
 ## Player
 

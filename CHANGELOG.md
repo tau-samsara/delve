@@ -4,6 +4,25 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.48] - 2026-12-29
+
+### Added
+
+- Program list: the total run time of the listed programs, in hours and minutes, is shown beside the number of programs.
+
+### Changed
+
+- Program list: every channel in the guide has a list button to the right of its name that opens its programs without tuning to it.
+- Program list: the window is as wide as the guide, with the programs on the left and the selected program's details on the right. On phones a program's details open under it.
+
+### Removed
+
+- Program list: the PROGRAMS buttons in the guide and on channel pages. The list button on each channel in the guide replaces them.
+
+### Fixed
+
+- On phones, the Favorites star and the Hide channels button no longer push the channel's number, icon and name out of place in the guide.
+
 ## [1.0.47] - 2026-12-29
 
 ### Changed

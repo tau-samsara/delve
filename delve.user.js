@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.47
+// @version      1.0.48
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -243,7 +243,7 @@
     autoSpelunkSeconds: 0,   // AUTO_SPELUNK_INTERVALS; 0 is off
     spelunkFavoritesOnly: false,   // in the AUTO popup: SPELUNK and the timer pick only starred channels
     playbackLocked: false,   // pause, rewind, fast forward and scrubbing do nothing, also in the Cable box
-    programList: false,      // PROGRAMS buttons that list a channel's whole line-up
+    programList: false,      // a list button on every channel in the guide
     maxReactions: 'normal',   // how many reactions float at once, a maxReactionsChoices() key, also in the Cable box
     tapesOn: false,       // tape stack: Check out tape on program cards, a TAPES tab, and a TAPES channel
   };
@@ -4633,38 +4633,56 @@ html[data-delve-reactions] .reaction-animator:not(.delve-reactions) { display: n
     };
   }
   // ---------------------------------------------------------------------------
-  // Program list: a PROGRAMS button in the guide and on a channel's own page opens a popup with every program in the channel's
-  // line-up, once each, A to Z. NEW marks the ones the previous line-up did not have, and a program opens to its details.
+  // Program list: a list button in every channel's cell of the guide opens a popup with every program in the channel's
+  // line-up, once each, A to Z. NEW marks the ones the previous line-up did not have. The selected program's details show beside
+  // the list, or under the program where the window is too narrow for two panels.
   // Main site only. Hoisted functions only: 14-cablebox.js returns before this file runs. 62-start.js starts it.
   // ---------------------------------------------------------------------------
   function programListCss() {
     return `
-.delve-programs { height: min(84vh, 760px); }
-.delve-programs .delve-head { padding: 0 0 var(--space-2, 8px); gap: 12px; }
-.delve-programs-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: var(--space-2, 8px); color: var(--gold, #ffd740); }
+.delve-programs { width: min(1392px, 100%); height: min(88vh, 940px); padding: 1px; }
+html.theme-8s .delve-programs { padding: 8px; box-shadow: var(--8s-ring), 0 0 0 1px #141414; }
+.delve-programs .delve-head { gap: 12px; padding: 8px 12px; background: var(--8s-head, transparent); }
+.delve-programs .delve-title { flex: 1 1 auto; min-width: 0; font-size: 26px; line-height: 1.2; }
+.delve-programs-channel { display: flex; align-items: center; gap: 10px; color: var(--gold, #ffd740); font-family: var(--8s-big-f, inherit); font-size: 32px; line-height: 1; }
+.delve-programs-channel:empty { display: none; }
+.delve-programs-icon { width: 32px; height: 32px; }
+.delve-programs-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border-color, #2a3a6a); color: var(--gold, #ffd740); font-size: 16px; }
 .delve-programs-filter { display: flex; gap: 4px; }
-.delve-programs-body { flex: 1 1 0; min-height: 0; overflow-y: auto; }
-.delve-program { border-bottom: 1px solid var(--border-color, #2a3a6a); }
-.delve-program-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; box-sizing: border-box; padding: 7px 8px; border: 0; background: none; color: var(--text, #e8eaf0); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
-.delve-program-row:hover, .delve-program-row[aria-expanded="true"] { background: var(--bg-panel, rgba(255, 255, 255, .08)); }
-.delve-program-meta { flex: none; font-size: 13px; opacity: .75; white-space: nowrap; }
+.delve-programs-panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); flex: 1 1 0; min-height: 0; }
+.delve-programs-body { min-height: 0; overflow-y: auto; padding: 6px; background: var(--8s-deep, transparent); scrollbar-color: var(--border-color, #2a3a6a) var(--8s-deep, transparent); }
+.delve-programs-info { min-height: 0; overflow-y: auto; padding: 16px 20px; }
+.delve-program { margin-bottom: 4px; background: color-mix(in srgb, var(--border-color, #2a3a6a) 40%, transparent); box-shadow: inset 0 0 0 1px var(--border-color, #2a3a6a); }
+.delve-program-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; box-sizing: border-box; padding: 8px 12px; border: 0; background: none; color: var(--text, #e8eaf0); font: inherit; font-size: 18px; text-align: left; cursor: pointer; }
+.delve-program-row:is(:hover, :focus-visible) { outline: 2px solid var(--8s-accent, #0cd); outline-offset: -2px; }
+.delve-program-row--selected { background: var(--8s-orange-btn, rgba(255, 255, 255, .15)); box-shadow: inset 0 0 0 1px var(--gold, #ffd740); }
+.delve-program-meta { flex: none; color: var(--8s-accent, #0cd); font-size: 14px; white-space: nowrap; }
+.delve-program-row--selected .delve-program-meta { color: inherit; }
 .delve-program-new { display: inline-block; margin-left: 8px; padding: 1px 4px; line-height: 1.2; background: var(--gold, #ffd740); color: var(--bg-deep, #060b1e); font-size: 12px; text-shadow: none; }
-.delve-program-details { padding: 4px 8px 12px; font-size: 14px; line-height: 1.5; }
-.delve-program-details p { margin: 0 0 6px; }
+.delve-program-details { font-size: 18px; line-height: 1.5; }
+.delve-program-details p { margin: 0 0 10px; }
+.delve-program-heading { margin: 0; font-size: 26px; line-height: 1.4; color: var(--text, #e8eaf0); }
+.delve-program-details .delve-program-facts { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--border-color, #2a3a6a); color: var(--8s-accent, #0cd); }
 .delve-program-next { color: var(--gold, #ffd740); }
-html.stv-1997 .guide-ctrl-actions .delve-programs-btn::after { content: "Programs"; }
+@media (max-width: 768px) {
+  .delve-programs .delve-title { font-size: 20px; }
+  .delve-programs-panels { grid-template-columns: minmax(0, 1fr); }
+  .delve-programs-info { display: none; }
+  .delve-program-row { font-size: 16px; }
+  .delve-program-details { padding: 10px 12px 12px; font-size: 16px; }
+}
+:root .grid-channel-info > .delve-programs-btn { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; align-self: center; width: 28px; min-width: 0; height: 28px; min-height: 0; margin: 0 0 0 auto; padding: 0; cursor: pointer; }
+@media (max-width: 600px) {
+  :root .tv-grid .grid-row .grid-channel-info > .delve-programs-btn { position: absolute; right: 2px; bottom: 2px; width: 18px; height: 22px; }   /* the site's cell is a small grid here with no free column */
+  :root .tv-grid .grid-row .grid-channel-info > .delve-star ~ .delve-hidebtn ~ .delve-programs-btn { height: 17px; }
+}
+.delve-programs-btn:focus-visible { outline: 2px solid var(--cyan, #00ccdd); outline-offset: 2px; }
 `;
   }
 
   function startProgramList() {
     const AHEAD_MS = cableListingsAheadMs(), DAY_MS = 24 * 3600 * 1000;
-    const channelInAddress = () => decodeURIComponent(location.pathname.split('/')[1] || '');
-    const BUTTON_PLACES = [
-      { after: '.guide-actions > .guide-channel-btn:not(.delve-programs-btn)', looksLike: 'guide-channel-btn', channelId: highlightedChannel },
-      { after: '.guide-ctrl-actions > .guide-ctrl-channel', looksLike: '', channelId: highlightedChannel },   // the guide's buttons on phones
-      { after: '.cv-keys > .cv-guide', looksLike: '', channelId: channelInAddress },
-    ];
-    const PAGES = [['.app--guide .guide-info-channel-name', '.guide-channel-btn'], ['.cv-box', '.cv-guide']];
+    const LIST_ICON = '<svg width="12" height="12" viewBox="0 0 12 12" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M0 1h2v2H0zM4 1h8v2H4zM0 5h2v2H0zM4 5h8v2H4zM0 9h2v2H0zM4 9h8v2H4z"/></svg>';
 
     function ensureProgramButtons() {
       if (!settings.programList) {
@@ -4672,20 +4690,31 @@ html.stv-1997 .guide-ctrl-actions .delve-programs-btn::after { content: "Program
         close();
         return;
       }
-      PAGES.forEach(([page, siteButton]) => {
-        if (document.querySelector(page) && !document.querySelector(siteButton)) warnMissing(siteButton, 'Program list button');
-      });
-      BUTTON_PLACES.forEach(({ after, looksLike, channelId }) => document.querySelectorAll(after).forEach(siteButton => {
-        if (siteButton.parentElement.querySelector('.delve-programs-btn')) return;
-        const button = el('button', 'delve-programs-btn bbtn bbtn-outline ' + looksLike, 'PROGRAMS');
+      guideRows().forEach(row => {
+        if (row.dataset.channel === TAPES_CHANNEL_ID || row.classList.contains('coming-soon')) return;   // no line-up to list
+        const info = row.querySelector('.grid-channel-info');
+        if (!info) { warnMissing('.grid-channel-info', 'Program list'); return; }
+        if (info.querySelector(':scope > .delve-programs-btn')) return;
+        const button = el('button', 'delve-programs-btn bbtn bbtn-outline');
         button.type = 'button';
-        button.addEventListener('click', () => open(channelId()));
-        siteButton.after(button);
-      }));
+        button.title = 'Programs';
+        button.setAttribute('aria-label', 'Programs');
+        button.innerHTML = LIST_ICON;
+        info.append(button);
+      });
     }
+    // Capture phase, before the site: the button must never tune the channel.
+    document.addEventListener('click', event => {
+      const button = event.target && event.target.closest && event.target.closest('.delve-programs-btn');
+      if (!button) return;
+      event.stopPropagation(); event.preventDefault();
+      open(button.closest('.grid-row').dataset.channel);
+    }, true);
 
     let scrim = null, parts = null, lastFocus = null;
-    let programs = [], onlyNew = false, newStatus = 'loading', nextShowings = null, openedFor = 0;   // openedFor: tells a late answer for an earlier channel apart
+    const hasTwoPanels = window.matchMedia('(min-width: 769px)');
+    hasTwoPanels.addEventListener('change', () => { if (scrim && !scrim.hidden && programs.length) render(); });
+    let programs = [], selected = null, onlyNew = false, newStatus = 'loading', nextShowings = null, openedFor = 0;   // openedFor: tells a late answer for an earlier channel apart
     function build() {
       scrim = el('div', 'delve-changelog-scrim');
       scrim.hidden = true;
@@ -4698,11 +4727,16 @@ html.stv-1997 .guide-ctrl-actions .delve-programs-btn::after { content: "Program
       closeButton.setAttribute('aria-label', 'Close program list');
       closeButton.addEventListener('click', close);
       const bar = el('div', 'delve-programs-bar'), filter = el('span', 'delve-programs-filter');
-      parts = { title: el('h2', 'delve-title'), count: el('span'), filters: [['ALL', false], ['NEW', true]].map(makeFilter), body: el('div', 'delve-programs-body') };
-      head.append(parts.title, closeButton);
+      const panels = el('div', 'delve-programs-panels');
+      parts = {
+        channel: el('span', 'delve-programs-channel'), title: el('h2', 'delve-title'), count: el('span'), filters: [['ALL', false], ['NEW', true]].map(makeFilter),
+        body: el('div', 'delve-programs-body'), info: el('div', 'delve-programs-info'),
+      };
+      head.append(parts.channel, parts.title, closeButton);
+      panels.append(parts.body, parts.info);
       filter.append(...parts.filters.map(({ button }) => button));
       bar.append(parts.count, filter);
-      box.append(head, bar, parts.body);
+      box.append(head, bar, panels);
       scrim.append(box);
       root.append(scrim);
     }
@@ -4713,6 +4747,11 @@ html.stv-1997 .guide-ctrl-actions .delve-programs-btn::after { content: "Program
       return { button, showsNew };
     }
 
+    // Hours and minutes, with the hours running past 24: "101:07".
+    function totalRunTime(listed) {
+      const minutes = Math.round(listed.reduce((seconds, { item }) => seconds + (Number(item.duration) || 0), 0) / 60);
+      return Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0');
+    }
     const note = text => el('p', 'delve-changelog-note', text);
     function render() {
       parts.filters.forEach(({ button, showsNew }) => {
@@ -4722,32 +4761,41 @@ html.stv-1997 .guide-ctrl-actions .delve-programs-btn::after { content: "Program
       const shown = onlyNew ? programs.filter(({ isNew }) => isNew) : programs;
       if (onlyNew && newStatus !== 'known') {
         parts.count.textContent = '';
+        parts.info.replaceChildren();
         parts.body.replaceChildren(note(newStatus === 'loading' ? 'Loading…' : "Couldn't check what is new. Try again later."));
         return;
       }
-      parts.count.textContent = shown.length + (onlyNew ? ' new' : '') + (shown.length === 1 ? ' program' : ' programs');
+      parts.count.textContent = shown.length + (onlyNew ? ' new' : '') + (shown.length === 1 ? ' program' : ' programs') + (shown.length ? ' • ' + totalRunTime(shown) : '');
       parts.body.replaceChildren(...(shown.length ? shown.map(makeRow) : [note('No new programs since the last line-up.')]));
+      if (!shown.includes(selected)) selected = null;
+      select(selected || (hasTwoPanels.matches ? shown[0] : null));
     }
+    const programFacts = item => [item.year, fmtDur(item.duration)].filter(Boolean).join(' · ');
     function makeRow(program) {
-      const { item, isNew } = program;
-      const row = el('div', 'delve-program'), button = el('button', 'delve-program-row'), title = el('span', 'delve-program-title', item.title);
+      const row = el('div', 'delve-program'), button = el('button', 'delve-program-row'), title = el('span', 'delve-program-title', program.item.title);
       button.type = 'button';
-      button.setAttribute('aria-expanded', 'false');
-      if (isNew) title.append(el('span', 'delve-program-new', 'NEW'));
-      button.append(title, el('span', 'delve-program-meta', [item.year, fmtDur(item.duration)].filter(Boolean).join(' · ')));
-      button.addEventListener('click', () => {
-        const wasOpen = button.getAttribute('aria-expanded') === 'true';
-        closeDetails();
-        if (wasOpen) return;
-        button.setAttribute('aria-expanded', 'true');
-        row.append(makeDetails(program));
-      });
+      if (program.isNew) title.append(el('span', 'delve-program-new', 'NEW'));
+      button.append(title, el('span', 'delve-program-meta', programFacts(program.item)));
+      button.addEventListener('click', () => select(program === selected && !hasTwoPanels.matches ? null : program));
       row.append(button);
+      program.row = row;
       return row;
     }
-    function closeDetails() {
+    function select(program) {
+      selected = program || null;
       parts.body.querySelectorAll('.delve-program-details').forEach(details => details.remove());
-      parts.body.querySelectorAll('[aria-expanded="true"]').forEach(button => button.setAttribute('aria-expanded', 'false'));
+      parts.body.querySelectorAll('.delve-program-row').forEach(button => {
+        const isSelected = !!selected && button.parentElement === selected.row;
+        button.classList.toggle('delve-program-row--selected', isSelected);
+        button.setAttribute(hasTwoPanels.matches ? 'aria-pressed' : 'aria-expanded', String(isSelected));
+      });
+      parts.info.replaceChildren();
+      if (!selected) return;
+      const details = makeDetails(selected);
+      if (!hasTwoPanels.matches) { selected.row.append(details); return; }
+      details.prepend(el('h3', 'delve-program-heading', selected.item.title), el('p', 'delve-program-facts', programFacts(selected.item)));
+      parts.info.append(details);
+      parts.info.scrollTop = 0;
     }
     function makeDetails(program) {
       const details = el('div', 'delve-program-details'), links = makeLinks(program.detail, program.item, 'delve-program-links');
@@ -4809,8 +4857,9 @@ html.stv-1997 .guide-ctrl-actions .delve-programs-btn::after { content: "Program
     async function open(channelId) {
       if (!scrim) build();
       const opening = ++openedFor, isCurrent = () => opening === openedFor;
-      programs = []; onlyNew = false; newStatus = 'loading'; nextShowings = null;
+      programs = []; selected = null; onlyNew = false; newStatus = 'loading'; nextShowings = null;
       render();
+      parts.channel.replaceChildren();
       parts.title.textContent = 'PROGRAMS';
       parts.count.textContent = '';
       parts.body.replaceChildren(note('Loading…'));
@@ -4822,6 +4871,8 @@ html.stv-1997 .guide-ctrl-actions .delve-programs-btn::after { content: "Program
         const version = cableCurrentVersion(channel), found = await readPrograms(version);
         if (!isCurrent()) return;
         programs = found;
+        const icon = cableChannelIcon(channel, 'delve-programs-icon');
+        parts.channel.replaceChildren(...(Number.isInteger(channel.dial) ? [cableChannelNumber(channel)] : []), ...(icon ? [icon] : []));
         parts.title.textContent = channel.name + ' PROGRAMS';
         render();
         markNew(channel, version, isCurrent);
@@ -4837,11 +4888,9 @@ html.stv-1997 .guide-ctrl-actions .delve-programs-btn::after { content: "Program
       newStatus = found ? 'known' : 'unknown';
       const newKeys = new Set((found || []).map(cableProgramKey));
       programs.forEach(program => { program.isNew = newKeys.has(program.key); });
-      const openTitle = parts.body.querySelector('[aria-expanded="true"]');
-      const openIndex = openTitle ? [...parts.body.children].indexOf(openTitle.parentElement) : -1, scrolled = parts.body.scrollTop;
       if (!onlyNew && !newKeys.size) return;
+      const scrolled = parts.body.scrollTop;
       render();
-      if (openIndex !== -1 && !onlyNew) parts.body.children[openIndex].querySelector('button').click();
       parts.body.scrollTop = scrolled;
     }
     async function addShowings(channel, isCurrent) {
@@ -4849,7 +4898,7 @@ html.stv-1997 .guide-ctrl-actions .delve-programs-btn::after { content: "Program
         const showings = await readShowings(channel);
         if (!isCurrent()) return;
         nextShowings = showings;
-        parts.body.querySelectorAll('.delve-program-next').forEach(fillNext);
+        scrim.querySelectorAll('.delve-program-next').forEach(fillNext);
       } catch (err) { console.warn('[delve] spelunkr.tv scheduling functions not available; Program list next showings unavailable', err); }
     }
     function close() {
@@ -5909,7 +5958,7 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
   document.addEventListener('click', e => {
     if (resendingClick) return;
     const t = e.target;
-    if (!t || !t.closest || t.closest('.delve-star, .delve-hidebtn')) return;
+    if (!t || !t.closest || t.closest('.delve-star, .delve-hidebtn, .delve-programs-btn')) return;
     if (t.closest('.grid-row[data-delve-dim]')) { e.stopPropagation(); e.preventDefault(); return; }
     const playingCell = settings.programInfo && t.closest(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid-body .grid-program.current');
     if (playingCell) { e.stopPropagation(); e.preventDefault(); openSiteCardForPlaying(playingCell, e); }
@@ -5984,6 +6033,14 @@ html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
 .delve-chan-actions button { flex: 1 1 0; }
 .delve-chan-actions [hidden] { display: none; }
 .delve-star, .delve-hidebtn { flex: 0 0 auto; align-self: center; width: 16px; height: 28px; margin: 0 0 0 -2px; padding: 0; border: 0; background: transparent; cursor: pointer; font-size: 16px; line-height: 28px; color: inherit; opacity: .35; }
+/* The site's cell is a small grid here with no free column: the icons stack at its right edge, above the program list's button. */
+@media (max-width: 600px) {
+  :root .tv-grid .grid-row .grid-channel-info > :is(.delve-star, .delve-hidebtn) { position: absolute; top: 1px; right: 2px; width: 22px; height: 26px; margin: 0; line-height: 26px; }
+  :root .tv-grid .grid-row .grid-channel-info > .delve-star ~ .delve-hidebtn { top: 27px; }
+  :root .tv-grid .grid-row .grid-channel-info > .delve-star:has(~ .delve-hidebtn):has(~ .delve-programs-btn) { height: 17px; line-height: 17px; }
+  :root .tv-grid .grid-row .grid-channel-info > .delve-star ~ .delve-hidebtn:has(~ .delve-programs-btn) { top: 18px; height: 16px; line-height: 16px; }
+  .grid-channel-info:has(> :is(.delve-star, .delve-hidebtn, .delve-programs-btn)) .grid-channel-name { padding-right: 14px; }
+}
 .delve-star:hover, .delve-hidebtn:hover { opacity: 1; }
 html[data-delve-favorites] .grid-channel-fav { display: none; }
 .delve-star.on { opacity: 1; color: var(--8s-yellow, #ffd740); }

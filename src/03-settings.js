@@ -180,7 +180,7 @@
     autoSpelunkSeconds: 0,   // AUTO_SPELUNK_INTERVALS; 0 is off
     spelunkFavoritesOnly: false,   // in the AUTO popup: SPELUNK and the timer pick only starred channels
     playbackLocked: false,   // pause, rewind, fast forward and scrubbing do nothing, also in the Cable box
-    programList: false,      // PROGRAMS buttons that list a channel's whole line-up
+    programList: false,      // a list button on every channel in the guide
     maxReactions: 'normal',   // how many reactions float at once, a maxReactionsChoices() key, also in the Cable box
     tapesOn: false,       // tape stack: Check out tape on program cards, a TAPES tab, and a TAPES channel
   };

@@ -207,7 +207,7 @@
   document.addEventListener('click', e => {
     if (resendingClick) return;
     const t = e.target;
-    if (!t || !t.closest || t.closest('.delve-star, .delve-hidebtn')) return;
+    if (!t || !t.closest || t.closest('.delve-star, .delve-hidebtn, .delve-programs-btn')) return;
     if (t.closest('.grid-row[data-delve-dim]')) { e.stopPropagation(); e.preventDefault(); return; }
     const playingCell = settings.programInfo && t.closest(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid-body .grid-program.current');
     if (playingCell) { e.stopPropagation(); e.preventDefault(); openSiteCardForPlaying(playingCell, e); }

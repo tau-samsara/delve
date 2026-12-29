@@ -22,6 +22,14 @@ html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .
 .delve-chan-actions button { flex: 1 1 0; }
 .delve-chan-actions [hidden] { display: none; }
 .delve-star, .delve-hidebtn { flex: 0 0 auto; align-self: center; width: 16px; height: 28px; margin: 0 0 0 -2px; padding: 0; border: 0; background: transparent; cursor: pointer; font-size: 16px; line-height: 28px; color: inherit; opacity: .35; }
+/* The site's cell is a small grid here with no free column: the icons stack at its right edge, above the program list's button. */
+@media (max-width: 600px) {
+  :root .tv-grid .grid-row .grid-channel-info > :is(.delve-star, .delve-hidebtn) { position: absolute; top: 1px; right: 2px; width: 22px; height: 26px; margin: 0; line-height: 26px; }
+  :root .tv-grid .grid-row .grid-channel-info > .delve-star ~ .delve-hidebtn { top: 27px; }
+  :root .tv-grid .grid-row .grid-channel-info > .delve-star:has(~ .delve-hidebtn):has(~ .delve-programs-btn) { height: 17px; line-height: 17px; }
+  :root .tv-grid .grid-row .grid-channel-info > .delve-star ~ .delve-hidebtn:has(~ .delve-programs-btn) { top: 18px; height: 16px; line-height: 16px; }
+  .grid-channel-info:has(> :is(.delve-star, .delve-hidebtn, .delve-programs-btn)) .grid-channel-name { padding-right: 14px; }
+}
 .delve-star:hover, .delve-hidebtn:hover { opacity: 1; }
 html[data-delve-favorites] .grid-channel-fav { display: none; }
 .delve-star.on { opacity: 1; color: var(--8s-yellow, #ffd740); }
