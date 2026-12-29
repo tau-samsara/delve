@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.42
+// @version      1.0.43
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -2059,11 +2059,11 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
     });
     const audioSetup = startCableAudioSetup({ keepSetting, onChange: () => mainMenu.render(), openAdvanced: () => mainMenu.openSubpage('advancedAudio') });
     const subtitles = startCableSubtitles({ showStatus: audioSetup.showStatus });
-    const parentalControl = startCableParentalControl({
+    const contentControl = startCableContentControl({
       schedule, seriesTitles, currentChannel: () => (dialOrder || []).find(channel => channel.id === currentChannelId()),
       onChange: () => mainMenu.render(),
     });
-    const pictureNotices = startCablePictureNotices({ hiddenChannelIds, currentChannelId, nextProgramText: parentalControl.whenBack });
+    const pictureNotices = startCablePictureNotices({ hiddenChannelIds, currentChannelId, nextProgramText: contentControl.whenBack });
     const screenSaver = startCableScreenSaver({
       keptKey, keepSetting,
       canCover: () => !isOverPicture() && !quickMenu.isOpen() && !reminders.isNotice() && !sleepTimer.isAsleep(),
@@ -2079,7 +2079,7 @@ html.delve-cablebox.delve-cablebox-idle, html.delve-cablebox.delve-cablebox-idle
       changeClock24: on => { showClock24(on); keepSetting('clock24', on); },
       sleepTimer,
       guideSettings: [bannerPosition.setting, screenTimes.bannerSetting, channelEntry.setting, screenTimes.miniGuideSetting, ...reminders.settings, ...guideSetup.settings],
-      commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, mouseSettings: [mouseInputSetting, gamepad.setting, hideMouseSetting], startupSettings: startupChannel.settings, resetSettings: factoryReset.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings, parentalSettings: parentalControl.settings,
+      commentSettings: commentsAndReactions.settings, subtitleSettings: subtitles.settings, mouseSettings: [mouseInputSetting, gamepad.setting, hideMouseSetting], startupSettings: startupChannel.settings, resetSettings: factoryReset.settings, audioSettings: audioSetup.settings, advancedAudioSettings: audioSetup.advancedSettings, contentSettings: contentControl.settings,
       screenSaverSettings: screenSaver.settings,
       openTitleSearch: () => titleSearch.open(), openActorSearch: () => actorSearch.open(), openKeywordSearch: () => keywordSearch.open(), openMovies: () => movies.open(), openSavedSearches: () => savedSearchPage.open(), openMessages: () => messages.open(), openWhatsNew: () => whatsNew.open(), openGuide: (goBack, favoritesOnly) => switchTo(guide, { goBack, favoritesOnly }), favorites, openChannelList: () => channelList.open(),
       openFavoriteListsSetup: () => favoriteListsSetup.open(), openKeybindings: () => keybindings.open(),
@@ -3146,7 +3146,7 @@ html.delve-cablebox-new-message ${CLOCK}::before { background: #000; translate: 
       createSide, resultsFor: text => text, load, find,
     });
   }
-  // The channel's programs of the next 14 days, without those Parental Control locks.
+  // The channel's programs of the next 14 days, without those Content Control locks.
   function cableUnlockedPrograms(schedule, channel) {
     const now = Date.now();
     return schedule.programs(channel.id, now, now + cableListingsAheadMs()).filter(({ title }) => title !== cableLockedTitle());
@@ -3919,7 +3919,7 @@ html.delve-cablebox.delve-cablebox-unauthorized :is(.stage-video-wrap, .stage-pi
     function currentNotice() {
       const waitedLong = hasWaitedLong();
       if (isHiddenChannel()) return ['NOT AUTHORIZED', 'You are not authorized to view this content.'];
-      if (cableShowsLockedProgram()) return ['LOCKED', 'This program is rated TV-MA.', nextProgramText()];
+      if (cableShowsLockedProgram()) return ['HIDDEN', 'This program is rated TV-MA.', nextProgramText()];
       if (inPicture('.difficulties-slate')) return ['PROGRAM UNAVAILABLE', 'The Internet Archive server for this program is offline.', nextProgramText()];
       if (inPicture('.unavailable-slate')) return ['PROGRAM UNAVAILABLE', 'This program can\'t be played right now.', nextProgramText()];
       if (!waitedLong) return null;
@@ -10781,7 +10781,7 @@ ${cableButtonStripCss()}`;
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ keyLines, palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, resetSettings, audioSettings, advancedAudioSettings, parentalSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openWhatsNew, openKeybindings, openTitleSearch, openActorSearch, openKeywordSearch, openMovies, openSavedSearches, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, resetSettings, audioSettings, advancedAudioSettings, contentSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openWhatsNew, openKeybindings, openTitleSearch, openActorSearch, openKeywordSearch, openMovies, openSavedSearches, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
@@ -10865,7 +10865,7 @@ ${cableButtonStripCss()}`;
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
         { name: 'Favorites', about: 'Browse your favorite channels.', icon: cableHeartPath(), press: openFavoriteLists },
         { name: 'What\'s New?', about: 'View the programs new to each channel.', icon: cableWhatsNewPath(), press: () => openWhatsNew() },
-        { name: 'Parental Control', about: 'Choose which programs are locked.', icon: cableLockPath(), press: () => openSubpage('parental') },
+        { name: 'Content Control', about: 'Choose which programs to hide.', icon: cableLockPath(), press: () => openSubpage('content') },
       ] },
       favoriteLists: { heading: 'Favorite Lists', icon: cableFavoriteListingsPath(),
         get buttons() {
@@ -10877,7 +10877,7 @@ ${cableButtonStripCss()}`;
         { name: 'Cable Box Setup', about: 'Configure the general settings for your cable box.', press: () => openSubpage('cableBox') },
         { name: 'Screen Saver Setup', about: 'Configure the settings for your screen saver.', press: () => openSubpage('screenSaver') },
         { name: 'Audio Setup', about: 'Adjust the sound of your programs.', press: () => openSubpage('audio') },
-        { name: 'Parental Control Setup', about: 'Choose which programs are locked.', press: () => openSubpage('parental') },
+        { name: 'Content Control Setup', about: 'Choose which programs to hide.', press: () => openSubpage('content') },
         { name: 'Guide Colors Setup', about: 'Choose the colors for your program guide.',
           press: () => openSubpage('colors', palettes.findIndex(palette => palette.key === keptPalette())) },
         { name: 'Comments and Reactions', about: 'Choose what viewers add to the picture.', press: () => openSubpage('comments') },
@@ -10911,7 +10911,7 @@ ${cableButtonStripCss()}`;
       comments: { heading: 'Comments and Reactions', icon: WRENCH, buttons: commentSettings },
       audio: { heading: 'Audio Setup', icon: WRENCH, buttons: audioSettings },
       advancedAudio: { heading: 'Advanced Audio', icon: WRENCH, buttons: advancedAudioSettings },
-      parental: { heading: 'Parental Control', icon: cableLockPath(), buttons: parentalSettings },
+      content: { heading: 'Content Control', icon: cableLockPath(), buttons: contentSettings },
       colors: { heading: 'Guide Colors Setup',
         highlight: button => previewPalette(button.key), leave: () => previewPalette(keptPalette()),
         buttons: palettes.map(({ key, name }) => ({ key, name, about: `Change your guide's color palette to ${name}.`, press: () => keepPalette(key) })) },
@@ -15536,7 +15536,7 @@ ${cableListRowCss()}
   }
   // ---------------------------------------------------------------------------
   // Cable box program icons: NEW (not in the channel's previous line-up, 148), CC (the site has subtitles), the picture's definition,
-  // a tape (recorded off real TV, the site's REWIND), TV-MA, then a heart (favorite channel), a bell (reminder) and a lock (Parental Control).
+  // a tape (recorded off real TV, the site's REWIND), TV-MA, then a heart (favorite channel), a bell (reminder) and a lock (Content Control).
   // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function createCableProgramMarks(getJSON, dataBase, subtitlesPath, newPrograms) {
@@ -18343,8 +18343,8 @@ ${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(
     };
   }
   // ---------------------------------------------------------------------------
-  // Cable box Parental Control (Setup): locks TV-MA programs with the site's own Hide TV-MA Tapes setting. A locked program is
-  // called "TV-MA Programming" on every screen, and a LOCKED notice (1490) shows over the picture in place of the site's card.
+  // Cable box Content Control (Setup): locks TV-MA programs with the site's own Hide TV-MA Tapes setting. A locked program is
+  // called "TV-MA Programming" on every screen, and a HIDDEN notice (1490) shows over the picture in place of the site's card.
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableLocksMature() {
@@ -18369,7 +18369,7 @@ ${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(
     svg.setAttribute('class', className);
     svg.setAttribute('viewBox', '4 2 16 19');
     svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'Locked');
+    svg.setAttribute('aria-label', 'Hidden');
     const path = document.createElementNS(SVG, 'path');
     path.setAttribute('d', cableLockPath());
     path.setAttribute('fill', 'currentColor');
@@ -18377,7 +18377,7 @@ ${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(
     return svg;
   }
 
-  function startCableParentalControl({ schedule, seriesTitles, currentChannel, onChange }) {
+  function startCableContentControl({ schedule, seriesTitles, currentChannel, onChange }) {
     const SITE_CHANGE_EVENT = 'spelunkr:this-tv', STORAGE_KEY = 'spelunkr-hide-tvma';
     const AHEAD_MS = 24 * 3600e3;
 
@@ -18408,7 +18408,7 @@ ${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(
     return {
       whenBack,
       settings: [
-        { name: 'TV-MA Programs', about: 'Lock programs rated TV-MA and hide their titles.', choices: ['Unlocked', 'Locked'],
+        { name: 'TV-MA Programs', about: 'Hide programs rated TV-MA and hide their titles.', choices: ['Unhide', 'Hide'],
           get chosen() { return cableLocksMature() ? 1 : 0; }, change: index => changeLock(index === 1) },
       ],
     };

@@ -56,7 +56,7 @@ html.delve-cablebox.delve-cablebox-unauthorized :is(.stage-video-wrap, .stage-pi
     function currentNotice() {
       const waitedLong = hasWaitedLong();
       if (isHiddenChannel()) return ['NOT AUTHORIZED', 'You are not authorized to view this content.'];
-      if (cableShowsLockedProgram()) return ['LOCKED', 'This program is rated TV-MA.', nextProgramText()];
+      if (cableShowsLockedProgram()) return ['HIDDEN', 'This program is rated TV-MA.', nextProgramText()];
       if (inPicture('.difficulties-slate')) return ['PROGRAM UNAVAILABLE', 'The Internet Archive server for this program is offline.', nextProgramText()];
       if (inPicture('.unavailable-slate')) return ['PROGRAM UNAVAILABLE', 'This program can\'t be played right now.', nextProgramText()];
       if (!waitedLong) return null;

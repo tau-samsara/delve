@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
-  // Cable box Parental Control (Setup): locks TV-MA programs with the site's own Hide TV-MA Tapes setting. A locked program is
-  // called "TV-MA Programming" on every screen, and a LOCKED notice (1490) shows over the picture in place of the site's card.
+  // Cable box Content Control (Setup): locks TV-MA programs with the site's own Hide TV-MA Tapes setting. A locked program is
+  // called "TV-MA Programming" on every screen, and a HIDDEN notice (1490) shows over the picture in place of the site's card.
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function cableLocksMature() {
@@ -25,7 +25,7 @@
     svg.setAttribute('class', className);
     svg.setAttribute('viewBox', '4 2 16 19');
     svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'Locked');
+    svg.setAttribute('aria-label', 'Hidden');
     const path = document.createElementNS(SVG, 'path');
     path.setAttribute('d', cableLockPath());
     path.setAttribute('fill', 'currentColor');
@@ -33,7 +33,7 @@
     return svg;
   }
 
-  function startCableParentalControl({ schedule, seriesTitles, currentChannel, onChange }) {
+  function startCableContentControl({ schedule, seriesTitles, currentChannel, onChange }) {
     const SITE_CHANGE_EVENT = 'spelunkr:this-tv', STORAGE_KEY = 'spelunkr-hide-tvma';
     const AHEAD_MS = 24 * 3600e3;
 
@@ -64,7 +64,7 @@
     return {
       whenBack,
       settings: [
-        { name: 'TV-MA Programs', about: 'Lock programs rated TV-MA and hide their titles.', choices: ['Unlocked', 'Locked'],
+        { name: 'TV-MA Programs', about: 'Hide programs rated TV-MA and hide their titles.', choices: ['Unhide', 'Hide'],
           get chosen() { return cableLocksMature() ? 1 : 0; }, change: index => changeLock(index === 1) },
       ],
     };

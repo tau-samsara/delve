@@ -71,7 +71,7 @@
       createSide, resultsFor: text => text, load, find,
     });
   }
-  // The channel's programs of the next 14 days, without those Parental Control locks.
+  // The channel's programs of the next 14 days, without those Content Control locks.
   function cableUnlockedPrograms(schedule, channel) {
     const now = Date.now();
     return schedule.programs(channel.id, now, now + cableListingsAheadMs()).filter(({ title }) => title !== cableLockedTitle());

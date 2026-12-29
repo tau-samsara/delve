@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.43] - 2026-12-28
+
+### Changed
+
+- Cable box: Parental Control is now called Content Control, and its TV-MA Programs setting reads Unhide or Hide.
+- Cable box: the box over a hidden TV-MA program's picture reads HIDDEN instead of LOCKED.
+
 ## [1.0.42] - 2026-12-28
 
 ### Added
@@ -44,9 +51,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- Cable box: these boxes and the LOCKED box also show over the small picture beside the guides and menus.
+- Cable box: these boxes and the HIDDEN box also show over the small picture beside the guides and menus.
 - Cable box: a channel number typed in the guide shows in a small black box with the channel's name.
-- Cable box: comments and reactions are hidden while a program is locked, unavailable or not playing.
+- Cable box: comments and reactions are hidden while a program is hidden, unavailable or not playing.
 - Cable box: reactions have a black outline and no shadow.
 
 ## [1.0.38] - 2026-12-28
@@ -148,7 +155,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Cable box: Messages, on the Main Menu, shows what is new in each Delve version. An envelope under the clock on the guide and menu screens marks a new message; Message Indicator in Guide Setup turns it off.
 - Cable box: Save in TV Title Search keeps a search, and Saved Search on the Search Menu lists, opens and deletes up to 16 of them.
 - Cable box: a screen saver covers a guide or menu screen left open for 3 minutes. Screen Saver Setup, in Setup, changes the time or turns it off.
-- Cable box: Parental Control on the Main Menu.
+- Cable box: Content Control on the Main Menu.
 
 ### Fixed
 
@@ -191,7 +198,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Cable box: Reminder Options, in the box that sets a reminder, gives one reminder its own Start Time, from At Start to 15 minutes before.
 - Cable box: the guides' time row has a listings icon, or a heart while only favorites are listed, and a left arrow once you have moved ahead.
-- Cable box: a heart, a bell and a lock among a program's icons mark a favorite channel, a reminder and a program locked by Parental Control. The bell is no longer in the guide's rows, and the heart no longer follows the channel's name in the banner.
+- Cable box: a heart, a bell and a lock among a program's icons mark a favorite channel, a reminder and a program hidden by Content Control. The bell is no longer in the guide's rows, and the heart no longer follows the channel's name in the banner.
 
 ### Changed
 
@@ -244,8 +251,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- Cable box: Parental Control Setup in Setup locks programs rated TV-MA. It is off by default and is the site's own Hide TV-MA Tapes setting, so it also applies to the normal site.
-- Cable box: a locked program shows as "TV-MA Programming" without a description, and is left out of TV Title Search. A channel showing one has a black picture with a LOCKED box that says when the next program you can watch starts.
+- Cable box: Content Control Setup in Setup hides programs rated TV-MA. It is off by default and is the site's own Hide TV-MA Tapes setting, so it also applies to the normal site.
+- Cable box: a hidden program shows as "TV-MA Programming" without a description, and is left out of TV Title Search. A channel showing one has a black picture with a HIDDEN box that says when the next program you can watch starts.
 
 ## [1.0.21] - 2026-12-27
 

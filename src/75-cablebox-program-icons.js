@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Cable box program icons: NEW (not in the channel's previous line-up, 148), CC (the site has subtitles), the picture's definition,
-  // a tape (recorded off real TV, the site's REWIND), TV-MA, then a heart (favorite channel), a bell (reminder) and a lock (Parental Control).
+  // a tape (recorded off real TV, the site's REWIND), TV-MA, then a heart (favorite channel), a bell (reminder) and a lock (Content Control).
   // 14-cablebox.js returns before this file runs; its screens call these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function createCableProgramMarks(getJSON, dataBase, subtitlesPath, newPrograms) {

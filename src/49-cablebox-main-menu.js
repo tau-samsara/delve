@@ -7,7 +7,7 @@
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableMainMenu({ keyLines, palettes, keptPalette, previewPalette, keepPalette, aspects, keptAspect, changeAspect,
-    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, resetSettings, audioSettings, advancedAudioSettings, parentalSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openWhatsNew, openKeybindings, openTitleSearch, openActorSearch, openKeywordSearch, openMovies, openSavedSearches, openGuide, openChannelList }) {
+    isClock24, changeClock24, sleepTimer, guideSettings, commentSettings, subtitleSettings, mouseSettings, startupSettings, resetSettings, audioSettings, advancedAudioSettings, contentSettings, favorites, openFavoriteListsSetup, screenSaverSettings, openMessages, openWhatsNew, openKeybindings, openTitleSearch, openActorSearch, openKeywordSearch, openMovies, openSavedSearches, openGuide, openChannelList }) {
     const REFRESH_MS = 15000;
     const COLUMNS = 2;
     const SHEET_SIZE = 10, SETTINGS_ON_ONE_SHEET = 7, SETTINGS_PER_SHEET = 5;
@@ -91,7 +91,7 @@
         { name: 'Setup', about: 'Access guide, favorites and other settings.', icon: WRENCH, press: () => openSubpage('setup') },
         { name: 'Favorites', about: 'Browse your favorite channels.', icon: cableHeartPath(), press: openFavoriteLists },
         { name: 'What\'s New?', about: 'View the programs new to each channel.', icon: cableWhatsNewPath(), press: () => openWhatsNew() },
-        { name: 'Parental Control', about: 'Choose which programs are locked.', icon: cableLockPath(), press: () => openSubpage('parental') },
+        { name: 'Content Control', about: 'Choose which programs to hide.', icon: cableLockPath(), press: () => openSubpage('content') },
       ] },
       favoriteLists: { heading: 'Favorite Lists', icon: cableFavoriteListingsPath(),
         get buttons() {
@@ -103,7 +103,7 @@
         { name: 'Cable Box Setup', about: 'Configure the general settings for your cable box.', press: () => openSubpage('cableBox') },
         { name: 'Screen Saver Setup', about: 'Configure the settings for your screen saver.', press: () => openSubpage('screenSaver') },
         { name: 'Audio Setup', about: 'Adjust the sound of your programs.', press: () => openSubpage('audio') },
-        { name: 'Parental Control Setup', about: 'Choose which programs are locked.', press: () => openSubpage('parental') },
+        { name: 'Content Control Setup', about: 'Choose which programs to hide.', press: () => openSubpage('content') },
         { name: 'Guide Colors Setup', about: 'Choose the colors for your program guide.',
           press: () => openSubpage('colors', palettes.findIndex(palette => palette.key === keptPalette())) },
         { name: 'Comments and Reactions', about: 'Choose what viewers add to the picture.', press: () => openSubpage('comments') },
@@ -137,7 +137,7 @@
       comments: { heading: 'Comments and Reactions', icon: WRENCH, buttons: commentSettings },
       audio: { heading: 'Audio Setup', icon: WRENCH, buttons: audioSettings },
       advancedAudio: { heading: 'Advanced Audio', icon: WRENCH, buttons: advancedAudioSettings },
-      parental: { heading: 'Parental Control', icon: cableLockPath(), buttons: parentalSettings },
+      content: { heading: 'Content Control', icon: cableLockPath(), buttons: contentSettings },
       colors: { heading: 'Guide Colors Setup',
         highlight: button => previewPalette(button.key), leave: () => previewPalette(keptPalette()),
         buttons: palettes.map(({ key, name }) => ({ key, name, about: `Change your guide's color palette to ${name}.`, press: () => keepPalette(key) })) },
