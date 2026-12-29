@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.51
+// @version      1.0.52
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -123,6 +123,7 @@
     sortOn: false,        // Sort drop-down
     theater: false,       // THEATER button on the player
     clock24: false,       // times shown as 13:00 instead of 1:00 PM
+    watcherTotal: false,  // the guide's total watcher count, in full, in the nav bar
     pictureOn: false,     // brightness and contrast sliders for the video
     brightness: 100,      // percent, PICTURE_SLIDERS
     contrast: 100,        // percent, PICTURE_SLIDERS
@@ -254,6 +255,7 @@
     ['hideChannelsOn', 'Hide channels', 'guide', 'Take channels out of the guide and skip them when flipping.'],
     ['sortOn', 'Sort', 'guide', 'Choose the order of the channels.'],
     ['clock24', '24-hour clock', 'guide', 'Show 19:00 instead of 7:00 PM.'],
+    ['watcherTotal', 'Watcher count', 'guide', 'Move the total to the top bar and show it in full.'],
     ['tapesOn', 'Tape stack', 'guide', 'Check out programs and play them as your own channel.'],
     ['programList', 'Program list', 'guide', "See every program in a channel's line-up."],
     ['theater', 'Theater mode', 'player', 'Fill the window with the video, on black.'],
@@ -5094,6 +5096,66 @@ html.theme-8s .delve-programs { padding: 8px; box-shadow: var(--8s-ring), 0 0 0 
     </div></div>`;
     return disclaimer;
   }
+  // ---------------------------------------------------------------------------
+  // Watcher count: the guide's total of people watching every channel, moved into the nav bar left of the clock and written
+  // out in full (1,328, not 1.3K). Not in narrow windows, where the bar has no room. Hoisted functions only; started by 62-start.js.
+  // ---------------------------------------------------------------------------
+  function watcherTotalCss() {
+    return `
+html[data-delve-watcher-total] .grid-time-header .grid-time-viewers { display: none !important; }
+html .prevue-header-bar > .delve-watcher-total.grid-time-viewers { display: inline-flex; order: 5; flex: none; margin-left: 8px; font-family: var(--8s-nav-f); font-size: var(--8s-nav-s); line-height: 16px; }
+`;
+  }
+
+  // As the site shortens it: 1328 is "1.3K", 12345 is "12K".
+  function shortWatcherTotal(total) {
+    if (total < 1000) return String(total);
+    if (total >= 10000) return Math.floor(total / 1000) + 'K';
+    return (Math.floor(total / 100) / 10).toFixed(1).replace(/\.0$/, '') + 'K';
+  }
+
+  // The site only writes the short total; the channels' own counts add up to the full one.
+  function fullWatcherTotal(siteText) {
+    const total = [...document.querySelectorAll('.grid-row[data-channel] .grid-channel-viewers')]
+      .reduce((sum, counter) => sum + (parseInt(counter.title.replace(/\D/g, ''), 10) || 0), 0);
+    return shortWatcherTotal(total) === siteText ? total.toLocaleString('en-US') : siteText;
+  }
+
+  function startWatcherTotal() {
+    let warned = false;
+
+    function remove() {
+      document.querySelector('.delve-watcher-total')?.remove();
+      root.removeAttribute('data-delve-watcher-total');
+    }
+
+    function warnIfMissing() {
+      if (warned || !document.querySelector('.grid-channel-viewers')) return;   // the counts load after the guide
+      warned = true;
+      console.warn('[delve] .grid-time-viewers not found; Watcher count unavailable');
+    }
+
+    function ensure() {
+      const isNarrow = window.matchMedia('(max-width: 640px)').matches;
+      const clock = document.querySelector('.prevue-header-bar > .prevue-header-clock');
+      if (!settings.watcherTotal || isNarrow || !clock) return remove();
+      const siteTotal = document.querySelector('.grid-time-header .grid-time-viewers');
+      if (!siteTotal) {
+        warnIfMissing();
+        return remove();
+      }
+      let badge = document.querySelector('.delve-watcher-total');
+      if (!badge) {
+        badge = siteTotal.cloneNode(true);
+        badge.classList.add('delve-watcher-total');
+      }
+      const text = ' ' + fullWatcherTotal(siteTotal.textContent.trim());
+      if (badge.lastChild.data !== text) badge.lastChild.data = text;
+      if (clock.previousElementSibling !== badge) clock.before(badge);
+      root.setAttribute('data-delve-watcher-total', '');
+    }
+    return { ensure };
+  }
 
   function applyPicture() {
     if (!settings.pictureOn) { root.removeAttribute('data-delve-picture'); return; }
@@ -5426,7 +5488,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     if (!s) {
       s = document.createElement('style');
       s.id = STYLE_ID;
-      s.textContent = LAYOUT_CSS + MENU_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + disclaimerCss() + allPaletteCss() + MINIMAL_CSS;
+      s.textContent = LAYOUT_CSS + MENU_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + watcherTotalCss() + disclaimerCss() + allPaletteCss() + MINIMAL_CSS;
       (document.head || root).appendChild(s);
     }
   }
@@ -5500,6 +5562,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     ensurePicture();
     ensureAudio();
     ensureClock24();
+    watcherTotal.ensure();
     ensureTapes();
   }
 
@@ -14955,6 +15018,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   }
 
   const programList = startProgramList();
+  const watcherTotal = startWatcherTotal();
   let pending = false;
   const observer = new MutationObserver(() => {
     if (pending) return;
@@ -14973,6 +15037,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
       ensureClock24();
       ensureTapes();
       programList.ensure();
+      watcherTotal.ensure();
       ensureGuide();
       ensureHiddenChannelGuard();
       applyPlaybackLock();
@@ -14988,7 +15053,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   // The site updates viewer counts in place (text node and title), which childList alone misses.
   observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title'] });
   window.addEventListener('resize', () => {
-    applyLayout(); ensureButtons(); placeWatermark();
+    applyLayout(); ensureButtons(); placeWatermark(); watcherTotal.ensure();
   });
   window.addEventListener('popstate', checkRoute);
   window.addEventListener('hashchange', checkRoute);

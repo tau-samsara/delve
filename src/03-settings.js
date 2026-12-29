@@ -60,6 +60,7 @@
     sortOn: false,        // Sort drop-down
     theater: false,       // THEATER button on the player
     clock24: false,       // times shown as 13:00 instead of 1:00 PM
+    watcherTotal: false,  // the guide's total watcher count, in full, in the nav bar
     pictureOn: false,     // brightness and contrast sliders for the video
     brightness: 100,      // percent, PICTURE_SLIDERS
     contrast: 100,        // percent, PICTURE_SLIDERS
@@ -191,6 +192,7 @@
     ['hideChannelsOn', 'Hide channels', 'guide', 'Take channels out of the guide and skip them when flipping.'],
     ['sortOn', 'Sort', 'guide', 'Choose the order of the channels.'],
     ['clock24', '24-hour clock', 'guide', 'Show 19:00 instead of 7:00 PM.'],
+    ['watcherTotal', 'Watcher count', 'guide', 'Move the total to the top bar and show it in full.'],
     ['tapesOn', 'Tape stack', 'guide', 'Check out programs and play them as your own channel.'],
     ['programList', 'Program list', 'guide', "See every program in a channel's line-up."],
     ['theater', 'Theater mode', 'player', 'Fill the window with the video, on black.'],

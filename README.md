@@ -62,7 +62,7 @@ The menu has five pages: **Layout**, **Theme**, **Guide**, **Player** and **Abou
 |---|---|
 | Layout | [View type](#view-type) |
 | Theme | [Skin](#skin) · [Palette](#palette) · [Mode](#mode) |
-| Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [24-hour clock](#24-hour-clock) · [Tape stack](#tape-stack) · [Program list](#program-list) |
+| Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [24-hour clock](#24-hour-clock) · [Watcher count](#watcher-count) · [Tape stack](#tape-stack) · [Program list](#program-list) |
 | Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Watermark](#watermark) · [Tube](#tube) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) · [Lock playback controls](#lock-playback-controls) · [Max reactions](#max-reactions) |
 
 Two things work without a switch: [volume and mute](#volume-and-mute) and [updates](#updates). The [Cable box](#cable-box) has its own address instead of a switch.
@@ -150,6 +150,10 @@ When the order changes while you watch (for example a channel's viewer count ris
 ### 24-hour clock
 
 The header clock, guide time labels, Up Next times, and marathon tooltips show 19:00 instead of 7:00 PM. Switching it off restores the original text.
+
+### Watcher count
+
+Moves the total number of people watching from the guide's time row to the top bar, left of the clock, and shows it in full (1,328 instead of 1.3K). On phones and in windows up to 640 pixels wide, where the top bar has no room, it stays in the guide as the site shows it.
 
 ### Tape stack
 

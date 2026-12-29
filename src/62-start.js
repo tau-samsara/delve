@@ -147,6 +147,7 @@
   }
 
   const programList = startProgramList();
+  const watcherTotal = startWatcherTotal();
   let pending = false;
   const observer = new MutationObserver(() => {
     if (pending) return;
@@ -165,6 +166,7 @@
       ensureClock24();
       ensureTapes();
       programList.ensure();
+      watcherTotal.ensure();
       ensureGuide();
       ensureHiddenChannelGuard();
       applyPlaybackLock();
@@ -180,7 +182,7 @@
   // The site updates viewer counts in place (text node and title), which childList alone misses.
   observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title'] });
   window.addEventListener('resize', () => {
-    applyLayout(); ensureButtons(); placeWatermark();
+    applyLayout(); ensureButtons(); placeWatermark(); watcherTotal.ensure();
   });
   window.addEventListener('popstate', checkRoute);
   window.addEventListener('hashchange', checkRoute);

@@ -4,6 +4,12 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.52] - 2026-12-29
+
+### Added
+
+- Watcher count (Guide switch, off by default): the total number of people watching moves from the guide to the top bar, left of the clock, and is shown in full instead of shortened. On phones and in narrow windows it stays in the guide.
+
 ## [1.0.51] - 2026-12-29
 
 ### Added
