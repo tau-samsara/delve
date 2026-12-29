@@ -32,7 +32,6 @@
 @S * { text-shadow: none !important; font-weight: 400 !important; }
 @S *, @S *::before, @S *::after { border-width: 1px !important; }
 @S *:not(.player-live-dot) { border-radius: 0; }
-@S .grid-channel-logomark { display: none !important; }   /* !important: the site sets display inline */
 
 /* Buttons: tinted, or the accent color for the main or selected one. */
 @M ${MINIMAL_BUTTONS} { background: var(--skin-tint); color: var(--skin-text); border-color: transparent; background-clip: border-box; box-shadow: none; font-weight: 600 !important; }
@@ -57,6 +56,9 @@
 @M .tv-grid { margin: 15px var(--8s-gutter) 12px calc(var(--8s-gutter) - 1px); background: var(--bg-deep); box-shadow: none; }
 @M .tv-grid.tv-grid--tiles :is(.grid-row, .grid-programs, .grid-time-header) { background: var(--bg-deep); border-color: transparent; box-shadow: none; }
 @M .tv-grid.tv-grid--tiles :is(.grid-channel-info, .grid-time-label-cell, .grid-time-axis, .grid-program) { border: 1px solid transparent; background: var(--skin-panel) padding-box; box-shadow: none; }
+@M .tv-grid.tv-grid--tiles .grid-row { border-bottom: 0; }
+@M .tv-grid.tv-grid--tiles .grid-program { top: 0; bottom: 0; }
+@media (min-width: 769px) { @M .tv-grid.tv-grid--tiles .grid-row { height: 71px; min-height: 71px; } }   /* two title lines and the details; on phones they fit the site's 54px */
 @M .tv-grid :is(.delve-bar, .delve-modebar) { padding-left: 1px; padding-right: 1px; }   /* in line with the cells */
 @M .tv-grid.tv-grid--tiles .grid-time-header, @M .tv-grid .grid-time-header > *, @M .tv-grid .grid-axis-track { height: 32px; box-sizing: border-box; }
 @M .tv-grid .grid-time-label-cell { align-items: center; padding: 0 12px 0 3px; }
@@ -73,10 +75,25 @@
 @M .tv-grid :is(.grid-channel-name, .grid-channel-name-text) { height: 17px; color: var(--8s-yellow); font-size: 13px; line-height: 17px; }
 @M .tv-grid .grid-channel-name-text { font-weight: 600 !important; }
 @M .tv-grid :is(.grid-channel-tags, .grid-channel-tags *, .grid-time-viewers) { color: var(--text-mid); font-size: 12px; line-height: 16px; }
+@media (min-width: 769px) {   /* the longest channel name fits its line at 8.65% of the line's width; Delve's buttons in the cell make it narrower */
+  @M .tv-grid.tv-grid--tiles .grid-channel-info { gap: 8px; padding: 0 4px; }
+  @M .tv-grid .grid-channel-num { font-size: 22px; line-height: 28px; }
+  @M .tv-grid .grid-channel-logomark { width: 44px; height: 44px; }
+  @M .tv-grid .grid-channel-name-wrap { flex: 1 1 0; container-type: inline-size; }
+  @M .tv-grid :is(.grid-channel-name, .grid-channel-name-text) { height: 22px; font-size: clamp(13px, 8.65cqi, 17px); display: block; overflow: hidden; line-height: 22px; white-space: nowrap; text-overflow: ellipsis; }
+  @M .tv-grid .grid-channel-name.overflows .grid-channel-name-text { animation: none; }   /* the site scrolls names that were too long for its own column */
+}
+@media (min-width: 1101px) {   /* a wider channel column than the site's 300px, for names that can be read from a distance */
+  @M .tv-grid.tv-grid--tiles :is(.grid-row, .grid-time-header) { grid-template-columns: 360px 1fr; }
+  @M .tv-grid .grid-channel-num { font-size: 26px; line-height: 32px; }
+  @M .tv-grid .grid-channel-logomark { width: 52px; height: 52px; }
+  @M .tv-grid :is(.grid-channel-name, .grid-channel-name-text) { height: 26px; font-size: clamp(13px, 8.65cqi, 20px); line-height: 26px; }
+}
 @M .tv-grid.tv-grid--tiles .grid-program { display: flex; flex-direction: column; justify-content: center; padding: 0 9px; }
 @M .tv-grid.tv-grid--tiles .grid-program.current { background: var(--skin-tint) padding-box !important; }   /* !important: the palettes' marathon rule has it */
 @M .tv-grid.tv-grid--tiles .grid-row .grid-program:not(.current):hover { background: color-mix(in srgb, var(--skin-panel), var(--skin-tint)) padding-box; }
-@M .tv-grid.tv-grid--tiles .grid-program .grid-program-title { display: block; overflow: hidden; color: var(--text-mid); font-size: 13px; line-height: 17px; white-space: nowrap; text-overflow: ellipsis; font-weight: 500 !important; }
+@M .tv-grid.tv-grid--tiles .grid-program .grid-program-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--text-mid); font-size: 13px; line-height: 17px; white-space: normal; text-overflow: ellipsis; font-weight: 500 !important; }
+@media (min-width: 1101px) { @M .tv-grid.tv-grid--tiles .grid-program .grid-program-title { font-size: 18px; line-height: 24px; } }   /* two lines and the details fill the 71px row */
 @M .tv-grid .grid-row .grid-program.current .grid-program-title, @M .tv-grid.tv-grid--tiles .grid-row .grid-program.current .grid-program-title { color: var(--8s-yellow); font-weight: 600 !important; }
 @M .tv-grid.tv-grid--tiles :is(.grid-program-duration, .grid-program-duration *) { color: var(--text-mid); font-size: 12px; line-height: 16px; }
 
@@ -217,7 +234,7 @@
   @M .stage--guide .stage-info-col { box-shadow: inset 0 1px var(--skin-line); }
   @M .tv-grid { margin: 7px 0 0; }
   @M .tv-grid.tv-grid--tiles .grid-program { padding: 0 6px; }
-  @M .tv-grid.tv-grid--tiles .grid-program .grid-program-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 12px; line-height: 15px; white-space: normal; }
+  @M .tv-grid.tv-grid--tiles .grid-program .grid-program-title { font-size: 12px; line-height: 15px; }
   @M .tv-grid .grid-channel-num { font-size: 14px; line-height: 16px; }
   @M .tv-grid :is(.grid-channel-name, .grid-channel-name-text) { height: auto; font-size: 12px; line-height: 14px; }
   @M .tv-grid :is(.grid-channel-tags, .grid-channel-tags *) { font-size: 10px; line-height: 12px; }

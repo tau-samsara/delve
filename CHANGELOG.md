@@ -4,6 +4,20 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.55] - 2026-12-29
+
+### Changed
+
+- Minimalist skin: guide rows are taller, and program titles are larger and take up to two lines.
+- Minimalist skin: channel names, numbers and icons in the guide are larger, and names stay on one line. The channel column is wider in windows over 1100 pixels.
+- Minimalist skin: the guide shows the channel icons again.
+- Minimalist skin: program cells have the same small gap between them as channel cells.
+
+### Fixed
+
+- Split layout: the guide scrolls in watch mode.
+- Split layout: the guide's time row stays at the top in watch mode.
+
 ## [1.0.54] - 2026-12-29
 
 ### Changed
