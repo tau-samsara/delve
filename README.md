@@ -62,7 +62,7 @@ The menu has five pages: **Layout**, **Theme**, **Guide**, **Player** and **Abou
 |---|---|
 | Layout | [View type](#view-type) |
 | Theme | [Skin](#skin) · [Palette](#palette) · [Mode](#mode) |
-| Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [24-hour clock](#24-hour-clock) · [Watcher count](#watcher-count) · [Show breaks](#show-breaks) · [Show previously aired program](#show-previously-aired-program) · [Tape stack](#tape-stack) · [Program list](#program-list) |
+| Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [24-hour clock](#24-hour-clock) · [Watcher count](#watcher-count) · [Show breaks](#show-breaks) · [Show previously aired program](#show-previously-aired-program) · [Tape stack](#tape-stack) · [Program list](#program-list) · [Group marathons](#group-marathons) |
 | Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Watermark](#watermark) · [Tube](#tube) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) · [Lock playback controls](#lock-playback-controls) · [Max reactions](#max-reactions) |
 
 Two things work without a switch: [volume and mute](#volume-and-mute) and [updates](#updates). The [Cable box](#cable-box) has its own address instead of a switch.
@@ -187,6 +187,16 @@ Tapes are stored by Delve in your browser, apart from the settings, so **Reset a
 A list button on every channel in the guide, to the right of the channel's name, opens a window as wide as the guide with every program in that channel's line-up, from A to Z. The TAPES channel has no list button. Programs that the channel's previous line-up did not have are tagged **NEW**, and **ALL** / **NEW** / **REMOVED** at the top shows all of them, only those, or the programs that only the previous line-up had. Beside them are the number of programs listed and their total run time in hours and minutes, and under those the version of the channel's line-up on the air and the day it went live.
 
 The list is on the left. The panel on the right shows the selected program: its description, when it is next on (up to 14 days ahead) and its Internet Archive and IMDb links. The first program is selected when the window opens. On phones there is only the list, and a program's details open under it when you tap it. **<** and **>** at the top left show the previous or next channel's programs, in the order the guide shows its channels, without tuning. Past the last channel they go back to the first, and channels hidden from the guide are skipped. **ALL**, **NEW** or **REMOVED** stays as you set it. Close the window with ✕ or a click outside it.
+
+### Group marathons
+
+How the guide shows a marathon, several short programs in a row that the site draws as one block. The three choices are at the bottom of the Delve menu's Guide page:
+
+- **On** (default): as on the site.
+- **Container**: one block with the marathon's name, number of shows and length on top, and a line under it where each program starts. Point at a program's part to see its title.
+- **Off**: every program has a cell of its own. Cells of short programs are narrow; point at one to see its whole title.
+
+With Container and Off, clicking a program that has not started opens its own card, with its time, description and a **Watch channel** button. It has no reminder button; the marathon's card does. In Container, clicking the marathon's name opens the marathon's card. A program or marathon that is playing or already aired tunes the channel when clicked, unless [Program information](#program-information) is on, which opens its card. The Cable box has its own Group Marathons setting.
 
 ## Player
 

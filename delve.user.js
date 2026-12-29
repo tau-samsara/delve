@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.65
+// @version      1.0.66
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -128,6 +128,7 @@
     watcherTotal: false,  // the guide's total watcher count, in full, in the nav bar
     showBreaks: false,    // the breaks between programs in the guide
     showAired: true,      // a program that already ended keeps its cell's text in the guide
+    groupMarathons: 'on', // how the guide draws a marathon, a groupMarathonsChoices() key
     pictureOn: false,     // brightness and contrast sliders for the video
     brightness: 100,      // percent, PICTURE_SLIDERS
     contrast: 100,        // percent, PICTURE_SLIDERS
@@ -416,6 +417,7 @@
         if (cableIsVersion(parsed.cableBoxReadMessage)) out.cableBoxReadMessage = parsed.cableBoxReadMessage;
         out.cableBoxKeys = cableChangedKeys(parsed.cableBoxKeys);
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
+        if (groupMarathonsChoices().some(({ key }) => key === parsed.groupMarathons)) out.groupMarathons = parsed.groupMarathons;
         if (maxReactionsChoices().some(({ key }) => key === parsed.maxReactions)) out.maxReactions = parsed.maxReactions;
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;
         if (typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 1) out.volume = parsed.volume;
@@ -5412,6 +5414,256 @@ html[data-delve-hide-aired] .tv-grid .grid-program:has(~ .grid-program.current) 
   }
   function applyGuideAired() { root.toggleAttribute('data-delve-hide-aired', !settings.showAired); }
   // ---------------------------------------------------------------------------
+  // Group marathons: a marathon in the guide as the site draws it (On), as its name over a line per program (Container), or
+  // as separate programs (Off). Its programs come from the site's scheduling functions (94); a click on one opens its card (154).
+  // Hoisted functions only; started by 62-start.js.
+  // ---------------------------------------------------------------------------
+  function groupMarathonsChoices() {
+    return [{ key: 'on', name: 'On' }, { key: 'container', name: 'Container' }, { key: 'off', name: 'Off' }];
+  }
+  function guideMarathonsCss() {
+    return `
+.tv-grid .grid-program[data-delve-marathon="off"] { visibility: hidden; pointer-events: none; }
+.tv-grid .grid-program[data-delve-marathon="container"] > :not(.delve-marathon) { visibility: hidden; }
+.delve-marathon { position: absolute; inset: 0; font-style: normal; text-align: left; }
+.delve-marathon-name { position: absolute; inset: 0 0 50%; display: flex; align-items: center; gap: 10px; padding: 0 7px; overflow: hidden; white-space: nowrap; background: color-mix(in srgb, var(--bg-deep) 45%, transparent); }
+.tv-grid.tv-grid .grid-program .delve-marathon-name > .grid-program-title { display: block !important; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
+.tv-grid.tv-grid .grid-program .delve-marathon-name > .grid-program-duration { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.delve-marathon > .delve-marathon-program { position: absolute; top: 50%; bottom: 0; box-sizing: border-box; }
+.delve-marathon > .delve-marathon-program + .delve-marathon-program { border-left: 1px solid color-mix(in srgb, var(--text-mid) 45%, transparent); }
+.delve-marathon > :is(.delve-marathon-name, .delve-marathon-program):hover { background: color-mix(in srgb, var(--text-mid) 25%, transparent); }
+`;
+  }
+
+  function startGuideMarathons() {
+    const HOUR_MS = 3600e3, REREAD_MS = HOUR_MS;
+    const BEFORE_MS = 6 * HOUR_MS, AHEAD_MS = 34 * HOUR_MS;   // marathons on the edges come whole; the guide moves up to 24 hours ahead
+    let siteListings = null, readAt = 0, isUnavailable = false;
+    let marathons = new Map();   // channel id -> Map(start -> { title, start, end, shows })
+    const drawnMarathons = new Map();   // the site's cell -> { key, elements }
+    const programOf = new WeakMap();   // a drawn program's element -> { title, start, end, year }
+
+    function readMarathons() {
+      if (isUnavailable || Date.now() - readAt < REREAD_MS) return;
+      readAt = Date.now();
+      siteListings = siteListings || createCableSiteListings();
+      siteListings.read(readAt - BEFORE_MS, readAt + AHEAD_MS)
+        .then(channels => {
+          marathons = new Map(Object.entries(channels).map(([id, programs]) =>
+            [id, new Map(programs.filter(({ shows }) => shows.length).map(marathon => [marathon.start, marathon]))]));
+          ensure();
+        })
+        .catch(err => {
+          isUnavailable = true;
+          console.warn('[delve] site schedule functions not usable (' + err.message + '); Group marathons unavailable');
+        });
+    }
+
+    const startOf = cell => Number(cell.dataset.start), leftOf = cell => parseFloat(cell.style.left);
+    const siteCells = track => [...track.querySelectorAll(':scope > .grid-program[data-start]')];
+    // How much of the row one millisecond takes. A row's first cells may be drawn off their real start.
+    function percentPerMs(tracks) {
+      for (const track of tracks) {
+        const cells = siteCells(track).slice(2);
+        const first = cells[0], last = cells[cells.length - 1];
+        if (first !== last) return (leftOf(last) - leftOf(first)) / (startOf(last) - startOf(first));
+      }
+      return 0;
+    }
+
+    // Where each program still in the marathon's cell is drawn, in percent of the row.
+    function placedPrograms(marathon, cell, nextCell, perMs) {
+      const isBreakShown = cell.hasAttribute('data-delve-break');
+      const cellLeft = leftOf(cell), nextLeft = cellLeft + parseFloat(cell.style.width);
+      const nextStart = nextCell ? startOf(nextCell) : marathon.end;
+      const placeOf = time => Math.max(cellLeft, nextLeft - (nextStart - time) * perMs);
+      const lastEnd = isBreakShown ? marathon.end : nextStart;
+      return marathon.shows
+        .map((show, index) => {
+          const next = marathon.shows[index + 1], until = next ? next.start : lastEnd;
+          return { show, left: placeOf(show.start), right: placeOf(until), isOn: show.start <= Date.now() && until > Date.now() };
+        })
+        .filter(({ left, right }) => right > left);
+    }
+
+    function programElement({ show, left, right }, cls, leftEdge, fullWidth) {
+      const program = el('div', cls + ' delve-marathon-program');
+      program.title = show.title + ' (' + guideLengthText(show.end - show.start) + ')';
+      program.style.left = (left - leftEdge) / fullWidth * 100 + '%';
+      program.style.width = (right - left) / fullWidth * 100 + '%';
+      programOf.set(program, show);
+      return program;
+    }
+    function drawContainer(marathon, cell, placed) {
+      const name = el('div', 'delve-marathon-name');
+      name.append(el('span', 'grid-program-title', marathon.title),
+        el('span', 'grid-program-duration', marathon.shows.length + ' shows · ' + guideLengthText(marathon.end - marathon.start)));
+      const box = el('div', 'delve-marathon'), left = placed[0].left, width = placed[placed.length - 1].right - left;
+      box.append(name, ...placed.map(program => programElement(program, '', left, width)));
+      cell.append(box);
+      return [box];
+    }
+    // The markup of the site's own program cells, so its styles apply.
+    function drawSeparate(cell, placed) {
+      const programs = placed.map(program => {
+        const { show, left, right, isOn } = program;
+        const element = programElement(program, 'grid-program' + (isOn && cell.classList.contains('current') ? ' current' : ''), 0, 100);
+        element.style.setProperty('--stv-cell-left', left + '%');
+        element.style.setProperty('--stv-cell-width', right - left + '%');
+        const title = el('span', 'grid-program-title', show.title), details = el('span', 'grid-program-duration');
+        const when = el('span', 'grid-program-when' + (show.year ? ' grid-program-when--dated' : ''));
+        if (show.year) {
+          title.append(el('span', 'grid-program-year grid-program-year--title', show.year));
+          when.append(el('span', 'grid-program-year grid-program-year--line', show.year));
+        }
+        when.append(el('span', 'grid-program-len', guideLengthText(show.end - show.start)));
+        details.append(when);
+        element.append(title, details);
+        return element;
+      });
+      cell.after(...programs);
+      return programs;
+    }
+
+    function erase(cell) {
+      drawnMarathons.get(cell).elements.forEach(element => element.remove());
+      drawnMarathons.delete(cell);
+      cell.removeAttribute('data-delve-marathon');
+    }
+    function draw(cell, marathon, placed) {
+      const mode = settings.groupMarathons;
+      const key = JSON.stringify([mode, cell.className, placed]);
+      const drawn = drawnMarathons.get(cell);
+      if (drawn && drawn.key === key && drawn.elements.every(element => element.isConnected)) return;
+      if (drawn) erase(cell);
+      const elements = mode === 'container' ? drawContainer(marathon, cell, placed) : drawSeparate(cell, placed);
+      drawnMarathons.set(cell, { key, elements });
+      cell.setAttribute('data-delve-marathon', mode);
+    }
+
+    function ensure() {
+      const tracks = settings.groupMarathons === 'on' ? [] : [...document.querySelectorAll('.tv-grid .grid-row[data-channel] .grid-track')];
+      if (tracks.length) readMarathons();
+      const perMs = percentPerMs(tracks), split = new Set();
+      if (perMs > 0) tracks.forEach(track => {
+        const listed = marathons.get(track.closest('.grid-row').dataset.channel);
+        if (!listed) return;
+        siteCells(track).forEach((cell, index, cells) => {
+          const marathon = cell.matches('.marathon:not(.grid-program--bare)') && listed.get(startOf(cell));   // bare: too narrow for text
+          const placed = marathon ? placedPrograms(marathon, cell, cells[index + 1], perMs) : [];
+          if (!placed.length) return;
+          split.add(cell);
+          draw(cell, marathon, placed);
+        });
+      });
+      [...drawnMarathons.keys()].filter(cell => !split.has(cell)).forEach(erase);
+      programCard.ensure();
+    }
+
+    const programCard = startGuideProgramCard(element => programOf.get(element));
+    return { ensure };
+  }
+  // ---------------------------------------------------------------------------
+  // Program card: the card of one program of a marathon that Group marathons (153) splits. The site only has a card for the
+  // whole marathon, so this one is built with the site's classes. Hoisted functions only; started by 153.
+  // ---------------------------------------------------------------------------
+  function guideLengthText(ms) {
+    const minutes = Math.max(1, Math.round(ms / 60000)), hours = Math.floor(minutes / 60), rest = minutes % 60;
+    return [hours && hours + ' HR', (rest || !hours) && rest + ' MIN'].filter(Boolean).join(' ');
+  }
+
+  // programAt: the program drawn as an element.
+  function startGuideProgramCard(programAt) {
+    const DRAG_PX = 6;   // the site's own limit between a click and dragging the guide
+    let opened = null;   // { channelId, program, card, stage }
+    let pressedAtX = 0;
+
+    // The site makes a new row when it opens or closes its own card there.
+    const rowOf = channelId => document.querySelector('.tv-grid .grid-row[data-channel="' + channelId + '"]');
+    const stageOf = ({ start, end }) => (Date.now() < start ? 'later' : Date.now() < end ? 'now' : 'aired');
+    const timeText = time => new Date(time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const dayText = time => new Date(time).toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
+
+    function cardButton(cls, text, onClick) {
+      return menuButton('bbtn ' + cls, text, onClick);
+    }
+    function buildCard(row, program, stage) {
+      const card = el('div', 'guide-card'), section = el('section', 'scard' + (stage === 'now' ? ' scard--now' : ''));
+      card.setAttribute('data-delve-card', '');
+      section.setAttribute('aria-label', program.title);
+      section.dataset.channel = row.dataset.channel;
+      section.dataset.start = program.start;
+
+      const number = el('span', 'scard-num', row.querySelector('.grid-channel-num').textContent);
+      number.style.background = row.style.getPropertyValue('--ch-color');
+      const meta = el('div', 'scard-meta');
+      meta.append(number, el('span', 'scard-ch', row.querySelector('.grid-channel-name').textContent),
+        el('span', '', dayText(program.start) + ' ' + timeText(program.start) + ' - ' + timeText(program.end)),
+        el('span', '', [program.year, guideLengthText(program.end - program.start)].filter(Boolean).join(' · ')));
+      if (stage === 'now') meta.append(el('span', 'scard-chip', 'On now'));
+      const left = el('div', 'scard-left');
+      left.append(meta, el('h3', 'scard-title', program.title));
+
+      const tune = () => { close(); rowOf(row.dataset.channel).querySelector('.grid-channel-info').click(); };
+      const buttons = el('div', 'scard-acts');
+      if (stage === 'now') buttons.append(cardButton('bbtn-gold scard-tune', 'Tune in', tune));
+      if (stage === 'aired') buttons.append(el('span', 'scard-aired', 'Already aired'));
+      if (stage === 'later') buttons.append(cardButton('bbtn-outline scard-watch', 'Watch channel', tune));
+      buttons.append(cardButton('bbtn-outline scard-close', 'Close', close));
+      section.append(left, buttons);
+      card.append(section);
+      card.addEventListener('click', e => e.stopPropagation());   // a click in the row's area tunes the channel
+      return card;
+    }
+    function addDescription(card, row, program) {
+      findProgram(row.dataset.channel, program.title, (program.end - program.start) / 1000)
+        .then(({ detail }) => {
+          if (detail && detail.description) card.querySelector('.scard-title').after(el('p', 'scard-desc', detail.description));
+        })
+        .catch(() => {});   // the card stays without a description
+    }
+
+    function close() {
+      if (opened) opened.card.remove();
+      opened = null;
+    }
+    function open(row, program) {
+      close();
+      const siteClose = document.querySelector('.tv-grid .guide-card .scard-close');
+      if (siteClose) siteClose.click();
+      const stage = stageOf(program), card = buildCard(row, program, stage);
+      row.after(card);
+      opened = { channelId: row.dataset.channel, program, card, stage };
+      addDescription(card, row, program);
+    }
+    function ensure() {
+      if (!opened) return;
+      const { channelId, program, card, stage } = opened, row = rowOf(channelId);
+      if (settings.groupMarathons === 'on' || !row || !card.isConnected) close();
+      else if (stage !== stageOf(program)) open(row, program);
+      else if (row.nextElementSibling !== card) row.after(card);
+    }
+
+    document.addEventListener('pointerdown', e => { pressedAtX = e.clientX; }, true);
+    document.addEventListener('click', e => {
+      if (e.defaultPrevented || !e.target.closest) return;   // a hidden channel's dimmed row
+      const element = e.target.closest('.tv-grid .delve-marathon-program');
+      if (!element) {
+        if (e.target.closest('.tv-grid [data-cell]')) close();   // the site may open its own card
+        return;
+      }
+      const program = programAt(element);
+      if (!program || (stageOf(program) !== 'later' && !settings.programInfo)) return;   // tunes, as everywhere in the guide
+      e.stopPropagation();
+      e.preventDefault();
+      if (e.detail && Math.abs(e.clientX - pressedAtX) >= DRAG_PX) return;
+      if (opened && opened.program.start === program.start && opened.channelId === element.closest('.grid-row').dataset.channel) { close(); return; }
+      open(element.closest('.grid-row'), program);
+      opened.card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, true);
+    return { ensure, close };
+  }
+  // ---------------------------------------------------------------------------
   // Layouts
   //   default  - the site's own layout
   //   wide     - full width; the guide fills the window height
@@ -5718,7 +5970,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     if (!s) {
       s = document.createElement('style');
       s.id = STYLE_ID;
-      s.textContent = LAYOUT_CSS + MENU_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + watcherTotalCss() + guideBreaksCss() + guideAiredCss() + disclaimerCss() + allPaletteCss() + MINIMAL_CSS;
+      s.textContent = LAYOUT_CSS + MENU_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + watcherTotalCss() + guideBreaksCss() + guideAiredCss() + guideMarathonsCss() + disclaimerCss() + allPaletteCss() + MINIMAL_CSS;
       (document.head || root).appendChild(s);
     }
   }
@@ -5748,7 +6000,10 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
 
   // One button per choice of a setting; syncMenu lights the chosen one.
   function choiceButton(setting, value, cls, content) {
-    const button = menuButton(cls, '', () => setSettings({ [setting]: value }));
+    const button = menuButton(cls, '', () => {
+      setSettings({ [setting]: value });
+      guideMarathons.ensure();
+    });
     button.dataset.value = value;
     button.append(...content);
     return button;
@@ -5794,6 +6049,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     ensureClock24();
     watcherTotal.ensure();
     guideBreaks.ensure();
+    guideMarathons.ensure();
     applyGuideAired();
     ensureTapes();
   }
@@ -5871,7 +6127,10 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       menuSection('Mode', segmented('mode', 'Mode', MODES)),
       menuSection('Skin', segmented('skin', 'Skin', SKINS), choiceNote('skin')),
     ],
-    guide: () => [featureCards('guide')],
+    guide: () => [
+      featureCards('guide'),
+      menuSection('Group marathons', segmented('groupMarathons', 'Group marathons', groupMarathonsChoices().map(({ key, name }) => [key, name]))),
+    ],
     player: () => [
       featureCards('player'),
       menuSection('Max reactions', segmented('maxReactions', 'Max reactions', maxReactionsChoices().map(({ key, name }) => [key, name]))),
@@ -6496,7 +6755,7 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
     const t = e.target;
     if (!t || !t.closest || t.closest('.delve-star, .delve-hidebtn, .delve-programs-btn')) return;
     if (t.closest('.grid-row[data-delve-dim]')) { e.stopPropagation(); e.preventDefault(); return; }
-    const programCell = settings.programInfo && t.closest(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid-body .grid-program');
+    const programCell = settings.programInfo && !t.closest('.delve-marathon-program') && t.closest(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid-body .grid-program');
     if (programCell && programHasStarted(programCell)) { e.stopPropagation(); e.preventDefault(); openSiteCardForStarted(programCell, e); }
   }, true);
 
@@ -15496,6 +15755,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   const programList = startProgramList();
   const watcherTotal = startWatcherTotal();
   const guideBreaks = startGuideBreaks();
+  const guideMarathons = startGuideMarathons();
   startEmptyCellClickGuard();
   const tvLink = startTvLink();
   let pending = false;
@@ -15518,6 +15778,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
       programList.ensure();
       watcherTotal.ensure();
       guideBreaks.ensure();
+      guideMarathons.ensure();
       tvLink.ensure();
       ensureGuide();
       ensureHiddenChannelGuard();
@@ -19210,7 +19471,7 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
     }
 
     // channelId -> [{ title, tape, start, end, shows }] of the programs overlapping [from, to); tape is its cableProgramTape(), and shows a
-    // marathon's programs [{ title, tape, start }], empty for a single program. Rejects when the site's functions can't be used.
+    // marathon's programs [{ title, tape, start, end, year }], empty for a single program. Rejects when the site's functions can't be used.
     // Every channel, or only `onlyChannel`.
     const read = (from, to, onlyChannel) => ask({ from, to, onlyChannel }).then(answer => answer.channels);
     // [{ id, file }]: what is on now (or next, during a break) on the channels before and after `channel`, then on the favorites.
@@ -19271,7 +19532,7 @@ html[data-delve-subtitles="xl"] { --cb-subtitles-size: 7.2; }
         const cells = gridCells(channel.playlist, { startMs: from, endMs: to }, Date.now(), { hideTvma });
         listings[channel.id] = cells.map(cell => ({
           title: cellTitle(cell, channel.name), tape: cell.kind === 'marathon' ? '' : tapeOf(cell.item), start: cell.startMs, end: cell.endMs,
-          shows: cell.kind !== 'marathon' ? [] : cell.entries.map(({ item, startTime }) => ({ title: cellTitle({ kind: 'tape', item }), tape: tapeOf(item), start: startTime.getTime() })),
+          shows: cell.kind !== 'marathon' ? [] : cell.entries.map(({ item, startTime, endTime }) => ({ title: cellTitle({ kind: 'tape', item }), tape: tapeOf(item), start: startTime.getTime(), end: endTime.getTime(), year: item.year })),
         })).filter(({ title, start, end }) => title && start < end);
       }
       if (!Object.values(listings).some(programs => programs.length)) throw new Error('no programs');

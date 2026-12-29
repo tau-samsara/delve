@@ -212,7 +212,7 @@
     const t = e.target;
     if (!t || !t.closest || t.closest('.delve-star, .delve-hidebtn, .delve-programs-btn')) return;
     if (t.closest('.grid-row[data-delve-dim]')) { e.stopPropagation(); e.preventDefault(); return; }
-    const programCell = settings.programInfo && t.closest(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid-body .grid-program');
+    const programCell = settings.programInfo && !t.closest('.delve-marathon-program') && t.closest(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid-body .grid-program');
     if (programCell && programHasStarted(programCell)) { e.stopPropagation(); e.preventDefault(); openSiteCardForStarted(programCell, e); }
   }, true);
 

@@ -64,6 +64,7 @@
     watcherTotal: false,  // the guide's total watcher count, in full, in the nav bar
     showBreaks: false,    // the breaks between programs in the guide
     showAired: true,      // a program that already ended keeps its cell's text in the guide
+    groupMarathons: 'on', // how the guide draws a marathon, a groupMarathonsChoices() key
     pictureOn: false,     // brightness and contrast sliders for the video
     brightness: 100,      // percent, PICTURE_SLIDERS
     contrast: 100,        // percent, PICTURE_SLIDERS
@@ -352,6 +353,7 @@
         if (cableIsVersion(parsed.cableBoxReadMessage)) out.cableBoxReadMessage = parsed.cableBoxReadMessage;
         out.cableBoxKeys = cableChangedKeys(parsed.cableBoxKeys);
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
+        if (groupMarathonsChoices().some(({ key }) => key === parsed.groupMarathons)) out.groupMarathons = parsed.groupMarathons;
         if (maxReactionsChoices().some(({ key }) => key === parsed.maxReactions)) out.maxReactions = parsed.maxReactions;
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;
         if (typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 1) out.volume = parsed.volume;

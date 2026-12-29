@@ -149,6 +149,7 @@
   const programList = startProgramList();
   const watcherTotal = startWatcherTotal();
   const guideBreaks = startGuideBreaks();
+  const guideMarathons = startGuideMarathons();
   startEmptyCellClickGuard();
   const tvLink = startTvLink();
   let pending = false;
@@ -171,6 +172,7 @@
       programList.ensure();
       watcherTotal.ensure();
       guideBreaks.ensure();
+      guideMarathons.ensure();
       tvLink.ensure();
       ensureGuide();
       ensureHiddenChannelGuard();

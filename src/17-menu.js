@@ -136,7 +136,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     if (!s) {
       s = document.createElement('style');
       s.id = STYLE_ID;
-      s.textContent = LAYOUT_CSS + MENU_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + watcherTotalCss() + guideBreaksCss() + guideAiredCss() + disclaimerCss() + allPaletteCss() + MINIMAL_CSS;
+      s.textContent = LAYOUT_CSS + MENU_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + watcherTotalCss() + guideBreaksCss() + guideAiredCss() + guideMarathonsCss() + disclaimerCss() + allPaletteCss() + MINIMAL_CSS;
       (document.head || root).appendChild(s);
     }
   }
@@ -166,7 +166,10 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
 
   // One button per choice of a setting; syncMenu lights the chosen one.
   function choiceButton(setting, value, cls, content) {
-    const button = menuButton(cls, '', () => setSettings({ [setting]: value }));
+    const button = menuButton(cls, '', () => {
+      setSettings({ [setting]: value });
+      guideMarathons.ensure();
+    });
     button.dataset.value = value;
     button.append(...content);
     return button;
@@ -212,6 +215,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     ensureClock24();
     watcherTotal.ensure();
     guideBreaks.ensure();
+    guideMarathons.ensure();
     applyGuideAired();
     ensureTapes();
   }
@@ -289,7 +293,10 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       menuSection('Mode', segmented('mode', 'Mode', MODES)),
       menuSection('Skin', segmented('skin', 'Skin', SKINS), choiceNote('skin')),
     ],
-    guide: () => [featureCards('guide')],
+    guide: () => [
+      featureCards('guide'),
+      menuSection('Group marathons', segmented('groupMarathons', 'Group marathons', groupMarathonsChoices().map(({ key, name }) => [key, name]))),
+    ],
     player: () => [
       featureCards('player'),
       menuSection('Max reactions', segmented('maxReactions', 'Max reactions', maxReactionsChoices().map(({ key, name }) => [key, name]))),

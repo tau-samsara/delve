@@ -15,7 +15,7 @@
     }
 
     // channelId -> [{ title, tape, start, end, shows }] of the programs overlapping [from, to); tape is its cableProgramTape(), and shows a
-    // marathon's programs [{ title, tape, start }], empty for a single program. Rejects when the site's functions can't be used.
+    // marathon's programs [{ title, tape, start, end, year }], empty for a single program. Rejects when the site's functions can't be used.
     // Every channel, or only `onlyChannel`.
     const read = (from, to, onlyChannel) => ask({ from, to, onlyChannel }).then(answer => answer.channels);
     // [{ id, file }]: what is on now (or next, during a break) on the channels before and after `channel`, then on the favorites.
@@ -76,7 +76,7 @@
         const cells = gridCells(channel.playlist, { startMs: from, endMs: to }, Date.now(), { hideTvma });
         listings[channel.id] = cells.map(cell => ({
           title: cellTitle(cell, channel.name), tape: cell.kind === 'marathon' ? '' : tapeOf(cell.item), start: cell.startMs, end: cell.endMs,
-          shows: cell.kind !== 'marathon' ? [] : cell.entries.map(({ item, startTime }) => ({ title: cellTitle({ kind: 'tape', item }), tape: tapeOf(item), start: startTime.getTime() })),
+          shows: cell.kind !== 'marathon' ? [] : cell.entries.map(({ item, startTime, endTime }) => ({ title: cellTitle({ kind: 'tape', item }), tape: tapeOf(item), start: startTime.getTime(), end: endTime.getTime(), year: item.year })),
         })).filter(({ title, start, end }) => title && start < end);
       }
       if (!Object.values(listings).some(programs => programs.length)) throw new Error('no programs');
