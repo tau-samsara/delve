@@ -29,7 +29,7 @@ Of Delve's other features, Audio tweaks, Lock playback controls, Max reactions, 
 1. Install the [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/) browser extension.
 2. Click **[Install Delve](https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js)**. The extension opens an install page; click its install button.
 3. Open [spelunkr.tv](https://spelunkr.tv/). A **DELVE** button now appears in the top bar (on a phone, in the ☰ menu).
-4. Click **DELVE** and switch on the features you want. They are all off until you do.
+4. Click **DELVE** and switch on the features you want. They are all off until you do, except Show previously aired program.
 
 Installing from that link also turns on automatic updates: the extension checks for new versions on its own (daily by default in Tampermonkey). If you pasted the script in by hand instead, it won't update itself.
 
@@ -50,7 +50,7 @@ The script only runs on `spelunkr.tv`. Outside requests:
 
 Click **DELVE** in the top bar (at the far right, after the clock). It's on every page of the site; on the landing page it sits with the Directory, About and Updates links. On a phone, DELVE is the last item in the site's ☰ menu. A window opens over the page, which stays visible behind it so you can see a theme or layout change as you make it (on a phone the menu fills the screen). Click anywhere outside it, or the **✕**, to close it. It also closes when you go to another page.
 
-The menu has five pages: **Layout**, **Theme**, **Guide**, **Player** and **About**. It opens on the one you used last. Every feature on the Guide and Player pages has a line saying what it does and a switch, and is **off by default**; the numbers beside those two pages show how many of their features are on. **Cable box** opens the [Cable box](#cable-box) in the same tab.
+The menu has five pages: **Layout**, **Theme**, **Guide**, **Player** and **About**. It opens on the one you used last. Every feature on the Guide and Player pages has a line saying what it does and a switch, and is **off by default**, except [Show previously aired program](#show-previously-aired-program); the numbers beside those two pages show how many of their features are on. **Cable box** opens the [Cable box](#cable-box) in the same tab.
 
 **About** has the installed version, **Check for Updates**, **What's new**, a link to this repository and the disclaimer. **Reset all settings** there puts every setting back to its default, including your remembered volume; click it twice to confirm. Your favorites (the site keeps them) and your tapes are left alone, but everything you set in the Cable box goes too: its settings and keys, its other favorite lists, reminders and saved searches.
 
@@ -62,7 +62,7 @@ The menu has five pages: **Layout**, **Theme**, **Guide**, **Player** and **Abou
 |---|---|
 | Layout | [View type](#view-type) |
 | Theme | [Skin](#skin) · [Palette](#palette) · [Mode](#mode) |
-| Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [24-hour clock](#24-hour-clock) · [Watcher count](#watcher-count) · [Tape stack](#tape-stack) · [Program list](#program-list) |
+| Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [24-hour clock](#24-hour-clock) · [Watcher count](#watcher-count) · [Show breaks](#show-breaks) · [Show previously aired program](#show-previously-aired-program) · [Tape stack](#tape-stack) · [Program list](#program-list) |
 | Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Watermark](#watermark) · [Tube](#tube) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) · [Lock playback controls](#lock-playback-controls) · [Max reactions](#max-reactions) |
 
 Two things work without a switch: [volume and mute](#volume-and-mute) and [updates](#updates). The [Cable box](#cable-box) has its own address instead of a switch.
@@ -154,6 +154,14 @@ The header clock, guide time labels, Up Next times, and marathon tooltips show 1
 ### Watcher count
 
 Moves the total number of people watching from the guide's time row to the top bar, left of the clock, and shows it in full (1,328 instead of 1.3K). On phones and in windows up to 640 pixels wide, where the top bar has no room, it stays in the guide as the site shows it.
+
+### Show breaks
+
+Marks the break between two programs in the guide with a pale strip as wide as the break is long. Without it, the site draws each program up to the start of the next one. Clicking a strip does nothing. A break that is on now is not marked. The TAPES channel has none.
+
+### Show previously aired program
+
+On by default, as on the site: a program that already ended stays in the guide, before the playing one, while there is room for it. Switched off, its cell is empty and clicking it does nothing.
 
 ### Tape stack
 

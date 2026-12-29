@@ -4,6 +4,13 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.65] - 2026-12-29
+
+### Added
+
+- Show breaks, on the Delve menu's Guide page, off by default. The break between two programs in the guide is marked with a pale strip as wide as the break is long.
+- Show previously aired program, on the Delve menu's Guide page, on by default. When off, a program in the guide that already ended is an empty cell.
+
 ## [1.0.64] - 2026-12-29
 
 ### Added

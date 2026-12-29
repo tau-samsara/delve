@@ -148,6 +148,8 @@
 
   const programList = startProgramList();
   const watcherTotal = startWatcherTotal();
+  const guideBreaks = startGuideBreaks();
+  startEmptyCellClickGuard();
   const tvLink = startTvLink();
   let pending = false;
   const observer = new MutationObserver(() => {
@@ -168,6 +170,7 @@
       ensureTapes();
       programList.ensure();
       watcherTotal.ensure();
+      guideBreaks.ensure();
       tvLink.ensure();
       ensureGuide();
       ensureHiddenChannelGuard();
@@ -179,6 +182,7 @@
   applyPicture();
   applyPalette();
   applySkin();
+  applyGuideAired();
   if (document.head) applyStyle();
   else new MutationObserver((_, obs) => { if (document.head) { obs.disconnect(); applyStyle(); } }).observe(root, { childList: true });
   // The site updates viewer counts in place (text node and title), which childList alone misses.

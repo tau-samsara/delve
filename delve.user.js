@@ -2,7 +2,7 @@
 // @name         Delve
 // @namespace    https://spelunkr.tv/
 // @author       tau-samsara
-// @version      1.0.64
+// @version      1.0.65
 // @description  Adds quality-of-life features to spelunkr.tv that are commonly requested in the official discord feature-requests channel. Unofficial: not affiliated with or endorsed by Spelunkr.
 // @updateURL    https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
 // @downloadURL  https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js
@@ -118,7 +118,7 @@
     cableBoxMessageIndicator: true,   // an envelope for a new Cable box message
     cableBoxReadMessage: '',   // the Delve version whose message was read last
     cableBoxChannelSort: 'number',   // the Cable box guide's order, a cableChannelSorts() key
-    // Feature switches in the Delve menu; all off by default
+    // Feature switches in the Delve menu; all off by default but showAired
     programInfo: false,   // click-for-info card and IMDb / Archive links
     favoritesOn: false,   // stars and Favorites button
     hideChannelsOn: false,   // hide button on every channel and the Hidden button
@@ -126,6 +126,8 @@
     theater: false,       // THEATER button on the player
     clock24: false,       // times shown as 13:00 instead of 1:00 PM
     watcherTotal: false,  // the guide's total watcher count, in full, in the nav bar
+    showBreaks: false,    // the breaks between programs in the guide
+    showAired: true,      // a program that already ended keeps its cell's text in the guide
     pictureOn: false,     // brightness and contrast sliders for the video
     brightness: 100,      // percent, PICTURE_SLIDERS
     contrast: 100,        // percent, PICTURE_SLIDERS
@@ -258,6 +260,8 @@
     ['sortOn', 'Sort', 'guide', 'Choose the order of the channels.'],
     ['clock24', '24-hour clock', 'guide', 'Show 19:00 instead of 7:00 PM.'],
     ['watcherTotal', 'Watcher count', 'guide', 'Move the total to the top bar and show it in full.'],
+    ['showBreaks', 'Show breaks', 'guide', 'Mark the breaks between programs.'],
+    ['showAired', 'Show previously aired program', 'guide', 'Off leaves its cell empty.'],
     ['tapesOn', 'Tape stack', 'guide', 'Check out programs and play them as your own channel.'],
     ['programList', 'Program list', 'guide', "See every program in a channel's line-up."],
     ['theater', 'Theater mode', 'player', 'Fill the window with the video, on black.'],
@@ -5292,6 +5296,122 @@ ${shown} :is(a[href], button, button *) { cursor: pointer !important; }
     ensureRow();
   }
   // ---------------------------------------------------------------------------
+  // Show breaks: the break between two programs in the guide, as a pale strip. The site draws each program up to the next
+  // one's start; the real ends come from its scheduling functions (94). Hoisted functions only; started by 62-start.js.
+  // ---------------------------------------------------------------------------
+  function guideBreaksCss() {
+    return `
+.tv-grid .grid-program[data-delve-break] { width: calc(var(--stv-cell-width) - var(--delve-break)) !important; }   /* !important: the site sets the width inline */
+.tv-grid { --delve-break-color: color-mix(in srgb, var(--text-mid) 28%, transparent); --delve-break-shift: 2px; }   /* the site's cells end 4px early: the strip sits in the middle */
+html[data-delve-skin="minimal"] .tv-grid { --delve-break-shift: 0px; }   /* its cells end 1px early on both sides */
+.tv-grid .grid-track[data-delve-breaks] { padding: 2px 0; background: var(--delve-breaks) no-repeat content-box; }
+`;
+  }
+
+  function startGuideBreaks() {
+    const HOUR_MS = 3600e3, REREAD_MS = HOUR_MS;
+    const BEFORE_MS = HOUR_MS, AHEAD_MS = 34 * HOUR_MS;   // the guide moves up to 24 hours ahead
+    let siteListings = null, readAt = 0, isUnavailable = false;
+    let breakStarts = new Map();   // channel id -> Map(start of the program after the break -> start of the break)
+
+    function readBreaks() {
+      if (isUnavailable || Date.now() - readAt < REREAD_MS) return;
+      readAt = Date.now();
+      siteListings = siteListings || createCableSiteListings();
+      siteListings.read(readAt - BEFORE_MS, readAt + AHEAD_MS)
+        .then(channels => {
+          breakStarts = new Map(Object.entries(channels).map(([id, programs]) => [id, breaksBetween(programs)]));
+          ensure();
+        })
+        .catch(err => {
+          isUnavailable = true;
+          console.warn('[delve] site schedule functions not usable (' + err.message + '); Show breaks unavailable');
+        });
+    }
+    function breaksBetween(programs) {
+      const found = new Map();
+      programs.slice(1).forEach((next, index) => {
+        if (programs[index].end < next.start) found.set(next.start, programs[index].end);
+      });
+      return found;
+    }
+
+    const startOf = cell => Number(cell.dataset.start), leftOf = cell => parseFloat(cell.style.left);
+    const programCells = track => [...track.querySelectorAll(':scope > .grid-program[data-start]')];
+    // How much of the row one millisecond takes. A row's first cells may be drawn off their real start.
+    function percentPerMs(tracks) {
+      for (const track of tracks) {
+        const cells = programCells(track).slice(2);
+        const first = cells[0], last = cells[cells.length - 1];
+        if (first !== last) return (leftOf(last) - leftOf(first)) / (startOf(last) - startOf(first));
+      }
+      return 0;
+    }
+
+    function drawBreaks(track, perMs) {
+      const starts = breakStarts.get(track.closest('.grid-row').dataset.channel);
+      const cells = programCells(track), strips = [];
+      cells.forEach((cell, index) => {
+        const next = cells[index + 1], breakEnd = next && startOf(next);
+        const breakStart = starts && next ? starts.get(breakEnd) : undefined;
+        const isBreakOn = breakStart <= Date.now() && breakEnd > Date.now();   // the site keeps the last program current
+        if (breakStart === undefined || isBreakOn) { clearCell(cell); return; }
+        const size = (breakEnd - breakStart) * perMs, end = leftOf(next);
+        cell.setAttribute('data-delve-break', '');
+        cell.style.setProperty('--delve-break', size + '%');
+        const from = `calc(${end - size}% - var(--delve-break-shift))`, to = `calc(${end}% - var(--delve-break-shift))`;
+        strips.push(`transparent ${from}, var(--delve-break-color) ${from}, var(--delve-break-color) ${to}, transparent ${to}`);
+      });
+      if (!strips.length) { clearTrack(track); return; }
+      track.setAttribute('data-delve-breaks', '');
+      track.style.setProperty('--delve-breaks', `linear-gradient(90deg, ${strips.join(', ')})`);
+    }
+    function clearCell(cell) {
+      if (!cell.hasAttribute('data-delve-break')) return;
+      cell.removeAttribute('data-delve-break');
+      cell.style.removeProperty('--delve-break');
+    }
+    function clearTrack(track) {
+      if (!track.hasAttribute('data-delve-breaks')) return;
+      track.removeAttribute('data-delve-breaks');
+      track.style.removeProperty('--delve-breaks');
+    }
+
+    function ensure() {
+      if (!settings.showBreaks) {
+        document.querySelectorAll('.grid-program[data-delve-break]').forEach(clearCell);
+        document.querySelectorAll('.grid-track[data-delve-breaks]').forEach(clearTrack);
+        return;
+      }
+      const tracks = [...document.querySelectorAll('.tv-grid .grid-row[data-channel] .grid-track')];
+      if (!tracks.length) return;
+      readBreaks();
+      const perMs = percentPerMs(tracks);
+      if (perMs > 0) tracks.forEach(track => drawBreaks(track, perMs));
+    }
+    return { ensure };
+  }
+  // ---------------------------------------------------------------------------
+  // Show previously aired program: switched off, a program in the guide that already ended is an empty cell.
+  // Empty cells and breaks (151) ignore clicks. Hoisted functions only; called by 62-start.js.
+  // ---------------------------------------------------------------------------
+  function guideAiredCss() {
+    return `
+html[data-delve-hide-aired] .tv-grid .grid-program:has(~ .grid-program.current) { pointer-events: none; }   /* no tooltip or highlight; clicks land on the track */
+html[data-delve-hide-aired] .tv-grid .grid-program:has(~ .grid-program.current) > * { visibility: hidden; }
+`;
+  }
+  // The site tunes the channel on a click anywhere in its row, the space between programs included.
+  function startEmptyCellClickGuard() {
+    document.addEventListener('click', e => {
+      const hasEmptyCells = settings.showBreaks || !settings.showAired;
+      if (!hasEmptyCells || !e.target.matches || !e.target.matches('.tv-grid .grid-track')) return;
+      e.stopPropagation();
+      e.preventDefault();
+    }, true);
+  }
+  function applyGuideAired() { root.toggleAttribute('data-delve-hide-aired', !settings.showAired); }
+  // ---------------------------------------------------------------------------
   // Layouts
   //   default  - the site's own layout
   //   wide     - full width; the guide fills the window height
@@ -5598,7 +5718,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     if (!s) {
       s = document.createElement('style');
       s.id = STYLE_ID;
-      s.textContent = LAYOUT_CSS + MENU_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + watcherTotalCss() + disclaimerCss() + allPaletteCss() + MINIMAL_CSS;
+      s.textContent = LAYOUT_CSS + MENU_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + watcherTotalCss() + guideBreaksCss() + guideAiredCss() + disclaimerCss() + allPaletteCss() + MINIMAL_CSS;
       (document.head || root).appendChild(s);
     }
   }
@@ -5673,6 +5793,8 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     ensureAudio();
     ensureClock24();
     watcherTotal.ensure();
+    guideBreaks.ensure();
+    applyGuideAired();
     ensureTapes();
   }
 
@@ -15373,6 +15495,8 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
 
   const programList = startProgramList();
   const watcherTotal = startWatcherTotal();
+  const guideBreaks = startGuideBreaks();
+  startEmptyCellClickGuard();
   const tvLink = startTvLink();
   let pending = false;
   const observer = new MutationObserver(() => {
@@ -15393,6 +15517,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
       ensureTapes();
       programList.ensure();
       watcherTotal.ensure();
+      guideBreaks.ensure();
       tvLink.ensure();
       ensureGuide();
       ensureHiddenChannelGuard();
@@ -15404,6 +15529,7 @@ html.theme-8s@P .stage-volume-bar:not(.stage-volume-bar--social-hidden) .react-t
   applyPicture();
   applyPalette();
   applySkin();
+  applyGuideAired();
   if (document.head) applyStyle();
   else new MutationObserver((_, obs) => { if (document.head) { obs.disconnect(); applyStyle(); } }).observe(root, { childList: true });
   // The site updates viewer counts in place (text node and title), which childList alone misses.

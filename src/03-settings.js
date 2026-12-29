@@ -54,7 +54,7 @@
     cableBoxMessageIndicator: true,   // an envelope for a new Cable box message
     cableBoxReadMessage: '',   // the Delve version whose message was read last
     cableBoxChannelSort: 'number',   // the Cable box guide's order, a cableChannelSorts() key
-    // Feature switches in the Delve menu; all off by default
+    // Feature switches in the Delve menu; all off by default but showAired
     programInfo: false,   // click-for-info card and IMDb / Archive links
     favoritesOn: false,   // stars and Favorites button
     hideChannelsOn: false,   // hide button on every channel and the Hidden button
@@ -62,6 +62,8 @@
     theater: false,       // THEATER button on the player
     clock24: false,       // times shown as 13:00 instead of 1:00 PM
     watcherTotal: false,  // the guide's total watcher count, in full, in the nav bar
+    showBreaks: false,    // the breaks between programs in the guide
+    showAired: true,      // a program that already ended keeps its cell's text in the guide
     pictureOn: false,     // brightness and contrast sliders for the video
     brightness: 100,      // percent, PICTURE_SLIDERS
     contrast: 100,        // percent, PICTURE_SLIDERS
@@ -194,6 +196,8 @@
     ['sortOn', 'Sort', 'guide', 'Choose the order of the channels.'],
     ['clock24', '24-hour clock', 'guide', 'Show 19:00 instead of 7:00 PM.'],
     ['watcherTotal', 'Watcher count', 'guide', 'Move the total to the top bar and show it in full.'],
+    ['showBreaks', 'Show breaks', 'guide', 'Mark the breaks between programs.'],
+    ['showAired', 'Show previously aired program', 'guide', 'Off leaves its cell empty.'],
     ['tapesOn', 'Tape stack', 'guide', 'Check out programs and play them as your own channel.'],
     ['programList', 'Program list', 'guide', "See every program in a channel's line-up."],
     ['theater', 'Theater mode', 'player', 'Fill the window with the video, on black.'],
