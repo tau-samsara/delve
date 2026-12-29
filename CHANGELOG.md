@@ -4,6 +4,15 @@ All notable changes to Delve are documented in this file, newest first. It is al
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older versions are grouped into one section per minor version. Version numbers are MAJOR.MINOR.PATCH but do not follow Semantic Versioning: new features can arrive in a patch version.
 
+## [1.0.53] - 2026-12-29
+
+### Changed
+
+- Minimalist skin redesigned to be easier to read: larger type, flat square panels with gaps between them, and no frames.
+- Minimalist skin: the main button and the selected choice are filled with the accent color, and other buttons are tinted.
+- Minimalist skin: in the guide, every channel, time and program is a separate cell. Titles stay on one line (two on phones), and what is on now is tinted with a bold title.
+- Minimalist skin: the player's popups, the Delve menu, What's new, the program list and the small player at the top of a scrolled guide match the new look.
+
 ## [1.0.52] - 2026-12-29
 
 ### Added

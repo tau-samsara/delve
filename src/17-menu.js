@@ -122,7 +122,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
   const LAYOUT_NAMES = { default: 'Default', wide: 'Wide', split: 'Split', adaptive: 'Adaptive' };
   const LAYOUT_NOTES = { default: "The site's normal layout.", wide: 'Uses the full window width.', split: 'Video on one half, guide on the other. Needs a wide window.', adaptive: "Picks a view for the window's width." };
   const SIDE_NAMES = { left: 'Left', right: 'Right' };
-  const SKIN_NOTES = { classic: "The site's own look.", minimal: 'Plain type, flat fills and thin frames.' };
+  const SKIN_NOTES = { classic: "The site's own look.", minimal: 'Plain, larger type and flat panels without frames.' };
 
   const STYLE_ID = 'delve-style';
   function applyStyle() {
