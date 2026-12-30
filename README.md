@@ -63,7 +63,7 @@ The menu has five pages: **Layout**, **Theme**, **Guide**, **Player** and **Abou
 | Layout | [View type](#view-type) |
 | Theme | [Skin](#skin) · [Palette](#palette) · [Mode](#mode) |
 | Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [24-hour clock](#24-hour-clock) · [Watcher count](#watcher-count) · [Show breaks](#show-breaks) · [Show previously aired program](#show-previously-aired-program) · [Show play head](#show-play-head) · [Tape stack](#tape-stack) · [Program list](#program-list) · [Group marathons](#group-marathons) · [Time window](#time-window) |
-| Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Watermark](#watermark) · [Tube](#tube) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) · [Lock playback controls](#lock-playback-controls) · [Max reactions](#max-reactions) |
+| Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Watermark](#watermark) · [Tube](#tube) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) · [Lock playback controls](#lock-playback-controls) · [Stay in Watch on refresh](#stay-in-watch-on-refresh) · [Max reactions](#max-reactions) |
 
 Two things work without a switch: [volume and mute](#volume-and-mute) and [updates](#updates). The [Cable box](#cable-box) has its own address instead of a switch.
 
@@ -386,6 +386,10 @@ Blocks pause, rewind and fast forward: the player's buttons, dragging or clickin
 
 The same switch is in the Cable box, under Cable Box Setup. There Pause, Rewind, Fast Forward and Go to Start do nothing, and All Keys leaves them out.
 
+### Stay in Watch on refresh
+
+The site opens a channel's Chat (or channel) page when you refresh in Watch. With this on, refreshing in Watch opens Watch again, on the same channel. Each refresh adds one more Guide step to the browser's Back button.
+
 ### Max reactions
 
 The site shows at most 12 floating reactions at once and drops the rest. **x2** allows 24, **x3** 36, and **Uncapped** shows them all; **Normal**, the default, leaves the site's own alone. With a higher limit Delve draws the reactions itself, in the site's look and at the same moments. If you have hidden reactions on the site, they stay hidden. If their data can't be loaded, the site's own show.
@@ -427,7 +431,7 @@ Everything is saved by your userscript extension, in your browser, and kept betw
 ## Troubleshooting
 
 - **The DELVE button isn't there:** check that Tampermonkey or Violentmonkey is enabled for `spelunkr.tv` and that only one Delve script is installed.
-- **Some features are off in the site's TV mode** (`?tv`), because they don't fit it: View type, Scroll-down video size, Favorites, Hide channels, Sort, Show breaks, Show play head, Group marathons, Time window, Program information, Program list, Show previously aired program, Tape stack, Tube, Theater mode, Volume slider and Auto spelunk. The Delve menu shows them as off there; your choices are kept for normal pages. Audio tweaks, Picture tweaks and Watermark work there with the settings you chose on a normal page, but TV mode hides their buttons.
+- **Some features are off in the site's TV mode** (`?tv`), because they don't fit it: View type, Scroll-down video size, Favorites, Hide channels, Sort, Show breaks, Show play head, Group marathons, Time window, Program information, Program list, Show previously aired program, Tape stack, Tube, Theater mode, Volume slider, Auto spelunk and Stay in Watch on refresh. The Delve menu shows them as off there; your choices are kept for normal pages. Audio tweaks, Picture tweaks and Watermark work there with the settings you chose on a normal page, but TV mode hides their buttons.
 - **Split looks like Wide:** your window is under 1400 px wide.
 - **Descriptions or links are missing:** not every program has an IMDb or Archive entry, and descriptions come from `data.spelunkr.tv`. Make sure your userscript extension allows that connection.
 - **Audio tweaks: a channel has no sound or the AUDIO button does nothing:** that stream couldn't be played through Delve (see the Delve messages in the browser console, which start with `[delve]`). Reload the page; if the channel keeps failing, switch Audio tweaks off for it.

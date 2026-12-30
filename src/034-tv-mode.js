@@ -8,7 +8,7 @@
   const TV_MODE_OFF = {
     layout: 'default', scrollDownVideoSize: 'default', groupMarathons: 'on', guideTimeWindow: '3:00',
     favoritesOn: false, hideChannelsOn: false, sortOn: false, showBreaks: false, showPlayHead: false, tapesOn: false,
-    theater: false, volumePopup: false, autoSpelunkOn: false, crtOn: false, programInfo: false, programList: false,
+    theater: false, volumePopup: false, autoSpelunkOn: false, crtOn: false, programInfo: false, programList: false, stayInWatch: false,
     showAired: true,   // the site's own look
   };
   const isOffInTvMode = setting => isTvMode && setting in TV_MODE_OFF;

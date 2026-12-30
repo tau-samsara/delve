@@ -187,6 +187,7 @@
     autoSpelunkSeconds: 0,   // AUTO_SPELUNK_INTERVALS; 0 is off
     spelunkFavoritesOnly: false,   // in the AUTO popup: SPELUNK and the timer pick only starred channels
     playbackLocked: false,   // pause, rewind, fast forward and scrubbing do nothing, also in the Cable box
+    stayInWatch: false,      // refreshing in Watch opens Watch again, not Chat
     programList: false,      // a list button on every channel in the guide
     maxReactions: 'normal',   // how many reactions float at once, a maxReactionsChoices() key, also in the Cable box
     tapesOn: false,       // tape stack: Check out tape on program cards, a TAPES tab, and a TAPES channel
@@ -212,6 +213,7 @@
     ['volumePopup', 'Volume slider', 'player', 'Hover the mute button in the guide for a slider.'],
     ['autoSpelunkOn', 'Auto spelunk', 'player', 'Jump to a random channel on a timer.'],
     ['playbackLocked', 'Lock playback controls', 'player', 'Block pause, rewind and fast forward.'],
+    ['stayInWatch', 'Stay in Watch on refresh', 'player', 'Refreshing the page in Watch no longer opens Chat.'],
   ];
   const AUTO_SPELUNK_INTERVALS = [[0, 'Off'], [15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min']];
   const WATERMARK_SLIDERS = [['watermarkSize', 'Size', { min: 4, max: 20, step: 1 }], ['watermarkOpacity', 'Opacity', { min: 1, max: 50, step: 1 }], ['watermarkAcross', 'In from the side', { min: 0, max: 50, step: 1 }], ['watermarkDown', 'In from the top/bottom', { min: 0, max: 50, step: 1 }]];

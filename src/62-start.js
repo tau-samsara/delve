@@ -146,6 +146,7 @@
     });
   }
 
+  stayInWatchOnRefresh();
   const programList = startProgramList();
   const watcherTotal = startWatcherTotal();
   const guideBreaks = startGuideBreaks();
