@@ -62,7 +62,7 @@ The menu has five pages: **Layout**, **Theme**, **Guide**, **Player** and **Abou
 |---|---|
 | Layout | [View type](#view-type) |
 | Theme | [Skin](#skin) · [Palette](#palette) · [Mode](#mode) |
-| Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [24-hour clock](#24-hour-clock) · [Watcher count](#watcher-count) · [Show breaks](#show-breaks) · [Show previously aired program](#show-previously-aired-program) · [Show play head](#show-play-head) · [Tape stack](#tape-stack) · [Program list](#program-list) · [Group marathons](#group-marathons) · [Time window](#time-window) |
+| Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [24-hour clock](#24-hour-clock) · [Watcher count](#watcher-count) · [Show breaks](#show-breaks) · [Show previously aired program](#show-previously-aired-program) · [Show play head](#show-play-head) · [Tape stack](#tape-stack) · [Program list](#program-list) · [Group marathons](#group-marathons) · [Time window](#time-window) · [Short programs](#short-programs) |
 | Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Watermark](#watermark) · [Tube](#tube) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) · [Lock playback controls](#lock-playback-controls) · [Stay in Watch on refresh](#stay-in-watch-on-refresh) · [Max reactions](#max-reactions) |
 
 Two things work without a switch: [volume and mute](#volume-and-mute) and [updates](#updates). The [Cable box](#cable-box) has its own address instead of a switch.
@@ -209,6 +209,10 @@ With Container and Off, clicking a program that has not started opens its own ca
 ### Time window
 
 How many hours the guide shows at once: **1:30**, **3:00** (default, as on the site) or **6:00**. The choices are at the bottom of the Delve menu's Guide page. The guide still moves half an hour at a time. At 6:00 the time row marks whole hours only. On phones the guide always shows one hour. The Cable box is not affected.
+
+### Short programs
+
+When a program's cell in the guide is too narrow for its title, a short line at the cell's left edge takes the title's place, as in the Cable box's guide. Point at the cell to see the whole title. This is always on, in the site's TV mode too.
 
 ## Player
 
