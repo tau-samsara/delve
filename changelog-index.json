@@ -24,6 +24,7 @@
   "Update check": ["auto-update","Update Available"]
 },
 "entries": [
+{"id":"1.0.73-1","version":"1.0.73","date":"2026-12-29","type":"Fixed","text":"The volume slider over the mute button could close while the mouse was on it.","areas":["Player","Guide"],"features":["Volume slider"],"places":["Guide grid"],"settings":["Volume slider"],"devices":["Mouse"],"problems":["Control does the wrong thing"],"status":"current"},
 {"id":"1.0.72-1","version":"1.0.72","date":"2026-12-29","type":"Changed","text":"The installed script is about a quarter smaller, because its comments and extra spacing are removed. The readable source is in the src folder on GitHub.","areas":["Delve menu","Cable box"],"features":["Update check"],"services":["GitHub"],"effects":["Less downloading"],"status":"current"},
 {"id":"1.0.71-1","version":"1.0.71","date":"2026-12-29","type":"Changed","text":"The Delve menu always opens on the About page instead of the page you used last.","areas":["Delve menu"],"features":["Delve menu"],"places":["About page"],"status":"current"},
 {"id":"1.0.70-1","version":"1.0.70","date":"2026-12-29","type":"Changed","text":"On phones and tablets, Update Available opens the script in a new tab instead of the current one.","areas":["Delve menu"],"features":["Update check"],"places":["About page"],"devices":["Phone","Tablet"],"buttons":["Update Available"],"effects":["Works differently"],"status":"current"},

@@ -138,7 +138,10 @@
     const over = e.target.closest ? e.target : e.target.parentElement;
     const button = over && over.closest(MUTE_BUTTON_SELECTOR);
     if (button && settings.volumePopup) { showVolumePopup(button); return; }
-    if (!volumePopup || volumePopup.hidden || e.buttons || (over && over.closest('#delve-volume-popup'))) return;
+    if (!volumePopup || volumePopup.hidden) return;
+    const isOverPopup = over && over.closest('#delve-volume-popup');
+    if (isOverPopup) clearTimeout(volumePopupHideTimer);
+    if (isOverPopup || e.buttons) return;
     clearTimeout(volumePopupHideTimer);
     volumePopupHideTimer = setTimeout(() => { volumePopup.hidden = true; }, 250);
   });
