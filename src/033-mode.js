@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Mode: Auto, Light or Dark. Each palette lists the looks it has per mode in PALETTE_LOOKS (a look is a key of
   // PALETTE_CONFIGS, or 'site' for the site's own colors). A palette without the wanted mode keeps its other look, so
-  // adding a variant is one entry here plus its config in 40a.
+  // adding a variant is one entry here plus its config in 030.
   // ---------------------------------------------------------------------------
   const PALETTE_LOOKS = {
     site: { dark: 'site' },
@@ -23,5 +23,3 @@
     const wanted = mode === 'auto' ? systemMode() : mode;
     return looks[wanted] || looks[wanted === 'dark' ? 'light' : 'dark'] || palette;
   }
-
-  if (darkScheme) darkScheme.addEventListener('change', () => { if (settings.mode === 'auto') applyPalette(); });

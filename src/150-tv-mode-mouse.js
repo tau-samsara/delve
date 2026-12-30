@@ -1,7 +1,7 @@
 
   // ---------------------------------------------------------------------------
   // Show Mouse: a row in the menu of the site's TV mode (?tv), which otherwise always hides the mouse pointer. When on, the
-  // pointer shows while it moves. 02-tv-mode.js calls this and returns before any other file runs: hoisted functions only.
+  // pointer shows while it moves. 034-tv-mode.js calls this and returns before any other file runs: hoisted functions only.
   // ---------------------------------------------------------------------------
   function startTvModeMouse() {
     const HIDE_AFTER_MS = 3000;

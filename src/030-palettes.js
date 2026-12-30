@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Color palettes: Teal, Pink, Dark and Coastal recolor the site's default look (theme-8s). The Delve menu's Palette choice
   // sets data-delve-palette on the page root and every palette rule needs it. Each palette's rules are built when the
-  // script loads from PALETTE_TEMPLATE (40b) by shifting the site's blues and purples (and, for Pink and Dark, its orange
+  // script loads from PALETTE_TEMPLATE (031) by shifting the site's blues and purples (and, for Pink and Dark, its orange
   // and red) to the palette's hue; `exact` fixes a source color to a chosen result.
   // ---------------------------------------------------------------------------
   const TEAL_RING = ['#1F8F88', '#1C8780', '#1A7E78', '#187670', '#166D68', '#146560', '#125C58', '#0E4A46'];

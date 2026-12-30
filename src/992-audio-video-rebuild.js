@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Audio: a new video element for a stream that can't be swapped. A hooked video would play the site's own stream silently, so
   // the site is made to build a new one.
-  // 02-tv-mode.js and 14-cablebox.js return before this file runs, so nothing here may sit outside a function.
+  // 034-tv-mode.js and 14-cablebox.js return before this file runs, so nothing here may sit outside a function.
 
   function playWithoutSwap(video, url) {
     audioSkippedUrl = url;

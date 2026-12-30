@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Audio: reading ahead. While a tape plays with enough loaded, the indexes of the tapes on the channels before and after it
   // and on the favorite channels are read, one at a time, so a change to one of them starts sooner.
-  // 02-tv-mode.js and 14-cablebox.js return before this file runs, so nothing here may sit outside a function.
+  // 034-tv-mode.js and 14-cablebox.js return before this file runs, so nothing here may sit outside a function.
   // ---------------------------------------------------------------------------
   function startIndexPreload() {
     const CHECK_MS = 2000;

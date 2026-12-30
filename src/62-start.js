@@ -187,6 +187,7 @@
   applyLayout();
   applyPicture();
   applyPalette();
+  if (darkScheme) darkScheme.addEventListener('change', () => { if (settings.mode === 'auto') applyPalette(); });
   applySkin();
   applyGuideAired();
   if (document.head) applyStyle();
