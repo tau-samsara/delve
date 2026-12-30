@@ -1,7 +1,7 @@
   // ---------------------------------------------------------------------------
   // Audio: hiss reduction, between the equalizer and the stereo stage. Light turns the highs down, Strong cuts them off, and
   // Removed learns the steady noise under the sound and subtracts it, in an AudioWorklet that plays about 43 ms late.
-  // 034-tv-mode.js and 14-cablebox.js return before this file runs, so nothing here may sit outside a function.
+  // 14-cablebox.js returns before this file runs, so nothing here may sit outside a function.
   // ---------------------------------------------------------------------------
   function createHissStage(context) {
     const input = context.createBiquadFilter(), output = context.createGain();

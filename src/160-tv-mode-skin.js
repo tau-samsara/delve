@@ -1,27 +1,15 @@
   // ---------------------------------------------------------------------------
   // The Skin, Palette and Mode chosen in the Delve menu, in the site's TV mode (?tv). The site sizes TV mode in --u (1/540 of
-  // the window's height), so Minimalist's pixel sizes are set again here in --u. Classic keeps the site's sizes. 034-tv-mode.js calls this and returns before this file runs: hoisted functions only.
+  // the window's height), so Minimalist's pixel sizes are set again here in --u. Classic keeps the site's sizes.
   // ---------------------------------------------------------------------------
-  function startTvModeSkin() {
-    const minimal = settings.skin === 'minimal';
-    const style = document.createElement('style');
-    const looks = Object.values(PALETTE_LOOKS[settings.palette]).filter(look => look !== 'site');
-    style.textContent = looks.map(buildPaletteCss).join('\n') + (minimal ? MINIMAL_CSS + tvModeSkinCss() : tvModeClassicCss());
-    root.appendChild(style);
+  const tvModeCss = () => tvModeClassicCss() + tvModeSkinCss();
 
-    // The site's CRT TV setting is a 640x480 screen for real CRTs, with its own type; it keeps the site's look.
-    function showLook() {
-      if (root.classList.contains('crt')) {
-        root.removeAttribute('data-delve-skin');
-        root.removeAttribute('data-delve-palette');
-      } else {
-        applySkin();
-        applyPalette();
-      }
-    }
-    showLook();
-    new MutationObserver(showLook).observe(root, { attributes: true, attributeFilter: ['class'] });
-    if (darkScheme) darkScheme.addEventListener('change', showLook);
+  // The site's CRT TV setting is a 640x480 screen for real CRTs, with its own type; it keeps the site's look.
+  function keepsSiteLook() {
+    return isTvMode && root.classList.contains('crt');
+  }
+  function watchTvModeCrt() {
+    new MutationObserver(() => { applySkin(); applyPalette(); }).observe(root, { attributes: true, attributeFilter: ['class'] });
   }
 
   // Text the site writes in white, for the light palettes.
@@ -31,7 +19,7 @@
 @C :is(.tv-key-help, .tuning-slate-wait-note, .tuning-slate-bar-words, .rewind-tag, .tv-menu-desc, .tv-menu-next-item, .still-watching-text, .sign-off-text, .channel-overlay-title, .dvr-return-live, .menu-key) { color: var(--text); }
 /* White over the picture, so it keeps the shadow the light palettes drop. */
 @C :is(.channel-switch-num, .dial-display-num) { text-shadow: 3px 3px 0 #000, -1.5px -1.5px 0 #000, 0 -1.5px 0 #000, 1.5px -1.5px 0 #000, 1.5px 0 0 #000, 1.5px 1.5px 0 #000, 0 1.5px 0 #000, -1.5px 1.5px 0 #000, -1.5px 0 0 #000; }
-`.replaceAll('@C', 'html.theme-8s.tv[data-delve-palette][data-delve-palette] body');
+`.replaceAll('@C', 'html.theme-8s.tv[data-delve-palette][data-delve-palette]:not([data-delve-skin]) body');
   }
 
   function tvModeSkinCss() {

@@ -1,15 +1,27 @@
   // ---------------------------------------------------------------------------
   // TV mode (?tv)
   // ---------------------------------------------------------------------------
-  // Only Show Mouse (150-tv-mode-mouse.js) and the skin, palette and mode (160-tv-mode-skin.js) run here. The other saved settings
-  // are not touched, so a normal page has them all.
+  // The features in TV_MODE_OFF don't fit here and are off; the rest run as on a normal page, plus Show Mouse
+  // (150-tv-mode-mouse.js) and the skins' TV sizes (160-tv-mode-skin.js).
   // The site decides TV mode once, at load, from the same test on the address.
-  if (/[?&]tv(=|&|$)/.test(location.search) || root.classList.contains('tv')) {
-    console.warn('[delve] ?tv mode; only Show Mouse and the skin, palette and mode are available');
-    startTvModeSkin();
-    startTvModeMouse();
-    return;
+  const isTvMode = /[?&]tv(=|&|$)/.test(location.search) || root.classList.contains('tv');
+  const TV_MODE_OFF = {
+    layout: 'default', scrollDownVideoSize: 'default', groupMarathons: 'on',
+    favoritesOn: false, hideChannelsOn: false, sortOn: false, showBreaks: false, showPlayHead: false, tapesOn: false,
+    theater: false, volumePopup: false, autoSpelunkOn: false, crtOn: false, programInfo: false, programList: false,
+    showAired: true,   // the site's own look
+  };
+  const isOffInTvMode = setting => isTvMode && setting in TV_MODE_OFF;
+
+  // Turns them off here only: save() writes the viewer's own choices back.
+  function turnOffForTvMode(changes) {
+    if (!isTvMode) return changes;
+    for (const setting of Object.keys(TV_MODE_OFF)) {
+      if (setting in changes) choicesKeptInTvMode[setting] = changes[setting];
+    }
+    return Object.assign({}, changes, TV_MODE_OFF);
   }
+  settings = turnOffForTvMode(settings);
 
   // The Cable box guide reads /schedule in an unseen frame; Delve stays out of it.
   if (window !== window.top && /[?&]delve-schedule(&|$)/.test(location.search)) return;

@@ -376,7 +376,7 @@
     window.addEventListener('mousemove', showCursor, true);
     showCursor();
   }
-  if (/[?&]cablebox(=|&|$)/.test(location.search)) {
+  if (!isTvMode && /[?&]cablebox(=|&|$)/.test(location.search)) {
     startCableBox();
     return;
   }

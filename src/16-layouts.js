@@ -53,7 +53,7 @@ ${L} .app--guide .prevue-header-clock { white-space: nowrap; }
 /* Only guide view, watch mode and channel mode (.app--watch.app--channel), not the other pages. */
 ${L} .app--guide *, ${L} .app--watch * { scrollbar-width: thin; }
 /* Default layout: keep the page scrollbar's room so the width does not jump between Guide, Watch and Channel (T1). */
-html:not([data-delve-layout]):has(.app--guide, .app--watch) { scrollbar-gutter: stable; }
+html:not([data-delve-layout]):not(.tv):has(.app--guide, .app--watch) { scrollbar-gutter: stable; }
 ${L} .app--guide ::-webkit-scrollbar, ${L} .app--watch ::-webkit-scrollbar { width: 10px; height: 10px; }
 ${L} .app--guide ::-webkit-scrollbar-track, ${L} .app--watch ::-webkit-scrollbar-track { background: transparent; }
 

@@ -458,10 +458,11 @@
   }
 
   function save(s) {
-    try { GM_setValue(STORAGE_KEY, s); }
+    try { GM_setValue(STORAGE_KEY, Object.assign({}, s, choicesKeptInTvMode)); }
     catch (e) { console.warn('[delve] could not save settings', e); }
   }
 
+  const choicesKeptInTvMode = {};   // filled by turnOffForTvMode()
   let settings = load();
   let applyPlaybackLock = () => {};   // set by startPlaybackLock()
   let applyMaxReactions = () => {};   // set in 62-start.js
@@ -470,7 +471,7 @@
     // Picture tweaks and Tube cannot both be on: the one switched on turns the other off
     if (patch.crtOn) patch = Object.assign({}, patch, { pictureOn: false });
     else if (patch.pictureOn) patch = Object.assign({}, patch, { crtOn: false });
-    settings = Object.assign({}, settings, patch);
+    settings = Object.assign({}, settings, turnOffForTvMode(patch));
     save(settings);
     applyLayout();
     applyPicture();

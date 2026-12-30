@@ -1,23 +1,16 @@
 
   // ---------------------------------------------------------------------------
   // Show Mouse: a row in the menu of the site's TV mode (?tv), which otherwise always hides the mouse pointer. When on, the
-  // pointer shows while it moves. 034-tv-mode.js calls this and returns before any other file runs: hoisted functions only.
+  // pointer shows while it moves.
   // ---------------------------------------------------------------------------
   function startTvModeMouse() {
     const HIDE_AFTER_MS = 3000;
     const POINTER_SHOWN = 'data-delve-tv-mouse';
-    let isOn = savedSettings().tvModeShowMouse === true, hideTimer = 0, warned = false;
+    let isOn = settings.tvModeShowMouse, hideTimer = 0, warned = false;
 
-    function savedSettings() {
-      try {
-        const raw = GM_getValue('settings', null);
-        const saved = typeof raw === 'string' ? JSON.parse(raw) : raw;
-        return saved && typeof saved === 'object' ? saved : {};
-      } catch (e) { return {}; }   // unreadable settings: the default
-    }
     function keepChoice() {
-      try { GM_setValue('settings', Object.assign(savedSettings(), { tvModeShowMouse: isOn })); }
-      catch (e) { console.warn('[delve] could not save Show Mouse', e); }
+      settings = Object.assign({}, settings, { tvModeShowMouse: isOn });
+      save(settings);
     }
 
     function showPointer() {

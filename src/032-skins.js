@@ -282,7 +282,7 @@
   .replaceAll('@S', 'html.theme-8s[data-delve-skin="minimal"]');
 
   function applySkin() {
-    if (settings.skin === 'classic') root.removeAttribute('data-delve-skin');
+    if (settings.skin === 'classic' || keepsSiteLook()) root.removeAttribute('data-delve-skin');
     else root.setAttribute('data-delve-skin', settings.skin);
   }
 

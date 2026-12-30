@@ -398,7 +398,7 @@ The same setting is in the Cable box, under Comments and Reactions.
 
 ### TV link
 
-The site's Pages menu (☰) has a **TV** link that opens the site's TV mode, where Delve only adds [Show Mouse](#show-mouse-in-tv-mode) and your [skin](#skin), palette and mode.
+The site's Pages menu (☰) has a **TV** link that opens the site's TV mode. Most features you turned on work there too (Troubleshooting lists [those that are off](#troubleshooting)), and it has its own setting, [Show Mouse](#show-mouse-in-tv-mode).
 
 ### Show Mouse in TV mode
 
@@ -423,7 +423,7 @@ Everything is saved by your userscript extension, in your browser, and kept betw
 ## Troubleshooting
 
 - **The DELVE button isn't there:** check that Tampermonkey or Violentmonkey is enabled for `spelunkr.tv` and that only one Delve script is installed.
-- **Delve is off on the TV version of the site:** addresses with `?tv` (the site's TV mode, also used by its TV app) aren't supported yet, except for [Show Mouse](#show-mouse-in-tv-mode) and your [skin](#skin), palette and mode. There is no DELVE button there. Your settings are kept and apply again on a normal page.
+- **Some features are off in the site's TV mode** (`?tv`), because they don't fit it: View type, Scroll-down video size, Favorites, Hide channels, Sort, Show breaks, Show play head, Group marathons, Program information, Program list, Show previously aired program, Tape stack, Tube, Theater mode, Volume slider and Auto spelunk. The Delve menu shows them as off there; your choices are kept for normal pages. Audio tweaks, Picture tweaks and Watermark work there with the settings you chose on a normal page, but TV mode hides their buttons.
 - **Split looks like Wide:** your window is under 1400 px wide.
 - **Descriptions or links are missing:** not every program has an IMDb or Archive entry, and descriptions come from `data.spelunkr.tv`. Make sure your userscript extension allows that connection.
 - **Audio tweaks: a channel has no sound or the AUDIO button does nothing:** that stream couldn't be played through Delve (see the Delve messages in the browser console, which start with `[delve]`). Reload the page; if the channel keeps failing, switch Audio tweaks off for it.

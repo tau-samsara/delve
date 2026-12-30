@@ -648,7 +648,7 @@ html.theme-8s@P[data-delve-update] [data-delve-btn] { animation-name: delve-upda
 
   function applyPalette() {
     const look = paletteLook(settings.palette, settings.mode);
-    if (look === 'site') root.removeAttribute('data-delve-palette');
+    if (look === 'site' || keepsSiteLook()) root.removeAttribute('data-delve-palette');
     else root.setAttribute('data-delve-palette', look);
   }
 

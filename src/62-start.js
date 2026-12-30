@@ -190,7 +190,8 @@
   if (darkScheme) darkScheme.addEventListener('change', () => { if (settings.mode === 'auto') applyPalette(); });
   applySkin();
   applyGuideAired();
-  if (document.head) applyStyle();
+  if (isTvMode) { watchTvModeCrt(); startTvModeMouse(); }
+  if (document.head || isTvMode) applyStyle();
   else new MutationObserver((_, obs) => { if (document.head) { obs.disconnect(); applyStyle(); } }).observe(root, { childList: true });
   // The site updates viewer counts in place (text node and title), which childList alone misses.
   observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title'] });
