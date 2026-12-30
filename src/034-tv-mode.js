@@ -6,7 +6,7 @@
   // The site decides TV mode once, at load, from the same test on the address.
   const isTvMode = /[?&]tv(=|&|$)/.test(location.search) || root.classList.contains('tv');
   const TV_MODE_OFF = {
-    layout: 'default', scrollDownVideoSize: 'default', groupMarathons: 'on',
+    layout: 'default', scrollDownVideoSize: 'default', groupMarathons: 'on', guideTimeWindow: '3:00',
     favoritesOn: false, hideChannelsOn: false, sortOn: false, showBreaks: false, showPlayHead: false, tapesOn: false,
     theater: false, volumePopup: false, autoSpelunkOn: false, crtOn: false, programInfo: false, programList: false,
     showAired: true,   // the site's own look

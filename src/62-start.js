@@ -190,6 +190,7 @@
   if (darkScheme) darkScheme.addEventListener('change', () => { if (settings.mode === 'auto') applyPalette(); });
   applySkin();
   applyGuideAired();
+  applyGuideTimeWindow();
   if (isTvMode) { watchTvModeCrt(); startTvModeMouse(); }
   if (document.head || isTvMode) applyStyle();
   else new MutationObserver((_, obs) => { if (document.head) { obs.disconnect(); applyStyle(); } }).observe(root, { childList: true });

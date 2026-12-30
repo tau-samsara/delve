@@ -62,7 +62,7 @@ The menu has five pages: **Layout**, **Theme**, **Guide**, **Player** and **Abou
 |---|---|
 | Layout | [View type](#view-type) |
 | Theme | [Skin](#skin) · [Palette](#palette) · [Mode](#mode) |
-| Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [24-hour clock](#24-hour-clock) · [Watcher count](#watcher-count) · [Show breaks](#show-breaks) · [Show previously aired program](#show-previously-aired-program) · [Show play head](#show-play-head) · [Tape stack](#tape-stack) · [Program list](#program-list) · [Group marathons](#group-marathons) |
+| Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [24-hour clock](#24-hour-clock) · [Watcher count](#watcher-count) · [Show breaks](#show-breaks) · [Show previously aired program](#show-previously-aired-program) · [Show play head](#show-play-head) · [Tape stack](#tape-stack) · [Program list](#program-list) · [Group marathons](#group-marathons) · [Time window](#time-window) |
 | Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Watermark](#watermark) · [Tube](#tube) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) · [Lock playback controls](#lock-playback-controls) · [Max reactions](#max-reactions) |
 
 Two things work without a switch: [volume and mute](#volume-and-mute) and [updates](#updates). The [Cable box](#cable-box) has its own address instead of a switch.
@@ -198,13 +198,17 @@ The list is on the left. The panel on the right shows the selected program: its 
 
 ### Group marathons
 
-How the guide shows a marathon, several short programs in a row that the site draws as one block. The three choices are at the bottom of the Delve menu's Guide page:
+How the guide shows a marathon, several short programs in a row that the site draws as one block. The three choices are near the bottom of the Delve menu's Guide page:
 
 - **On** (default): as on the site.
 - **Container**: one block with the marathon's name, number of shows and length on top, and a line under it where each program starts. Point at a program's part to see its title.
 - **Off**: every program has a cell of its own. Cells of short programs are narrow; point at one to see its whole title.
 
 With Container and Off, clicking a program that has not started opens its own card, with its time, description and a **Watch channel** button. It has no reminder button; the marathon's card does. In Container, clicking the marathon's name opens the marathon's card. A program or marathon that is playing or already aired tunes the channel when clicked, unless [Program information](#program-information) is on, which opens its card. The Cable box has its own Group Marathons setting.
+
+### Time window
+
+How many hours the guide shows at once: **1:30**, **3:00** (default, as on the site) or **6:00**. The choices are at the bottom of the Delve menu's Guide page. The guide still moves half an hour at a time. At 6:00 the time row marks whole hours only. On phones the guide always shows one hour. The Cable box is not affected.
 
 ## Player
 
@@ -418,12 +422,12 @@ About once an hour Delve reads the version number of the published script on Git
 
 ## Your settings
 
-Everything is saved by your userscript extension, in your browser, and kept between visits: view type, video side, scroll-down video size, skin, palette, mode, the menu page you used last, the favorites-only toggle, hidden channels, sort, volume, mute, the audio settings (boost, leveling, its target and Auto-hold, Bumps match tape, night mode, hiss reduction, hum filter, equalizer, Mono and its choice, stereo width, pseudo-stereo, sync), the picture settings, the watermark settings, the Tube settings, the auto spelunk interval and its All channels / Favorites choice, the Cable box's settings and keys, Show Mouse in TV mode, and the feature switches. Your saved tapes, the stack and the Cable box's list of video heights are stored separately. None of it is sent anywhere. Favorites are the site's own list (see [Favorites](#favorites)), so the site keeps them, and **Reset all settings** leaves them alone. The Cable box's settings and keys, its other favorite lists, reminders and saved searches are saved with Delve's settings, so the reset deletes them.
+Everything is saved by your userscript extension, in your browser, and kept between visits: view type, video side, scroll-down video size, skin, palette, mode, the menu page you used last, the favorites-only toggle, hidden channels, sort, volume, mute, the audio settings (boost, leveling, its target and Auto-hold, Bumps match tape, night mode, hiss reduction, hum filter, equalizer, Mono and its choice, stereo width, pseudo-stereo, sync), the picture settings, the watermark settings, the Tube settings, the auto spelunk interval and its All channels / Favorites choice, the Cable box's settings and keys, Show Mouse in TV mode, the guide's Group marathons and Time window choices, and the feature switches. Your saved tapes, the stack and the Cable box's list of video heights are stored separately. None of it is sent anywhere. Favorites are the site's own list (see [Favorites](#favorites)), so the site keeps them, and **Reset all settings** leaves them alone. The Cable box's settings and keys, its other favorite lists, reminders and saved searches are saved with Delve's settings, so the reset deletes them.
 
 ## Troubleshooting
 
 - **The DELVE button isn't there:** check that Tampermonkey or Violentmonkey is enabled for `spelunkr.tv` and that only one Delve script is installed.
-- **Some features are off in the site's TV mode** (`?tv`), because they don't fit it: View type, Scroll-down video size, Favorites, Hide channels, Sort, Show breaks, Show play head, Group marathons, Program information, Program list, Show previously aired program, Tape stack, Tube, Theater mode, Volume slider and Auto spelunk. The Delve menu shows them as off there; your choices are kept for normal pages. Audio tweaks, Picture tweaks and Watermark work there with the settings you chose on a normal page, but TV mode hides their buttons.
+- **Some features are off in the site's TV mode** (`?tv`), because they don't fit it: View type, Scroll-down video size, Favorites, Hide channels, Sort, Show breaks, Show play head, Group marathons, Time window, Program information, Program list, Show previously aired program, Tape stack, Tube, Theater mode, Volume slider and Auto spelunk. The Delve menu shows them as off there; your choices are kept for normal pages. Audio tweaks, Picture tweaks and Watermark work there with the settings you chose on a normal page, but TV mode hides their buttons.
 - **Split looks like Wide:** your window is under 1400 px wide.
 - **Descriptions or links are missing:** not every program has an IMDb or Archive entry, and descriptions come from `data.spelunkr.tv`. Make sure your userscript extension allows that connection.
 - **Audio tweaks: a channel has no sound or the AUDIO button does nothing:** that stream couldn't be played through Delve (see the Delve messages in the browser console, which start with `[delve]`). Reload the page; if the channel keeps failing, switch Audio tweaks off for it.

@@ -137,7 +137,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     if (!s) {
       s = document.createElement('style');
       s.id = STYLE_ID;
-      s.textContent = LAYOUT_CSS + MENU_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + watcherTotalCss() + guideBreaksCss() + guideAiredCss() + guideMarathonsCss() + guidePlayHeadCss() + disclaimerCss() + allPaletteCss() + MINIMAL_CSS + (isTvMode ? tvModeCss() : '');
+      s.textContent = LAYOUT_CSS + MENU_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + watcherTotalCss() + guideBreaksCss() + guideAiredCss() + guideMarathonsCss() + guidePlayHeadCss() + guideTimeWindowCss() + disclaimerCss() + allPaletteCss() + MINIMAL_CSS + (isTvMode ? tvModeCss() : '');
       (isTvMode ? root : document.head || root).appendChild(s);   // after the head, to outrank the site's TV mode rules
     }
   }
@@ -169,6 +169,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
   function choiceButton(setting, value, cls, content) {
     const button = menuButton(cls, '', () => {
       setSettings({ [setting]: value });
+      applyGuideTimeWindow();
       guideMarathons.ensure();
       guidePlayHead.ensure();
     });
@@ -221,6 +222,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     guideMarathons.ensure();
     guidePlayHead.ensure();
     applyGuideAired();
+    applyGuideTimeWindow();
     ensureTapes();
   }
 
@@ -309,6 +311,8 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
       featureCards('guide'),
       menuSection('Group marathons', segmented('groupMarathons', 'Group marathons', groupMarathonsChoices().map(({ key, name }) => [key, name])),
         ...(isTvMode ? [el('p', 'delve-menu-note', OFF_IN_TV_MODE)] : [])),
+      menuSection('Time window', segmented('guideTimeWindow', 'Time window', guideTimeWindowChoices().map(({ key, name }) => [key, name])),
+        el('p', 'delve-menu-note', isTvMode ? OFF_IN_TV_MODE : 'The hours the guide shows at once. Phones always show one hour.')),
     ],
     player: () => [
       featureCards('player'),

@@ -66,6 +66,7 @@
     showAired: true,      // a program that already ended keeps its cell's text in the guide
     showPlayHead: false,  // a line at the current time in the guide
     groupMarathons: 'on', // how the guide draws a marathon, a groupMarathonsChoices() key
+    guideTimeWindow: '3:00',   // hours the guide shows at once, a guideTimeWindowChoices() key
     pictureOn: false,     // brightness and contrast sliders for the video
     brightness: 100,      // percent, PICTURE_SLIDERS
     contrast: 100,        // percent, PICTURE_SLIDERS
@@ -356,6 +357,7 @@
         out.cableBoxKeys = cableChangedKeys(parsed.cableBoxKeys);
         if (Array.isArray(parsed.hiddenChannels)) out.hiddenChannels = parsed.hiddenChannels.filter(x => typeof x === 'string');
         if (groupMarathonsChoices().some(({ key }) => key === parsed.groupMarathons)) out.groupMarathons = parsed.groupMarathons;
+        if (guideTimeWindowChoices().some(({ key }) => key === parsed.guideTimeWindow)) out.guideTimeWindow = parsed.guideTimeWindow;
         if (maxReactionsChoices().some(({ key }) => key === parsed.maxReactions)) out.maxReactions = parsed.maxReactions;
         if (typeof parsed.showHidden === 'boolean') out.showHidden = parsed.showHidden;
         if (typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 1) out.volume = parsed.volume;
