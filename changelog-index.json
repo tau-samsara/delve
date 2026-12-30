@@ -24,6 +24,8 @@
   "Update check": ["auto-update","Update Available"]
 },
 "entries": [
+{"id":"1.0.74-1","version":"1.0.74","date":"2026-12-29","type":"Added","text":"The site's TV mode uses the Minimalist skin when it is chosen on the Theme page. It switches off while TV mode's own CRT TV setting is on.","areas":["TV mode"],"features":["Minimalist skin","Skins"],"settings":["Skin"],"status":"current"},
+{"id":"1.0.74-2","version":"1.0.74","date":"2026-12-29","type":"Added","text":"The site's TV mode uses the palette and light or dark mode chosen on the Theme page, with either skin. They switch off while TV mode's own CRT TV setting is on.","areas":["TV mode"],"features":["Palettes"],"settings":["Palette","Mode"],"status":"current"},
 {"id":"1.0.73-1","version":"1.0.73","date":"2026-12-29","type":"Fixed","text":"The volume slider over the mute button could close while the mouse was on it.","areas":["Player","Guide"],"features":["Volume slider"],"places":["Guide grid"],"settings":["Volume slider"],"devices":["Mouse"],"problems":["Control does the wrong thing"],"status":"current"},
 {"id":"1.0.72-1","version":"1.0.72","date":"2026-12-29","type":"Changed","text":"The installed script is about a quarter smaller, because its comments and extra spacing are removed. The readable source is in the src folder on GitHub.","areas":["Delve menu","Cable box"],"features":["Update check"],"services":["GitHub"],"effects":["Less downloading"],"status":"current"},
 {"id":"1.0.71-1","version":"1.0.71","date":"2026-12-29","type":"Changed","text":"The Delve menu always opens on the About page instead of the page you used last.","areas":["Delve menu"],"features":["Delve menu"],"places":["About page"],"status":"current"},

@@ -94,7 +94,7 @@ Wide and Split also apply to watch mode and channel mode, with smooth transition
 
 ### Skin
 
-The last choice on the Theme page. **Classic (Default)** is the site's own look. **Minimalist** keeps every element and restyles it for reading: a plain, larger sans-serif instead of the pixel fonts, flat square panels with gaps between them instead of frames, and no gradients or text shadows. The main button and the selected choice are filled with the accent color, and other buttons are tinted. In the guide, every channel, time and program is a cell of its own, titles take up to two lines, a channel name too long for its cell pans left and right, and what is on now is tinted with a bold title. It takes its colors from the Palette, so it works with Blue, Teal, Pink, Graphite, Coastal, Stormy Morning, Matinee, Lichen and Driftwood. Like the palettes, it needs the site's default look and does nothing if you have switched the site to another skin.
+The last choice on the Theme page. **Classic (Default)** is the site's own look. **Minimalist** keeps every element and restyles it for reading: a plain, larger sans-serif instead of the pixel fonts, flat square panels with gaps between them instead of frames, and no gradients or text shadows. The main button and the selected choice are filled with the accent color, and other buttons are tinted. In the guide, every channel, time and program is a cell of its own, titles take up to two lines, a channel name too long for its cell pans left and right, and what is on now is tinted with a bold title. It takes its colors from the Palette, so it works with Blue, Teal, Pink, Graphite, Coastal, Stormy Morning, Matinee, Lichen and Driftwood. Like the palettes, it needs the site's default look and does nothing if you have switched the site to another skin. The site's TV mode (`?tv`) follows the skin, palette and mode chosen here, except while TV mode's own CRT TV setting is on.
 
 ### Palette
 
@@ -398,7 +398,7 @@ The same setting is in the Cable box, under Comments and Reactions.
 
 ### TV link
 
-The site's Pages menu (☰) has a **TV** link that opens the site's TV mode, where Delve only adds [Show Mouse](#show-mouse-in-tv-mode).
+The site's Pages menu (☰) has a **TV** link that opens the site's TV mode, where Delve only adds [Show Mouse](#show-mouse-in-tv-mode) and your [skin](#skin), palette and mode.
 
 ### Show Mouse in TV mode
 
@@ -423,7 +423,7 @@ Everything is saved by your userscript extension, in your browser, and kept betw
 ## Troubleshooting
 
 - **The DELVE button isn't there:** check that Tampermonkey or Violentmonkey is enabled for `spelunkr.tv` and that only one Delve script is installed.
-- **Delve is off on the TV version of the site:** addresses with `?tv` (the site's TV mode, also used by its TV app) aren't supported yet, except for [Show Mouse](#show-mouse-in-tv-mode). There is no DELVE button there. Your settings are kept and apply again on a normal page.
+- **Delve is off on the TV version of the site:** addresses with `?tv` (the site's TV mode, also used by its TV app) aren't supported yet, except for [Show Mouse](#show-mouse-in-tv-mode) and your [skin](#skin), palette and mode. There is no DELVE button there. Your settings are kept and apply again on a normal page.
 - **Split looks like Wide:** your window is under 1400 px wide.
 - **Descriptions or links are missing:** not every program has an IMDb or Archive entry, and descriptions come from `data.spelunkr.tv`. Make sure your userscript extension allows that connection.
 - **Audio tweaks: a channel has no sound or the AUDIO button does nothing:** that stream couldn't be played through Delve (see the Delve messages in the browser console, which start with `[delve]`). Reload the page; if the channel keeps failing, switch Audio tweaks off for it.
