@@ -4,7 +4,7 @@
   // ---------------------------------------------------------------------------
   // Each screen's lines: what a key does, then a key action's id (78) or, for a key that never changes, { always: its label },
   // then the mouse button that does the same (97).
-  function cableScreenKeys({ menuHasPages, isOnMainMenu }) {
+  function cableScreenKeys({ menuHasPages, isOnMainMenu, isGamepadInUse }) {
     const ESC = { always: 'Esc' }, DIGITS = { always: '0 to 9' };
     const VOLUME = [['Volume up', 'volumeUp'], ['Volume down', 'volumeDown'], ['Mute', 'mute']];
     const QUICK_MENU = ['Quick menu', 'quickMenu'], CLOSE = ['Close', ESC, 'right'];
@@ -20,7 +20,7 @@
         ['Guide', 'guide'], ['Banner / information', 'banner', 'middle'], ['Close the banner', ESC, 'right'], ['Next favorite', 'nextFavorite'], ['Last channel', 'lastChannel'], ['Pause / play', 'pause'], ['Back 15 seconds', 'rewind'],
         ['Forward 15 seconds', 'forward'], ['Go to start', 'start'], ['Go to live', 'live'], ['Hold level', 'holdLevel'], ['Subtitles', 'subtitles'], ['Send reactions', 'react'], ['Quick menu', 'quickMenu', 'left'], ...VOLUME] },
       guide: { name: 'Guide', lines: [...guideMoves, ...DAYS, ['Watch', 'select', 'left'], ['Information', 'info', 'middle'], ['Favorites / all', 'favorites'], ['Listings by channel', 'guide'], CLOSE, QUICK_MENU, ...VOLUME] },
-      miniGuide: { name: 'Mini-Guide', lines: [...guideMoves, ['Open the program', 'select', 'left'], ['Information', 'info', 'middle'], ['Favorites / all', 'favorites'], ['Full guide', 'guide'], CLOSE, QUICK_MENU, ...VOLUME] },
+      miniGuide: { name: 'Mini-Guide', lines: [...guideMoves, [isGamepadInUse ? 'Watch' : 'Open the program', 'select', 'left'], ['Information', 'info', 'middle'], ['Favorites / all', 'favorites'], ['Full guide', 'guide'], CLOSE, QUICK_MENU, ...VOLUME] },
       infoPanel: { name: 'Information', lines: [...BUTTONS, ['Channel up', 'channelUp', 'wheel'], ['Channel down', 'channelDown', 'wheel'], ['Close the panel', 'banner', 'middle'], CLOSE, QUICK_MENU, ...VOLUME] },
       reactions: { name: 'Reactions', lines: [['Previous reaction', 'left'], ['Next reaction', 'right'], ['Send', 'select', 'left'], CLOSE, QUICK_MENU, ...VOLUME] },
       quickMenu: { name: 'Quick Menu', lines: [...BUTTONS, ['Main Menu', 'quickMenu'], CLOSE, ...VOLUME] },
@@ -101,7 +101,7 @@
         box = node('delve-cablebox-key-list');
         document.body.appendChild(box);
       }
-      const { name, lines } = cableScreenKeys({ menuHasPages: mainMenu.hasPages(), isOnMainMenu: mainMenu.isOnFirstPage() })[currentScreen()];
+      const { name, lines } = cableScreenKeys({ menuHasPages: mainMenu.hasPages(), isOnMainMenu: mainMenu.isOnFirstPage(), isGamepadInUse: gamepad.isInUse() })[currentScreen()];
       const mouseIcons = button => (button && mouseInput.isOn() && !gamepad.isInUse() ? [cableMouseIcon(button)] : []);
       const shown = lines.filter(([, key, mouseButton]) => !playbackLock.isBlocked(key) && (labels(key) || mouseIcons(mouseButton).length));
       const list = node('delve-cablebox-key-list-lines', ...shown.map(([does, key, mouseButton]) =>

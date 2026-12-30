@@ -1,10 +1,10 @@
   // ---------------------------------------------------------------------------
   // Cable box mini-guide: the guide's time row and two channel rows (three at single height) and a key line along the
-  // bottom while the channel keeps playing. Select opens the highlighted program's information; the Favorites key goes
-  // through the favorite lists and back to all channels. It closes after Mini-Guide Time without a key. Keys come from 140-cablebox-key-presses.js.
+  // bottom while the channel keeps playing. Select opens the highlighted program's information, or watches its channel
+  // on a gamepad, which has its own Information button; the Favorites key goes through the favorite lists and back to all channels. It closes after Mini-Guide Time without a key. Keys come from 140-cablebox-key-presses.js.
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
-  function startCableMiniGuide({ schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, keyLines, screenTimes, showInfo, isCovered }) {
+  function startCableMiniGuide({ schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, keyLines, gamepad, screenTimes, watch, showInfo, isCovered }) {
     const ROW_COUNTS = { double: 2, single: 3 };
     const TICK_MS = 1000;
     const MINI_CSS = `
@@ -46,13 +46,14 @@
       if (!isOpen()) return;
       rows.render();
       const switchList = [listSteps.nextName(), ['favorites']], fullGuide = ['Full Guide', ['guide']];
+      const programKeys = gamepad.isInUse() ? [['Watch', ['select']], ['Information', ['info']]] : [['Information', ['select'], 'left']];
       if (noFavorites()) {
         const message = document.createElement('div');
         message.className = 'delve-cablebox-guide-empty';
         message.textContent = 'No favorite channels';
         rows.list.replaceChildren(message);
         keyLines.draw(keyLine, { hints: [switchList, fullGuide], escape: 'Close' });
-      } else keyLines.drawGuideKeys(keyLine, { hints: [['Information', ['select'], 'left']], hintsIfRoom: [switchList, fullGuide], hasPages: rows.hasPages() });
+      } else keyLines.drawGuideKeys(keyLine, { hints: programKeys, hintsIfRoom: [switchList, fullGuide], hasPages: rows.hasPages() });
     }
     function tick() {
       if (isCovered()) keepOpen();
@@ -93,7 +94,12 @@
     function key(name) {
       const channel = rows.selectedChannel();
       if (name === 'Escape') close();
-      else if (name === 'Enter' || name === 'Info') {
+      else if (name === 'Enter' && gamepad.isInUse()) {
+        if (channel) {
+          close();
+          watch(channel);
+        }
+      } else if (name === 'Enter' || name === 'Info') {
         if (channel) showInfo(channel, rows.selectedProgram());
       } else if (name === 'Favorites') {
         listSteps.step();

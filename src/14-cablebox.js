@@ -37,7 +37,7 @@
     const gamepad = startCableGamepad({
       keptKey, keepSetting, wakes: once => gamepadWakes(once), press: press => usePress(press),
       release: () => videoControls.watchHeldKey({ type: 'keyup' }),
-      inUseChanged: () => { keyLines.redraw(); banner.redrawKeys(); keyList.render(); },
+      inUseChanged: () => { keyLines.redraw(); miniGuide.render(); banner.redrawKeys(); keyList.render(); },
     });
     const keyLines = createCableKeyLines({ keys, mouseInput, gamepad, openKeyList: () => keyList.open() });
     const screenTimes = createCableScreenTimes({ keptKey, keepSetting });
@@ -159,7 +159,7 @@
     const keybindings = startCableKeybindings({ keys });
     const airtimes = startCableAirtimes({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, showInfo: showInfoFromMenu });
     const miniGuide = startCableMiniGuide({
-      schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, keyLines, screenTimes,
+      schedule, seriesTitles, guideSetup, visibleChannels, currentChannelId, favorites, keyLines, gamepad, screenTimes, watch: watchChannel,
       showInfo: (channel, program) => programView.open(channel, program),
       isCovered: () => [programView, airtimes, channelList, whatsNew, keyList].some(screen => screen.isOpen()),
     });
