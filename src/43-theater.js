@@ -105,7 +105,7 @@ html[data-delve-picture] :is(.app--watch .stage--watch, .app--guide .stage--guid
   }, true);
   const pictureWatchedVideos = new WeakSet();
   function ensurePicture() {
-    const video = settings.pictureOn && document.querySelector('video');
+    const video = settings.pictureOn && playingVideo();
     if (video && !pictureWatchedVideos.has(video)) {
       pictureWatchedVideos.add(video);
       ['loadedmetadata', 'resize'].forEach(type => video.addEventListener(type, updatePictureCrop));

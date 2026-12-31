@@ -32,7 +32,10 @@
     return () => { observer.disconnect(); probe.remove(); };
   }
   function mountCrt(wrap, video) {
-    if (crt && crt.video === video && crt.box.isConnected) return;
+    if (crt && crt.box.isConnected) {
+      if (crt.video === video) return;
+      if (crt.wrap === wrap && crt.video.isConnected) { switchCrtVideo(video); return; }
+    }
     unmountCrt();
     const box = document.createElement('div');
     box.className = 'delve-crt';
@@ -73,23 +76,43 @@
     crt.progress.hidden = true;
     wrap.append(crt.progress);
     box.after(crt.cabinet.element);
-    crt.unbindTransport = crtBindTransport();
     crt.unwatchPixelRatio = crtWatchPixelRatio();
     root.setAttribute('data-delve-tube', '');
-    crt.observer = new ResizeObserver(requestCrtLayout);
-    crt.observer.observe(video);
-    crt.events = ['loadedmetadata', 'loadeddata', 'resize', 'emptied'];
-    crt.events.forEach(type => video.addEventListener(type, requestCrtLayout));
     crt.staticObserver = new MutationObserver(updateCrtOverlays);
     crt.staticObserver.observe(wrap, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+    watchCrtVideo();
+    requestCrtLayout();
+    updateCrtOverlays();
+  }
+  const CRT_LAYOUT_EVENTS = ['loadedmetadata', 'loadeddata', 'resize', 'emptied'];
+  function watchCrtVideo() {
+    crt.unbindTransport = crtBindTransport();
+    crt.observer = new ResizeObserver(requestCrtLayout);
+    crt.observer.observe(crt.video);
+    CRT_LAYOUT_EVENTS.forEach(type => crt.video.addEventListener(type, requestCrtLayout));
     scheduleCrtFrame();
+  }
+  function unwatchCrtVideo() {
+    const { video, frameHandle } = crt;
+    crt.unbindTransport();
+    crt.observer.disconnect();
+    CRT_LAYOUT_EVENTS.forEach(type => video.removeEventListener(type, requestCrtLayout));
+    if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(frameHandle); else cancelAnimationFrame(frameHandle);
+  }
+  // The same tube on the site's other video: the glass, burn-in and trails stay.
+  function switchCrtVideo(video) {
+    unwatchCrtVideo();
+    crt.video = video;
+    crt.position = video.currentTime;
+    crt.transport = null;
+    watchCrtVideo();
     requestCrtLayout();
     updateCrtOverlays();
   }
   function unmountCrt() {
     if (!crt) return;
-    const { video, wrap, box, cabinet, glass, observer, events, frameHandle, loopHandle, renderTimer, settleTimer, staticObserver } = crt;
-    crt.unbindTransport();
+    const { wrap, box, cabinet, glass, loopHandle, renderTimer, settleTimer, staticObserver } = crt;
+    unwatchCrtVideo();
     crtSoftStop();
     crtBackgroundStop();
     crt.progress.remove();
@@ -98,7 +121,6 @@
     const watermark = box.querySelector('.delve-wm-picture');
     if (watermark) wrap.append(watermark);
     crt = null;
-    observer.disconnect();
     staticObserver.disconnect();
     cancelAnimationFrame(loopHandle);
     clearTimeout(renderTimer);
@@ -106,8 +128,6 @@
     ['snow', 'text', 'subs', 'bump'].forEach(name => wrap.removeAttribute('data-delve-tube-' + name));
     wrap.style.removeProperty('--delve-tube-gain');
     ['left', 'top', 'width', 'height'].forEach(name => wrap.style.removeProperty('--delve-tube-' + name));
-    events.forEach(type => video.removeEventListener(type, requestCrtLayout));
-    if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(frameHandle); else cancelAnimationFrame(frameHandle);
     box.remove();
     cabinet.element.remove();
     cabinet.backing.remove();

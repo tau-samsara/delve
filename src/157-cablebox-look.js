@@ -66,6 +66,7 @@ html.delve-cablebox:is(.delve-cablebox-guide-open, .delve-cablebox-main-open, .d
 }
 html.delve-cablebox :is(.stage-video-wrap, .stage-pic) > * { visibility: hidden !important; }
 html.delve-cablebox :is(.stage-video-wrap, .stage-pic) > :is(.stage-video, .bump-renderer, .up-next-card) { visibility: visible !important; }
+html.delve-cablebox :is(.stage-video-wrap, .stage-pic) > .stage-video-second:not(.stage-video-second--on) { visibility: hidden !important; }   /* the site's idle player for paired commercials */
 html.delve-cablebox :is(.stage-video-wrap, .stage-pic) > .stage-video {
   position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
   object-fit: contain !important; background: #000 !important;

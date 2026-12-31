@@ -25,7 +25,7 @@
     return { cropScale, insetX: (frameWidth - boxWidth / cropScale) / 2, insetY: (frameHeight - boxHeight / cropScale) / 2 };
   }
   function updatePictureCrop() {
-    const crop = pictureCropGeometry(document.querySelector('video'));
+    const crop = pictureCropGeometry(playingVideo());
     root.style.setProperty('--delve-picture-crop-scale', crop.cropScale);
     root.style.setProperty('--delve-picture-crop-clip', crop === NO_CROP ? 'none' : `inset(${crop.insetY}px ${crop.insetX}px)`);
     placeWatermark();

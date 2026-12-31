@@ -166,6 +166,7 @@
       ensureCardLinks();
       ensureMute();
       ensureTheater();
+      followPlayingVideo();
       ensurePicture();
       ensureAudio();
       ensureAutoSpelunk();

@@ -306,7 +306,7 @@
   function ensureCrt() {
     const stage = document.querySelector('.app--watch .stage--watch');
     const wrap = stage && (stage.querySelector('.stage-pic') || stage.querySelector('.stage-video-wrap'));
-    const video = wrap && wrap.querySelector('video');
+    const video = wrap && playingVideo(wrap);
     const bar = stage && stage.querySelector('.stage-volume-bar');
     if (!settings.crtOn || !video || !bar) {
       if (settings.crtOn && stage) warnMissing(video ? '.stage-volume-bar' : '.stage-video-wrap video', 'Tube');

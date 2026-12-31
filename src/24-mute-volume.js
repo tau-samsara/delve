@@ -8,20 +8,32 @@
   const MUTE_SVG = d => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true">' + d + '</svg>';
   const MUTE_ICON_ON = MUTE_SVG('<path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM17.78 9.22a.75.75 0 1 0-1.06 1.06L18.44 12l-1.72 1.72a.75.75 0 1 0 1.06 1.06l1.72-1.72 1.72 1.72a.75.75 0 1 0 1.06-1.06L20.56 12l1.72-1.72a.75.75 0 1 0-1.06-1.06l-1.72 1.72-1.72-1.72Z"></path>');   // the site's own "muted" speaker
   const MUTE_ICON_OFF = MUTE_SVG('<path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z"></path><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.06Z"></path>');   // the site's own "sound on" speaker
+  // Until Watch or Channel has been opened once, the site mutes the guide's video again at every volume, mute or program change.
+  let guideSoundWanted = false;
+  const bumpShows = () => !!document.querySelector('.stage .bump-renderer, .stage .up-next-card');   // the video under it stays muted
+  function holdsGuideSound() {
+    const siteMuteButton = document.querySelector('.stage-volume-bar .player-mute-btn');
+    return guideSoundWanted && !!document.getElementById('delve-mute') && !!siteMuteButton && !/^Unmute/.test(siteMuteButton.title);
+  }
+  function keepGuideSound(video) {
+    if (video.muted && video.volume && holdsGuideSound() && !bumpShows()) video.muted = false;   // the site sets volume 0 on its music channels
+  }
   function setMuted(toMuted) {
-    const v = document.querySelector('video'), s = document.querySelector('.stage-volume-bar .player-mute-btn');
+    guideSoundWanted = !toMuted;
+    const v = playingVideo(), s = document.querySelector('.stage-volume-bar .player-mute-btn');
     if (!v) { if (s) s.click(); return; }
-    v.muted = toMuted;
+    v.muted = toMuted || bumpShows();
     if (!toMuted) {   // the video starts at full volume and the site's slider only applies after a mute toggle: apply it now
       const sl = document.querySelector('.player-volume-slider'), want = sl ? parseFloat(sl.value) : NaN;
       if (want >= 0 && want <= 1 && v.volume !== want) v.volume = want;
     }
     if (s) setTimeout(() => { if (/^Unmute/.test(s.title) !== toMuted) s.click(); }, 0);
   }
-  function muteClick() {
-    const v = document.querySelector('video');
-    if (!v) { const s = document.querySelector('.stage-volume-bar .player-mute-btn'); if (s) s.click(); return; }
-    setMuted(!v.muted);
+  // By what the button shows: the site unmutes the video itself on the page's first click, before the button gets it.
+  function muteClick(event) {
+    const toMuted = event.currentTarget.dataset.state === 'on';
+    setMuted(toMuted);
+    if (settings.muted !== toMuted) { settings.muted = toMuted; save(settings); }
   }
   // Volume memory. The site keeps no volume between loads. Delve saves the volume when it changes while unmuted, and applies
   // it to the site's slider once per page load.
@@ -49,14 +61,15 @@
       const vol = Math.round(v.volume * 100) / 100;
       if (vol !== settings.volume) { settings.volume = vol; save(settings); }
     }
-    if (Date.now() - lastGesture < 1500 && v.muted !== settings.muted) { settings.muted = v.muted; save(settings); }
+    const muted = v.muted && !holdsGuideSound();
+    if (Date.now() - lastGesture < 1500 && muted !== settings.muted) { settings.muted = muted; save(settings); }
   }, true);
   function autoUnmute(e) {
     if (autoUnmuteDone) return;
-    const v = document.querySelector('video');
+    const v = playingVideo();
     if (!v || !volRestored) return;
     autoUnmuteDone = true;
-    if (settings.muted !== false || !v.muted) return;
+    if (settings.muted !== false) return;
     if (e.type === 'keydown' ? (e.key === 'm' || e.key === 'M') : (e.target && e.target.closest && e.target.closest('.player-mute-btn, .guide-ctrl-mute, #delve-mute'))) return;
     setMuted(false);
   }
@@ -76,8 +89,9 @@
       mine.addEventListener('click', muteClick);
     }
     if (mine.parentElement !== ctl) ctl.append(mine);
-    const v = document.querySelector('video');
-    const muted = v ? v.muted : /^Unmute/.test(src.title);   // the video's real state (on a fresh load the site says "unmuted" while the browser keeps the video muted)
+    const v = playingVideo();
+    if (v) keepGuideSound(v);
+    const muted = v ? v.muted && !(bumpShows() && holdsGuideSound()) : /^Unmute/.test(src.title);   // the video's real state (on a fresh load the site says "unmuted" while the browser keeps the video muted)
     const title = muted ? 'Unmute (M)' : 'Mute (M)', icon = muted ? MUTE_ICON_ON : MUTE_ICON_OFF;
     if (mine.title !== title) mine.title = title;
     if (mine.dataset.state !== (muted ? 'muted' : 'on')) { mine.dataset.state = muted ? 'muted' : 'on'; mine.innerHTML = icon; }
@@ -99,7 +113,7 @@
     volumePopupValue.textContent = Math.round(volume * 100) + '%';
   }
   function setVolumeFromPopup() {
-    const video = document.querySelector('video'), siteSlider = document.querySelector('.player-volume-slider:not(.delve-slider)');
+    const video = playingVideo(), siteSlider = document.querySelector('.player-volume-slider:not(.delve-slider)');
     const volume = Number(volumePopupSlider.value);
     showVolumeInPopup(volume);
     if (video) video.volume = volume;
@@ -108,7 +122,7 @@
     siteSlider.dispatchEvent(new Event('input', { bubbles: true }));
   }
   function showVolumePopup(button) {
-    const video = document.querySelector('video');
+    const video = playingVideo();
     if (!video) return;
     clearTimeout(volumePopupHideTimer);
     if (!volumePopup) {
