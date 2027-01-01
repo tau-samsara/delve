@@ -65,7 +65,7 @@
     if (!volRestored || !v || v.tagName !== 'VIDEO') return;
     if (!v.muted) {
       const vol = Math.round(v.volume * 100) / 100;
-      if (vol !== settings.volume) { settings.volume = vol; save(settings); }
+      if (vol !== settings.volume) { settings.volume = vol; saveSoon(); }
     }
     const muted = v.muted && !holdsGuideSound();
     if (Date.now() - lastGesture < 1500 && muted !== settings.muted) { settings.muted = muted; save(settings); }

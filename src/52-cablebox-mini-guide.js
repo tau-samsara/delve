@@ -42,8 +42,11 @@
 
     const isOpen = () => !!strip && !strip.hidden;
     const keepOpen = () => { idleSince = Date.now(); };
+    let wasCovered = false, drawnForGamepad = false;
     function render() {
       if (!isOpen()) return;
+      wasCovered = false;
+      drawnForGamepad = gamepad.isInUse();
       rows.render();
       const switchList = [listSteps.nextName(), ['favorites']], fullGuide = ['Full Guide', ['guide']];
       const programKeys = gamepad.isInUse() ? [['Watch', ['select']], ['Information', ['info']]] : [['Information', ['select'], 'left']];
@@ -56,9 +59,11 @@
       } else keyLines.drawGuideKeys(keyLine, { hints: programKeys, hintsIfRoom: [switchList, fullGuide], hasPages: rows.hasPages() });
     }
     function tick() {
-      if (isCovered()) keepOpen();
-      else if (Date.now() - idleSince >= screenTimes.miniGuideMs()) close();
-      else render();
+      if (isCovered()) {
+        keepOpen();
+        wasCovered = true;
+      } else if (Date.now() - idleSince >= screenTimes.miniGuideMs()) close();
+      else if (wasCovered || rows.isOutdated() || gamepad.isInUse() !== drawnForGamepad) render();
     }
     // Does nothing until the channels and listings are in.
     function open() {

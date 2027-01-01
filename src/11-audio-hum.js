@@ -75,8 +75,8 @@
     return total / HUM_SCORED_OVERTONES;
   }
 
-  function humTick() {
-    if (!humDetection || settings.hum !== 'auto' || !audioGraph || !settings.audioOn || playingBumpAudio()) return;
+  function humTick(bump) {
+    if (!humDetection || settings.hum !== 'auto' || !audioGraph || !settings.audioOn || bump) return;
     const { video, context, humMeter } = audioGraph;
     if (context.state !== 'running' || video.paused || video.muted || video.ended) return;
     const samples = new Float32Array(humMeter.fftSize);

@@ -156,35 +156,49 @@
   const scrollDownVideo = startScrollDownVideo();
   startEmptyCellClickGuard();
   const tvLink = startTvLink();
+  // A feature's part of the page pass. Once off, it runs one last time, to take its things off the page.
+  function featurePart(isOn, ensure) {
+    let clearedWith = null;   // the settings it was taken off with; any change makes new ones
+    return () => {
+      const on = isOn();
+      if (!on && clearedWith === settings) return;
+      clearedWith = on ? null : settings;
+      ensure();
+    };
+  }
+  const PAGE_PASS = [
+    checkRoute, trackApp, trackStage, checkMode, ensureButtons,
+    featurePart(() => settings.programInfo || settings.tapesOn, ensureNowLinks),
+    featurePart(() => settings.programInfo || settings.tapesOn, ensureCardLinks),
+    ensureMute,
+    featurePart(() => settings.theater, ensureTheater),
+    followPlayingVideo,
+    featurePart(() => settings.pictureOn, ensurePicture),
+    featurePart(() => settings.audioOn || !!audioGraph || !!audioStreamUrl, ensureAudio),
+    featurePart(() => settings.autoSpelunkOn, ensureAutoSpelunk),
+    featurePart(() => settings.watermarkOn, ensureWatermark),
+    featurePart(() => settings.crtOn, ensureCrt),
+    featurePart(() => settings.clock24, ensureClock24),
+    featurePart(() => settings.tapesOn, ensureTapes),
+    featurePart(() => settings.programList, programList.ensure),
+    featurePart(() => settings.watcherTotal, watcherTotal.ensure),
+    featurePart(() => settings.showBreaks, guideBreaks.ensure),
+    featurePart(() => settings.groupMarathons !== 'on', guideMarathons.ensure),
+    featurePart(() => settings.showPlayHead, guidePlayHead.ensure),
+    guideNarrowPrograms.ensure,
+    scrollDownVideo.ensure,
+    tvLink.ensure,
+    ensureGuide,
+    ensureHiddenChannelGuard,
+    featurePart(() => settings.playbackLocked, () => applyPlaybackLock()),
+  ];
   let pending = false;
   const observer = new MutationObserver(() => {
     if (pending) return;
     pending = true;
     requestAnimationFrame(() => {
-      pending = false; checkRoute(); trackApp(); trackStage(); checkMode(); ensureButtons();
-      ensureNowLinks();
-      ensureCardLinks();
-      ensureMute();
-      ensureTheater();
-      followPlayingVideo();
-      ensurePicture();
-      ensureAudio();
-      ensureAutoSpelunk();
-      ensureWatermark();
-      ensureCrt();
-      ensureClock24();
-      ensureTapes();
-      programList.ensure();
-      watcherTotal.ensure();
-      guideBreaks.ensure();
-      guideMarathons.ensure();
-      guidePlayHead.ensure();
-      guideNarrowPrograms.ensure();
-      scrollDownVideo.ensure();
-      tvLink.ensure();
-      ensureGuide();
-      ensureHiddenChannelGuard();
-      applyPlaybackLock();
+      pending = false;
+      PAGE_PASS.forEach(part => part());
     });
   });
 
@@ -201,7 +215,7 @@
   // The site updates viewer counts in place (text node and title), which childList alone misses.
   observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title'] });
   window.addEventListener('resize', () => {
-    applyLayout(); ensureButtons(); placeWatermark(); watcherTotal.ensure(); guidePlayHead.ensure(); guideNarrowPrograms.ensure();
+    applyLayout(); ensureButtons(); placeWatermark(); watcherTotal.ensure(); guidePlayHead.ensure();
   });
   window.addEventListener('popstate', checkRoute);
   window.addEventListener('hashchange', checkRoute);

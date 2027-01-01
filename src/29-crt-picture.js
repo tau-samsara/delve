@@ -60,6 +60,7 @@
       video, wrap, box, tube, group, canvas, lines, bloom, bloomPicture, bloomLines, bloomOn: false, maskMap, vignette, frame, small, pic,
       ctx: context(canvas), linesCtx: context(lines), bloomPictureCtx: context(bloomPicture), bloomLinesCtx: context(bloomLines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider, fringeRed, fringeBlue, fringeRedCtx: context(fringeRed), fringeBlueCtx: context(fringeBlue), fringe: 0, burn, burnCtx: context(burn), burnInverse, burnInverseCtx: context(burnInverse), burnAt: 0, burnTime: -1, trail, trailCtx: context(trail), trailAt: 0, trailTime: -1, trailUntil: 0,
       mesh: null, meshKey: '', mapsKey: '', redrawWantedAt: -1e9, layoutAt: -1e9, redrawForced: false, changeGap: 0, settleTimer: 0, layerKeys: {}, frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
+      boxWidth: 1, boxHeight: 1, bump: null, bumpObserver: null, overlaysQueued: false, overlaysChanged: false,
       snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0, pixelRatio: 0,
       wasSnowing: false, snowRolling: false, syncPhase: 0, syncAt: 0, lockStart: 0, locking: false, transport: null, sourceAt: 0, playAt: 0, position: 0,
       textKey: '', textImage: null, captionKey: '', captionImage: null, memo: null, lingering: false, hadPicture: false, pictureAt: 0, deviceWidth: 0, deviceHeight: 0, pageScale: 1,
@@ -78,7 +79,7 @@
     box.after(crt.cabinet.element);
     crt.unwatchPixelRatio = crtWatchPixelRatio();
     root.setAttribute('data-delve-tube', '');
-    crt.staticObserver = new MutationObserver(updateCrtOverlays);
+    crt.staticObserver = new MutationObserver(noticeCrtPageChange);
     crt.staticObserver.observe(wrap, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
     watchCrtVideo();
     requestCrtLayout();
@@ -120,6 +121,7 @@
     crtClearCover(crt.sizedCover || []);
     const watermark = box.querySelector('.delve-wm-picture');
     if (watermark) wrap.append(watermark);
+    if (crt.bumpObserver) crt.bumpObserver.disconnect();
     crt = null;
     staticObserver.disconnect();
     cancelAnimationFrame(loopHandle);
@@ -304,6 +306,7 @@
     if (parent === crt.wrap) ['left', 'top', 'width', 'height'].forEach((name, index) => crt.wrap.style.setProperty('--delve-tube-' + name, [boxLeft, boxTop, cssW, cssH][index] + 'px'));
 
     crtFitCover();
+    [crt.boxWidth, crt.boxHeight] = [Math.round(cssW), Math.round(cssH)];
     applyCrtPicture();
     const look = crtLook();
     const deflection = Number(settings.crtDeflection);

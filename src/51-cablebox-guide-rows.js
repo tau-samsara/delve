@@ -197,10 +197,12 @@
       top = Math.min(top, lastTop());
       scrollTo(index);
     }
+    let changesAt = 0;   // when the rows next look different: the minute's end, or a shown program's start or end
     function render() {
       if (!channels.length) startAtCurrentChannel();   // opened before the lineup arrived
       fitRowCount();
       const now = new Date();
+      changesAt = new Date(now).setSeconds(60, 0);
       if (windowStart < firstColumn()) windowStart = firstColumn();
       if (focus < Date.now()) focus = Date.now();
       const windowEnd = windowStart + WINDOW_MS;
@@ -231,6 +233,7 @@
         name.appendChild(text);
         const cells = node('div', 'delve-cablebox-guide-cells');
         for (const shown of rowPrograms(rowChannel, windowEnd)) {
+          changesAt = Math.min(changesAt, ...[shown.start, shown.airEnd, shown.end].filter(time => time > now));
           const programEnd = shownEnd(shown);
           if (programEnd < shown.end && programEnd < windowEnd) {
             const gap = node('div', 'delve-cablebox-guide-break');
@@ -367,7 +370,7 @@
       else return false;
       return true;
     }
-    return { times, list: parts.rows, addStyle, startNow, isLoading, hasPages, render, highlight, refreshChannels, changeList, move, moveDay, selectedChannel, selectedProgram: programToOpen, isOnChannel: () => onChannel };
+    return { times, list: parts.rows, addStyle, startNow, isLoading, hasPages, render, isOutdated: () => Date.now() >= changesAt, highlight, refreshChannels, changeList, move, moveDay, selectedChannel, selectedProgram: programToOpen, isOnChannel: () => onChannel };
   }
 
   // A name wider than its space slides to its end and back, with the timing of the site's own guide.

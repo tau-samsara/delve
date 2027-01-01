@@ -7,7 +7,8 @@
   // ---------------------------------------------------------------------------
   function startCableBanner(schedule, keyLines, marksOf, seriesTitles, screenTimes, tapeWontPlay, beforeShow) {
     const MESSAGE_MS = 5000;
-    const REFRESH_MS = 250;   // the clock ticks, late program info fills in, and the tape is watched for
+    const REFRESH_MS = 250;   // the site's program info and the tape are watched for
+    const REFILL_MS = 1000;   // the clock, listings and marks
     const BANNER_CSS = `
 .delve-cablebox-banner {
   --u: var(--cb-u);
@@ -112,8 +113,8 @@
       const start = elapsed === null ? null : new Date(now - elapsed * 1000);
       const end = siteTime(textOf(info, '.player-upcoming-time'), now) || (remaining === null ? null : new Date(+now + remaining * 1000));
       const slot = start && end ? cableTimeSlot(start, end) : '';
-      const details = schedule.programDetails(channel, listedProgram(channel, title, +now + 1, () => true));
-      const series = seriesTitles.shown(channel, title);
+      const details = schedule.programDetails(channel, listedProgram(channel, title, +now + 1, () => true), refill);
+      const series = seriesTitles.shown(channel, title, refill);
       return { listedTitle: title, title: series.title, lead: series.lead, start: start && +start, year, slot, description: textOf(info, '.player-info-desc'), details };
     }
 
@@ -126,8 +127,8 @@
       const title = next ? cableProgramTitle(textOf(next, '.player-upcoming-title')) : '';
       if (!title) return null;
       const start = siteTime(textOf(next, '.player-upcoming-time'), new Date());
-      const details = schedule.programDetails(channel, listedProgram(channel, title, Date.now() + cableListingsAheadMs(), program => program.start > Date.now()));
-      const series = seriesTitles.shown(channel, title);
+      const details = schedule.programDetails(channel, listedProgram(channel, title, Date.now() + cableListingsAheadMs(), program => program.start > Date.now()), refill);
+      const series = seriesTitles.shown(channel, title, refill);
       return {
         listedTitle: title, title: 'Up Next: ' + series.title, lead: series.lead, start: start && +start, year: details ? details.year : '',
         slot: start ? 'Starts at ' + clockTime(start) : '', description: details ? details.description : '', details,
@@ -145,23 +146,35 @@
       if (wrap.classList.contains('switching') || video.getAttribute('src') !== srcAtShow) waitingForNewTape = false;
       return !waitingForNewTape && !wrap.classList.contains('switching') && !video.paused && video.readyState >= 3;
     }
-    function tick() {
+    let filledFrom = '', filledAt = -Infinity;
+    const siteInfoText = () => {
+      const info = document.querySelector('.stage-player-info');
+      return textOf(document, '.stage-player-header .player-channel-num') + (info ? info.className + info.textContent : '');
+    };
+    function refill() {
+      if (!showsProgram()) return;
+      filledFrom = siteInfoText();
+      filledAt = performance.now();
       fillBand(banner, shownChannel);
+    }
+    function tick() {
+      if (siteInfoText() !== filledFrom || performance.now() - filledAt >= REFILL_MS) refill();
       if (waitingForTape && tapePlaying()) {
         waitingForTape = false;
         const showMs = screenTimes.bannerMs();
         if (showMs !== Infinity) hideTimer = setTimeout(hide, showMs);
       }
     }
+    const setText = (element, text) => { if (element.textContent !== text) element.textContent = text; };
     // Returns the program it shows, or null.
     function fillBand(band, channel, { allStars = false } = {}) {
-      band.channel.textContent = cableChannelNumber(channel) + ' ' + channel.name;
-      band.clock.textContent = cableTimeNow();
+      setText(band.channel, cableChannelNumber(channel) + ' ' + channel.name);
+      setText(band.clock, cableTimeNow());
       const program = siteProgram(channel) || siteNextProgram(channel);
-      band.title.textContent = program ? program.title : '';
-      band.slot.textContent = program ? program.slot : '';
+      setText(band.title, program ? program.title : '');
+      setText(band.slot, program ? program.slot : '');
       band.icons.show(program && program.details, program ? marksOf(channel, { title: program.listedTitle, start: program.start }) : {});
-      band.desc.textContent = program ? cableDescription(program.lead, { ...program.details, year: program.year, description: program.description }, { allStars }) : '';
+      setText(band.desc, program ? cableDescription(program.lead, { ...program.details, year: program.year, description: program.description }, { allStars }) : '');
       return program;
     }
     const isOpen = () => !!banner && !banner.element.hidden;
@@ -191,6 +204,7 @@
       srcAtShow = video && video.getAttribute('src');
       waitingForTape = true;
       waitingForNewTape = !!channelChanged;
+      refill();
       tick();
       refreshTimer = setInterval(tick, REFRESH_MS);
     }

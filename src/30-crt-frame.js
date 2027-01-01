@@ -227,14 +227,29 @@
     if (!crt.cover || box.hidden) return;
     sized.forEach(element => Object.assign(element.style, { inset: 'auto', left: box.style.left, top: box.style.top, width: box.style.width, height: box.style.height }));
   }
+  // The site's first change in a frame is taken at once, so its copy never shows; the rest of the frame's changes together.
+  function noticeCrtPageChange(changes) {
+    const tube = crt;
+    if (!tube || changes.every(({ target }) => tube.box.contains(target))) return;
+    if (tube.overlaysQueued) { tube.overlaysChanged = true; return; }
+    tube.overlaysQueued = true;
+    requestAnimationFrame(() => {
+      tube.overlaysQueued = false;
+      if (crt === tube && tube.overlaysChanged) updateCrtOverlays();
+    });
+    updateCrtOverlays();
+  }
   function updateCrtOverlays() {
     if (!crt) return;
-    const cover = !!crt.wrap.querySelector(CRT_COVER_ELEMENTS) && !crtReadOverlays(crt.wrap).snow;   // the tuning static is drawn by the tube, over the bump
+    crt.overlaysChanged = false;
+    crt.bump = null;
+    const overlays = crtReadOverlays(crt.wrap);
+    const cover = !!crt.wrap.querySelector(CRT_COVER_ELEMENTS) && !overlays.snow;   // the tuning static is drawn by the tube, over the bump
     const before = crtOverlayState();
     crt.cover = cover;
     crtFitCover();
     crt.wrap.toggleAttribute('data-delve-tube-bump', cover);
-    const changed = refreshCrtText(performance.now());
+    const changed = refreshCrtText(performance.now(), overlays);
     startCrtOverlayLoop();
     if (crtOverlayState() !== before) requestCrtLayout();
     else if (changed) scheduleCrtRender();

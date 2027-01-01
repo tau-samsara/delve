@@ -24,6 +24,7 @@ html[data-delve-reactions] .reaction-animator:not(.delve-reactions) { display: n
     const FLOAT_MS = 3200, SPACING_MS = 300;           // the site's
     const LARGEST_STEP = 5, LIVE_WITHIN = 120;         // seconds, the site's
     const NEW_FILE_WAIT_MS = 3000;
+    const LINEUP_MS = 10 * 60 * 1000;   // a kept line-up is read again after this long
     const OWN_WITHIN = 3;   // seconds between a sent reaction and its row in the recent ones
     const isOn = () => chosenKey() !== 'normal';
     const most = () => maxReactionsChoices().find(({ key }) => key === chosenKey()).most;
@@ -54,11 +55,22 @@ html[data-delve-reactions] .reaction-animator:not(.delve-reactions) { display: n
       });
     }
     // The channel's programs on the tape, which can start partway through it: [{ title, start }] in seconds.
+    let lineup = null, lineupAt = 0;
+    let manifests = new Map();   // the channel's line-up versions: path -> the file's promise
     async function programsOnTape(videoId) {
-      const { channels } = await getJSON(DATA_URL + 'lineup.json');
-      const channel = channels.find(({ id }) => id === location.pathname.split('/')[1]);
-      const manifests = await Promise.all((channel ? channel.versions : []).map(({ manifest }) => getJSON(DATA_URL + manifest)));
-      return manifests.flatMap(({ items }) => items).filter(({ id }) => videoId === id || videoId.startsWith(id + '/')).map(({ title, inS }) => ({ title, start: inS || 0 }));
+      const isKept = !!lineup && Date.now() - lineupAt < LINEUP_MS;
+      const programs = isKept ? await programsInLineup(videoId) : [];
+      if (programs.length) return programs;
+      lineup = await getJSON(DATA_URL + 'lineup.json');   // also for a tape a newer version brought
+      lineupAt = Date.now();
+      return programsInLineup(videoId);
+    }
+    async function programsInLineup(videoId) {
+      const channel = lineup.channels.find(({ id }) => id === location.pathname.split('/')[1]);
+      const paths = (channel ? channel.versions : []).map(({ manifest }) => manifest);
+      manifests = new Map(paths.map(path => [path, manifests.get(path) || getJSON(DATA_URL + path)]));
+      const files = await Promise.all(manifests.values()).catch(err => { manifests = new Map(); throw err; });
+      return files.flatMap(({ items }) => items).filter(({ id }) => videoId === id || videoId.startsWith(id + '/')).map(({ title, inS }) => ({ title, start: inS || 0 }));
     }
     function noteTapeFile(entries) {
       const request = entries.filter(({ name }) => TAPE_FILE.test(name)).pop();

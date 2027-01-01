@@ -320,12 +320,19 @@
       document.querySelectorAll('.welcome-backdrop, .onboarding-backdrop, .release-backdrop').forEach(backdrop => backdrop.click());
     }
     closeSiteCards();
-    new MutationObserver(() => {
-      closeSiteCards();
-      if (document.querySelector('.stage-video') !== watchedVideo) guardHiddenChannel();
+    // The rest waits for the changes of a frame's time. A timer, because a page in the background has no frames.
+    const PAGE_CHANGE_MS = 16;
+    let pageChangeTimer = 0;
+    function followPageChanges() {
+      pageChangeTimer = 0;
       volume.refresh();
       audioSetup.refresh();
       subtitles.refresh();
+    }
+    new MutationObserver(() => {
+      closeSiteCards();
+      if (document.querySelector('.stage-video') !== watchedVideo) { guardHiddenChannel(); audioSetup.refresh(); }
+      if (!pageChangeTimer) pageChangeTimer = setTimeout(followPageChanges, PAGE_CHANGE_MS);
     }).observe(root, { childList: true, subtree: true });
 
     // The site has a TAP FOR SOUND button (unseen here) while the browser blocks sound; the first click or key presses it.

@@ -21,6 +21,7 @@
   const watermarkWatchedVideos = new WeakSet();
   let watermarkLogoMarkup = '';
   let watermarkPanel = null;
+  let watermarkBox = null;
   let watermarkImage = null;
   let watermarkImageReady = false;
   function placeWatermark() {
@@ -91,10 +92,10 @@
   }
   // Tube: the logo goes onto the flat picture at the corner of the part that shows, so the curve bends it with the picture.
   function crtDrawWatermark(context, W, H) {
-    if (!crt || crt.cover || !crt.zoom || !watermarkImageReady || !settings.watermarkOn || !settings.watermarkShow || !document.querySelector('.delve-wm-picture')) return;
+    if (!crt || crt.cover || !crt.zoom || !watermarkImageReady || !settings.watermarkOn || !settings.watermarkShow || !watermarkBox || !watermarkBox.isConnected) return;
     const { scaleX, scaleY, shiftX, shiftY } = crt.zoom, { target } = crt;
     const toFlat = crt.warp || ((x, y) => [x, y]);
-    const boxWidth = crt.box.offsetWidth, boxHeight = crt.box.offsetHeight;
+    const { boxWidth, boxHeight } = crt;
     // The tube's edges seen from the zoomed picture, through the curve onto the flat picture (fractions of it, centered on 0).
     const left = Math.max(toFlat(-(0.5 + shiftX / boxWidth) / scaleX, 0)[0], target.x - 0.5);
     const right = Math.min(toFlat((0.5 - shiftX / boxWidth) / scaleX, 0)[0], target.x + target.w - 0.5);
@@ -129,6 +130,7 @@
       watermarkLogoMarkup = '';
     }
     if (!wrap.contains(box)) wrap.append(box);
+    watermarkBox = box;
     box.dataset.corner = settings.watermarkCorner;
     box.dataset.logo = settings.watermarkLogo;
     const logoKey = settings.watermarkLogo + logo.outerHTML;

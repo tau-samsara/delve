@@ -15,19 +15,46 @@
 
   function startGuideNarrowPrograms() {
     const NARROW_EMS = 4.2;   // the width where the site stops shortening titles with "..."
+    const CELLS = '.tv-grid .grid-row[data-channel] .grid-program:not(.grid-program--loading, [data-delve-marathon])';
+    const titleOf = cell => cell.querySelector(':scope > .grid-program-title');
+    const measured = new WeakMap();   // cell -> the { title, text, look } it was measured with
 
     function titleFits(cell) {
-      const title = cell.querySelector(':scope > .grid-program-title');
+      const title = titleOf(cell);
       if (!title || !title.offsetWidth) return false;
       if (title.scrollWidth <= title.clientWidth) return true;
       return title.clientWidth > NARROW_EMS * parseFloat(getComputedStyle(title).fontSize);
     }
 
+    function forget(cell) {
+      cell.removeAttribute('data-delve-narrow');
+      measured.delete(cell);
+    }
+    function measure(cells) {
+      const narrow = new Map(cells.map(cell => [cell, cell.offsetWidth > 0 && !titleFits(cell)]));
+      narrow.forEach((isNarrow, cell) => cell.toggleAttribute('data-delve-narrow', isNarrow));
+    }
+    // A cell or title that changed size; also each one's first size.
+    const sizeWatcher = new ResizeObserver(entries => {
+      const cells = [...new Set(entries.map(({ target }) => target.closest('.grid-program')).filter(Boolean))];
+      cells.filter(cell => !cell.matches(CELLS)).forEach(forget);
+      measure(cells.filter(cell => cell.matches(CELLS)));
+    });
+    document.fonts?.addEventListener('loadingdone', () => measure([...document.querySelectorAll(CELLS)]));
+
+    // Measures the cells that are new or have another title. The look is what can change the text's size.
     function ensure() {
-      const cells = [...document.querySelectorAll('.tv-grid .grid-row[data-channel] .grid-program:not(.grid-program--loading, [data-delve-marathon])')];
-      const narrow = new Set(cells.filter(cell => cell.offsetWidth && !titleFits(cell)));
-      document.querySelectorAll('.grid-program[data-delve-narrow]').forEach(cell => { if (!narrow.has(cell)) cell.removeAttribute('data-delve-narrow'); });
-      narrow.forEach(cell => cell.setAttribute('data-delve-narrow', ''));
+      document.querySelectorAll('.grid-program[data-delve-narrow]').forEach(cell => { if (!cell.matches(CELLS)) forget(cell); });
+      const look = root.className + '|' + root.getAttribute('data-delve-skin');
+      const changed = [...document.querySelectorAll(CELLS)].filter(cell => {
+        const title = titleOf(cell), text = title && title.textContent, last = measured.get(cell);
+        if (last && last.title === title && last.text === text && last.look === look) return false;
+        if (!last) sizeWatcher.observe(cell);
+        if (title && (!last || last.title !== title)) sizeWatcher.observe(title);
+        measured.set(cell, { title, text, look });
+        return true;
+      });
+      measure(changed);
     }
     return { ensure };
   }

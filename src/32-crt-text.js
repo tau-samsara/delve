@@ -98,8 +98,7 @@
     return overlays;
   }
   // The corner and info are kept for a while after the picture arrives, when the site has already taken them down.
-  function crtEffectiveOverlays(now) {
-    const overlays = crtReadOverlays(crt.wrap);
+  function crtEffectiveOverlays(now, overlays) {
     crt.lingering = false;
     if (overlays.corner || overlays.info.length) {
       crt.memo = { corner: overlays.corner, cornerSub: overlays.cornerSub, info: overlays.info };
@@ -251,12 +250,12 @@
   }
 
   // Reads the site's overlays and captions into crt (the snow, text and caption state and their images). True when an image changed.
-  function refreshCrtText(now) {
+  function refreshCrtText(now, shownOverlays = crtReadOverlays(crt.wrap)) {
     const { video, wrap } = crt;
     const ready = video.readyState >= 2 && video.videoWidth > 0;
     if (ready && !crt.hadPicture) crt.pictureAt = now;
     crt.hadPicture = ready;
-    const overlays = crtEffectiveOverlays(now);
+    const overlays = crtEffectiveOverlays(now, shownOverlays);
     if (overlays.snow) crt.wasSnowing = true;
     else if (crt.wasSnowing && ready) { crt.wasSnowing = false; crt.lockStart = now; }
     const wasLocking = crt.locking;

@@ -59,10 +59,10 @@
   }
 
   // The noise rises and falls with the player's volume and the boost, so the remover is told both. Bumps teach it nothing.
-  function hissTick() {
+  function hissTick(bump = playingBumpAudio()) {
     const remover = audioGraph && audioGraph.hiss.remover;
     if (!remover) return;
-    const level = playingBumpAudio() ? 0 : audioGraph.video.volume * settings.boost / 100;
+    const level = bump ? 0 : audioGraph.video.volume * settings.boost / 100;
     if (level === audioGraph.hiss.removerLevel) return;
     audioGraph.hiss.removerLevel = level;
     remover.port.postMessage({ level });

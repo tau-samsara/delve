@@ -92,11 +92,15 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     }
     return {};
   }
+  // For tapes saved without their details; one search at a time.
+  let isFillingDetails = false;
   async function fillTapeDetails() {
-    for (const tape of tapes.filter(t => !t.detail)) {
-      try { tape.detail = await findTapeDetail(tape.item); saveTapes(); }
-      catch (e) { console.warn('[delve] could not look up the details of a saved tape', e); return; }
-    }
+    if (isFillingDetails) return;
+    isFillingDetails = true;
+    try {
+      for (let tape; (tape = tapes.find(t => !t.detail));) { tape.detail = await findTapeDetail(tape.item); saveTapes(); }
+    } catch (e) { console.warn('[delve] could not look up the details of a saved tape', e); }
+    isFillingDetails = false;
   }
   // The stack: every checked-out tape, in play order. Each entry is a tape key and an on/off switch.
   function loadStack() {
@@ -125,10 +129,10 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   }
   const isSaved = item => tapes.some(t => tapeKey(t.item) === tapeKey(item));
   const shelfFull = () => tapes.length >= MAX_TAPES;
-  function toggleTape(item) {
+  function toggleTape(item, detail) {
     if (isSaved(item)) removeTape(tapes.find(t => tapeKey(t.item) === tapeKey(item)));
     else if (shelfFull()) return;
-    else { tapes.push({ item: JSON.parse(JSON.stringify(item)), detail: null, checkedOutAt: Date.now() }); stack.push({ key: tapeKey(item), on: true }); saveTapes(); saveStack(); fillTapeDetails(); }
+    else { tapes.push({ item: JSON.parse(JSON.stringify(item)), detail: detail ? JSON.parse(JSON.stringify(detail)) : null, checkedOutAt: Date.now() }); stack.push({ key: tapeKey(item), on: true }); saveTapes(); saveStack(); fillTapeDetails(); }
     renderTapes();
   }
   function returnDueTapes() {
@@ -277,7 +281,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
 
   // The check-out button for a program.
   const tapeButtons = new Set();
-  function makeTapeButton(item, inActionRow) {
+  function makeTapeButton({ item, detail }, inActionRow) {
     if (!settings.tapesOn || !item || typeof item.id !== 'string' || !item.id || !Number.isInteger(item.duration) || item.duration <= 0) return null;
     const btn = el('button', 'bbtn bbtn-outline delve-tape-save' + (inActionRow ? ' guide-channel-btn' : ''));   // the row's styling hangs on the site's class
     btn.type = 'button';
@@ -289,7 +293,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
       btn.title = btn.disabled ? 'You can have ' + MAX_TAPES + ' tapes checked out. Return one, or wait for one to be returned after 48 hours.' : '';
     };
     tapeButtons.add(btn);
-    btn.addEventListener('click', () => { toggleTape(item); paint(); });
+    btn.addEventListener('click', () => { toggleTape(item, detail); paint(); });
     btn.repaint = paint;
     paint();
     return btn;
@@ -302,24 +306,24 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     if (tapeSaveButton) tapeSaveButton.remove();
     tapeSaveButton = null;
   }
-  function nowPlayingItem(blockIndex) {
+  function nowPlayingProgram(blockIndex) {
     const { block, title } = NOW_BLOCKS[blockIndex];
     const titleElement = document.querySelector(block + ' ' + title);
     const channelId = blockIndex === 0 ? highlightedChannel() : decodeURIComponent(location.pathname.split('/')[1] || '');
     const found = titleElement && channelId && nowCache.get(channelId + '|' + titleElement.textContent.trim());
-    return (found && found.item) || null;
+    return found && found.item ? found : null;
   }
   // Where the button goes: the guide's action row, or, in watch mode, the player info under the player.
   function ensureSaveButton() {
     const actions = document.querySelector('.app--guide .stage-info-col > .guide-actions');
     const playerInfo = actions ? null : document.querySelector(NOW_BLOCKS[1].block);
     const host = actions || playerInfo;
-    const item = host && (actions ? nowPlayingItem(0) : nowPlayingItem(1));
-    if (!host || !item) { removeSaveButton(); return; }
-    const buttonKey = tapeKey(item) + (actions ? '|row' : '|info');
+    const program = host && nowPlayingProgram(actions ? 0 : 1);
+    if (!program) { removeSaveButton(); return; }
+    const buttonKey = tapeKey(program.item) + (actions ? '|row' : '|info');
     if (!tapeSaveButton || tapeSaveButton.dataset.itemId !== buttonKey) {
       removeSaveButton();
-      tapeSaveButton = makeTapeButton(item, !!actions);
+      tapeSaveButton = makeTapeButton(program, !!actions);
       if (tapeSaveButton) tapeSaveButton.dataset.itemId = buttonKey;
     }
     if (!tapeSaveButton) return;

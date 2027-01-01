@@ -32,10 +32,22 @@
     levelFadePending = audioGraph.leveling;
   }
 
-  function fadeInWhenPlaying() {
+  // The left and right meters' power, read once per tick.
+  let meterPowers = null;
+  const forgetMeters = () => { meterPowers = null; };
+  function readMeters() {
+    if (!meterPowers) {
+      const { meterLeft, meterRight, meterBufferLeft, meterBufferRight } = audioGraph;
+      meterLeft.getFloatTimeDomainData(meterBufferLeft); meterRight.getFloatTimeDomainData(meterBufferRight);
+      meterPowers = [meanSquare(meterBufferLeft), meanSquare(meterBufferRight)];
+    }
+    return meterPowers;
+  }
+
+  function fadeInWhenPlaying(bump) {
     const { video, context, fade } = audioGraph;
     const videoReady = !video.paused && !video.seeking && video.readyState >= 3;
-    if (!levelFadePending || !(videoReady || playingBumpAudio())) return;
+    if (!levelFadePending || !(videoReady || bump)) return;
     fade.gain.cancelScheduledValues(context.currentTime);
     fade.gain.setValueAtTime(0, context.currentTime);
     fade.gain.linearRampToValueAtTime(1, context.currentTime + LEVEL_FADE_SEC);
@@ -98,11 +110,10 @@
 
   function detectTick() {
     if (!monoDetection || !isMonoAuto() || !audioGraph || !settings.audioOn) return;
-    const { video, context, meterLeft, meterRight, meterBufferLeft, meterBufferRight } = audioGraph;
+    const { video, context } = audioGraph;
     if (context.state !== 'running' || video.paused || video.muted || video.ended || !(video.volume >= LEVEL_MIN_VOLUME)) return;
-    meterLeft.getFloatTimeDomainData(meterBufferLeft); meterRight.getFloatTimeDomainData(meterBufferRight);
-    const volumePower = video.volume * video.volume;
-    addMonoSound(meanSquare(meterBufferLeft) / volumePower, meanSquare(meterBufferRight) / volumePower);
+    const volumePower = video.volume * video.volume, [left, right] = readMeters();
+    addMonoSound(left / volumePower, right / volumePower);
   }
 
   function addMonoSound(left, right) {
@@ -120,24 +131,23 @@
 
   // What the meters hear: a playing bump or sting, else the video. A bump's volume is the page's own (your volume x 0.3);
   // with Bumps match tape on, that factor is taken out so the bump is leveled as if it played at your volume.
-  function levelSource() {
-    const bump = playingBumpAudio();
+  function levelSource(bump) {
     if (bump) return { element: bump, leveler: levelers.bump, volume: settings.bumpMatch ? bump.volume / BUMP_VOLUME_FACTOR : bump.volume };
     return { element: audioGraph.video, leveler: levelers.tape, volume: audioGraph.video.volume };
   }
 
-  function levelTick() {
+  function levelTick(bump) {
     if (!audioGraph || !audioGraph.leveling) return;
-    const { context, levelGain, meterLeft, meterRight, meterBufferLeft, meterBufferRight } = audioGraph;
-    fadeInWhenPlaying();
-    const { element, leveler, volume } = levelSource();
+    const { context, levelGain } = audioGraph;
+    fadeInWhenPlaying(bump);
+    const { element, leveler, volume } = levelSource(bump);
     const nowMs = performance.now();
     const seconds = clampBetween((nowMs - (leveler.lastTickMs || nowMs - LEVEL_TICK_MS)) / 1000, 0.01, 1);
     leveler.lastTickMs = nowMs;
     const held = leveler === levelers.tape && !!levelHold;
     if (!held && context.state === 'running' && !element.paused && !element.muted && !element.ended && volume >= LEVEL_MIN_VOLUME) {
-      meterLeft.getFloatTimeDomainData(meterBufferLeft); meterRight.getFloatTimeDomainData(meterBufferRight);
-      stepLeveler(leveler, (meanSquare(meterBufferLeft) + meanSquare(meterBufferRight)) / (volume * volume), seconds, nowMs);
+      const [left, right] = readMeters();
+      stepLeveler(leveler, (left + right) / (volume * volume), seconds, nowMs);
     }
     levelGain.gain.setTargetAtTime(Math.pow(10, leveler.gainDb / 20), context.currentTime, 0.05);
   }

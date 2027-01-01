@@ -68,7 +68,7 @@ void main() {
     if (crtGl.broken) return false;
     try {
       const canvas = document.createElement('canvas');
-      const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, preserveDrawingBuffer: true });
+      const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false });
       if (!gl) throw new Error('no WebGL');
       const precision = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
       if (!precision || precision.precision < 16) throw new Error('no highp float in fragment shaders');

@@ -258,7 +258,7 @@
       const playing = !!item && Date.now() >= start && Date.now() < start + item.duration * 1000;
       if (oldTape && (!playing || oldTape.dataset.key !== key || !acts || !acts.contains(oldTape))) oldTape.remove();
       if (playing && acts && !acts.querySelector('.delve-card-tape')) {
-        const button = makeTapeButton(item);
+        const button = makeTapeButton(hit);
         if (button) { button.classList.add('delve-card-tape'); button.dataset.key = key; acts.insertBefore(button, acts.querySelector('.scard-close')); }
       }
     }

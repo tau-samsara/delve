@@ -471,21 +471,45 @@
   let applyPlaybackLock = () => {};   // set by startPlaybackLock()
   let applyMaxReactions = () => {};   // set in 62-start.js
   let applyScrollDownVideo = () => {};   // set in 62-start.js
+  // The first change is saved at once; changes close together (a slider being moved) are saved once they stop.
+  const SAVE_GAP_MS = 300;
+  let saveTimer = 0, savedAt = -Infinity;
+  function saveNow() {
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+    savedAt = performance.now();
+    save(settings);
+  }
+  function saveSoon() {
+    if (!saveTimer && performance.now() - savedAt >= SAVE_GAP_MS) { saveNow(); return; }
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveNow, SAVE_GAP_MS);
+  }
+  window.addEventListener('pagehide', () => { if (saveTimer) saveNow(); });
+
+  const PICTURE_KEYS = ['pictureOn', 'pictureCrop', 'pictureCropFit', ...PICTURE_SLIDERS.map(([key]) => key)];
+  const AUDIO_KEYS = ['audioOn', 'boost', 'syncMs', 'night', 'hiss', 'level', 'levelTarget', 'levelAutoHold', 'bumpMatch', 'hum', 'stereoWidth', 'pseudoStereo', 'mono', 'monoSource', ...EQ_BANDS.map(([key]) => key)];
+  const WATERMARK_KEYS = ['watermarkOn', 'watermarkShow', 'watermarkCorner', 'watermarkLogo', ...WATERMARK_SLIDERS.map(([key]) => key)];
+  // What is drawn anew when one of these settings changes, in this order. The watermark also follows the picture's place.
+  const APPLIED_SETTINGS = [
+    [['layout', 'splitSide'], () => applyLayout()],
+    [PICTURE_KEYS, () => applyPicture()],
+    [AUDIO_KEYS, () => applyAudio()],
+    [[...WATERMARK_KEYS, ...PICTURE_KEYS, 'crtOn'], () => applyWatermark()],
+    [Object.keys(DEFAULTS).filter(key => key.startsWith('crt')), () => applyCrt()],
+    [['palette', 'mode'], () => applyPalette()],
+    [['skin'], () => applySkin()],
+    [['playbackLocked'], () => applyPlaybackLock()],
+    [['maxReactions'], () => applyMaxReactions()],
+    [['splitSide', 'scrollDownVideoSize'], () => applyScrollDownVideo()],
+  ];
   function setSettings(patch) {
     // Picture tweaks and Tube cannot both be on: the one switched on turns the other off
     if (patch.crtOn) patch = Object.assign({}, patch, { pictureOn: false });
     else if (patch.pictureOn) patch = Object.assign({}, patch, { crtOn: false });
+    const before = settings;
     settings = Object.assign({}, settings, turnOffForTvMode(patch));
-    save(settings);
-    applyLayout();
-    applyPicture();
-    applyAudio();
-    applyWatermark();
-    applyCrt();
-    applyPalette();
-    applySkin();
-    applyPlaybackLock();
-    applyMaxReactions();
-    applyScrollDownVideo();
-    syncMenu();
+    saveSoon();
+    APPLIED_SETTINGS.forEach(([keys, apply]) => { if (keys.some(key => settings[key] !== before[key])) apply(); });
+    if (isOpen()) syncMenu();
   }

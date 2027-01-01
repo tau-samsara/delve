@@ -50,7 +50,6 @@
       meterBufferLeft: new Float32Array(4096), meterBufferRight: new Float32Array(4096),
       source: context.createMediaElementSource(video), splitter: context.createChannelSplitter(2), route: '', leveling: false, night: false,
     };
-    setInterval(() => { levelTick(); detectTick(); humTick(); hissTick(); }, LEVEL_TICK_MS);
     applyAudio();
     routeBumpAudioElements();
   }
@@ -92,10 +91,27 @@
     if (levelingChanged) resetLeveler();
   }
 
+  // The listening behind leveling, mono, hum and hiss, only while Audio tweaks is on.
+  let audioTimer = 0;
+  function runAudioTimer() {
+    if (settings.audioOn === !!audioTimer) return;
+    clearInterval(audioTimer);
+    audioTimer = settings.audioOn ? setInterval(audioTick, LEVEL_TICK_MS) : 0;
+  }
+  function audioTick() {
+    const bump = playingBumpAudio();
+    forgetMeters();
+    levelTick(bump);
+    detectTick();
+    humTick(bump);
+    hissTick(bump);
+  }
+
   function applyAudio() {
     syncAudioPanel();
     resyncOnAudioSwitch();
     if (!audioGraph) return;
+    runAudioTimer();
     const factor = settings.audioOn ? settings.boost / 100 : 1;
     audioGraph.gain.gain.setTargetAtTime(factor, audioGraph.context.currentTime, 0.01);
     routeAudio();

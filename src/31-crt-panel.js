@@ -79,15 +79,15 @@
     .map(([name, changes]) => ({ name, values: cleanCrtLook(changes) }));
   const CRT_CABINET_KEYS = ['crtCabinet'].concat(CRT_CABINET_SLIDERS.map(([key]) => key));
   const CRT_PART_KEYS = { both: CRT_LOOK_KEYS, cabinet: CRT_CABINET_KEYS, screen: CRT_LOOK_KEYS.filter(key => !CRT_CABINET_KEYS.includes(key)) };
+  const crtPresetsInUse = new WeakMap();   // a preset's button -> whether the look is that preset's now
+  let crtOwnPresets = {};   // what the list of the viewer's own presets was made from
   function addPresetRow(list, preset, part, onDelete) {
     const row = document.createElement('div');
     row.className = 'delve-crt-preset';
     const apply = document.createElement('button');
     apply.type = 'button'; apply.className = 'popup-toggle-btn'; apply.textContent = preset.name; apply.title = 'Apply ' + preset.name;
     const keys = CRT_PART_KEYS[part];
-    const matches = keys.every(key => settings[key] === preset.values[key]);
-    apply.setAttribute('aria-pressed', String(matches));
-    apply.classList.toggle('popup-toggle-btn--on', matches);
+    crtPresetsInUse.set(apply, () => keys.every(key => settings[key] === preset.values[key]));
     apply.addEventListener('click', () => setSettings(Object.fromEntries(keys.map(key => [key, preset.values[key]]))));
     row.append(apply);
     if (onDelete) {
@@ -104,10 +104,21 @@
     const cabinets = crtPanel.querySelector('[data-crt-cabinet-list]');
     const mine = crtPanel.querySelector('[data-crt-preset-list]');
     if (!mine) return;
-    builtIn.replaceChildren();
-    CRT_BUILTINS.forEach(preset => addPresetRow(builtIn, preset, preset.part));
-    cabinets.replaceChildren();
-    CRT_BUILTIN_CABINETS.forEach(preset => addPresetRow(cabinets, preset, 'cabinet'));
+    if (!builtIn.firstChild) {
+      CRT_BUILTINS.forEach(preset => addPresetRow(builtIn, preset, preset.part));
+      CRT_BUILTIN_CABINETS.forEach(preset => addPresetRow(cabinets, preset, 'cabinet'));
+    }
+    syncCrtOwnPresets(mine);
+    crtPanel.querySelectorAll('.delve-crt-preset > button:first-child').forEach(button => {
+      const on = crtPresetsInUse.get(button)();
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('popup-toggle-btn--on', on);
+    });
+  }
+  function syncCrtOwnPresets(mine) {
+    const { crtPresets: presets, crtPresetApply: part } = settings;
+    if (crtOwnPresets.list === mine && crtOwnPresets.presets === presets && crtOwnPresets.part === part) return;
+    crtOwnPresets = { list: mine, presets, part };
     mine.replaceChildren();
     if (!settings.crtPresets.length) {
       const empty = document.createElement('p');
