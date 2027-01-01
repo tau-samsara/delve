@@ -4,44 +4,44 @@
   // 14-cablebox.js returns before this file runs, so it holds hoisted functions only.
   // ---------------------------------------------------------------------------
   function createCableSavedSettings() {
+    const hearsChanges = typeof GM_addValueChangeListener === 'function';
+    let inMemory = null;   // null: read again
+    if (hearsChanges) GM_addValueChangeListener('settings', () => { inMemory = null; });   // also saved by other tabs
+
+    function readSaved() {
+      const raw = GM_getValue('settings', null);
+      const saved = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      return saved && typeof saved === 'object' ? saved : {};
+    }
+    function savedSettings() {
+      if (inMemory && hearsChanges) return inMemory;
+      try { inMemory = readSaved(); }
+      catch (e) { inMemory = {}; }   // unreadable settings: the defaults
+      return inMemory;
+    }
     function hiddenChannelIds() {
-      try {
-        const raw = GM_getValue('settings', null);
-        const saved = typeof raw === 'string' ? JSON.parse(raw) : raw;
-        if (!saved || saved.hideChannelsOn !== true || !Array.isArray(saved.hiddenChannels)) return [];
-        return saved.hiddenChannels.filter(id => typeof id === 'string');
-      } catch (e) { return []; }
+      const { hideChannelsOn, hiddenChannels } = savedSettings();
+      return hideChannelsOn === true && Array.isArray(hiddenChannels) ? hiddenChannels.filter(id => typeof id === 'string') : [];
     }
     function keptKey(name, choices, defaultKey = choices[0].key) {
-      try {
-        const raw = GM_getValue('settings', null);
-        const saved = typeof raw === 'string' ? JSON.parse(raw) : raw;
-        if (saved && choices.some(choice => choice.key === saved[name])) return saved[name];
-      } catch (e) { /* unreadable settings: the default */ }
-      return defaultKey;
+      const key = savedSettings()[name];
+      return choices.some(choice => choice.key === key) ? key : defaultKey;
     }
+    // Always read again: callers may change the lists they get.
     function savedSetting(name) {
-      try {
-        const raw = GM_getValue('settings', null);
-        const saved = typeof raw === 'string' ? JSON.parse(raw) : raw;
-        return saved && saved[name];
-      } catch (e) { return null; }   // unreadable settings: the defaults
+      try { return readSaved()[name]; }
+      catch (e) { return undefined; }   // unreadable settings: the defaults
     }
     function keepSetting(name, value) {
       try {
-        const raw = GM_getValue('settings', null);
-        const saved = typeof raw === 'string' ? JSON.parse(raw) : raw;
-        GM_setValue('settings', Object.assign(saved && typeof saved === 'object' ? saved : {}, { [name]: value }));
+        GM_setValue('settings', Object.assign(readSaved(), { [name]: value }));   // read again: another tab may have just saved
+        inMemory = null;
       } catch (e) { console.warn('[delve] could not save the Cable box setting ' + name, e); }
     }
     // The volume Delve remembers for the normal site.
     function keptVolume() {
-      try {
-        const raw = GM_getValue('settings', null);
-        const saved = typeof raw === 'string' ? JSON.parse(raw) : raw;
-        if (saved && typeof saved.volume === 'number' && saved.volume >= 0 && saved.volume <= 1) return saved.volume;
-      } catch (e) { /* unreadable settings: the default */ }
-      return 0.5;
+      const { volume } = savedSettings();
+      return typeof volume === 'number' && volume >= 0 && volume <= 1 ? volume : 0.5;
     }
     return { hiddenChannelIds, keptKey, savedSetting, keepSetting, keptVolume };
   }

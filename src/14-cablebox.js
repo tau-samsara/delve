@@ -51,7 +51,10 @@
     const playbackLock = createCablePlaybackLock({ keptKey, keepSetting });
     const videoControls = startCableVideoControls({ hideBanner, isBlocked: playbackLock.isBlocked });
     let dialOrder = null;   // [{ id, dial, name, versions, description, color, logomark, family }] in dial order
-    const visibleChannels = () => (dialOrder ? dialOrder.filter(channel => hiddenChannelIds().indexOf(channel.id) === -1) : []);
+    function visibleChannels() {
+      const hidden = hiddenChannelIds();
+      return (dialOrder || []).filter(channel => !hidden.includes(channel.id));
+    }
     const comparisonBy = createCableChannelSorter(favorites);
     const updateCheck = createUpdateCheck(() => {});   // the quick menu asks when it opens
     const messages = startCableMessages({ keyLines, installedVersion: updateCheck.installedVersion, keptKey, savedSetting, keepSetting });
@@ -188,7 +191,7 @@
         const startupIsGone = !!startedOn && currentChannelId() === startedOn && !dialOrder.some(channel => channel.id === startedOn);
         if (!currentChannelId() || startupIsGone) {
           const last = startupIsGone && dialOrder.find(channel => channel.id === siteLastChannel);
-          const first = last || dialOrder.find(channel => hiddenChannelIds().indexOf(channel.id) === -1);
+          const first = last || visibleChannels()[0];
           if (first) location.replace('/' + encodeURIComponent(first.id) + location.search + location.hash);
           return;
         }

@@ -275,7 +275,9 @@
     const siteListings = createCableSiteListings();
     let warnedSiteListings = false;
     const minuteOf = ms => Math.floor(ms / 60000);
+    const sortedByChannel = new Map();   // sortedPrograms()' answers, until a listing changes
     function addListing(channelId, title, start, end) {
+      sortedByChannel.clear();
       if (!byChannel.has(channelId)) byChannel.set(channelId, new Map());
       const listings = byChannel.get(channelId), known = listings.get(minuteOf(start));
       if (known && known.title === title) {
@@ -289,6 +291,7 @@
 
     // Upcoming listings an earlier read found and this one did not, up to the last one it saw on each channel.
     function dropMissing(readListings) {
+      sortedByChannel.clear();
       for (const listings of byChannel.values()) {
         const lastRead = Math.max(0, ...[...listings.values()].filter(listing => readListings.has(listing)).map(listing => listing.start));
         for (const [minute, listing] of listings) {
@@ -332,6 +335,7 @@
         }).filter(show => show.title && Number.isFinite(show.start));
         const [firstShow] = listing.shows;
         if (firstShow && minuteOf(firstShow.start) === minuteOf(exactStart)) firstShow.start = exactStart;
+        sortedByChannel.clear();
         const close = card.querySelector('.scard-close');
         if (close) close.click();
         await waitFor(() => !doc.querySelector('.sgrid-card .scard'), 1000);
@@ -404,6 +408,7 @@
       for (const [channelId, listings] of Object.entries(channels)) {
         byChannel.set(channelId, new Map(listings.map(listing => [minuteOf(listing.start), listing])));
       }
+      sortedByChannel.clear();
       loadedAt = now;
       firstReadDone = true;
       listeners.forEach(listener => listener());
@@ -443,10 +448,10 @@
       return load();
     }
 
-    // The channel's programs overlapping [from, to), in time order: { title, tape, start, end, airEnd, shows };
+    // The channel's programs in time order: { title, tape, start, end, airEnd, shows };
     // shows is a grouped marathon's programs, else null.
     // end is the next one's start; airEnd leaves out the break before it. Inside a marathon the breaks are unknown.
-    function programs(channelId, from, to, { groupMarathons = false } = {}) {
+    function sortPrograms(channelId, groupMarathons) {
       const list = [...(byChannel.get(channelId) || new Map()).values()].flatMap(({ title: siteTitle, tape, start, end, shows }) => {
         const title = cableProgramTitle(siteTitle);
         const isMarathon = !!shows && shows.length > 0;
@@ -456,7 +461,16 @@
       return list.map((program, index) => {
         const end = index + 1 < list.length ? list[index + 1].start : program.airEnd;
         return { ...program, end, airEnd: program.airEnd < end ? program.airEnd : end };
-      }).filter(program => program.start < to && (program.end > from || Number.isNaN(program.end)));
+      });
+    }
+    function sortedPrograms(channelId, groupMarathons) {
+      const key = channelId + (groupMarathons ? '\ngrouped' : '');
+      if (!sortedByChannel.has(key)) sortedByChannel.set(key, sortPrograms(channelId, groupMarathons));
+      return sortedByChannel.get(key);
+    }
+    // Those overlapping [from, to). Shared between callers, so not to be changed.
+    function programs(channelId, from, to, { groupMarathons = false } = {}) {
+      return sortedPrograms(channelId, groupMarathons).filter(program => program.start < to && (program.end > from || Number.isNaN(program.end)));
     }
     const isLockedAt = (channelId, time) => programs(channelId, time, time + 1).some(program => program.title === cableLockedTitle());
     // The upcoming airing of a title nearest to a time: null when there is none, undefined while that can't be told.

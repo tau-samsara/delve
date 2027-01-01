@@ -1,12 +1,13 @@
   // ---------------------------------------------------------------------------
-  // Update check. About once an hour (shared across tabs) the published @version is read from GitHub. A newer one makes
+  // Update check. About once an hour (shared across tabs) the published version number is read from GitHub. A newer one makes
   // the DELVE button glow and the Delve menu's Update button gold; Update opens the script URL, which Tampermonkey installs,
   // and the page reloads when the viewer comes back to it.
   // The Cable box shows it in its quick menu. 14-cablebox.js returns before this file runs there, so what the Cable box
   // uses stays inside the hoisted function.
   // ---------------------------------------------------------------------------
   function createUpdateCheck(changed) {
-    const SCRIPT_URL = 'https://raw.githubusercontent.com/tau-samsara/delve/main/delve.user.js';
+    const PUBLISHED_URL = 'https://raw.githubusercontent.com/tau-samsara/delve/main/';
+    const SCRIPT_URL = PUBLISHED_URL + 'delve.user.js', VERSION_URL = PUBLISHED_URL + 'version.txt';
     const UPDATE_KEY = 'updateCheck';
     const UPDATE_EVERY_MS = 60 * 60 * 1000;
     const VERSION_RE = /^\d+(\.\d+){0,2}$/;
@@ -46,10 +47,10 @@
 
     function fetchPublishedVersion() {
       return new Promise((resolve, reject) => GM_xmlhttpRequest({
-        method: 'GET', url: SCRIPT_URL,
+        method: 'GET', url: VERSION_URL,
         onload: r => {
-          const m = r.status < 300 && /^\/\/ @version\s+(\S+)/m.exec(r.responseText);
-          if (m && VERSION_RE.test(m[1])) resolve(m[1]); else reject(new Error('no @version in response (HTTP ' + r.status + ')'));
+          const version = r.status < 300 ? r.responseText.trim() : '';
+          if (VERSION_RE.test(version)) resolve(version); else reject(new Error('no version number in response (HTTP ' + r.status + ')'));
         },
         onerror: reject,
       }));

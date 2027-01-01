@@ -143,6 +143,8 @@
   // The same links in the site's "now playing" block (the tuned channel's current program).
   const nowCache = new Map();   // channel|title -> { detail, item }
   let nowPending = '';
+  const NOW_RETRY_MS = 30 * 1000;
+  const nowFailedAt = new Map();   // channel|title -> when its lookup failed
   const clockSecs = s => {
     const p = String(s || '').replace(/[^\d:]/g, '').split(':').map(Number);
     return !p.length || p.some(isNaN) ? 0 : p.reduce((a, v) => a * 60 + v, 0);
@@ -178,13 +180,13 @@
       if (!chId || !title) return;
       const key = chId + '|' + title;
       if (nowCache.has(key)) return settings.programInfo ? putNowLinks(block, key, t.cls) : undefined;
-      if (nowPending === key) return;
+      if (nowPending === key || Date.now() - nowFailedAt.get(key) < NOW_RETRY_MS) return;
       nowPending = key;
       const el1 = block.querySelector('.vcr-elapsed'), el2 = block.querySelector('.vcr-remaining');
       const durSec = clockSecs(el1 && el1.textContent) + clockSecs(el2 && el2.textContent);
       findProgram(chId, title, durSec).then(found => {
         nowCache.set(key, { detail: found.detail, item: found.item });
-      }).catch(() => {}).then(() => { nowPending = ''; ensureNowLinks(); if (settings.tapesOn) ensureTapes(); });
+      }).catch(() => { nowFailedAt.set(key, Date.now()); }).then(() => { nowPending = ''; ensureNowLinks(); if (settings.tapesOn) ensureTapes(); });
     });
   }
 

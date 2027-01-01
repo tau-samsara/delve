@@ -184,11 +184,11 @@
       }
       profile[index] = Math.min(1, sum / 4);
     }
-    // The curve at the grid's points, kept between layers (it only changes with the size and the curvature).
+    // The curve at the grid's points, kept between layers (it only changes with the size, the curvature and the deflection angle).
     const columns = Math.ceil(W / CRT_SOFT_GRID) + 2;
     let columnAt, columnFraction, acrossX, acrossY;
     if (warp) {
-      const key = [W, H, p.curvature].join();
+      const key = [W, H, p.curvature, p.aspect, p.deflection].join();
       if (key !== grid.key) {
         grid.key = key;
         const rows = Math.ceil(H / CRT_SOFT_GRID) + 2;
