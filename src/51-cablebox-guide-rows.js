@@ -197,8 +197,23 @@
       top = Math.min(top, lastTop());
       scrollTo(index);
     }
+    let drawn = null;   // { channels, top, windowStart, names, cells: [{ element, offset, start }] } of the rows on screen
+    window.addEventListener('resize', () => { drawn = null; });   // the key line may have more or less room
+    // After a move within the rows on screen; false when they have to be drawn again.
+    function moveHighlight() {
+      const showsSameRows = drawn && drawn.channels === channels && drawn.top === top && drawn.windowStart === windowStart && drawnRowCount === rowCount();
+      if (!showsSameRows || Date.now() >= changesAt) return false;
+      if (focus < Date.now()) focus = Date.now();
+      const program = selectedProgram();
+      drawn.names.forEach((name, offset) => name.classList.toggle('delve-cablebox-guide-channel--on', offset === row && onChannel));
+      drawn.cells.forEach(({ element, offset, start }) => element.classList.toggle('delve-cablebox-guide-cell--on', offset === row && !!program && start === program.start));
+      return true;
+    }
     let changesAt = 0;   // when the rows next look different: the minute's end, or a shown program's start or end
-    function render() {
+    // isMove: only the highlight may have changed since the last drawing. True when that was all there was to draw.
+    function render(isMove = false) {
+      if (isMove && moveHighlight()) return true;
+      drawn = null;
       if (!channels.length) startAtCurrentChannel();   // opened before the lineup arrived
       fitRowCount();
       const now = new Date();
@@ -212,16 +227,16 @@
       parts.labels.replaceChildren(...Array.from({ length: COLUMNS }, (_, column) => node('span', '', clockTime(new Date(windowStart + column * COLUMN_MS)))));
       parts.labels.firstChild.prepend(listIcon());
 
-      if (isLoading()) { parts.rows.replaceChildren(); return; }
+      if (isLoading()) { parts.rows.replaceChildren(); return false; }
 
       const program = selectedProgram();
-      const rows = [];
+      const rows = [], names = [], drawnCells = [];
       for (let offset = 0; offset < Math.min(drawnRowCount, channels.length); offset++) {
         const rowChannel = channels[top + offset];
         const line = node('div', 'delve-cablebox-guide-row');
         const name = node('div', 'delve-cablebox-guide-channel');
         name.classList.toggle('delve-cablebox-guide-channel--on', offset === row && onChannel);
-        cableMouseTarget(name, { point: () => { row = offset; onChannel = true; onDetails(); }, highlightsFirst: true });
+        cableMouseTarget(name, { point: () => { row = offset; onChannel = true; onDetails(true); }, highlightsFirst: true });
         const icon = cableChannelIcon(rowChannel, 'delve-cablebox-guide-channel-icon');
         if (icon) name.appendChild(icon);
         const text = node('div', 'delve-cablebox-guide-channel-text');
@@ -231,6 +246,7 @@
         nameSpace.append(node('span', 'delve-cablebox-guide-channel-name', rowChannel.name));
         text.append(number, nameSpace);
         name.appendChild(text);
+        names.push(name);
         const cells = node('div', 'delve-cablebox-guide-cells');
         for (const shown of rowPrograms(rowChannel, windowEnd)) {
           changesAt = Math.min(changesAt, ...[shown.start, shown.airEnd, shown.end].filter(time => time > now));
@@ -254,6 +270,7 @@
           }
           if (offset === row && program && shown.start === program.start) cell.classList.add('delve-cablebox-guide-cell--on');
           cells.appendChild(cell);
+          drawnCells.push({ element: cell, offset, start: shown.start });
         }
         line.append(name, cells, node('div', 'delve-cablebox-guide-end'));
         rows.push(line);
@@ -265,13 +282,15 @@
       }
       parts.rows.replaceChildren(...rows);
       parts.rows.querySelectorAll('.delve-cablebox-guide-channel-name').forEach(scrollLongCableName);
+      drawn = { channels, top, windowStart, names, cells: drawnCells };
+      return false;
     }
 
     function pointAt(offset, program) {
       row = offset;
       onChannel = false;
       focus = Math.max(program.start, windowStart, Date.now());
-      onDetails();
+      onDetails(true);
     }
     // The arrow after the times: half an hour later.
     function scrollLater() {

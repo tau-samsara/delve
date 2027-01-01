@@ -5,7 +5,7 @@
   // 14-cablebox.js returns before this file runs; it calls this hoisted function, so nothing here may sit outside it.
   // ---------------------------------------------------------------------------
   function startCableTitleSearch({ keyLines, schedule, seriesTitles, marksOf, visibleChannels, savedSearches, showInfo }) {
-    const REFRESH_MS = 15000;
+    const REFRESH_MS = 15000, REDRAW_MS = 250;
     const AHEAD_MS = cableListingsAheadMs();
     const RESULT_ROWS = 7;
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
@@ -99,7 +99,7 @@
     }
     // What can be found, by its name: the series with Series Titles on, else the title. A to Z.
     function nameShowings() {
-      return seriesTitles.eachSeriesOnce(showings, seriesFound).map(entry => {
+      return seriesTitles.eachSeriesOnce(showings, seriesFoundSoon).map(entry => {
         const name = entry.series || entry.title;
         return { ...entry, name, words: plainWords(name).trim() + ' ', exact: exactWords(name).trim() + ' ', sortKey: cableTitleSortKey(name) };
       }).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
@@ -125,6 +125,7 @@
       if (!results.length && focus === 'results') focus = 'letters';
       render();
     }
+    const seriesFoundSoon = cableAtMostEvery(REDRAW_MS, seriesFound);
     function setText(changed) {
       text = changed.slice(0, cableSearchLength());
       if (focus === 'results') focus = 'letters';

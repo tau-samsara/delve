@@ -89,8 +89,8 @@
     else if (e.childNodes.length === 1 && e.firstChild.nodeType === Node.TEXT_NODE) e.firstChild.data = value;
     else e.textContent = value;
   };
-  // The header clock changes every second; convert it as soon as the site writes it, not on the next timer tick.
-  const clockWatcher = new MutationObserver(() => ensureClock24());
+  // The header clock changes every second; convert it as soon as the site writes it. The page pass converts the other times.
+  const clockWatcher = new MutationObserver(() => ensureHeaderClock24());
   function watchHeaderClock() {
     const clock = document.querySelector('.prevue-header-clock');
     if (!clock || clock.dataset.delveWatched) return;
@@ -149,9 +149,10 @@
   stayInWatchOnRefresh();
   const programList = startProgramList();
   const watcherTotal = startWatcherTotal();
-  const guideBreaks = startGuideBreaks();
-  const guideMarathons = startGuideMarathons();
-  const guidePlayHead = startGuidePlayHead();
+  const guideGrid = startGuideGrid();
+  const guideBreaks = startGuideBreaks(guideGrid);
+  const guideMarathons = startGuideMarathons(guideGrid);
+  const guidePlayHead = startGuidePlayHead(guideGrid);
   const guideNarrowPrograms = startGuideNarrowPrograms();
   const scrollDownVideo = startScrollDownVideo();
   startEmptyCellClickGuard();
@@ -219,8 +220,7 @@
   });
   window.addEventListener('popstate', checkRoute);
   window.addEventListener('hashchange', checkRoute);
-  // Every second: the 24-hour clock.
-  setInterval(ensureClock24, 1000);
+  if (settings.clock24) ensureClock24();
   startPlaybackLock();
   applyMaxReactions = startMaxReactions(() => settings.maxReactions).apply;
   applyScrollDownVideo = scrollDownVideo.apply;

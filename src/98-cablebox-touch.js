@@ -116,8 +116,14 @@ ${TOUCH} .delve-cablebox-reminder-arrow { padding: calc(var(--cb-u) * 1.5) calc(
       if (action) action();
       return true;
     }
-    refresh();
-    setInterval(refresh, REFRESH_MS);
+    let refreshTimer = 0;
+    function refreshWhileOn() {
+      clearInterval(refreshTimer);
+      refreshTimer = isOn() ? setInterval(refresh, REFRESH_MS) : 0;
+      refresh();
+    }
+    refreshWhileOn();
+    usedByFinger.addEventListener('change', refreshWhileOn);
     return { isOn, keepShown, refresh, press };
   }
   // Taps come from touchend: iPhones send no mouse events for elements without a click listener of their own.

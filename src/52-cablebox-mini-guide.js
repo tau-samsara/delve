@@ -43,11 +43,13 @@
     const isOpen = () => !!strip && !strip.hidden;
     const keepOpen = () => { idleSince = Date.now(); };
     let wasCovered = false, drawnForGamepad = false;
-    function render() {
+    // isMove: after a key or the mouse moved the highlight.
+    function render(isMove = false) {
       if (!isOpen()) return;
+      const hasSameKeys = gamepad.isInUse() === drawnForGamepad;
       wasCovered = false;
       drawnForGamepad = gamepad.isInUse();
-      rows.render();
+      if (rows.render(isMove && hasSameKeys)) return;
       const switchList = [listSteps.nextName(), ['favorites']], fullGuide = ['Full Guide', ['guide']];
       const programKeys = gamepad.isInUse() ? [['Watch', ['select']], ['Information', ['info']]] : [['Information', ['select'], 'left']];
       if (noFavorites()) {
@@ -110,7 +112,7 @@
         listSteps.step();
         rows.changeList();
         render();
-      } else if (rows.move(name)) render();
+      } else if (rows.move(name)) render(true);
       else return false;
       return true;
     }

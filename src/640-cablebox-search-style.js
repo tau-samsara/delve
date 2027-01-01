@@ -108,3 +108,19 @@ html.delve-cablebox.delve-cablebox-search-open:not(.delve-cablebox-program-open,
     return svg;
   }
 
+  // Runs at once, then at most once in this time; what was asked meanwhile runs together at its end.
+  function cableAtMostEvery(ms, run) {
+    let timer = 0, isAskedAgain = false;
+    function runNow() {
+      isAskedAgain = false;
+      timer = setTimeout(() => {
+        timer = 0;
+        if (isAskedAgain) runNow();
+      }, ms);
+      run();
+    }
+    return () => {
+      if (timer) isAskedAgain = true;
+      else runNow();
+    };
+  }

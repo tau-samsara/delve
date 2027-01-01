@@ -10,7 +10,7 @@
     rf: { luma: 280, chroma: 110, delay: 2, crawl: 0.55, noise: 0.09 },
   };
   const CRT_SUBCARRIER = 190, CRT_CRAWL_PERIOD = 10;
-  let crtCrawlTile = null;
+  let crtCrawlPattern = null;
   // A two-line tile of hues; each line is half a period behind the one above, which is what makes the crawl.
   function crtBuildCrawlTile() {
     const tile = document.createElement('canvas');
@@ -71,10 +71,10 @@
       flipped.fillStyle = '#fff';
       flipped.fillRect(0, 0, edgeWidth, height);
       edge.globalCompositeOperation = 'multiply';
-      crtCrawlTile = crtCrawlTile || crtBuildCrawlTile();
+      crtCrawlPattern = crtCrawlPattern || edge.createPattern(crtBuildCrawlTile(), 'repeat');
       crt.signal.crawlPhase = (crt.signal.crawlPhase + 1) % 2;
       edge.translate(crt.signal.crawlPhase * CRT_CRAWL_PERIOD / 2, 0);
-      edge.fillStyle = edge.createPattern(crtCrawlTile, 'repeat');
+      edge.fillStyle = crtCrawlPattern;
       edge.fillRect(-CRT_CRAWL_PERIOD, 0, edgeWidth + CRT_CRAWL_PERIOD, height);
       edge.setTransform(1, 0, 0, 1, 0, 0);
     }

@@ -150,10 +150,17 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     const minutes = Math.floor(left / 60000);
     return minutes >= 60 ? Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'm' : minutes + 'm ' + Math.floor(left / 1000 % 60) + 's';
   }
-  setInterval(() => {
+  function updateDueTimes() {
     returnDueTapes();
     if (tapeTable) tapeTable.querySelectorAll('.delve-tape-due').forEach(cell => { cell.textContent = dueText(cell.tape); });
-  }, 1000);
+  }
+  let dueTimer = 0;
+  function runDueTimer() {
+    if (settings.tapesOn === !!dueTimer) return;
+    clearInterval(dueTimer);
+    dueTimer = settings.tapesOn ? setInterval(updateDueTimes, 1000) : 0;
+    if (settings.tapesOn) updateDueTimes();
+  }
 
   // Runs in the page (see installTapesHelper); self-contained because it is serialized to text. The channel is added to every
   // lineup the site loads, and its manifest and details are answered from the saved items. Everything else is untouched.
@@ -457,6 +464,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     root.removeAttribute('data-delve-tapes-mode');
   }
   function ensureTapes() {
+    runDueTimer();
     if (tapesChannelDirty || settings.tapesOn !== tapesChannelWasOn) syncTapesChannel();
     const onTapesChannel = settings.tapesOn && decodeURIComponent(location.pathname.split('/')[1] || '') === TAPES_CHANNEL_ID;
     if (root.hasAttribute('data-delve-tapes-channel') !== onTapesChannel) root.toggleAttribute('data-delve-tapes-channel', onTapesChannel);

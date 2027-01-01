@@ -79,11 +79,11 @@
     if (!humDetection || settings.hum !== 'auto' || !audioGraph || !settings.audioOn || bump) return;
     const { video, context, humMeter } = audioGraph;
     if (context.state !== 'running' || video.paused || video.muted || video.ended) return;
-    const samples = new Float32Array(humMeter.fftSize);
+    audioGraph.humReadings ||= { samples: new Float32Array(humMeter.fftSize), spectrum: new Float32Array(humMeter.frequencyBinCount) };
+    const { samples, spectrum } = audioGraph.humReadings;
     humMeter.getFloatTimeDomainData(samples);
     const heardVolume = video.volume * settings.boost / 100;
     if (!(meanSquare(samples) >= lufsToPower(LEVEL_GATE_LUFS) * heardVolume * heardVolume)) return;   // near silence says nothing about hum
-    const spectrum = new Float32Array(humMeter.frequencyBinCount);
     humMeter.getFloatFrequencyData(spectrum);
     if (!Number.isFinite(spectrum[10])) return;   // silence reads as -Infinity
     addHumSpectrum(spectrum, context.sampleRate / humMeter.fftSize);

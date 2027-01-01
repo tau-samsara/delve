@@ -55,7 +55,7 @@
     AUTO_SPELUNK_INTERVALS.forEach(([seconds, name]) => {
       const choice = document.createElement('button');
       choice.type = 'button'; choice.className = 'popup-toggle-btn'; choice.dataset.autoChoice = seconds; choice.textContent = name;
-      choice.addEventListener('click', () => { autoSpelunkSecondsLeft = seconds; setSettings({ autoSpelunkSeconds: seconds }); syncAutoSpelunk(); });
+      choice.addEventListener('click', () => { autoSpelunkSecondsLeft = seconds; setSettings({ autoSpelunkSeconds: seconds }); runAutoSpelunkTimer(); syncAutoSpelunk(); });
       choices.append(choice);
     });
     const channelsHead = document.createElement('div');
@@ -105,14 +105,22 @@
     e.stopPropagation(); e.preventDefault();
     tuneChannel(channel);
   }, true);
-  setInterval(() => {
-    const spelunkButton = settings.autoSpelunkOn && settings.autoSpelunkSeconds && document.querySelector(SPELUNK_BUTTON_SELECTOR);
+  function countDownAutoSpelunk() {
+    const spelunkButton = document.querySelector(SPELUNK_BUTTON_SELECTOR);
     if (!spelunkButton) return;
     autoSpelunkSecondsLeft--;
     if (autoSpelunkSecondsLeft <= 0) spelunkButton.click();   // the click handler above restarts the countdown
     syncAutoSpelunk();
-  }, 1000);
+  }
+  let autoSpelunkTimer = 0;
+  function runAutoSpelunkTimer() {
+    const isCounting = settings.autoSpelunkOn && settings.autoSpelunkSeconds > 0;
+    if (isCounting === !!autoSpelunkTimer) return;
+    clearInterval(autoSpelunkTimer);
+    autoSpelunkTimer = isCounting ? setInterval(countDownAutoSpelunk, 1000) : 0;
+  }
   function ensureAutoSpelunk() {
+    runAutoSpelunkTimer();
     const spelunkButton = settings.autoSpelunkOn && document.querySelector(SPELUNK_BUTTON_SELECTOR);
     if (!spelunkButton) {
       if (settings.autoSpelunkOn && document.querySelector('.app--watch')) warnMissing('.player-spelunk-btn', 'Auto spelunk');

@@ -10,21 +10,9 @@
 `;
   }
 
-  function startGuidePlayHead() {
+  function startGuidePlayHead(guideGrid) {
     const MOVE_MS = 10e3;
-    const startOf = cell => Number(cell.dataset.start), leftOf = cell => parseFloat(cell.style.left);
-
-    // Where the current time is, in percent of the row. A row's first cells may be drawn off their real start.
-    function currentTimePlace(tracks) {
-      for (const track of tracks) {
-        const cells = [...track.querySelectorAll(':scope > .grid-program[data-start]')].slice(2);
-        const first = cells[0], last = cells[cells.length - 1];
-        if (first === last) continue;
-        const percentPerMs = (leftOf(last) - leftOf(first)) / (startOf(last) - startOf(first));
-        return leftOf(first) + (Date.now() - startOf(first)) * percentPerMs;
-      }
-      return null;
-    }
+    let moveTimer = 0;
 
     // Moved onto a whole screen pixel, so rounding can't draw the line's parts a pixel apart.
     function onWholePixel(place, track) {
@@ -41,7 +29,7 @@
 
     function placeInCell(cell, place) {
       const shownBreak = parseFloat(cell.style.getPropertyValue('--delve-break')) || 0;   // Show breaks shortens the cell
-      const share = (place - leftOf(cell)) / (parseFloat(cell.style.width) - shownBreak);
+      const share = (place - parseFloat(cell.style.left)) / (parseFloat(cell.style.width) - shownBreak);
       if (!(share >= 0 && share < 1)) return null;
       const borders = cell.offsetWidth - cell.clientWidth;   // the line is placed inside the cell's borders
       return `calc((100% + ${borders}px) * ${share} - ${cell.clientLeft}px)`;
@@ -53,8 +41,9 @@
     }
 
     function ensure() {
-      const tracks = settings.showPlayHead ? [...document.querySelectorAll('.tv-grid .grid-row[data-channel] .grid-track')] : [];
-      const timePlace = currentTimePlace(tracks), places = new Map();
+      moveWhileOn();
+      const tracks = settings.showPlayHead ? guideGrid.read().map(({ track }) => track) : [];
+      const scale = tracks.length ? guideGrid.timeScale() : null, timePlace = scale && scale.placeOf(Date.now()), places = new Map();
       if (timePlace !== null && timePlace >= 0 && timePlace <= 100) {
         const shownTrack = tracks.find(track => track.offsetWidth) || tracks[0];
         const place = onWholePixel(timePlace, shownTrack);
@@ -72,6 +61,10 @@
       });
     }
 
-    setInterval(ensure, MOVE_MS);
+    function moveWhileOn() {
+      if (settings.showPlayHead === !!moveTimer) return;
+      clearInterval(moveTimer);
+      moveTimer = settings.showPlayHead ? setInterval(ensure, MOVE_MS) : 0;
+    }
     return { ensure };
   }

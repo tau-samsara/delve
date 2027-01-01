@@ -40,7 +40,7 @@
   let resyncAudioStream = () => {};   // re-applies the audio sync setting to the running stream
   let isAudioStreamBusy = () => true;   // false once enough of the running stream is loaded ahead
   const tapeIndexes = new Map();   // archiveFileKey() -> what has been read of its index, see newTapeIndex(): the running tape's and those read ahead
-  const indexPreload = { timer: 0, request: null, urls: [], askedFor: '', askedAt: 0, failedAt: new Map(), warned: false };
+  const indexPreload = { timer: 0, request: null, urls: [], askedFor: '', askAgainAt: 0, failedAt: new Map(), warned: false };
   const audioWatchedVideos = new WeakSet();
   let cableAudioChanged = () => {};   // the Cable box's Audio Setup page, in place of the AUDIO panel
 

@@ -36,14 +36,22 @@
       color = index;
       logo.style.color = cableSaverColors()[color];
     }
-    function moveLogo(seconds) {
+    // The logo's room to move and its path, kept until the window changes size; null while there is no room.
+    let path = null;
+    function planPath() {
       const screen = saver.getBoundingClientRect(), { width, height } = logo.getBoundingClientRect();
       const roomX = screen.width - width, roomY = screen.height - height;
-      if (roomX <= 0 || roomY <= 0) return;
-      const next = trip + seconds * LOGO_SPEED * screen.height / cableSaverPlace(trip, roomX, roomY).length;
+      if (roomX <= 0 || roomY <= 0) return null;
+      return { roomX, roomY, screenHeight: screen.height, ...planCableSaverCrossings(roomX, roomY) };
+    }
+    window.addEventListener('resize', () => { path = null; });
+    function moveLogo(seconds) {
+      path = path || planPath();
+      if (!path) return;
+      const next = trip + seconds * LOGO_SPEED * path.screenHeight / cableSaverPathLength(path);
       const hitsCorner = Math.floor(next) > Math.floor(trip);
       trip = hitsCorner ? Math.floor(next) % 2 : next;   // no frame skips the corner
-      const place = cableSaverPlace(trip, roomX, roomY);
+      const place = cableSaverPlace(trip, path);
       if (bounces !== null && place.bounces !== bounces) showColor((color + 1) % cableSaverColors().length);
       bounces = place.bounces;
       logo.style.transform = 'translate(' + place.x + 'px, ' + place.y + 'px)';
@@ -61,7 +69,7 @@
       saver.hidden = false;
       document.body.appendChild(saver);   // over every screen
       trip = Math.random() * 2;
-      bounces = null;
+      bounces = path = null;
       showColor(0);
       confetti.clear();
       drawnAt = performance.now();
@@ -76,10 +84,16 @@
       cancelAnimationFrame(frame);
     }
     function check() {
-      if (!isOn || !canCover()) wake();
+      if (!canCover()) wake();
       else if (!isShowing() && Date.now() - aloneSince >= minutes * 60000) show();
     }
-    setInterval(check, CHECK_MS);
+    let checkTimer = 0;
+    function checkWhileOn() {
+      wake();
+      clearInterval(checkTimer);
+      checkTimer = isOn ? setInterval(check, CHECK_MS) : 0;
+    }
+    checkWhileOn();
 
     // Browsers also send mousemove when the page changes under a still mouse.
     let mouseX = null, mouseY = null;
@@ -109,7 +123,7 @@
       settings: [{
         name: 'Screen Saver', about: 'Turn the screen saver on or off.', choices: offOrOn.map(({ name }) => name),
         get chosen() { return isOn ? 1 : 0; },
-        change: index => { isOn = offOrOn[index].key; keepSetting('cableBoxScreenSaver', isOn); },
+        change: index => { isOn = offOrOn[index].key; keepSetting('cableBoxScreenSaver', isOn); checkWhileOn(); },
       }, {
         name: 'Activation Time', about: 'Choose how long a screen stays up before the screen saver starts.', choices: times.map(({ name }) => name),
         get chosen() { return times.findIndex(({ key }) => key === minutes); },
@@ -136,12 +150,14 @@
     }
     return roomX >= roomY ? { across: best.ofLong, down: best.ofShort } : { across: best.ofShort, down: best.ofLong };
   }
-  function cableSaverPlace(trip, roomX, roomY) {
-    const { across, down } = planCableSaverCrossings(roomX, roomY);
+  function cableSaverPathLength({ roomX, roomY, across, down }) {
+    return Math.hypot(across * roomX, down * roomY);
+  }
+  function cableSaverPlace(trip, { roomX, roomY, across, down }) {
     const backAndForth = crossings => 1 - Math.abs(crossings % 2 - 1);   // 0 to 1 and back again
     return {
       x: backAndForth(trip * across) * roomX, y: backAndForth(trip * down) * roomY,
-      bounces: Math.floor(trip * across) + Math.floor(trip * down), length: Math.hypot(across * roomX, down * roomY),
+      bounces: Math.floor(trip * across) + Math.floor(trip * down),
     };
   }
 

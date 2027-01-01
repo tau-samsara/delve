@@ -644,11 +644,16 @@ html.theme-8s@P[data-delve-update] [data-delve-btn] { animation-name: delve-upda
     }
     return (rules + '\n' + config.variables + extra).replaceAll('@P', gate);
   }
-  const allPaletteCss = () => PALETTE_NAMES.map(buildPaletteCss).join('\n');
+  const PALETTE_STYLE_ID = 'delve-palette-style';   // added by applyStyle; holds the chosen palette only
 
   function applyPalette() {
     const look = paletteLook(settings.palette, settings.mode);
-    if (look === 'site' || keepsSiteLook()) root.removeAttribute('data-delve-palette');
-    else root.setAttribute('data-delve-palette', look);
+    const name = look === 'site' || keepsSiteLook() ? '' : look;
+    if (name) root.setAttribute('data-delve-palette', name);
+    else root.removeAttribute('data-delve-palette');
+    const style = document.getElementById(PALETTE_STYLE_ID);
+    if (!style || style.dataset.name === name) return;
+    style.dataset.name = name;
+    style.textContent = name && buildPaletteCss(name);
   }
 

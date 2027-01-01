@@ -4,7 +4,7 @@
   // 14-cablebox.js returns before this file runs; it calls these hoisted functions, so nothing here may sit outside them.
   // ---------------------------------------------------------------------------
   function startCableMovies({ keyLines, schedule, marksOf, visibleChannels, showInfo }) {
-    const REFRESH_MS = 15000, AHEAD_MS = cableListingsAheadMs(), ROWS = cableScrollingRowCount();
+    const REFRESH_MS = 15000, REDRAW_MS = 250, AHEAD_MS = cableListingsAheadMs(), ROWS = cableScrollingRowCount();
     const LOGO_URL = '/brand/pixel/weatherstar/spelunkr.svg';
     const ALL = { key: 'all', name: 'All Movies' };
     const MOVIES_CSS = `
@@ -81,7 +81,7 @@
           const { title } = program, key = cableProgramKey(program);
           if (seen.has(key)) continue;
           seen.add(key);
-          const genres = schedule.movieGenres(channel, program, refresh);
+          const genres = schedule.movieGenres(channel, program, refreshSoon);
           const known = byTitle.get(title);
           if (genres && (!known || program.start < known.program.start)) byTitle.set(title, { title, channel, program, genres });
         }
@@ -104,6 +104,8 @@
       if (movie) keep(movieRows, listedMovies(), ({ title }) => title === movie.title);
       render();
     }
+
+    const refreshSoon = cableAtMostEvery(REDRAW_MS, refresh);
 
     function renderInfo() {
       const movie = highlightedMovie(), genre = listedGenres()[genreRows.selected()];

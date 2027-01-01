@@ -499,6 +499,7 @@
     [Object.keys(DEFAULTS).filter(key => key.startsWith('crt')), () => applyCrt()],
     [['palette', 'mode'], () => applyPalette()],
     [['skin'], () => applySkin()],
+    [['clock24'], () => ensureClock24()],
     [['playbackLocked'], () => applyPlaybackLock()],
     [['maxReactions'], () => applyMaxReactions()],
     [['splitSide', 'scrollDownVideoSize'], () => applyScrollDownVideo()],

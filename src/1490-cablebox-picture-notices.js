@@ -53,9 +53,9 @@ html.delve-cablebox.delve-cablebox-unauthorized :is(.stage-video-wrap, .stage-pi
       return Date.now() - waitingSince >= WAIT_BEFORE_NOTICE_MS;
     }
     // The title, then the lines under it; null while there is nothing to say.
-    function currentNotice() {
+    function currentNotice(isHidden) {
       const waitedLong = hasWaitedLong();
-      if (isHiddenChannel()) return ['NOT AUTHORIZED', 'You are not authorized to view this content.'];
+      if (isHidden) return ['NOT AUTHORIZED', 'You are not authorized to view this content.'];
       if (cableShowsLockedProgram()) return ['HIDDEN', 'This program is rated TV-MA.', nextProgramText()];
       if (inPicture('.difficulties-slate')) return ['PROGRAM UNAVAILABLE', 'The Internet Archive server for this program is offline.', nextProgramText()];
       if (inPicture('.unavailable-slate')) return ['PROGRAM UNAVAILABLE', 'This program can\'t be played right now.', nextProgramText()];
@@ -82,8 +82,8 @@ html.delve-cablebox.delve-cablebox-unauthorized :is(.stage-video-wrap, .stage-pi
     }
     function refresh() {
       if (!document.body) return;
-      const lines = currentNotice();
-      root.classList.toggle('delve-cablebox-unauthorized', isHiddenChannel());
+      const isHidden = isHiddenChannel(), lines = currentNotice(isHidden);
+      root.classList.toggle('delve-cablebox-unauthorized', isHidden);
       root.classList.toggle('delve-cablebox-no-program', !!lines || isStarting());   // no comments or reactions
       if (lines) draw(lines);
       else if (box) box.hidden = true;

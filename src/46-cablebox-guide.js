@@ -112,12 +112,13 @@
       if (noFavorites()) keyLines.draw(parts.keys, { hints: [switchList], escape: 'Close' });
       else keyLines.drawGuideKeys(parts.keys, { hints: [['Watch', ['select'], 'left'], ['Information', ['info'], 'middle']], hintsIfRoom: [switchList], hasPages: rows.hasPages() });
     }
-    function render() {
+    const renderDetails = () => render(true);   // the rows don't show them
+    // isMove: the rows are the same, and only the highlight or its program's details may have changed.
+    function render(isMove = false) {
       if (!guide || guide.hidden) return;
       parts.clock.textContent = cableTimeNow();
       parts.heading.textContent = listSteps.showsList() ? favorites.active().name : 'TV Listings';
-      rows.render();
-      drawKeyLine();
+      if (!rows.render(isMove)) drawKeyLine();
       if (noFavorites()) rows.list.replaceChildren(node('div', 'delve-cablebox-guide-empty', noFavoritesText()));
       guide.classList.toggle('delve-cablebox-guide--loading', rows.isLoading());
       guide.classList.toggle('delve-cablebox-guide--no-favorites', noFavorites());
@@ -139,7 +140,7 @@
       const series = channel && program && !program.shows ? seriesTitles.shown(channel, program.title, render) : null;
       parts.title.textContent = series ? series.title : program ? program.title : '';
       parts.slot.textContent = program && Number.isFinite(program.end) ? cableTimeSlot(program.start, program.end) : '';
-      const details = channel && program && !program.shows ? schedule.programDetails(channel, program, render) : null;
+      const details = channel && program && !program.shows ? schedule.programDetails(channel, program, renderDetails) : null;
       parts.icons.show(details, channel && program ? marksOf(channel, program) : {});
       if (program && program.shows) parts.desc.textContent = cableMarathonTitles(program);
       else parts.desc.textContent = details ? cableDescription(series.lead, details) : '';
@@ -185,6 +186,7 @@
 
     // A key while the guide is open; true when the guide used it.
     function key(name) {
+      let isMove = false;
       if (name === 'Escape') leave();
       else if (name === 'Favorites' && !isLoading()) {
         listSteps.step();
@@ -200,8 +202,9 @@
         if (channel) showInfo(channel, program);
         return true;
       } else if (name === 'NextDay' || name === 'PreviousDay') rows.moveDay(name === 'NextDay' ? 1 : -1);
-      else if (!rows.move(name)) return false;
-      render();
+      else if (rows.move(name)) isMove = true;
+      else return false;
+      render(isMove);
       return true;
     }
     schedule.onUpdate(render);

@@ -177,10 +177,12 @@ html[data-delve-favorites] .grid-channel-fav { display: none; }
 
   let orderSig = '';
   let lastRanks = null;
-  function flashRise(id, rows) {
-    rows.filter(r => r.dataset.channel === id).forEach(row => {
-      row.removeAttribute('data-delve-rise');
-      void row.offsetWidth;   // restart the animation
+  function flashRise(ids, rows) {
+    const risen = rows.filter(row => ids.has(row.dataset.channel));
+    if (!risen.length) return;
+    risen.forEach(row => row.removeAttribute('data-delve-rise'));
+    void risen[0].offsetWidth;   // restart the animations
+    risen.forEach(row => {
       row.setAttribute('data-delve-rise', '');
       setTimeout(() => row.removeAttribute('data-delve-rise'), 2200);
     });
@@ -219,8 +221,11 @@ html[data-delve-favorites] .grid-channel-fav { display: none; }
     }[sortKey];
     items.sort(cmp);
     const ranks = new Map(items.map((it, n) => [it.id, n]));
-    if (lastRanks && lastRanks.sortKey === sortKey) items.forEach(it => { if (lastRanks.map.has(it.id) && ranks.get(it.id) < lastRanks.map.get(it.id)) flashRise(it.id, rows); });
+    if (lastRanks && lastRanks.sortKey === sortKey) flashRise(new Set(items.map(it => it.id).filter(id => ranks.get(id) < lastRanks.map.get(id))), rows);
     lastRanks = { sortKey, map: ranks };
+    const order = items.map(it => it.id).join('\n');
+    if (style.textContent && style.dataset.order === order) return;   // only the counts changed
+    style.dataset.order = order;
     // The site's program card is its own element right after the channel's row: it takes the row's order (ties keep page order).
     style.textContent = items.map((it, n) => {
       const id = CSS.escape(it.id), guide = ':is(.app--guide, .app--watch:not(.app--channel))';

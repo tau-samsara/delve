@@ -142,7 +142,7 @@
   function destroyCrt() {
     unmountCrt();
     crtGlStop();
-    crtPanel = crtSnowTiles = crtCrawlTile = null;
+    crtPanel = crtSnowTiles = crtCrawlPattern = null;
   }
   function requestCrtLayout() {
     if (crtLayoutQueued) return;
@@ -301,6 +301,7 @@
     crt.source = fill ? { x: wide ? (1 - ratio) / 2 : 0, y: wide ? 0 : (1 - ratio) / 2, w: wide ? ratio : 1, h: wide ? 1 : ratio } : { x: 0, y: 0, w: 1, h: 1 };
     crt.target = fill ? { x: 0, y: 0, w: 1, h: 1 } : { x: wide ? 0 : (1 - ratio) / 2, y: wide ? (1 - ratio) / 2 : 0, w: wide ? 1 : ratio, h: wide ? ratio : 1 };
     const parent = box.offsetParent || document.body, parentRect = crtUnscaledRect(parent.getBoundingClientRect());
+    const wrapRect = parent === crt.wrap ? parentRect : crtUnscaledRect(crt.wrap.getBoundingClientRect());
     const boxLeft = leftDevice / dpr - parentRect.left - parent.clientLeft, boxTop = topDevice / dpr - parentRect.top - parent.clientTop;
     Object.assign(box.style, { left: boxLeft + 'px', top: boxTop + 'px', width: cssW + 'px', height: cssH + 'px' });
     if (parent === crt.wrap) ['left', 'top', 'width', 'height'].forEach((name, index) => crt.wrap.style.setProperty('--delve-tube-' + name, [boxLeft, boxTop, cssW, cssH][index] + 'px'));
@@ -331,7 +332,9 @@
     Object.assign(crt, { ey, phase, lineLocked: picRows === ey });
 
     const maskOn = look.maskStrength > 0;
-    const mask = maskOn ? crtMaskTile(settings.crtMaskType, look.maskStrength) : null;
+    const maskTileKey = maskOn ? settings.crtMaskType + look.maskStrength : '';
+    if (maskTileKey !== crt.maskTileKey) Object.assign(crt, { maskTileKey, mask: maskOn ? crtMaskTile(settings.crtMaskType, look.maskStrength) : null });
+    const { mask } = crt;
     const wantLines = look.amt > 0 || !!warp;
     crt.fringe = 2 * settings.crtFringe / 100 * CRT_FRINGE_MAX_PX / ey;
     if (crt.fringe > 0) [crt.fringeRed, crt.fringeBlue].forEach(layer => { if (layer.width !== PW || layer.height !== PH) { layer.width = PW; layer.height = PH; } });
@@ -397,7 +400,6 @@
     crtApplyGlassBorder(cssW, cssH, look.corner, look.curvature, warp);
     crtApplyDust(W, H, cssW, settling);
     crtApplySmudges(W, H, cssW, settling);
-    const wrapRect = crtUnscaledRect(crt.wrap.getBoundingClientRect());
     crtApplyCabinet(cssW, cssH, boxLeft, boxTop, monitorWidth, heightBound ? eh : ew, heightBound, look.curvature, warp, parentRect.left + parent.clientLeft - wrapRect.left, parentRect.top + parent.clientTop - wrapRect.top);
     crtApplyLighting(cssW, cssH, W / cssW, mask ? mask.average : 1, settling);
     if (redraw && !settling) crt.redrawWantedAt = performance.now();   // after the slow draws, so the next layout counts as part of the same change

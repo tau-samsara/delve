@@ -20,22 +20,19 @@
 `;
   }
 
-  function startGuideMarathons() {
-    const HOUR_MS = 3600e3, REREAD_MS = HOUR_MS;
-    const BEFORE_MS = 6 * HOUR_MS, AHEAD_MS = 34 * HOUR_MS;   // marathons on the edges come whole; the guide moves up to 24 hours ahead
-    let siteListings = null, readAt = 0, isUnavailable = false;
-    let marathons = new Map();   // channel id -> Map(start -> { title, start, end, shows })
+  function startGuideMarathons(guideGrid) {
+    let usedListings = null, isUnavailable = false;
+    let marathons = new Map();   // channel id -> Map(start -> { title, start, end, shows, showsText })
     const drawnMarathons = new Map();   // the site's cell -> { key, elements }
     const programOf = new WeakMap();   // a drawn program's element -> { title, start, end, year }
 
     function readMarathons() {
-      if (isUnavailable || Date.now() - readAt < REREAD_MS) return;
-      readAt = Date.now();
-      siteListings = siteListings || createCableSiteListings();
-      siteListings.read(readAt - BEFORE_MS, readAt + AHEAD_MS)
+      if (isUnavailable || guideGrid.readListings() === usedListings) return;
+      usedListings = guideGrid.readListings();
+      usedListings
         .then(channels => {
           marathons = new Map(Object.entries(channels).map(([id, programs]) =>
-            [id, new Map(programs.filter(({ shows }) => shows.length).map(marathon => [marathon.start, marathon]))]));
+            [id, new Map(programs.filter(({ shows }) => shows.length).map(marathon => [marathon.start, { ...marathon, showsText: JSON.stringify(marathon.shows) }]))]));
           ensure();
         })
         .catch(err => {
@@ -44,23 +41,11 @@
         });
     }
 
-    const startOf = cell => Number(cell.dataset.start), leftOf = cell => parseFloat(cell.style.left);
-    const siteCells = track => [...track.querySelectorAll(':scope > .grid-program[data-start]')];
-    // How much of the row one millisecond takes. A row's first cells may be drawn off their real start.
-    function percentPerMs(tracks) {
-      for (const track of tracks) {
-        const cells = siteCells(track).slice(2);
-        const first = cells[0], last = cells[cells.length - 1];
-        if (first !== last) return (leftOf(last) - leftOf(first)) / (startOf(last) - startOf(first));
-      }
-      return 0;
-    }
-
     // Where each program still in the marathon's cell is drawn, in percent of the row.
     function placedPrograms(marathon, cell, nextCell, perMs) {
-      const isBreakShown = cell.hasAttribute('data-delve-break');
-      const cellLeft = leftOf(cell), nextLeft = cellLeft + parseFloat(cell.style.width);
-      const nextStart = nextCell ? startOf(nextCell) : marathon.end;
+      const isBreakShown = cell.element.hasAttribute('data-delve-break');
+      const cellLeft = cell.left, nextLeft = cellLeft + parseFloat(cell.element.style.width);
+      const nextStart = nextCell ? nextCell.start : marathon.end;
       const placeOf = time => Math.max(cellLeft, nextLeft - (nextStart - time) * perMs);
       const lastEnd = isBreakShown ? marathon.end : nextStart;
       return marathon.shows
@@ -117,7 +102,7 @@
     }
     function draw(cell, marathon, placed) {
       const mode = settings.groupMarathons;
-      const key = JSON.stringify([mode, cell.className, placed]);
+      const key = [mode, cell.className, marathon.showsText, ...placed.flatMap(({ left, right, isOn }) => [left, right, isOn])].join('\n');
       const drawn = drawnMarathons.get(cell);
       if (drawn && drawn.key === key && drawn.elements.every(element => element.isConnected)) return;
       if (drawn) erase(cell);
@@ -127,18 +112,19 @@
     }
 
     function ensure() {
-      const tracks = settings.groupMarathons === 'on' ? [] : [...document.querySelectorAll('.tv-grid .grid-row[data-channel] .grid-track')];
-      if (tracks.length) readMarathons();
-      const perMs = percentPerMs(tracks), split = new Set();
-      if (perMs > 0) tracks.forEach(track => {
-        const listed = marathons.get(track.closest('.grid-row').dataset.channel);
+      const rows = settings.groupMarathons === 'on' ? [] : guideGrid.read();
+      if (rows.length) readMarathons();
+      const scale = rows.length ? guideGrid.timeScale() : null, split = new Set();
+      if (scale && scale.percentPerMs > 0) rows.forEach(({ channelId, cells }) => {
+        const listed = marathons.get(channelId);
         if (!listed) return;
-        siteCells(track).forEach((cell, index, cells) => {
-          const marathon = cell.matches('.marathon:not(.grid-program--bare)') && listed.get(startOf(cell));   // bare: too narrow for text
-          const placed = marathon ? placedPrograms(marathon, cell, cells[index + 1], perMs) : [];
+        cells.forEach((cell, index) => {
+          const { element } = cell;
+          const marathon = element.matches('.marathon:not(.grid-program--bare)') && listed.get(cell.start);   // bare: too narrow for text
+          const placed = marathon ? placedPrograms(marathon, cell, cells[index + 1], scale.percentPerMs) : [];
           if (!placed.length) return;
-          split.add(cell);
-          draw(cell, marathon, placed);
+          split.add(element);
+          draw(element, marathon, placed);
         });
       });
       [...drawnMarathons.keys()].filter(cell => !split.has(cell)).forEach(erase);

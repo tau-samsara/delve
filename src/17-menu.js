@@ -131,15 +131,19 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
   const SIDE_NAMES = { left: 'Left', right: 'Right' };
   const SKIN_NOTES = { classic: "The site's own look.", minimal: 'Plain, larger type and flat panels without frames.' };
 
-  const STYLE_ID = 'delve-style';
+  const STYLE_ID = 'delve-style', SKIN_STYLE_ID = 'delve-skin-style';
+  function addStyle(id, css) {
+    const style = document.createElement('style');
+    style.id = id;
+    style.textContent = css;
+    (isTvMode ? root : document.head || root).appendChild(style);   // after the head, to outrank the site's TV mode rules
+  }
   function applyStyle() {
-    let s = document.getElementById(STYLE_ID);
-    if (!s) {
-      s = document.createElement('style');
-      s.id = STYLE_ID;
-      s.textContent = LAYOUT_CSS + MENU_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + watcherTotalCss() + guideBreaksCss() + guideAiredCss() + guideMarathonsCss() + guidePlayHeadCss() + guideTimeWindowCss() + guideNarrowProgramsCss() + disclaimerCss() + allPaletteCss() + MINIMAL_CSS + (isTvMode ? tvModeCss() : '');
-      (isTvMode ? root : document.head || root).appendChild(s);   // after the head, to outrank the site's TV mode rules
-    }
+    if (document.getElementById(STYLE_ID)) return;
+    addStyle(STYLE_ID, LAYOUT_CSS + MENU_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + watcherTotalCss() + guideBreaksCss() + guideAiredCss() + guideMarathonsCss() + guidePlayHeadCss() + guideTimeWindowCss() + guideNarrowProgramsCss() + disclaimerCss());
+    addStyle(PALETTE_STYLE_ID, '');
+    addStyle(SKIN_STYLE_ID, MINIMAL_CSS + (isTvMode ? tvModeCss() : ''));   // after the palette, which it outranks
+    applyPalette();
   }
 
   let menu = null, scrim = null, lastFocus = null, whatsNew = null;

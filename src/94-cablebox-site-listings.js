@@ -18,7 +18,7 @@
     // marathon's programs [{ title, tape, start, end, year }], empty for a single program. Rejects when the site's functions can't be used.
     // Every channel, or only `onlyChannel`.
     const read = (from, to, onlyChannel) => ask({ from, to, onlyChannel }).then(answer => answer.channels);
-    // [{ id, file }]: what is on now (or next, during a break) on the channels before and after `channel`, then on the favorites.
+    // [{ id, file, end }]: what is on now (or next, during a break) on the channels before and after `channel`, then on the favorites.
     const readNearbyTapes = ({ channel, favorites, hidden }) => ask({ nearChannel: channel, favorites, hidden }).then(answer => answer.tapes);
 
     function ask(question) {
@@ -48,21 +48,27 @@
 
   // Runs in the page as text, so it may use nothing from outside itself.
   function cableSiteListingsHelper() {
-    // The site's build shortens the names of its functions, so they are known by what their code says.
+    let partNames = null;   // what the site's script calls each part, found once
     async function findSiteParts() {
       const script = document.querySelector('script[type="module"][src]');
       if (!script) throw new Error('site script not found');
-      const exported = Object.values(await import(script.src));
-      const findFunction = (...marks) => exported.find(value => typeof value === 'function' && !/class:/.test(value) && marks.every(mark => String(value).includes(mark)));
-      const parts = {
-        channels: exported.find(value => Array.isArray(value) && value[0] && typeof value[0] === 'object' && 'id' in value[0] && 'playlist' in value[0]),
+      const site = await import(script.src);
+      partNames = partNames || namesOfParts(site);
+      return Object.fromEntries(Object.entries(partNames).map(([part, name]) => [part, site[name]]));
+    }
+    // The site's build shortens the names of its functions, so they are known by what their code says.
+    function namesOfParts(site) {
+      const nameOf = test => Object.keys(site).find(name => test(site[name]));
+      const findFunction = (...marks) => nameOf(value => typeof value === 'function' && !/class:/.test(value) && marks.every(mark => String(value).includes(mark)));
+      const names = {
+        channels: nameOf(value => Array.isArray(value) && value[0] && typeof value[0] === 'object' && 'id' in value[0] && 'playlist' in value[0]),
         loadChannel: findFunction('.playlist?Promise.resolve('),
         gridCells: findFunction('isPast:', '"marathon"', '.versions'),
         cellTitle: findFunction(' Marathon`', '"tape"'),
       };
-      const missing = Object.keys(parts).filter(name => !parts[name]);
+      const missing = Object.keys(names).filter(part => !names[part]);
       if (missing.length) throw new Error('site functions not found: ' + missing.join(', '));
-      return parts;
+      return names;
     }
 
     async function readChannels({ from, to, onlyChannel, hideTvma }) {
@@ -94,8 +100,8 @@
       return wanted.filter(channel => channel.playlist).map(channel => {
         const cells = gridCells(channel.playlist, { startMs: now, endMs: now + HOUR_MS }, now, { hideTvma });
         const program = cells.flatMap(cell => cell.entries).find(({ endTime }) => endTime.getTime() > now);
-        return program ? { id: program.item.id, file: program.item.file || program.item.mp4 } : {};
-      }).filter(({ id, file }) => id && file);
+        return program && { id: program.item.id, file: program.item.file || program.item.mp4, end: program.endTime.getTime() };
+      }).filter(Boolean);
     }
 
     document.addEventListener('delve-listings-request', async event => {

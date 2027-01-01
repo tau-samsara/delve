@@ -132,6 +132,7 @@
         this.smoothed = new Float64Array(BINS);
         this.noise = new Float64Array(BINS);
         this.blocks = [new Float64Array(BINS).fill(Infinity)];
+        this.quietestBefore = new Float64Array(BINS).fill(Infinity);   // over every block but the last
         this.learnedHops = 0; this.hopsInBlock = 0; this.smoothedHops = 0;
       }
 
@@ -146,7 +147,7 @@
       learn(meanSquare) {
         if (!this.learning || meanSquare < SILENCE_POWER * this.level * this.level) { this.smoothedHops = 0; return; }
         if (this.settling > 0) { this.settling--; return; }
-        const { smoothed, power, blocks } = this, block = blocks[blocks.length - 1], scale = 1 / (this.level * this.level);
+        const { smoothed, power, blocks, quietestBefore } = this, block = blocks[blocks.length - 1], scale = 1 / (this.level * this.level);
         const kept = this.smoothedHops ? POWER_SMOOTHING : 0;
         for (let k = 0; k < BINS; k++) smoothed[k] = kept * smoothed[k] + (1 - kept) * power[k] * scale;
         if (++this.smoothedHops < SETTLE_HOPS) return;   // the average is still rough
@@ -154,14 +155,17 @@
         for (let k = 0; k < BINS; k++) if (smoothed[k] < block[k]) block[k] = smoothed[k];
         if (this.learnedHops >= LEARN_HOPS) {
           for (let k = 0; k < BINS; k++) {
-            let quietest = Infinity;
-            for (let i = 0; i < blocks.length; i++) if (blocks[i][k] < quietest) quietest = blocks[i][k];
+            const quietest = Math.min(quietestBefore[k], block[k]);
             if (quietest < Infinity) this.noise[k] = quietest;
           }
         }
         if (++this.hopsInBlock < BLOCK_HOPS) return;
         this.hopsInBlock = 0;
         blocks.push(blocks.length < BLOCKS ? new Float64Array(BINS).fill(Infinity) : blocks.shift().fill(Infinity));
+        for (let k = 0; k < BINS; k++) {
+          quietestBefore[k] = Infinity;
+          for (let i = 0; i < blocks.length - 1; i++) if (blocks[i][k] < quietestBefore[k]) quietestBefore[k] = blocks[i][k];
+        }
       }
 
       // Left and right travel as the real and imaginary halves of one transform, and share one gain per bin.
@@ -173,8 +177,10 @@
           sum += left * left + right * right;
           real[i] = left * window[i]; imaginary[i] = right * window[i];
         }
-        transform(real, imaginary);
-        for (let k = 0; k < BINS; k++) {
+        const isSilent = sum === 0;   // nothing in, so nothing out; only the gains move on
+        if (isSilent) power.fill(0);
+        else transform(real, imaginary);
+        for (let k = 0; k < BINS && !isSilent; k++) {
           const mirror = (FFT_SIZE - k) % FFT_SIZE;
           power[k] = (real[k] ** 2 + imaginary[k] ** 2 + real[mirror] ** 2 + imaginary[mirror] ** 2) / 2;
         }
@@ -187,6 +193,7 @@
           real[k] *= gains[k]; imaginary[k] *= -gains[k];   // conjugated, so the same transform goes back to sound
           if (k > 0 && k < BINS - 1) { real[FFT_SIZE - k] *= gains[k]; imaginary[FFT_SIZE - k] *= -gains[k]; }
         }
+        if (isSilent) return;
         transform(real, imaginary);
         for (let i = 0; i < FFT_SIZE; i++) {
           const at = (position + i) % FFT_SIZE, share = window[i] / (2 * FFT_SIZE);

@@ -77,7 +77,19 @@
       }
       return null;
     }
-    const isProgram = (item, { title, tape }) => item.title === title && (!tape || cableProgramTape(item) === tape);
+    const itemsByProgram = new WeakMap();   // a line-up's manifest -> Map(cableProgramKey(), with and without the tape -> its first item's index)
+    function indexOfProgram(manifest, program) {
+      if (!itemsByProgram.has(manifest)) {
+        const indexes = new Map();
+        (manifest.items || []).forEach((item, index) => {
+          for (const key of [cableProgramKey({ title: item.title, tape: cableProgramTape(item) }), cableProgramKey({ title: item.title })]) {
+            if (!indexes.has(key)) indexes.set(key, index);
+          }
+        });
+        itemsByProgram.set(manifest, indexes);
+      }
+      return itemsByProgram.get(manifest).get(cableProgramKey(program)) ?? -1;
+    }
     function programDetails(channel, program, onFound) {
       if (program.title === cableLockedTitle()) return cableLockedDetails();
       const key = channel.id + '\n' + cableProgramKey(program);
@@ -89,7 +101,7 @@
       (async () => {
         const found = await findProgram(channel, program, async (version, wanted) => {
           const [[manifest, details], marksOf] = await Promise.all([versionData(version), marksFor(channel, version)]);
-          const index = (manifest.items || []).findIndex(item => isProgram(item, wanted));
+          const index = indexOfProgram(manifest, wanted);
           return index !== -1 && { item: manifest.items[index], detail: (details.items || [])[index] || {}, marksOf };
         });
         if (!found) return;
@@ -153,7 +165,10 @@
     // 'offline', 'mature' or '': for the guides' colors, without the details' requests to archive.org.
     function programNotice(channel, program, onFound) {
       if (program.title === cableLockedTitle()) return 'mature';
-      const item = lookUp('notice', channel, program, onFound, async (version, wanted) => ((await versionFile(version.manifest)).items || []).find(candidate => isProgram(candidate, wanted)));
+      const item = lookUp('notice', channel, program, onFound, async (version, wanted) => {
+        const manifest = await versionFile(version.manifest), index = indexOfProgram(manifest, wanted);
+        return index !== -1 && manifest.items[index];
+      });
       return !item ? '' : isOffline(item) ? 'offline' : item.mature === true ? 'mature' : '';
     }
     // { series, episode, number, episodes } of a program, or null until found.

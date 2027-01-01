@@ -8,6 +8,8 @@
     if (!indexPreload.timer) indexPreload.timer = setInterval(preloadNextIndex, CHECK_MS);
   }
   function stopIndexPreload() {
+    clearInterval(indexPreload.timer);
+    indexPreload.timer = 0;
     const request = indexPreload.request;
     indexPreload.request = null;
     if (request && request.abort) request.abort();
@@ -24,18 +26,19 @@
     if (next) preloadIndex(next);
   }
 
-  // Asked again when the channel or the favorites change, and every minute, as programs end.
+  // Asked again when the channel or the favorites change, and as programs end.
   function updateTapesToPreload() {
-    const ASK_AGAIN_MS = 60 * 1000;
+    const MIN_WAIT_MS = 60 * 1000;
     let channel = location.pathname.split('/')[1];
     try { channel = channel || localStorage.getItem('spelunkr-last-channel') || ''; } catch (e) { /* storage blocked: favorites only */ }
     const wanted = { channel, favorites: siteFavorites(), hidden: settings.hideChannelsOn ? settings.hiddenChannels : [] };
     const askedFor = JSON.stringify(wanted), isNew = askedFor !== indexPreload.askedFor;
-    if (!isNew && Date.now() - indexPreload.askedAt < ASK_AGAIN_MS) return;
-    Object.assign(indexPreload, { askedFor, askedAt: Date.now() }, isNew ? { urls: [] } : {});
+    if (!isNew && Date.now() < indexPreload.askAgainAt) return;
+    Object.assign(indexPreload, { askedFor, askAgainAt: Date.now() + MIN_WAIT_MS }, isNew ? { urls: [] } : {});
     createCableSiteListings().readNearbyTapes(wanted).then(tapes => {
       if (askedFor !== indexPreload.askedFor) return;
-      indexPreload.urls = tapes.map(({ id, file }) => 'https://archive.org/download/' + id + '/' + encodeURIComponent(file));
+      if (tapes.length) indexPreload.askAgainAt = Math.max(indexPreload.askAgainAt, Math.min(...tapes.map(({ end }) => end)));
+      indexPreload.urls = tapes.filter(({ id, file }) => id && file).map(({ id, file }) => 'https://archive.org/download/' + id + '/' + encodeURIComponent(file));
     }).catch(err => {
       if (askedFor === indexPreload.askedFor) indexPreload.urls = [];
       if (!indexPreload.warned) console.warn('[delve] site schedule functions not usable (' + err.message + '); Audio tweaks can\'t load nearby and favorite channels ahead');
