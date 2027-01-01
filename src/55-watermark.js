@@ -19,7 +19,8 @@
 `;
   const WATERMARK_LOGO_SELECTOR = '.stage--watch .player-channel-logo svg';
   const watermarkWatchedVideos = new WeakSet();
-  let watermarkLogoMarkup = '';
+  let watermarkLogoDrawn = null;   // { logo, style } the box shows; null: draw it again
+  const watermarkLogoWatcher = new MutationObserver(() => { watermarkLogoDrawn = null; });
   let watermarkPanel = null;
   let watermarkBox = null;
   let watermarkImage = null;
@@ -119,7 +120,8 @@
     if (!settings.watermarkOn || !settings.watermarkShow || !video || !logo) {
       if (settings.watermarkOn && settings.watermarkShow && wrap) warnMissing(WATERMARK_LOGO_SELECTOR, 'Watermark');
       box?.remove();
-      watermarkLogoMarkup = '';
+      watermarkLogoDrawn = null;
+      watermarkLogoWatcher.disconnect();
       return;
     }
     if (!box) {
@@ -127,15 +129,17 @@
       box.className = 'delve-wm-picture';
       box.append(document.createElement('div'));
       box.firstChild.className = 'delve-wm-mark';
-      watermarkLogoMarkup = '';
+      watermarkLogoDrawn = null;
     }
     if (!wrap.contains(box)) wrap.append(box);
     watermarkBox = box;
     box.dataset.corner = settings.watermarkCorner;
     box.dataset.logo = settings.watermarkLogo;
-    const logoKey = settings.watermarkLogo + logo.outerHTML;
-    if (logoKey !== watermarkLogoMarkup) {
-      watermarkLogoMarkup = logoKey;
+    if (watermarkLogoWatcher.takeRecords().length) watermarkLogoDrawn = null;
+    if (!watermarkLogoDrawn || watermarkLogoDrawn.logo !== logo || watermarkLogoDrawn.style !== settings.watermarkLogo) {
+      watermarkLogoDrawn = { logo, style: settings.watermarkLogo };
+      watermarkLogoWatcher.disconnect();
+      watermarkLogoWatcher.observe(logo, { childList: true, attributes: true, characterData: true, subtree: true });
       const copy = logo.cloneNode(true);
       box.firstChild.replaceChildren(settings.watermarkLogo === 'contrast' ? blackAndWhite(copy) : copy);
       prepareWatermarkImage(box.firstChild.firstChild);
@@ -259,12 +263,16 @@
       else wakeTheater();   // keep the key row while no picture is up
     }, THEATER_IDLE_MS);
   }
-  ['mousemove', 'mousedown', 'touchstart'].forEach(type => document.addEventListener(type, wakeTheater, true));
-  const setTheater = on => { if (on) root.setAttribute('data-delve-theater', ''); else root.removeAttribute('data-delve-theater'); wakeTheater(); ensureTheater(); };
+  function markTheater(on) {
+    root.toggleAttribute('data-delve-theater', on);
+    ['mousemove', 'mousedown', 'touchstart'].forEach(type => document[on ? 'addEventListener' : 'removeEventListener'](type, wakeTheater, true));
+    wakeTheater();
+  }
+  const setTheater = on => { markTheater(on); ensureTheater(); };
   function ensureTheater() {
     const stage = document.querySelector('.app--watch .stage--watch');
     if (!settings.theater || !stage) {
-      if (inTheater()) { root.removeAttribute('data-delve-theater'); wakeTheater(); }
+      if (inTheater()) markTheater(false);
       document.getElementById('delve-theater')?.remove();
       return;
     }

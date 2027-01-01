@@ -3,6 +3,18 @@
   // and the hidden channels and volume kept there.
   // 14-cablebox.js returns before this file runs, so it holds hoisted functions only.
   // ---------------------------------------------------------------------------
+  // Calls close together save once, a second after the first or when the page closes.
+  function cableSaveSoon(save) {
+    const GAP_MS = 1000;
+    let timer = 0;
+    function saveNow() {
+      clearTimeout(timer);
+      timer = 0;
+      save();
+    }
+    window.addEventListener('pagehide', () => { if (timer) saveNow(); });
+    return () => { timer = timer || setTimeout(saveNow, GAP_MS); };
+  }
   function createCableSavedSettings() {
     const hearsChanges = typeof GM_addValueChangeListener === 'function';
     let inMemory = null;   // null: read again

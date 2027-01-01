@@ -15,11 +15,11 @@
       } catch (e) { return {}; }
     }
     let heights = savedHeights();
-    function save(tape, height) {
-      heights = { ...savedHeights(), ...heights, [tape]: height };   // another tab may have saved some meanwhile
+    const saveSoon = cableSaveSoon(() => {
+      heights = { ...savedHeights(), ...heights };   // another tab may have saved some meanwhile
       try { GM_setValue(SAVED_AS, heights); }
       catch (e) { console.warn('[delve] could not save tape heights', e); }
-    }
+    });
 
     async function ask(id, file, tape) {
       try {
@@ -27,7 +27,8 @@
         const { result } = await getJSON('https://archive.org/metadata/' + encodeURIComponent(id) + '/files/' + path);
         if (!result || result.name !== file) throw new Error('no such file');
         const height = Number(result.height);
-        save(tape, Number.isInteger(height) && height > 0 ? height : 0);
+        heights[tape] = Number.isInteger(height) && height > 0 ? height : 0;
+        saveSoon();
         return heights[tape];
       } catch (e) {
         if (!warned) console.warn('[delve] archive.org file details not loaded; Cable box picture definition icons unavailable for some programs');

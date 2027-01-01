@@ -170,9 +170,11 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
   }
 
   // One button per choice of a setting; syncMenu lights the chosen one.
+  const GUIDE_CHOICES = ['layout', 'splitSide', 'groupMarathons', 'guideTimeWindow'];   // the ones that change or resize the guide
   function choiceButton(setting, value, cls, content) {
     const button = menuButton(cls, '', () => {
       setSettings({ [setting]: value });
+      if (!GUIDE_CHOICES.includes(setting)) return;
       applyGuideTimeWindow();
       guideMarathons.ensure();
       guidePlayHead.ensure();

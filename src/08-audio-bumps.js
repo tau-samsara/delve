@@ -13,7 +13,8 @@
   // ---------------------------------------------------------------------------
   const BUMP_AUDIO_PATH = '/bumps/';
   const BUMP_VOLUME_FACTOR = 0.3;
-  const routedBumps = new Map();   // <audio> -> its MediaElementSource
+  const routedBumps = new Map();   // <audio> on the page -> its MediaElementSource
+  const bumpSources = new WeakMap();   // the same for every one ever routed, in case the page puts it back
   const bumpCorsRefused = new WeakSet();
   let warnedBumpMixer = false;
 
@@ -70,9 +71,13 @@
   }
 
   function dropBumpCors(element) {
-    if (!isPageAudio(element) || element.crossOrigin !== 'anonymous' || routedBumps.has(element) || isSameOriginAudio(element)) return;
+    if (!isPageAudio(element) || element.crossOrigin !== 'anonymous' || bumpSources.has(element) || isSameOriginAudio(element)) return;
     bumpCorsRefused.add(element);
     reloadBumpAudio(element, () => element.removeAttribute('crossorigin'));
+  }
+
+  function forgetRemovedBumps() {
+    for (const element of routedBumps.keys()) if (!element.isConnected && element.paused) routedBumps.delete(element);
   }
 
   function routeBumpAudio(element) {
@@ -83,7 +88,10 @@
       return;
     }
     if (!isSameOriginAudio(element) && element.crossOrigin !== 'anonymous') return;
-    const source = audioGraph.context.createMediaElementSource(element);
+    forgetRemovedBumps();
+    const known = bumpSources.get(element), source = known || audioGraph.context.createMediaElementSource(element);
+    if (known) known.disconnect();   // its route may be an old one
+    bumpSources.set(element, source);
     routedBumps.set(element, source);
     connectAudioSource(source, audioGraph.route);
     if (audioGraph.context.state === 'suspended') audioGraph.context.resume();

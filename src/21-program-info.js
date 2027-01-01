@@ -19,21 +19,31 @@
         }));
       });
   }
-  const dataCache = { lineup: null, lineupAt: 0, versions: new Map() };
+  const LINEUP_KEPT_MS = 10 * 60 * 1000;
+  const dataCache = { lineup: null, lineupAt: 0, versions: new Map() };   // versions: manifest path -> { files, usedAt }
   function getLineup() {
-    if (dataCache.lineup && Date.now() - dataCache.lineupAt < 10 * 60 * 1000) return dataCache.lineup;
+    if (dataCache.lineup && Date.now() - dataCache.lineupAt < LINEUP_KEPT_MS) return dataCache.lineup;
     dataCache.lineupAt = Date.now();
     dataCache.lineup = getJSON(DATA_BASE + 'lineup.json').catch(e => { dataCache.lineup = null; throw e; });
     return dataCache.lineup;
   }
   function getVersion(v) {
-    const key = v.manifest;
-    if (!dataCache.versions.has(key)) {
-      dataCache.versions.set(key, Promise.all([getJSON(DATA_BASE + v.manifest), getJSON(DATA_BASE + v.details)])
+    const key = v.manifest, { versions } = dataCache, now = Date.now();
+    versions.forEach(({ usedAt }, path) => { if (path !== key && now - usedAt >= LINEUP_KEPT_MS) versions.delete(path); });
+    if (!versions.has(key)) {
+      const files = Promise.all([getJSON(DATA_BASE + v.manifest), getJSON(DATA_BASE + v.details)])
         .then(([m, d]) => ({ m, d }))
-        .catch(e => { dataCache.versions.delete(key); throw e; }));
+        .catch(e => { versions.delete(key); throw e; });
+      versions.set(key, { files });
     }
-    return dataCache.versions.get(key);
+    const version = versions.get(key);
+    version.usedAt = now;
+    return version.files;
+  }
+  const KEPT_PROGRAMS = 50;
+  function keepProgram(map, key, value) {
+    map.set(key, value);
+    if (map.size > KEPT_PROGRAMS) map.delete(map.keys().next().value);   // the oldest
   }
   function orderedVersions(ch) {
     const now = Date.now();
@@ -185,8 +195,8 @@
       const el1 = block.querySelector('.vcr-elapsed'), el2 = block.querySelector('.vcr-remaining');
       const durSec = clockSecs(el1 && el1.textContent) + clockSecs(el2 && el2.textContent);
       findProgram(chId, title, durSec).then(found => {
-        nowCache.set(key, { detail: found.detail, item: found.item });
-      }).catch(() => { nowFailedAt.set(key, Date.now()); }).then(() => { nowPending = ''; ensureNowLinks(); if (settings.tapesOn) ensureTapes(); });
+        keepProgram(nowCache, key, { detail: found.detail, item: found.item });
+      }).catch(() => { keepProgram(nowFailedAt, key, Date.now()); }).then(() => { nowPending = ''; ensureNowLinks(); if (settings.tapesOn) ensureTapes(); });
     });
   }
 
@@ -239,8 +249,8 @@
       const lengthText = Array.from(card.querySelectorAll('.scard-meta > span'), x => x.textContent).find(x => /(HR|MIN)/.test(x)) || '';
       const hours = /(\d+)\s*HR/.exec(lengthText), minutes = /(\d+)\s*MIN/.exec(lengthText);
       const durSec = (hours ? +hours[1] : 0) * 3600 + (minutes ? +minutes[1] : 0) * 60;
-      findProgram(card.dataset.channel, title, durSec).then(found => { cardCache.set(key, { detail: found.detail, item: found.item }); })
-        .catch(() => { cardCache.set(key, { detail: null, item: null }); })
+      findProgram(card.dataset.channel, title, durSec).then(found => { keepProgram(cardCache, key, { detail: found.detail, item: found.item }); })
+        .catch(() => { keepProgram(cardCache, key, { detail: null, item: null }); })
         .then(() => { cardPending = ''; ensureCardLinks(); });
       return;
     }

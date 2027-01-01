@@ -178,27 +178,33 @@ html.theme-8s .delve-programs { padding: 8px; box-shadow: var(--8s-ring), 0 0 0 
       if (!shown.includes(selected)) selected = null;
       select(selected || (hasTwoPanels.matches ? shown[0] : null));
     }
+    const newMark = () => el('span', 'delve-program-new', 'NEW');
     const programFacts = item => [item.year, fmtDur(item.duration)].filter(Boolean).join(' · ');
     function makeRow(program) {
       const row = el('div', 'delve-program'), button = el('button', 'delve-program-row'), title = el('span', 'delve-program-title', program.item.title);
       button.type = 'button';
-      if (program.isNew) title.append(el('span', 'delve-program-new', 'NEW'));
+      if (program.isNew) title.append(newMark());
       button.append(title, el('span', 'delve-program-meta', programFacts(program.item)));
       button.addEventListener('click', () => select(program === selected && !hasTwoPanels.matches ? null : program));
       row.append(button);
       program.row = row;
+      markSelected(program, false);
       return row;
     }
+    function markSelected({ row }, isSelected) {
+      const button = row.querySelector('.delve-program-row');
+      button.classList.toggle('delve-program-row--selected', isSelected);
+      button.setAttribute(hasTwoPanels.matches ? 'aria-pressed' : 'aria-expanded', String(isSelected));
+    }
     function select(program) {
+      if (selected) {
+        markSelected(selected, false);
+        selected.row.querySelector('.delve-program-details')?.remove();
+      }
       selected = program || null;
-      parts.body.querySelectorAll('.delve-program-details').forEach(details => details.remove());
-      parts.body.querySelectorAll('.delve-program-row').forEach(button => {
-        const isSelected = !!selected && button.parentElement === selected.row;
-        button.classList.toggle('delve-program-row--selected', isSelected);
-        button.setAttribute(hasTwoPanels.matches ? 'aria-pressed' : 'aria-expanded', String(isSelected));
-      });
       parts.info.replaceChildren();
       if (!selected) return;
+      markSelected(selected, true);
       const details = makeDetails(selected);
       if (!hasTwoPanels.matches) { selected.row.append(details); return; }
       details.prepend(el('h3', 'delve-program-heading', selected.item.title), el('p', 'delve-program-facts', programFacts(selected.item)));
@@ -235,7 +241,8 @@ html.theme-8s .delve-programs { padding: 8px; box-shadow: var(--8s-ring), 0 0 0 
       const byProgram = new Map();
       const add = (title, tape, start, end) => {
         const key = cableProgramKey({ title, tape });
-        byProgram.set(key, [...(byProgram.get(key) || []), { start, end }]);
+        if (!byProgram.has(key)) byProgram.set(key, []);
+        byProgram.get(key).push({ start, end });
       };
       listings.forEach(({ title, tape, start, end, shows }) => {
         if (!shows.length) add(title, tape, start, end);
@@ -336,10 +343,8 @@ html.theme-8s .delve-programs { padding: 8px; box-shadow: var(--8s-ring), 0 0 0 
       newStatus = found ? 'known' : 'unknown';
       const newKeys = new Set((found || []).map(cableProgramKey));
       programs.forEach(program => { program.isNew = newKeys.has(program.key); });
-      if (filter === 'removed' || (filter === 'all' && !newKeys.size)) return;
-      const scrolled = parts.body.scrollTop;
-      render();
-      parts.body.scrollTop = scrolled;
+      if (filter === 'new') render();
+      if (filter === 'all') programs.filter(({ isNew }) => isNew).forEach(({ row }) => row.querySelector('.delve-program-title').append(newMark()));
     }
     async function addShowings(channel, isCurrent) {
       try {

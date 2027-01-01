@@ -4,7 +4,7 @@
   // rows between animation frames. A layer is swapped in whole when done; a newer request replaces a draw that is less than
   // half done and otherwise waits for it. The curve is worked out on a coarse grid of points and interpolated between them.
   const CRT_SOFT_TABLE = 1024, CRT_SOFT_GRID = 8, CRT_SOFT_ROWS = 8, CRT_SOFT_BUDGET_MS = 6;
-  const crtSoft = { workers: {}, urls: [], broken: false, flights: new Map(), nextId: 1, jobs: new Map(), queued: new Map(), handle: 0, grid: { key: '', x: null, y: null }, batch: { total: 0, done: 0 }, showTimer: 0, hideTimer: 0 };
+  const crtSoft = { workers: {}, sourceUrl: '', broken: false, flights: new Map(), nextId: 1, jobs: new Map(), queued: new Map(), handle: 0, grid: { key: '', x: null, y: null }, batch: { total: 0, done: 0 }, showTimer: 0, hideTimer: 0 };
 
   function crtSoftRender(p, targets) {
     for (const [ctx, mode] of targets) {
@@ -35,12 +35,11 @@
     if (crtSoft.broken || typeof Worker === 'undefined') return null;
     if (!crtSoft.workers[mode]) {
       try {
-        const url = URL.createObjectURL(new Blob([crtSoftWorkerSource()], { type: 'text/javascript' }));
-        const worker = new Worker(url);
+        crtSoft.sourceUrl = crtSoft.sourceUrl || URL.createObjectURL(new Blob([crtSoftWorkerSource()], { type: 'text/javascript' }));
+        const worker = new Worker(crtSoft.sourceUrl);
         worker.onmessage = crtSoftMessage;
         worker.onerror = event => { event.preventDefault(); crtSoftWorkerFailed(); };
         crtSoft.workers[mode] = worker;
-        crtSoft.urls.push(url);
       } catch (error) { crtSoft.broken = true; return null; }
     }
     return crtSoft.workers[mode];
@@ -68,8 +67,8 @@
   // Tube turned off: the workers and what they were doing are dropped.
   function crtSoftStop() {
     Object.values(crtSoft.workers).forEach(worker => worker.terminate());
-    crtSoft.urls.forEach(url => URL.revokeObjectURL(url));
-    Object.assign(crtSoft, { workers: {}, urls: [] });
+    if (crtSoft.sourceUrl) URL.revokeObjectURL(crtSoft.sourceUrl);
+    Object.assign(crtSoft, { workers: {}, sourceUrl: '' });
     crtSoft.flights.clear(); crtSoft.jobs.clear(); crtSoft.queued.clear();
     crtSoft.batch = { total: 0, done: 0 };
     crtSoftReport();

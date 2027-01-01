@@ -31,13 +31,22 @@
       } catch (e) { return {}; }
     }
     let lists = savedLists();
-    function save(channelId, number, programs) {
-      const saved = savedLists();   // another tab may have saved some meanwhile
-      const isRecent = ([known]) => Number(known) >= number - 1;
-      const versions = Object.fromEntries(Object.entries({ ...lists[channelId], ...saved[channelId] }).filter(isRecent));
-      lists = { ...lists, ...saved, [channelId]: { ...versions, [number]: programs } };
+    const unsaved = new Map();   // channel id -> { number, programs }
+    const saveSoon = cableSaveSoon(() => {
+      const saved = savedLists(), known = lists;   // another tab may have saved some meanwhile
+      lists = { ...known, ...saved };
+      unsaved.forEach(({ number, programs }, channelId) => {
+        const versions = Object.entries({ ...known[channelId], ...saved[channelId] }).filter(([each]) => Number(each) >= number - 1);
+        lists[channelId] = { ...Object.fromEntries(versions), [number]: programs };
+      });
+      unsaved.clear();
       try { GM_setValue(SAVED_AS, lists); }
       catch (e) { console.warn('[delve] could not save new programs', e); }
+    });
+    function keep(channelId, number, programs) {
+      lists = { ...lists, [channelId]: { ...lists[channelId], [number]: programs } };
+      unsaved.set(channelId, { number, programs });
+      saveSoon();
     }
 
     async function compare(version, lineup) {
@@ -50,7 +59,7 @@
       try {
         if (!lineup) return null;
         const programs = await compare(version, lineup);
-        save(channelId, version.v, programs);
+        keep(channelId, version.v, programs);
         return programs;
       } catch (e) {
         if (!warned) console.warn('[delve] data.spelunkr.tv previous line-up not loaded; ' + unavailable);

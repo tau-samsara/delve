@@ -24,7 +24,17 @@ html .prevue-header-bar > .delve-watcher-total.grid-time-viewers { display: inli
   }
 
   function startWatcherTotal() {
+    const READ_EVERY_MS = 1000;   // the header clock's tick brings the next page pass
     let warned = false;
+    let shownTotal = '', readFor = null, readAt = 0;
+    function currentTotal(siteText) {
+      if (siteText !== readFor || Date.now() - readAt >= READ_EVERY_MS) {
+        shownTotal = fullWatcherTotal(siteText);
+        readFor = siteText;
+        readAt = Date.now();
+      }
+      return shownTotal;
+    }
 
     function remove() {
       document.querySelector('.delve-watcher-total')?.remove();
@@ -51,7 +61,7 @@ html .prevue-header-bar > .delve-watcher-total.grid-time-viewers { display: inli
         badge = siteTotal.cloneNode(true);
         badge.classList.add('delve-watcher-total');
       }
-      const text = ' ' + fullWatcherTotal(siteTotal.textContent.trim());
+      const text = ' ' + currentTotal(siteTotal.textContent.trim());
       if (badge.lastChild.data !== text) badge.lastChild.data = text;
       if (clock.previousElementSibling !== badge) clock.before(badge);
       root.setAttribute('data-delve-watcher-total', '');

@@ -25,7 +25,18 @@
   }
 
   // The outline of the picture's edge (a rectangle with rounded corners, corner in picture heights; inset moves it in, negative out) as seen on the curved screen.
+  // The last few are kept: most settings of the cabinet and the glass leave some of them as they were.
+  const CRT_OUTLINES_KEPT = 8;
+  const crtOutlines = new Map();
   function crtGlassOutline(warp, aspect, corner, count, inset = 0) {
+    const key = [warp.gl && warp.gl.R, warp.gl && warp.gl.L, warp.gl && warp.gl.w, aspect, corner, count, inset].join();
+    if (!crtOutlines.has(key)) {
+      crtOutlines.set(key, crtTraceOutline(warp, aspect, corner, count, inset));
+      if (crtOutlines.size > CRT_OUTLINES_KEPT) crtOutlines.delete(crtOutlines.keys().next().value);
+    }
+    return crtOutlines.get(key);
+  }
+  function crtTraceOutline(warp, aspect, corner, count, inset) {
     const halfWidth = 0.5 * aspect - inset, halfHeight = 0.5 - inset, radius = Math.min(corner, halfHeight, halfWidth);
     const density = count / (4 * (halfWidth - radius) + 4 * (halfHeight - radius) + 2 * Math.PI * radius);
     const parts = [];

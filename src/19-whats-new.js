@@ -81,7 +81,7 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
       ['services', 'Outside service'], ['status', 'Status'],
     ];
     const SEARCHED_TAGS = ['type', 'version', 'areas', 'places', 'settings', 'problems', 'effects', 'devices', 'looks', 'keys', 'buttons', 'services'];
-    const EVERY_GROUP = '', EVERY_TYPE = 'All';
+    const EVERY_GROUP = '', EVERY_TYPE = 'All', SEARCH_PAUSE_MS = 150;
     let entries = [], entryById = new Map(), listKey = 'version', openGroup = EVERY_GROUP, shownType = EVERY_TYPE;
 
     const view = el('div', 'delve-menu-body delve-news'), side = el('div', 'delve-news-side'), backRow = el('div', 'delve-menu-nav');
@@ -225,7 +225,9 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
       return [...content, ...shown.map(entry => changeRow(entry, searched, true))];
     }
 
+    let searchTimer = 0;
     function render() {
+      clearTimeout(searchTimer);
       const searched = wordsOf(searchBox.value), found = foundEntries(searched), counts = new Map();
       found.flatMap(groupsOf).forEach(group => counts.set(group, (counts.get(group) || 0) + 1));
       if (!counts.has(openGroup)) openGroup = EVERY_GROUP;
@@ -253,7 +255,10 @@ html.theme-8s .delve-changelog { background: var(--8s-box); border: 0; box-shado
       render();
     }
     ['keydown', 'keyup', 'keypress'].forEach(type => searchBox.addEventListener(type, event => event.stopPropagation()));   // typing must not trigger the site's keys
-    searchBox.addEventListener('input', showSearch);
+    searchBox.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(showSearch, SEARCH_PAUSE_MS);
+    });
     listSelect.addEventListener('change', () => {
       listKey = listSelect.value;
       showSearch();

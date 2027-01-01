@@ -3,7 +3,7 @@
   // warp map) are drawn in Web Workers, one per layer, so a size change (theater, fullscreen) does not stall the video. Until a layer's
   // new drawing comes back, its old one stretches to the new size. Without workers (the page's security policy) they are drawn on the page.
   // ---------------------------------------------------------------------------
-  const crtBackground = { workers: {}, urls: [], broken: false, busy: {}, waiting: {}, memory: {} };
+  const crtBackground = { workers: {}, sourceUrl: '', broken: false, busy: {}, waiting: {}, memory: {} };
 
   // A canvas on the page, or an offscreen one in a worker.
   function crtNewCanvas(width, height) {
@@ -75,12 +75,11 @@
     if (kind === 'dust' && crtBackground.offscreen !== 'yes') return null;
     if (!crtBackground.workers[kind]) {
       try {
-        const url = URL.createObjectURL(new Blob([crtBackgroundSource()], { type: 'text/javascript' }));
-        const worker = new Worker(url);
+        crtBackground.sourceUrl = crtBackground.sourceUrl || URL.createObjectURL(new Blob([crtBackgroundSource()], { type: 'text/javascript' }));
+        const worker = new Worker(crtBackground.sourceUrl);
         worker.onmessage = crtBackgroundMessage;
         worker.onerror = event => { event.preventDefault(); crtBackgroundFailed(); };
         crtBackground.workers[kind] = worker;
-        crtBackground.urls.push(url);
       } catch (error) { crtBackground.broken = true; return null; }
     }
     return crtBackground.workers[kind];
@@ -96,6 +95,6 @@
   // Tube turned off: the workers and what they were doing are dropped.
   function crtBackgroundStop() {
     Object.values(crtBackground.workers).forEach(worker => worker.terminate());
-    crtBackground.urls.forEach(url => URL.revokeObjectURL(url));
-    Object.assign(crtBackground, { workers: {}, urls: [], busy: {}, waiting: {}, memory: {} });
+    if (crtBackground.sourceUrl) URL.revokeObjectURL(crtBackground.sourceUrl);
+    Object.assign(crtBackground, { workers: {}, sourceUrl: '', busy: {}, waiting: {}, memory: {} });
   }
