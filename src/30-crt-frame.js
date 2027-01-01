@@ -35,7 +35,7 @@
     const lineHeight = H / ey;
     const offset = lineLocked ? -phase * lineHeight : 0, drawnHeight = lineLocked ? H + lineHeight : H;
     let line = small;
-    if (small.width < W && crt.wider.width === W) {
+    if (crt.sharpened) {
       const { wideCtx, widerCtx, wide, wider } = crt;
       wideCtx.globalCompositeOperation = 'copy';
       wideCtx.imageSmoothingEnabled = false;

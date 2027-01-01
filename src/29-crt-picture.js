@@ -59,7 +59,7 @@
       glass, cabinet, lighting: crtMakeLighting(tube, glass, cabinet, frame), zoom: { scaleX: 1, scaleY: 1, shiftX: 0, shiftY: 0 },
       video, wrap, box, tube, group, canvas, lines, bloom, bloomPicture, bloomLines, bloomOn: false, maskMap, vignette, frame, small, pic,
       ctx: context(canvas), linesCtx: context(lines), bloomPictureCtx: context(bloomPicture), bloomLinesCtx: context(bloomLines), maskCtx: context(maskMap), frameCtx: context(frame), smallCtx: context(small), picCtx: context(pic), wideCtx: context(wide), widerCtx: context(wider), wide, wider, fringeRed, fringeBlue, fringeRedCtx: context(fringeRed), fringeBlueCtx: context(fringeBlue), fringe: 0, burn, burnCtx: context(burn), burnInverse, burnInverseCtx: context(burnInverse), burnAt: 0, burnTime: -1, trail, trailCtx: context(trail), trailAt: 0, trailTime: -1, trailUntil: 0,
-      mesh: null, meshKey: '', mapsKey: '', redrawWantedAt: -1e9, layoutAt: -1e9, redrawForced: false, changeGap: 0, settleTimer: 0, layerKeys: {}, frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, newFrame: true, frameHandle: 0, ready: false,
+      mesh: null, meshKey: '', mapsKey: '', redrawWantedAt: -1e9, layoutAt: -1e9, redrawForced: false, changeGap: 0, settleTimer: 0, layerKeys: {}, frameKey: '', vignetteKey: '', gain: 1, ey: 1, phase: 0, lineLocked: false, sharpened: false, newFrame: true, frameHandle: 0, ready: false,
       boxWidth: 1, boxHeight: 1, bump: null, bumpObserver: null, overlaysQueued: false, overlaysChanged: false,
       snow: false, cover: false, text: false, looping: false, loopHandle: 0, renderTimer: 0, lastRenderAt: 0, tickDue: 0, frameMs: CRT_DEFAULT_FRAME_MS, lastFrameAt: 0, lastWidth: 0, lastHeight: 0, pixelRatio: 0,
       wasSnowing: false, snowRolling: false, syncPhase: 0, syncAt: 0, lockStart: 0, locking: false, transport: null, sourceAt: 0, playAt: 0, position: 0,
@@ -321,8 +321,9 @@
     // Pixels per line: the picture is drawn this wide, widened by a whole factor (sharpness) without smoothing, then scaled to the canvas.
     const lineWidth = crtClamp(CRT_PIXELS_PER_LINE, 8, PW);
     if (small.width !== lineWidth || small.height !== picRows) { small.width = lineWidth; small.height = picRows; }
-    if (lineWidth < PW) {
-      const factor = Math.max(1, Math.round(1 + (Math.floor(PW / lineWidth) - 1) * CRT_SHARPNESS));
+    const factor = Math.max(1, Math.round(1 + (Math.floor(PW / lineWidth) - 1) * CRT_SHARPNESS));
+    crt.sharpened = factor > 1;   // at a factor of 1 the picture is scaled to the canvas in one step
+    if (crt.sharpened) {
       if (crt.wide.width !== lineWidth * factor || crt.wide.height !== picRows) { crt.wide.width = lineWidth * factor; crt.wide.height = picRows; }
       if (crt.wider.width !== PW || crt.wider.height !== picRows) { crt.wider.width = PW; crt.wider.height = picRows; }
     }

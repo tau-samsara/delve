@@ -24,6 +24,7 @@
   "Update check": ["auto-update","Update Available"]
 },
 "entries": [
+{"id":"1.0.86-1","version":"1.0.86","date":"2027-01-01","type":"Changed","text":"Tube makes two fewer copies of the picture for each video frame, so it uses less of the graphics card.","areas":["Player"],"features":["Tube"],"settings":["Tube"],"status":"current"},
 {"id":"1.0.85-1","version":"1.0.85","date":"2027-01-01","type":"Changed","text":"Program list: choosing a program updates only the rows that change, and NEW marks are added without drawing the list again.","areas":["Guide"],"features":["Program list"],"places":["Program list window"],"status":"current"},
 {"id":"1.0.85-2","version":"1.0.85","date":"2027-01-01","type":"Changed","text":"What's new: search results appear after a short pause in the typing instead of being redrawn for each letter.","areas":["Delve menu"],"features":["What's new"],"places":["What's new"],"status":"current"},
 {"id":"1.0.85-3","version":"1.0.85","date":"2027-01-01","type":"Changed","text":"Watcher count adds up the channels at most once a second, the watermark is drawn again only when its logo changes, and Theater mode follows the mouse only while it is on.","areas":["Player","Guide"],"features":["Watcher count","Watermark","Theater mode"],"status":"current"},
