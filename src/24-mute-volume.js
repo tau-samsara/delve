@@ -18,11 +18,17 @@
   function keepGuideSound(video) {
     if (video.muted && video.volume && holdsGuideSound() && !bumpShows()) video.muted = false;   // the site sets volume 0 on its music channels
   }
-  function setMuted(toMuted) {
+  function setNormalSiteMuted(toMuted) {
     guideSoundWanted = !toMuted;
+    setMuted(toMuted);
+    const video = playingVideo();
+    if (video && bumpShows()) video.muted = true;
+  }
+  // The Cable box calls this too, where this file's own variables are never set.
+  function setMuted(toMuted) {
     const v = playingVideo(), s = document.querySelector('.stage-volume-bar .player-mute-btn');
     if (!v) { if (s) s.click(); return; }
-    v.muted = toMuted || bumpShows();
+    v.muted = toMuted;
     if (!toMuted) {   // the video starts at full volume and the site's slider only applies after a mute toggle: apply it now
       const sl = document.querySelector('.player-volume-slider'), want = sl ? parseFloat(sl.value) : NaN;
       if (want >= 0 && want <= 1 && v.volume !== want) v.volume = want;
@@ -32,7 +38,7 @@
   // By what the button shows: the site unmutes the video itself on the page's first click, before the button gets it.
   function muteClick(event) {
     const toMuted = event.currentTarget.dataset.state === 'on';
-    setMuted(toMuted);
+    setNormalSiteMuted(toMuted);
     if (settings.muted !== toMuted) { settings.muted = toMuted; save(settings); }
   }
   // Volume memory. The site keeps no volume between loads. Delve saves the volume when it changes while unmuted, and applies
@@ -71,7 +77,7 @@
     autoUnmuteDone = true;
     if (settings.muted !== false) return;
     if (e.type === 'keydown' ? (e.key === 'm' || e.key === 'M') : (e.target && e.target.closest && e.target.closest('.player-mute-btn, .guide-ctrl-mute, #delve-mute'))) return;
-    setMuted(false);
+    setNormalSiteMuted(false);
   }
   document.addEventListener('click', autoUnmute, true);
   document.addEventListener('keydown', autoUnmute, true);
