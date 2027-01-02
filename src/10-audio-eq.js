@@ -1,5 +1,5 @@
   // ---------------------------------------------------------------------------
-  // Audio: equalizer. Five filters between the volume boost and hiss reduction; a band at 0 dB passes the sound unchanged,
+  // Audio: equalizer. Five filters between the volume boost and bass boost; a band at 0 dB passes the sound unchanged,
   // as do all bands with Audio tweaks off. Bands and saved values are in EQ_BANDS (settings).
   // ---------------------------------------------------------------------------
   const EQ_PEAKING_Q = 0.9;   // about an octave and a half wide

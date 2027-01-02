@@ -92,6 +92,7 @@ button[data-delve-locked] { opacity: .45 !important; }
       if (!isLocked() || event.ctrlKey || event.altKey || event.metaKey || !document.querySelector('.app--watch')) return;
       if (event.target.closest('input, textarea, select, [role="checkbox"], [role="dialog"]')) return;
       if (ARROWS.includes(event.key) && hasOpenDialog()) return;   // the site moves through it with these
+      if (ARROWS.includes(event.key) && isTvMode && document.activeElement?.hasAttribute('data-remote-ring')) return;   // and between TV mode's buttons
       if (!SKIP_KEYS.includes(event.key) && !(PAUSE_KEYS.includes(event.key) && !isSiteVideoPaused())) return;
       event.preventDefault();
       event.stopPropagation();

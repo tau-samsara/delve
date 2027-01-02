@@ -131,7 +131,7 @@ html[data-delve-reactions] .reaction-animator:not(.delve-reactions) { display: n
       later(() => { floating--; floater.remove(); }, FLOAT_MS);
     }
 
-    const programTitle = () => document.querySelector('.stage-player-info .player-info-title')?.textContent || '';
+    const programTitle = () => siteTitleIn(document.querySelector('.stage-player-info .player-info-title'));
     // Seconds into the tape, as in the files: the site's clock, which the video can be behind, and where on the tape the program starts.
     function secondsNow() {
       const sinceStart = cableClockSeconds((document.querySelector('.stage-player-info .vcr-elapsed')?.textContent || '').trim());

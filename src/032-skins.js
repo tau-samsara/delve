@@ -59,8 +59,8 @@
 @M .tv-grid.tv-grid--tiles .grid-row { border-bottom: 0; }
 @M .tv-grid.tv-grid--tiles .grid-program { top: 0; bottom: 0; }
 @media (min-width: 769px) { @M .tv-grid.tv-grid--tiles .grid-row { height: 71px; min-height: 71px; } }   /* two title lines and the details; on phones they fit the site's 54px */
-@M .tv-grid :is(.delve-bar, .delve-modebar) { padding-left: 1px; padding-right: 1px; }   /* in line with the cells */
-@M .tv-grid :is(.delve-bar, .delve-modebar, .guide-card .scard-acts) { --8s-text-s: 13px; --8s-text-lh: 24px; --8s-text-ls: 0; }   /* button text, which the site's Big guide setting doubles */
+@M .tv-grid .delve-bar { padding-left: 1px; padding-right: 1px; }   /* in line with the cells */
+@M .tv-grid :is(.delve-bar, .guide-card .scard-acts) { --8s-text-s: 13px; --8s-text-lh: 24px; --8s-text-ls: 0; }   /* button text, which the site's Big guide setting doubles */
 @M .tv-grid .delve-tapes-view { --8s-text-s: 13px; --8s-text-lh: 24px; --8s-text-ls: 0; --8s-label-s: 12px; --8s-label-lh: 16px; --8s-label-ls: 0; }   /* the same for the tape rows and their years */
 @M .tv-grid.tv-grid--tiles .grid-time-header, @M .tv-grid .grid-time-header > *, @M .tv-grid .grid-axis-track { height: 32px; box-sizing: border-box; }
 @M .tv-grid .grid-time-label-cell { align-items: center; padding: 0 12px 0 3px; }
@@ -212,7 +212,7 @@
 @M .delve-menu .delve-news-text { font-size: 15px; }
 @M .delve-menu .delve-menu-note { font-size: 13px; line-height: 18px; }
 @M .delve-menu .delve-seg button { font-size: 15px; }
-@M .delve-menu :is(.delve-menu-feature, .delve-menu-card) { background: var(--skin-panel); box-shadow: none; }
+@M .delve-menu :is(.delve-menu-feature-box, .delve-menu-card) { background: var(--skin-panel); box-shadow: none; }
 @M .delve-menu .delve-menu-feature-name { color: var(--skin-text); font-size: 15px; font-weight: 600 !important; }
 @M .delve-menu .delve-menu-switch { background: var(--skin-track); box-shadow: none; }
 @M .delve-menu .delve-menu-switch::before { background: var(--skin-panel); }

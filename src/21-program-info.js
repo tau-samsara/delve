@@ -186,7 +186,7 @@
       if (!block) return;
       const chId = block.closest('.app--guide') ? highlightedChannel() : decodeURIComponent(location.pathname.split('/')[1] || '');
       const titleEl = block.querySelector(t.title);
-      const title = titleEl && titleEl.textContent.trim();
+      const title = siteTitleIn(titleEl);
       if (!chId || !title) return;
       const key = chId + '|' + title;
       if (nowCache.has(key)) return settings.programInfo ? putNowLinks(block, key, t.cls) : undefined;
@@ -229,7 +229,7 @@
   }, true);
 
   // Program information adds IMDb / Archive links to the site's program card, under its description; Tape stack adds a Check out
-  // tape button to its buttons while the program is playing. The card is found by its channel, title and start time.
+  // tape button to its buttons. The card is found by its channel, title and start time.
   const cardCache = new Map();   // channel|title|start -> { detail, item }
   let cardPending = '';
   function ensureCardLinks() {
@@ -239,7 +239,7 @@
     if (oldTape && (!card || !settings.tapesOn)) oldTape.remove();
     if (!card) return;
     const titleEl = card.querySelector('.scard-title'), left = card.querySelector('.scard-left'), acts = card.querySelector('.scard-acts');
-    const title = titleEl && titleEl.textContent.trim();
+    const title = siteTitleIn(titleEl);
     if (!title || !left) { warnMissing('.scard-title', 'Program information links on the program card'); return; }
     const key = [card.dataset.channel, title, card.dataset.start].join('|');
     const hit = cardCache.get(key);
@@ -264,10 +264,8 @@
       }
     }
     if (settings.tapesOn) {
-      const start = Number(card.dataset.start), item = hit.item;
-      const playing = !!item && Date.now() >= start && Date.now() < start + item.duration * 1000;
-      if (oldTape && (!playing || oldTape.dataset.key !== key || !acts || !acts.contains(oldTape))) oldTape.remove();
-      if (playing && acts && !acts.querySelector('.delve-card-tape')) {
+      if (oldTape && (oldTape.dataset.key !== key || !acts || !acts.contains(oldTape))) oldTape.remove();
+      if (acts && !acts.querySelector('.delve-card-tape')) {
         const button = makeTapeButton(hit);
         if (button) { button.classList.add('delve-card-tape'); button.dataset.key = key; acts.insertBefore(button, acts.querySelector('.scard-close')); }
       }

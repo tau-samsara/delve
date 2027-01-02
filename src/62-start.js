@@ -148,15 +148,18 @@
 
   stayInWatchOnRefresh();
   const programList = startProgramList();
+  const guideSearch = startGuideSearch();
   const watcherTotal = startWatcherTotal();
   const guideGrid = startGuideGrid();
   const guideBreaks = startGuideBreaks(guideGrid);
   const guideMarathons = startGuideMarathons(guideGrid);
   const guidePlayHead = startGuidePlayHead(guideGrid);
+  const seriesTitles = startSeriesTitles();
   const guideNarrowPrograms = startGuideNarrowPrograms();
   const scrollDownVideo = startScrollDownVideo();
   startEmptyCellClickGuard();
   const tvLink = startTvLink();
+  const tvModeMenu = isTvMode ? startTvModeMenu(startTvModeMouse()) : { ensure() {} };
   // A feature's part of the page pass. Once off, it runs one last time, to take its things off the page.
   function featurePart(isOn, ensure) {
     let clearedWith = null;   // the settings it was taken off with; any change makes new ones
@@ -186,9 +189,11 @@
     featurePart(() => settings.showBreaks, guideBreaks.ensure),
     featurePart(() => settings.groupMarathons !== 'on', guideMarathons.ensure),
     featurePart(() => settings.showPlayHead, guidePlayHead.ensure),
+    featurePart(() => settings.seriesTitles, seriesTitles.ensure),
     guideNarrowPrograms.ensure,
     scrollDownVideo.ensure,
     tvLink.ensure,
+    tvModeMenu.ensure,
     ensureGuide,
     ensureHiddenChannelGuard,
     featurePart(() => settings.playbackLocked, () => applyPlaybackLock()),
@@ -209,8 +214,9 @@
   if (darkScheme) darkScheme.addEventListener('change', () => { if (settings.mode === 'auto') applyPalette(); });
   applySkin();
   applyGuideAired();
+  applyGuideTitlesOnly();
   applyGuideTimeWindow();
-  if (isTvMode) { watchTvModeCrt(); startTvModeMouse(); }
+  if (isTvMode) watchTvModeCrt();
   if (document.head || isTvMode) applyStyle();
   else new MutationObserver((_, obs) => { if (document.head) { obs.disconnect(); applyStyle(); } }).observe(root, { childList: true });
   // The site updates viewer counts in place (text node and title), which childList alone misses.

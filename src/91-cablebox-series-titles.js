@@ -64,13 +64,17 @@
     if (!hasSeason && (/\d\)$/.test(item.title) || (!hasSeries && minutes >= 60))) return '';
     return [hasSeason && 'S' + season, hasEpisode && 'Ep' + episode].filter(Boolean).join('/');
   }
-  function createCableSeriesTitles({ schedule, isOn }) {
+  // '"Yass Queen," S7/Ep20,', for the beginning of a description.
+  function cableEpisodeLead({ episode, number }) {
     const quoted = name => (/^["\u201c]/.test(name) ? name + ',' : /[.!?]$/.test(name) ? '"' + name + '"' : '"' + name + ',"');
+    return [episode && quoted(episode), number && number + ','].filter(Boolean).join(' ');
+  }
+  function createCableSeriesTitles({ schedule, isOn }) {
     // { title, lead }: what to show as the title, and what goes before the description ('' for nothing); `always` also with the setting off.
     function shown(channel, title, onFound, always = false) {
       const found = (always || isOn()) && schedule.programSeries(channel, title, onFound);
       if (!found) return { title, lead: '' };
-      return { title: found.series || title, lead: [found.episode && quoted(found.episode), found.number && found.number + ','].filter(Boolean).join(' ') };
+      return { title: found.series || title, lead: cableEpisodeLead(found) };
     }
     // A title's series, from the channel's current line-up, or an older or later one that has it; null until found.
     function find(channel, title, onFound) {

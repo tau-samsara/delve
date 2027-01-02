@@ -53,6 +53,15 @@
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(sl, String(settings.volume));
     sl.dispatchEvent(new Event('input', { bubbles: true }));
   }
+  // From the site's slider: on silent film channels the video plays at a fraction of it. Muted, the slider shows 0.
+  function saveViewerVolume(video) {
+    const slider = document.querySelector('.player-volume-slider:not(.delve-slider)');
+    const volume = Math.round((slider ? Number(slider.value) : video.volume) * 100) / 100;
+    const sliderShowsMute = volume === 0 && video.volume > 0;
+    if (sliderShowsMute || volume === settings.volume) return;
+    settings.volume = volume;
+    saveSoon();
+  }
   // Mute memory: saved when you change it (a click or key just before), not on page load (the browser starts the video muted).
   // If you left it unmuted, the first click or key unmutes it (the browser requires a gesture), unless that click is on a mute
   // button or the key is M.
@@ -63,10 +72,7 @@
   document.addEventListener('volumechange', e => {
     const v = e.target;
     if (!volRestored || !v || v.tagName !== 'VIDEO') return;
-    if (!v.muted) {
-      const vol = Math.round(v.volume * 100) / 100;
-      if (vol !== settings.volume) { settings.volume = vol; saveSoon(); }
-    }
+    if (!v.muted) saveViewerVolume(v);
     const muted = v.muted && !holdsGuideSound();
     if (Date.now() - lastGesture < 1500 && muted !== settings.muted) { settings.muted = muted; save(settings); }
   }, true);

@@ -33,14 +33,22 @@
     });
 
     const canHold = () => settings.audioOn && !!audioGraph && audioGraph.leveling && !!audioStreamUrl;
+    // On is left out while it can't be used, so the arrows step from Auto to Off.
+    const holdChoices = () => HOLD_LEVEL_CHOICES.filter(([key]) => key !== 'on' || levelHold || canHold());
     const holdLevel = {
-      name: 'Hold Level', choices: ['Off', 'On'],
+      name: 'Hold Level',
+      get choices() { return holdChoices().map(([, name]) => name); },
       get about() {
         if (levelHold) return 'Held at ' + formatGainDb(levelers.tape.gainDb) + ' until the next program.';
-        return 'Keep this program at the level it has now.' + (canHold() ? '' : ' Needs Volume Leveling running.');
+        return 'Auto holds still during quiet scenes; On keeps this program at its level.' + (canHold() ? '' : ' Needs Volume Leveling running.');
       },
-      get chosen() { return levelHold ? 1 : 0; },
-      change: () => toggleLevelHold(),
+      get chosen() { return holdChoices().findIndex(([key]) => key === chosenHoldLevel()); },
+      change: index => {
+        const choice = holdChoices()[index][0];
+        if (choice === 'on') { toggleLevelHold(); return; }
+        releaseLevelHold();
+        change({ levelAutoHold: choice === 'auto' });
+      },
     };
 
     let statusDisplay = null, statusTitle, statusDetail, hideTimer = 0;
@@ -59,7 +67,7 @@
     function pressHoldKey() {
       const possible = !!levelHold || canHold();
       toggleLevelHold();
-      showStatus(possible ? 'LEVEL HOLD ' + (levelHold ? 'ON' : 'OFF') : 'LEVEL HOLD',
+      showStatus(possible ? 'LEVEL HOLD ' + chosenHoldLevel().toUpperCase() : 'LEVEL HOLD',
         !possible ? 'NEEDS VOLUME LEVELING RUNNING' : levelHold ? formatGainDb(levelers.tape.gainDb) : '');
     }
     // Also used by the subtitles.

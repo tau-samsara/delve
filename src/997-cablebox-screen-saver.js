@@ -201,7 +201,7 @@
     let pieces = [];
     const between = (low, high) => low + Math.random() * (high - low);
     const makePieces = (count, motion) => Array.from({ length: count }, () => ({
-      size: Math.random() < BIG_SHARE ? between(0.03, 0.045) : between(0.009, 0.018), isRound: Math.random() < ROUND_SHARE,
+      size: Math.random() < BIG_SHARE ? between(0.015, 0.0225) : between(0.0045, 0.009), isRound: Math.random() < ROUND_SHARE,
       turn: between(0, 6), turnSpeed: between(-9, 9), color: colors[Math.floor(Math.random() * colors.length)], ...motion(),
     }));
     function pop() {

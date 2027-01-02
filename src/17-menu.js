@@ -59,10 +59,9 @@ html.theme-8s .delve-menu { padding: 8px; border: 0; box-shadow: var(--8s-ring),
 .delve-menu-about { display: flex; flex-wrap: wrap; column-gap: 32px; }
 .delve-menu-about .delve-menu-section { align-content: start; margin-bottom: 14px; }
 .delve-menu-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-/* A feature: its name, what it does and a switch. */
-.delve-menu-features { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; margin-bottom: 20px; }
-.delve-menu-feature { display: flex; align-items: flex-start; gap: 14px; padding: 12px; border: 0; background: var(--menu-deep); box-shadow: inset 0 0 0 1px var(--menu-line); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.delve-menu-feature[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--menu-gold); }
+/* A feature: its name, what it does and a switch. Its box and its ? are in 170; the gap before the switch leaves room for the ?. */
+.delve-menu-features { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; grid-auto-flow: dense; margin-bottom: 20px; }
+.delve-menu-feature { display: flex; flex: 1; align-items: flex-start; gap: 52px; padding: 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .delve-menu-feature > span:first-child { flex: 1; min-width: 0; }
 .delve-menu-feature-name { display: block; color: var(--cyan, #00ccdd); font-size: 17px; }
 .delve-menu-feature[aria-pressed="true"] .delve-menu-feature-name { color: var(--menu-gold); }
@@ -140,7 +139,7 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
   }
   function applyStyle() {
     if (document.getElementById(STYLE_ID)) return;
-    addStyle(STYLE_ID, LAYOUT_CSS + MENU_CSS + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + watcherTotalCss() + guideBreaksCss() + guideAiredCss() + guideMarathonsCss() + guidePlayHeadCss() + guideTimeWindowCss() + guideNarrowProgramsCss() + disclaimerCss());
+    addStyle(STYLE_ID, LAYOUT_CSS + MENU_CSS + featureInformationCss() + PANEL_CSS + BAR_CSS + CHANGELOG_CSS + THEATER_CSS + KEY_ICON_CSS + PICTURE_CSS + CRT_CSS + AUDIO_CSS + AUTO_SPELUNK_CSS + WATERMARK_CSS + VOLUME_POPUP_CSS + TAPES_CSS + playbackLockCss() + maxReactionsCss() + programListCss() + guideSearchCss() + watcherTotalCss() + guideBreaksCss() + guideAiredCss() + guideTitlesOnlyCss() + guideMarathonsCss() + guidePlayHeadCss() + guideTimeWindowCss() + guideNarrowProgramsCss() + disclaimerCss());
     addStyle(PALETTE_STYLE_ID, '');
     addStyle(SKIN_STYLE_ID, MINIMAL_CSS + (isTvMode ? tvModeCss() : ''));   // after the palette, which it outranks
     applyPalette();
@@ -228,6 +227,8 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     guideMarathons.ensure();
     guidePlayHead.ensure();
     applyGuideAired();
+    applyGuideTitlesOnly();
+    seriesTitles.ensure();
     applyGuideTimeWindow();
     ensureTapes();
   }
@@ -236,16 +237,18 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
   function featureCards(group) {
     const list = el('div', 'delve-menu-features');
     FEATURES.filter(feature => feature[2] === group).forEach(([key, name, , description]) => {
-      const card = menuButton('delve-menu-feature', '', () => {
+      const box = el('div', 'delve-menu-feature-box'), card = menuButton('delve-menu-feature', '', () => {
         setSettings({ [key]: !settings[key] });
         ensureFeatures();
       });
       card.dataset.feature = key;
-      card.disabled = isOffInTvMode(key);
+      card.disabled = !canUseFeature(key);
       const text = el('span');
-      text.append(el('span', 'delve-menu-feature-name', name), el('span', 'delve-menu-note', card.disabled ? OFF_IN_TV_MODE : description));
+      text.append(el('span', 'delve-menu-feature-name', name), el('span', 'delve-menu-note', isOffInTvMode(key) ? OFF_IN_TV_MODE : description));
       card.append(text, el('span', 'delve-menu-switch'));
-      list.append(card);
+      box.append(card);
+      addFeatureInformation(box, key, name);
+      list.append(box);
     });
     return list;
   }
@@ -390,7 +393,8 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     menu.querySelector('.delve-menu-scroll').scrollTop = 0;
   }
 
-  const isFeatureOn = feature => !!settings[feature] && !isOffInTvMode(feature);
+  const canUseFeature = feature => !isOffInTvMode(feature) && (feature !== 'preloadFavorites' || settings.audioOn);
+  const isFeatureOn = feature => !!settings[feature] && canUseFeature(feature);
   function syncPages() {
     menu.querySelectorAll('.delve-menu-tab').forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.page === menuPage)));
     menu.querySelectorAll('.delve-menu-page').forEach(page => { page.hidden = page.dataset.page !== menuPage; });
@@ -413,7 +417,10 @@ html .delve-prog-links { -webkit-line-clamp: unset; overflow: visible; }
     });
     menu.querySelector('[data-note="layout"]').textContent = isTvMode ? OFF_IN_TV_MODE : LAYOUT_NOTES[settings.layout];
     menu.querySelector('[data-note="skin"]').textContent = SKIN_NOTES[settings.skin];
-    menu.querySelectorAll('.delve-menu-feature').forEach(card => card.setAttribute('aria-pressed', String(isFeatureOn(card.dataset.feature))));
+    menu.querySelectorAll('.delve-menu-feature').forEach(card => {
+      card.disabled = !canUseFeature(card.dataset.feature);
+      card.setAttribute('aria-pressed', String(isFeatureOn(card.dataset.feature)));
+    });
   }
 
   function syncUpdateStatus() {

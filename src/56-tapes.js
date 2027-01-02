@@ -6,19 +6,17 @@
   const TAPES_KEY = 'tapes';
   const TAPES_CHANNEL_ID = 'delve-tapes';
   const TAPES_START_KEY = 'delve-tapes-start';   // sessionStorage: the tape the next page load starts the channel on
+  const TAPES_START_IN_WATCH_KEY = 'delve-tapes-start-in-watch';   // sessionStorage: '1' when Play was pressed in Watch
   const TAPES_MODE_KEY = 'delve-tapes-mode';     // sessionStorage: '1' while the TAPES tab is the one showing
   const STACK_KEY = 'tape-stack';
   const MAX_TAPES = 5;
   const TAPE_LOAN_MS = 48 * 60 * 60 * 1000;   // a checked-out tape is returned this long after checkout
 
   const TAPES_CSS = `
-.delve-modebar { position: sticky; top: var(--dock-h, 0px); left: 0; z-index: 9; flex: 0 0 auto; box-sizing: border-box; height: 52px; padding: 8px; display: flex; gap: var(--space-2, 8px); background: inherit; }
-.delve-modebar .view-switch-key { flex: 1 1 0; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
-/* The tab bar takes the top 52px; the toolbar and the time header sit below it. */
-html[data-delve-modes] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .delve-bar { top: calc(var(--dock-h, 0px) + 52px); }
-html[data-delve-modes] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .grid-time-header { top: calc(var(--dock-h, 0px) + 52px) !important; }
-html[data-delve-modes][data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .grid-time-header { top: calc(var(--dock-h, 0px) + 104px) !important; }
-html[data-delve-tapes-mode] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid > :not(.delve-modebar):not(.delve-tapes-view) { display: none !important; }
+.delve-bar > .delve-modebar { flex: 0 0 auto; display: flex; gap: var(--space-2, 8px); margin-left: auto; }
+.delve-modebar .view-switch-key { flex: 0 0 auto; white-space: nowrap; }
+html[data-delve-tapes-mode] .delve-bar > :not(.delve-modebar) { display: none !important; }
+html[data-delve-tapes-mode] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid > :not(.delve-bar):not(.delve-tapes-view) { display: none !important; }
 .delve-tapes-view { position: sticky; left: 0; flex: 1 1 auto; box-sizing: border-box; padding: 0 8px 8px; }
 .delve-tapes-empty { margin: 0; padding: 8px; }
 .delve-tape-head, .delve-tape-row { display: grid; align-items: center; gap: var(--space-2, 8px); padding: 6px 8px; }
@@ -265,6 +263,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
       tapesHelperInstalled = true;
     } catch (e) { console.warn('[delve] could not add the TAPES channel; playing the stack is unavailable'); }
   }
+  let unfinishedPlay = null;   // the Play that caused this page load, until the channel is on
   function addTapesChannel() {
     const state = tapesChannelState(0);
     let startId = '';
@@ -272,6 +271,42 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     state.startIndex = Math.max(0, state.items.findIndex(item => tapeKey(item) === startId));
     root.toggleAttribute('data-delve-tapes-empty', !state.items.length);
     installTapesHelper(state);
+    if (startId && state.items.length) unfinishedPlay = { inWatch: wasPlayedInWatch(), hasAskedForLineup: false, giveUpAt: performance.now() + 15000 };
+  }
+  // When the site reads its lineup before Delve starts, the reload Play causes finds no TAPES channel and opens another page.
+  // Then the site is asked for its lineup again and sent to the channel.
+  const wasPlayedInWatch = () => { try { return sessionStorage.getItem(TAPES_START_IN_WATCH_KEY) === '1'; } catch (e) { return false; } };
+  function finishPlay() {
+    if (!unfinishedPlay || !document.querySelector('.grid-row[data-channel]')) return;
+    const { inWatch, hasAskedForLineup, giveUpAt } = unfinishedPlay;
+    const hasTapesChannel = !!document.querySelector('.grid-row[data-channel="' + TAPES_CHANNEL_ID + '"]');
+    if (performance.now() > giveUpAt) {
+      unfinishedPlay = null;
+      if (!hasTapesChannel) console.warn('[delve] the site did not add the TAPES channel; Play from here is unavailable');
+    } else if (hasTapesChannel) {
+      unfinishedPlay = null;
+      if (hasAskedForLineup) openTapesChannel(inWatch);
+    } else if (!hasAskedForLineup) {
+      unfinishedPlay.hasAskedForLineup = true;
+      document.dispatchEvent(new Event('visibilitychange'));   // the site re-reads its lineup when the tab becomes visible
+    }
+  }
+  // The site reads the channel to open only when it builds its guide, so it visits a page without one first.
+  function openTapesChannel(inWatch) {
+    const PAGE_WITHOUT_GUIDE = '/about', GIVE_UP_MS = 2000, CHECK_MS = 50;
+    const visit = (address, state) => {
+      history.replaceState(state, '', address);
+      window.dispatchEvent(new CustomEvent('spelunkr:navigate'));   // the site's router follows it
+    };
+    const giveUpAt = performance.now() + GIVE_UP_MS;
+    visit(PAGE_WITHOUT_GUIDE, null);
+    const timer = setInterval(() => {
+      if (document.querySelector('.tv-grid') && performance.now() < giveUpAt) return;
+      clearInterval(timer);
+      if (location.pathname !== PAGE_WITHOUT_GUIDE) return;
+      if (inWatch) visit('/' + TAPES_CHANNEL_ID, { returnTo: TAPES_CHANNEL_ID, watch: true });
+      else visit('/', { guide: true, returnTo: TAPES_CHANNEL_ID });
+    }, CHECK_MS);
   }
   // Stack or feature changes reach the page's channel at once; the site shows or drops the channel on its next lineup read.
   function syncTapesChannel() {
@@ -317,7 +352,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     const { block, title } = NOW_BLOCKS[blockIndex];
     const titleElement = document.querySelector(block + ' ' + title);
     const channelId = blockIndex === 0 ? highlightedChannel() : decodeURIComponent(location.pathname.split('/')[1] || '');
-    const found = titleElement && channelId && nowCache.get(channelId + '|' + titleElement.textContent.trim());
+    const found = titleElement && channelId && nowCache.get(channelId + '|' + siteTitleIn(titleElement));
     return found && found.item ? found : null;
   }
   // Where the button goes: the guide's action row, or, in watch mode, the player info under the player.
@@ -342,7 +377,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     }
   }
 
-  // The guide panel gets two tabs, GUIDE and TAPES. TAPES hides the guide and shows the tape stack as a table in its place.
+  // Two tabs, GUIDE and TAPES, at the right end of the guide toolbar. TAPES hides the guide and shows the tape stack as a table in its place.
   const readTapesMode = () => { try { return sessionStorage.getItem(TAPES_MODE_KEY) === '1'; } catch (e) { return false; } };   // kept across the reload Play causes
   function setTapesMode(on) {
     tapesMode = on;
@@ -365,11 +400,13 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
   // Reload with the TAPES channel tuned: the guide opens on the channel in localStorage "spelunkr-last-channel". In watch the
   // page is reloaded on the channel's own address; the site opens a channel address in watch when history.state has a returnTo.
   function playFrom(entry) {
+    const inWatch = !!document.querySelector('.app--watch:not(.app--channel)');
     try {
       sessionStorage.setItem(TAPES_START_KEY, entry.key);
+      sessionStorage.setItem(TAPES_START_IN_WATCH_KEY, inWatch ? '1' : '0');
       localStorage.setItem('spelunkr-last-channel', TAPES_CHANNEL_ID);
     } catch (e) { console.warn('[delve] could not tune the TAPES channel; Play from here is unavailable'); return; }
-    if (document.querySelector('.app--watch:not(.app--channel)')) history.replaceState({ ...history.state, returnTo: TAPES_CHANNEL_ID, watch: true }, '', '/' + TAPES_CHANNEL_ID);
+    if (inWatch) history.replaceState({ ...history.state, returnTo: TAPES_CHANNEL_ID, watch: true }, '', '/' + TAPES_CHANNEL_ID);
     location.reload();
   }
   const tapeTitleCell = tape => {
@@ -460,11 +497,11 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     if (tapeTable) tapeTable.remove();
     const panel = guidePanel();
     if (panel) holdGuideHeight(panel, false);
-    root.removeAttribute('data-delve-modes');
     root.removeAttribute('data-delve-tapes-mode');
   }
   function ensureTapes() {
     runDueTimer();
+    finishPlay();
     if (tapesChannelDirty || settings.tapesOn !== tapesChannelWasOn) syncTapesChannel();
     const onTapesChannel = settings.tapesOn && decodeURIComponent(location.pathname.split('/')[1] || '') === TAPES_CHANNEL_ID;
     if (root.hasAttribute('data-delve-tapes-channel') !== onTapesChannel) root.toggleAttribute('data-delve-tapes-channel', onTapesChannel);
@@ -472,7 +509,7 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
     if (settings.tapesOn) ensureSaveButton(); else removeSaveButton();
     if (!grid) { removeTapesUi(); return; }
     if (!modeTabs) {
-      modeTabs = el('div', 'delve-modebar cv-tabs view-switch');
+      modeTabs = el('div', 'delve-modebar view-switch');
       modeTabs.setAttribute('role', 'tablist');
       [['guide', 'Guide'], ['tapes', 'Tapes']].forEach(([view, name]) => {
         const b = el('button', 'view-switch-key bbtn bbtn-outline', name);
@@ -483,8 +520,8 @@ html[data-delve-tapes-channel] :is(.comment-btn-wrap, .comment-input-popover, .r
         modeTabs.append(b);
       });
     }
-    if (grid.firstElementChild !== modeTabs) grid.prepend(modeTabs);
-    if (!root.hasAttribute('data-delve-modes')) root.setAttribute('data-delve-modes', '1');
+    ensureBar();
+    if (modeTabs.parentNode !== bar) bar.append(modeTabs);
     holdGuideHeight(grid, tapesMode && !!grid.closest('.app--watch'));
     if (root.hasAttribute('data-delve-tapes-mode') !== tapesMode) root.toggleAttribute('data-delve-tapes-mode', tapesMode);
     if (!tapesMode) { if (tapeTable) tapeTable.remove(); paintTabs(); return; }

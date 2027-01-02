@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Audio: reading ahead. While a tape plays with enough loaded, the indexes of the tapes on the channels before and after it
-  // and on the favorite channels are read, one at a time, so a change to one of them starts sooner.
+  // are read, one at a time, so a change to one of them starts sooner. Preload favorites adds the favorite channels' tapes.
   // 14-cablebox.js returns before this file runs, so nothing here may sit outside a function.
   // ---------------------------------------------------------------------------
   function startIndexPreload() {
@@ -31,7 +31,7 @@
     const MIN_WAIT_MS = 60 * 1000;
     let channel = location.pathname.split('/')[1];
     try { channel = channel || localStorage.getItem('spelunkr-last-channel') || ''; } catch (e) { /* storage blocked: favorites only */ }
-    const wanted = { channel, favorites: siteFavorites(), hidden: settings.hideChannelsOn ? settings.hiddenChannels : [] };
+    const wanted = { channel, favorites: settings.audioOn && settings.preloadFavorites ? siteFavorites() : [], hidden: settings.hideChannelsOn ? settings.hiddenChannels : [] };
     const askedFor = JSON.stringify(wanted), isNew = askedFor !== indexPreload.askedFor;
     if (!isNew && Date.now() < indexPreload.askAgainAt) return;
     Object.assign(indexPreload, { askedFor, askAgainAt: Date.now() + MIN_WAIT_MS }, isNew ? { urls: [] } : {});

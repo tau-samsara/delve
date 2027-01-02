@@ -55,8 +55,31 @@ html.theme-8s .delve-programs { padding: 8px; box-shadow: var(--8s-ring), 0 0 0 
 `;
   }
 
+  // Shared with Search (167).
+  function programFacts(item) { return [item.year, fmtDur(item.duration)].filter(Boolean).join(' · '); }
+  // "Tue 9:30 PM", with the date once the weekday alone could mean two days.
+  function showingTime(start) {
+    const isFar = start - Date.now() > 6 * 24 * 3600 * 1000;
+    const day = new Date(start).toLocaleDateString('en-US', { weekday: 'short', ...(isFar ? { month: 'short', day: 'numeric' } : {}) });
+    return day + ' ' + new Date(start).toLocaleTimeString('en-US', settings.clock24 ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { hour: 'numeric', minute: '2-digit' });
+  }
+  // A marathon's programs give only their start, so each one ends where the next begins.
+  function showingsByProgram(listings) {
+    const byProgram = new Map();
+    const add = (title, tape, start, end) => {
+      const key = cableProgramKey({ title, tape });
+      if (!byProgram.has(key)) byProgram.set(key, []);
+      byProgram.get(key).push({ start, end });
+    };
+    listings.forEach(({ title, tape, start, end, shows }) => {
+      if (!shows.length) add(title, tape, start, end);
+      shows.forEach((show, index) => add(show.title, show.tape, show.start, shows[index + 1] ? shows[index + 1].start : end));
+    });
+    return byProgram;
+  }
+
   function startProgramList() {
-    const AHEAD_MS = cableListingsAheadMs(), DAY_MS = 24 * 3600 * 1000;
+    const AHEAD_MS = cableListingsAheadMs();
     const LIST_ICON = '<svg width="12" height="12" viewBox="0 0 12 12" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M0 1h2v2H0zM4 1h8v2H4zM0 5h2v2H0zM4 5h8v2H4zM0 9h2v2H0zM4 9h8v2H4z"/></svg>';
 
     function ensureProgramButtons() {
@@ -90,7 +113,7 @@ html.theme-8s .delve-programs { padding: 8px; box-shadow: var(--8s-ring), 0 0 0 
     const hasTwoPanels = window.matchMedia('(min-width: 769px)');
     hasTwoPanels.addEventListener('change', () => { if (scrim && !scrim.hidden && programs.length) render(); });
     let guideChannels = [], shownChannel = null;
-    let programs = [], selected = null, filter = 'all', newStatus = 'loading', shownVersion = null, removedPrograms = null, removedStatus = 'unread', nextShowings = null, openedFor = 0;   // openedFor: tells a late answer for an earlier channel apart
+    let programs = [], selected = null, filter = 'all', newStatus = 'loading', shownVersion = null, seriesByTitle = new Map(), removedPrograms = null, removedStatus = 'unread', nextShowings = null, openedFor = 0;   // openedFor: tells a late answer for an earlier channel apart
     function build() {
       scrim = el('div', 'delve-changelog-scrim');
       scrim.hidden = true;
@@ -179,7 +202,6 @@ html.theme-8s .delve-programs { padding: 8px; box-shadow: var(--8s-ring), 0 0 0 
       select(selected || (hasTwoPanels.matches ? shown[0] : null));
     }
     const newMark = () => el('span', 'delve-program-new', 'NEW');
-    const programFacts = item => [item.year, fmtDur(item.duration)].filter(Boolean).join(' · ');
     function makeRow(program) {
       const row = el('div', 'delve-program'), button = el('button', 'delve-program-row'), title = el('span', 'delve-program-title', program.item.title);
       button.type = 'button';
@@ -207,13 +229,19 @@ html.theme-8s .delve-programs { padding: 8px; box-shadow: var(--8s-ring), 0 0 0 
       markSelected(selected, true);
       const details = makeDetails(selected);
       if (!hasTwoPanels.matches) { selected.row.append(details); return; }
-      details.prepend(el('h3', 'delve-program-heading', selected.item.title), el('p', 'delve-program-facts', programFacts(selected.item)));
+      details.prepend(el('h3', 'delve-program-heading', seriesOf(selected).series || selected.item.title), el('p', 'delve-program-facts', programFacts(selected.item)));
       parts.info.append(details);
       parts.info.scrollTop = 0;
     }
+    // With Series titles on, a program's { series, lead }; empty otherwise, and for the programs of another version (REMOVED).
+    function seriesOf({ item }) {
+      const entry = settings.seriesTitles && seriesByTitle.get(item.title);
+      return entry ? { series: entry.series, lead: cableEpisodeLead(entry) } : { series: '', lead: '' };
+    }
     function makeDetails(program) {
       const details = el('div', 'delve-program-details'), links = makeLinks(program.detail, program.item, 'delve-program-links');
-      if (program.detail.description) details.append(el('p', '', program.detail.description));
+      const { lead } = seriesOf(program), { description } = program.detail;
+      if (lead || description) details.append(el('p', '', [lead, description].filter(Boolean).join(' ')));
       if (filter !== 'removed') {
         const next = el('p', 'delve-program-next');
         next.dataset.key = program.key;
@@ -229,26 +257,6 @@ html.theme-8s .delve-programs { padding: 8px; box-shadow: var(--8s-ring), 0 0 0 
       if (!nextShowings) return;
       const showing = (nextShowings.get(line.dataset.key) || []).find(({ end }) => end > Date.now());
       line.textContent = !showing ? 'Not on in the next 14 days' : showing.start <= Date.now() ? 'On now' : 'Next on: ' + showingTime(showing.start);
-    }
-    // "Tue 9:30 PM", with the date once the weekday alone could mean two days.
-    function showingTime(start) {
-      const isFar = start - Date.now() > 6 * DAY_MS;
-      const day = new Date(start).toLocaleDateString('en-US', { weekday: 'short', ...(isFar ? { month: 'short', day: 'numeric' } : {}) });
-      return day + ' ' + new Date(start).toLocaleTimeString('en-US', settings.clock24 ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { hour: 'numeric', minute: '2-digit' });
-    }
-    // A marathon's programs give only their start, so each one ends where the next begins.
-    function showingsByProgram(listings) {
-      const byProgram = new Map();
-      const add = (title, tape, start, end) => {
-        const key = cableProgramKey({ title, tape });
-        if (!byProgram.has(key)) byProgram.set(key, []);
-        byProgram.get(key).push({ start, end });
-      };
-      listings.forEach(({ title, tape, start, end, shows }) => {
-        if (!shows.length) add(title, tape, start, end);
-        shows.forEach((show, index) => add(show.title, show.tape, show.start, shows[index + 1] ? shows[index + 1].start : end));
-      });
-      return byProgram;
     }
 
     // Each program once, A to Z.
@@ -310,7 +318,7 @@ html.theme-8s .delve-programs { padding: 8px; box-shadow: var(--8s-ring), 0 0 0 
     async function showChannel(channelId) {
       shownChannel = channelId;
       const opening = ++openedFor, isCurrent = () => opening === openedFor;
-      programs = []; selected = null; newStatus = 'loading'; nextShowings = null; shownVersion = null; removedPrograms = null; removedStatus = 'unread';
+      programs = []; selected = null; newStatus = 'loading'; nextShowings = null; shownVersion = null; seriesByTitle = new Map(); removedPrograms = null; removedStatus = 'unread';
       markFilter();
       parts.info.replaceChildren();
       parts.channel.replaceChildren();
@@ -320,9 +328,10 @@ html.theme-8s .delve-programs { padding: 8px; box-shadow: var(--8s-ring), 0 0 0 
       parts.body.scrollTop = 0;
       try {
         const channel = (await getLineup()).channels.find(({ id }) => id === channelId);
-        const version = cableCurrentVersion(channel), found = listPrograms(await getVersion(version));
+        const version = cableCurrentVersion(channel), files = await getVersion(version), found = listPrograms(files);
         if (!isCurrent()) return;
         programs = found;
+        seriesByTitle = cableLineupSeries(channel, files.m.items, files.d.items || []);
         shownVersion = version;
         const icon = cableChannelIcon(channel, 'delve-programs-icon');
         parts.channel.replaceChildren(...(Number.isInteger(channel.dial) ? [cableChannelNumber(channel)] : []), ...(icon ? [icon] : []));

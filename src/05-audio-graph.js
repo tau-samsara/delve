@@ -29,9 +29,12 @@
     nightCompressor.attack.value = 0.01; nightCompressor.release.value = 0.25;
     const hiss = createHissStage(context);
     const equalizer = createEqualizer(context);
-    gain.connect(equalizer[0]); equalizer[equalizer.length - 1].connect(hiss.input);
+    const bassBoost = createBassBoost(context);
+    gain.connect(equalizer[0]); equalizer[equalizer.length - 1].connect(bassBoost.input); bassBoost.output.connect(hiss.input);
     const stereo = createStereoStage(context);
-    hiss.output.connect(stereo.input); stereo.output.connect(context.destination);
+    const digitalCompression = createDigitalCompression(context), soundEffects = createSoundEffects(context), reverb = createReverb(context);
+    hiss.output.connect(stereo.input); stereo.output.connect(digitalCompression.input);
+    digitalCompression.output.connect(soundEffects.input); soundEffects.output.connect(reverb.input); reverb.output.connect(context.destination);
     const humFilter = createHumFilter(context, equalizer[0]);   // switched in between the boost and the equalizer
     const humMeter = createHumMeter(context);
     gain.connect(humMeter);
@@ -46,7 +49,7 @@
     ['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, resume, true));
     video.addEventListener('play', resume);
     audioGraph = {
-      context, video, resume, gain, humFilter, humMeter, humOn: false, equalizer, hiss, stereo, monoBus, levelGain, fade, nightCompressor, weightHighpass, meterLeft, meterRight,
+      context, video, resume, gain, humFilter, humMeter, humOn: false, equalizer, bassBoost, hiss, stereo, digitalCompression, soundEffects, reverb, monoBus, levelGain, fade, nightCompressor, weightHighpass, meterLeft, meterRight,
       meterBufferLeft: new Float32Array(4096), meterBufferRight: new Float32Array(4096),
       source: context.createMediaElementSource(video), splitter: context.createChannelSplitter(2), route: '', leveling: false, night: false,
     };
@@ -73,21 +76,25 @@
     if (route === 'left' || route === 'right') graph.splitter.connect(graph.monoBus, route === 'left' ? 0 : 1);
   }
 
-  // Boost gain -> hum notches (if on) -> equalizer -> hiss reduction -> stereo width -> night compressor (if on) -> leveling (if on) -> output.
+  // Boost gain -> hum notches (if on) -> equalizer -> bass boost (if on) -> hiss reduction -> stereo width -> digital compression (if on) -> sound effect (if on) -> reverb (if on) -> night compressor (if on) -> leveling (if on) -> output.
   function routeOutput() {
     const graph = audioGraph;
     applyHiss();
     applyHumFilter();
     applyEqualizer();
+    applyBassBoost();
     applyStereo();
+    applyDigitalCompression();
+    applySoundEffect();
+    applyReverb();
     const leveling = settings.audioOn && settings.level, night = settings.audioOn && settings.night;
     if (leveling === graph.leveling && night === graph.night) return;
     const levelingChanged = leveling !== graph.leveling;
     graph.leveling = leveling; graph.night = night;
-    graph.stereo.output.disconnect(); graph.nightCompressor.disconnect();
+    graph.reverb.output.disconnect(); graph.nightCompressor.disconnect();
     const next = leveling ? graph.levelGain : graph.context.destination;
-    if (night) { graph.stereo.output.connect(graph.nightCompressor); graph.nightCompressor.connect(next); }
-    else graph.stereo.output.connect(next);
+    if (night) { graph.reverb.output.connect(graph.nightCompressor); graph.nightCompressor.connect(next); }
+    else graph.reverb.output.connect(next);
     if (levelingChanged) resetLeveler();
   }
 
@@ -110,6 +117,8 @@
   function applyAudio() {
     syncAudioPanel();
     resyncOnAudioSwitch();
+    applyMusicOverlay();
+    applyProjectorHum();
     if (!audioGraph) return;
     runAudioTimer();
     const factor = settings.audioOn ? settings.boost / 100 : 1;

@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------------------
   // Audio: Hold level. Freezes Leveling's gain for the show playing now, until the stream changes or Leveling goes off.
-  // Bumps keep leveling. Not saved: a reload releases it. Auto-hold, below, is a saved setting of its own.
+  // Bumps keep leveling. Not saved: a reload releases it. Auto, below, is saved (levelAutoHold).
   // ---------------------------------------------------------------------------
   let levelHold = null;   // { url } of the stream it was set on, otherwise null
 
@@ -20,31 +20,47 @@
     syncAudioPanel();
   }
 
-  // The popup's Hold level row, under Leveling. Its label shows the held gain.
+  // The popup's Hold level choices, under Leveling. On is the hold above, and when it ends the saved Auto or Off is back.
+  const HOLD_LEVEL_CHOICES = [
+    ['auto', 'Auto', 'Holds still while a scene is much quieter than the rest of the tape, so it is not turned up'],
+    ['on', 'On', 'Keeps the show at the level it has now, until the next show (bumps still level)'],
+    ['off', 'Off', 'Leveling follows the show all the time'],
+  ];
+  const chosenHoldLevel = () => (levelHold ? 'on' : settings.levelAutoHold ? 'auto' : 'off');
+  const canHoldLevel = () => !!(levelHold || (audioGraph && audioGraph.leveling && audioStreamUrl));
+  function chooseHoldLevel(choice) {
+    if (choice === chosenHoldLevel()) return;
+    if (choice === 'on') { toggleLevelHold(); return; }
+    releaseLevelHold();
+    setSettings({ levelAutoHold: choice === 'auto' });
+  }
+
   function buildLevelHoldControls() {
-    const head = document.createElement('div');
-    head.className = 'cc-panel-head';
-    const label = document.createElement('span');
+    const head = el('div', 'cc-panel-head'), label = el('span');
     label.dataset.levelHoldLabel = '';
-    const toggle = document.createElement('button');
-    toggle.type = 'button'; toggle.className = 'popup-toggle-btn'; toggle.dataset.levelHold = '';
-    toggle.addEventListener('click', toggleLevelHold);
-    head.append(label, toggle);
-    head.title = 'Keeps the show at the level it has now, until the next show (bumps still level)';
-    return [head];
+    head.append(label);
+    head.title = 'Keeps Leveling from changing the show\'s level';
+    const choices = el('div', 'delve-seg');
+    HOLD_LEVEL_CHOICES.forEach(([key, name, tip]) => {
+      const button = el('button', 'popup-toggle-btn', name);
+      button.type = 'button'; button.dataset.holdLevel = key; button.title = tip;
+      button.addEventListener('click', () => chooseHoldLevel(key));
+      choices.append(button);
+    });
+    return [head, choices];
   }
 
   function syncLevelHoldControls(panel) {
-    const held = !!levelHold;
-    panel.querySelector('[data-level-hold-label]').textContent = held ? 'Hold level · ' + formatGainDb(levelers.tape.gainDb) : 'Hold level';
-    const toggle = panel.querySelector('[data-level-hold]');
-    toggle.textContent = held ? 'On' : 'Off';
-    toggle.disabled = !held && !(audioGraph && audioGraph.leveling && audioStreamUrl);
-    toggle.setAttribute('aria-pressed', String(held));
-    toggle.classList.toggle('popup-toggle-btn--on', held);
+    panel.querySelector('[data-level-hold-label]').textContent = levelHold ? 'Hold level · ' + formatGainDb(levelers.tape.gainDb) : 'Hold level';
+    panel.querySelectorAll('[data-hold-level]').forEach(button => {
+      const isChosen = button.dataset.holdLevel === chosenHoldLevel();
+      button.setAttribute('aria-pressed', String(isChosen));
+      button.classList.toggle('popup-toggle-btn--on', isChosen);
+    });
+    panel.querySelector('[data-hold-level="on"]').disabled = !canHoldLevel();
   }
 
-  // Auto-hold: Leveling keeps the show's gain while the sound is well below the tape's usual loudness, so quiet scenes stay
+  // Auto: Leveling keeps the show's gain while the sound is well below the tape's usual loudness, so quiet scenes stay
   // quiet. Usual is an average over the last minutes, so a tape that turns quiet for good is leveled again.
   const AUTO_HOLD_BELOW_DB = 10, AUTO_HOLD_MEMORY_SEC = 300;
 
@@ -59,22 +75,4 @@
     }
     const powerNow = mean(leveler.powers.slice(-LEVEL_MOMENTARY_TICKS));
     return settings.levelAutoHold && powerNow < leveler.usualPower * Math.pow(10, -AUTO_HOLD_BELOW_DB / 10);
-  }
-
-  function buildAutoHoldControl() {
-    const head = document.createElement('div');
-    head.className = 'cc-panel-head';
-    const toggle = document.createElement('button');
-    toggle.type = 'button'; toggle.className = 'popup-toggle-btn'; toggle.dataset.levelAutoHold = '';
-    toggle.addEventListener('click', () => setSettings({ levelAutoHold: !settings.levelAutoHold }));
-    head.append('Auto-hold', toggle);
-    head.title = 'Leveling holds still while a scene is much quieter than the rest of the tape, so it is not turned up';
-    return head;
-  }
-
-  function syncAutoHoldControl(panel) {
-    const toggle = panel.querySelector('[data-level-auto-hold]');
-    toggle.textContent = settings.levelAutoHold ? 'On' : 'Off';
-    toggle.setAttribute('aria-pressed', String(settings.levelAutoHold));
-    toggle.classList.toggle('popup-toggle-btn--on', settings.levelAutoHold);
   }

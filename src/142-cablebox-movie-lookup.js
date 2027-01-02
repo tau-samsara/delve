@@ -30,7 +30,7 @@
     const year = item.year || detail.year;
     return !isRecording && year && typeof item.title === 'string' ? item.title + '\n' + year : '';
   }
-  function createCableMovieLookup({ getJSON, answered }) {
+  function createCableMovieLookup({ getJSON, answered, unavailable = 'Cable box movies' }) {
     const SAVED_AS = 'cableBoxMovies';   // { key: its Wikidata genres, or 0 for a program that is no film }
     const SERVICE = 'https://query.wikidata.org/sparql?format=json&query=';
     const IDS_AT_ONCE = 100, TITLES_AT_ONCE = 60;
@@ -93,7 +93,7 @@
         } catch (e) {
           failures++;
           gaveUp = failures === TRIES;
-          if (gaveUp) console.warn('[delve] query.wikidata.org not answering; Cable box movies unavailable for some programs');
+          if (gaveUp) console.warn('[delve] query.wikidata.org not answering; ' + unavailable + ' unavailable for some programs');
           else await pause(RETRY_MS);
         }
       }

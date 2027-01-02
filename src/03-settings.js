@@ -65,6 +65,8 @@
     showBreaks: false,    // the breaks between programs in the guide
     showAired: true,      // a program that already ended keeps its cell's text in the guide
     showPlayHead: false,  // a line at the current time in the guide
+    guideTitlesOnly: false,   // the guide's programs without tags, year and length
+    seriesTitles: false,  // programs shown by their series, with the episode before the description
     groupMarathons: 'on', // how the guide draws a marathon, a groupMarathonsChoices() key
     guideTimeWindow: '3:00',   // hours the guide shows at once, a guideTimeWindowChoices() key
     pictureOn: false,     // brightness and contrast sliders for the video
@@ -92,7 +94,15 @@
     bumpMatch: false,     // leveling brings bumps to the tape's loudness instead of the page's 10.5 dB gap
     stereoWidth: 100,     // percent, STEREO_WIDTH_RANGE: 0 mono, 100 as recorded
     pseudoStereo: false,  // a mono tape spread across both speakers
+    musicOverlay: true,   // the site's music over silent films; off plays the tape's own sound
+    projectorHum: true,   // the site's projector sound on silent film channels
+    preloadFavorites: false,   // the favorite channels' tape indexes are read ahead for the stream swap
     hum: 0,               // Hz of the mains hum cut (HUM_FREQUENCIES), 0 off, or 'auto'
+    bassBoost: 0,         // percent, BASS_BOOST_RANGE: 0 off
+    digitalCompression: 'off',   // DIGITAL_COMPRESSIONS
+    soundEffect: 'off',   // SOUND_EFFECTS
+    reverb: 'off',        // REVERB_CHOICES
+    reverbAmount: 50,     // percent, REVERB_AMOUNT_RANGE
     eqBass: 0,            // dB, EQ_BANDS and EQ_RANGE
     eqLow: 0,
     eqMid: 0,
@@ -188,6 +198,7 @@
     spelunkFavoritesOnly: false,   // in the AUTO popup: SPELUNK and the timer pick only starred channels
     playbackLocked: false,   // pause, rewind, fast forward and scrubbing do nothing, also in the Cable box
     stayInWatch: false,      // refreshing in Watch opens Watch again, not Chat
+    searchOn: false,         // the Search button on the bar over the guide
     programList: false,      // a list button on every channel in the guide
     maxReactions: 'normal',   // how many reactions float at once, a maxReactionsChoices() key, also in the Cable box
     tapesOn: false,       // tape stack: Check out tape on program cards, a TAPES tab, and a TAPES channel
@@ -198,16 +209,20 @@
     ['favoritesOn', 'Favorites', 'guide', 'Star channels, and show only the starred ones.'],
     ['hideChannelsOn', 'Hide channels', 'guide', 'Take channels out of the guide and skip them when flipping.'],
     ['sortOn', 'Sort', 'guide', 'Choose the order of the channels.'],
+    ['searchOn', 'Search', 'guide', 'Find channels, and series, people, programs and movies of the next 14 days.'],
     ['clock24', '24-hour clock', 'guide', 'Show 19:00 instead of 7:00 PM.'],
     ['watcherTotal', 'Watcher count', 'guide', 'Move the total to the top bar and show it in full.'],
     ['showBreaks', 'Show breaks', 'guide', 'Mark the breaks between programs.'],
     ['showAired', 'Show previously aired program', 'guide', 'Off leaves its cell empty.'],
     ['showPlayHead', 'Show play head', 'guide', 'Mark the current time with a red line.'],
+    ['guideTitlesOnly', 'Titles only', 'guide', 'Hide the tags, year and length of programs in the guide.'],
+    ['seriesTitles', 'Series titles', 'guide', 'Show a program by its series, with the episode before the description.'],
     ['tapesOn', 'Tape stack', 'guide', 'Check out programs and play them as your own channel.'],
     ['programList', 'Program list', 'guide', "See every program in a channel's line-up."],
     ['theater', 'Theater mode', 'player', 'Fill the window with the video, on black.'],
     ['pictureOn', 'Picture tweaks', 'player', 'Adjust brightness, color, zoom and crop.'],
     ['audioOn', 'Audio tweaks', 'player', 'Boost and level the volume, and clean up the sound.'],
+    ['preloadFavorites', 'Preload favorites', 'player', 'Favorite channels start faster. Needs Audio tweaks on.'],
     ['watermarkOn', 'Watermark', 'player', "Put the channel's logo in a corner of the picture."],
     ['crtOn', 'Tube', 'player', 'Make the video look like an old CRT TV.'],
     ['volumePopup', 'Volume slider', 'player', 'Hover the mute button in the guide for a slider.'],
@@ -228,6 +243,11 @@
   const MONO_SOURCES = [['auto', 'Auto'], ['left', 'Left'], ['mix', 'Mix'], ['right', 'Right']];
   const HISS_CHOICES = [['off', 'Off'], ['light', 'Light'], ['strong', 'Strong'], ['removed', 'Removed']];
   const HUM_FREQUENCIES = [50, 60];
+  const DIGITAL_COMPRESSIONS = [['off', 'Off'], ['mp3', 'MP3'], ['web', 'Web video'], ['dialup', 'Dial-up']];
+  const SOUND_EFFECTS = [['off', 'Off'], ['fm', 'FM'], ['am', 'AM'], ['small', 'Small speaker']];
+  const REVERB_CHOICES = [['off', 'Off'], ['room', 'Room'], ['theater', 'Theater'], ['hall', 'Hall']];
+  const REVERB_AMOUNT_RANGE = { min: 0, max: 100, step: 5 };
+  const BASS_BOOST_RANGE = { min: 0, max: 100, step: 5 };
   const STEREO_WIDTH_RANGE = { min: 0, max: 200, step: 10 };
   const EQ_BANDS = [   // key, label, Hz, filter type
     ['eqBass', 'Bass', 80, 'lowshelf'],
@@ -383,8 +403,16 @@
         if (typeof parsed.levelAutoHold === 'boolean') out.levelAutoHold = parsed.levelAutoHold;
         if (typeof parsed.bumpMatch === 'boolean') out.bumpMatch = parsed.bumpMatch;
         if (parsed.hum === 'auto' || HUM_FREQUENCIES.includes(parsed.hum)) out.hum = parsed.hum;
+        if (DIGITAL_COMPRESSIONS.some(([key]) => key === parsed.digitalCompression)) out.digitalCompression = parsed.digitalCompression;
+        if (SOUND_EFFECTS.some(([key]) => key === parsed.soundEffect)) out.soundEffect = parsed.soundEffect;
+        if (REVERB_CHOICES.some(([key]) => key === parsed.reverb)) out.reverb = parsed.reverb;
+        if (Number.isInteger(parsed.reverbAmount) && parsed.reverbAmount >= REVERB_AMOUNT_RANGE.min && parsed.reverbAmount <= REVERB_AMOUNT_RANGE.max) out.reverbAmount = parsed.reverbAmount;
+        if (Number.isInteger(parsed.bassBoost) && parsed.bassBoost >= BASS_BOOST_RANGE.min && parsed.bassBoost <= BASS_BOOST_RANGE.max) out.bassBoost = parsed.bassBoost;
         if (Number.isInteger(parsed.stereoWidth) && parsed.stereoWidth >= STEREO_WIDTH_RANGE.min && parsed.stereoWidth <= STEREO_WIDTH_RANGE.max) out.stereoWidth = parsed.stereoWidth;
         if (typeof parsed.pseudoStereo === 'boolean') out.pseudoStereo = parsed.pseudoStereo;
+        if (typeof parsed.musicOverlay === 'boolean') out.musicOverlay = parsed.musicOverlay;
+        if (typeof parsed.projectorHum === 'boolean') out.projectorHum = parsed.projectorHum;
+        if (typeof parsed.preloadFavorites === 'boolean') out.preloadFavorites = parsed.preloadFavorites;
         EQ_BANDS.forEach(([key]) => {
           const v = parsed[key];
           if (Number.isInteger(v) && v >= EQ_RANGE.min && v <= EQ_RANGE.max) out[key] = v;
@@ -488,7 +516,7 @@
   window.addEventListener('pagehide', () => { if (saveTimer) saveNow(); });
 
   const PICTURE_KEYS = ['pictureOn', 'pictureCrop', 'pictureCropFit', ...PICTURE_SLIDERS.map(([key]) => key)];
-  const AUDIO_KEYS = ['audioOn', 'boost', 'syncMs', 'night', 'hiss', 'level', 'levelTarget', 'levelAutoHold', 'bumpMatch', 'hum', 'stereoWidth', 'pseudoStereo', 'mono', 'monoSource', ...EQ_BANDS.map(([key]) => key)];
+  const AUDIO_KEYS = ['audioOn', 'boost', 'syncMs', 'night', 'hiss', 'level', 'levelTarget', 'levelAutoHold', 'bumpMatch', 'hum', 'bassBoost', 'digitalCompression', 'soundEffect', 'reverb', 'reverbAmount', 'stereoWidth', 'pseudoStereo', 'mono', 'monoSource', 'musicOverlay', 'projectorHum', 'preloadFavorites', ...EQ_BANDS.map(([key]) => key)];
   const WATERMARK_KEYS = ['watermarkOn', 'watermarkShow', 'watermarkCorner', 'watermarkLogo', ...WATERMARK_SLIDERS.map(([key]) => key)];
   // What is drawn anew when one of these settings changes, in this order. The watermark also follows the picture's place.
   const APPLIED_SETTINGS = [

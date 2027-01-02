@@ -1,5 +1,5 @@
   let audioPanel = null;
-  const AUDIO_TABS = [['volume', 'Volume'], ['sound', 'Sound']];
+  const AUDIO_TABS = [['volume', 'Volume'], ['sound', 'Sound'], ['effects', 'Effects']];
   const MONO_CHOICE_TIPS = {
     off: 'Plays both sides as recorded',
     auto: 'Listens to each new tape for a silent or weak side, then plays Left, Right, Mix or stereo; plays Mix until it knows',
@@ -13,7 +13,7 @@
     strong: 'Cuts everything above 4.8 kHz, for loud hiss or buzz',
     removed: 'Learns the steady noise under the show and takes it out',
   };
-  const AUDIO_TAB_TIPS = { volume: 'Boost, leveling and night mode', sound: 'Tape fixes, equalizer, mono, stereo and sync' };
+  const AUDIO_TAB_TIPS = { volume: 'Boost, leveling and night mode', sound: 'Tape fixes, equalizer, mono and sync', effects: 'Radio, speaker and low-quality sounds, reverb, bass, stereo and silent film sound' };
   let audioTab = 'volume';   // not saved: each page load opens on Volume
   function setAudioTab(tab) {
     audioTab = tab;
@@ -65,10 +65,19 @@
       button.classList.toggle('popup-toggle-btn--on', on);
     });
     syncLevelHoldControls(audioPanel);
-    syncAutoHoldControl(audioPanel);
     syncHumControls(audioPanel);
+    syncBassBoostControls(audioPanel);
     syncEqualizerControls(audioPanel);
     syncStereoControls(audioPanel);
+    syncSoundEffectControls(audioPanel);
+    syncDigitalCompressionControls(audioPanel);
+    syncReverbControls(audioPanel);
+    syncMusicOverlayControl(audioPanel);
+    syncProjectorHumControl(audioPanel);
+  }
+  function chooseMono(key) {
+    if (key === 'auto') startMonoDetection();
+    setSettings(key === 'off' ? { mono: false } : { mono: true, monoSource: key });
   }
   function buildAudioPanel() {
     audioPanel = document.createElement('div');
@@ -92,10 +101,7 @@
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'popup-toggle-btn'; button.dataset.monoChoice = key; button.textContent = name;
       button.title = MONO_CHOICE_TIPS[key];
-      button.addEventListener('click', () => {
-        if (key === 'auto') startMonoDetection();
-        setSettings(key === 'off' ? { mono: false } : { mono: true, monoSource: key });
-      });
+      button.addEventListener('click', () => chooseMono(key));
       monoChoices.append(button);
     });
     const levelHead = document.createElement('div');
@@ -167,11 +173,14 @@
     });
     const volumeSection = document.createElement('div');
     volumeSection.dataset.audioSection = 'volume';
-    volumeSection.append(label, slider, levelHead, ...buildLevelHoldControls(), buildAutoHoldControl(), targetLabel, targetSlider, bumpHead, nightHead);
+    volumeSection.append(label, slider, levelHead, ...buildLevelHoldControls(), targetLabel, targetSlider, bumpHead, nightHead);
     const soundSection = document.createElement('div');
     soundSection.dataset.audioSection = 'sound';
-    soundSection.append(hissHead, hissChoices, ...buildHumControls(), ...buildEqualizerControls(), monoHead, monoChoices, ...buildStereoControls(), syncLabel, syncSlider);
-    audioPanel.append(tabs, volumeSection, soundSection);
+    soundSection.append(hissHead, hissChoices, ...buildHumControls(), ...buildEqualizerControls(), monoHead, monoChoices, syncLabel, syncSlider);
+    const effectsSection = document.createElement('div');
+    effectsSection.dataset.audioSection = 'effects';
+    effectsSection.append(...buildSoundEffectControls(), ...buildDigitalCompressionControls(), ...buildReverbControls(), ...buildBassBoostControls(), ...buildStereoControls(), buildMusicOverlayControl(), buildProjectorHumControl());
+    audioPanel.append(tabs, volumeSection, soundSection, effectsSection);
     syncAudioPanel();
   }
   function setAudioPanelOpen(open) {
@@ -217,6 +226,8 @@
     const video = document.querySelector('video');
     if (!video) return;
     if (!settings.audioOn) { restoreSiteStream(video); return; }
+    applyMusicOverlay();
+    applyProjectorHum();
     if (typeof MP4Box === 'undefined') { warnMissing('MP4Box', 'Audio tweaks'); return; }
     if (!audioWatchedVideos.has(video)) {
       audioWatchedVideos.add(video);

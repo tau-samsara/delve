@@ -39,18 +39,18 @@ The script only runs on `spelunkr.tv`. Outside requests:
 
 | Host | Why | When |
 |---|---|---|
-| `data.spelunkr.tv` | Program descriptions, the channel list, line-ups, the list of subtitled programs, the list of tapes whose archive server is offline and viewers' reactions (the site's own data host) | When you look up a program, open a program list or the Cable box, or watch with Audio tweaks on or Max reactions above Normal |
+| `data.spelunkr.tv` | Program descriptions, the channel list, line-ups, the list of subtitled programs, the list of tapes whose archive server is offline and viewers' reactions (the site's own data host) | When you look up a program, open a program list, Search or the Cable box, with Series titles on, or watch with Audio tweaks on or Max reactions above Normal |
 | `raw.githubusercontent.com` | The published version number, and the changelog | About once an hour; the changelog when you open **What's new**, or Messages in the Cable box |
-| `archive.org` | The video streams, the start of nearby and favorite channels' videos (see [Audio tweaks](#audio-tweaks)), and music the site plays from archive.org | Only with Audio tweaks on |
+| `archive.org` | The video streams, the start of nearby channels' videos and, with [Preload favorites](#preload-favorites) on, favorite channels' (see [Audio tweaks](#audio-tweaks)), and music the site plays from archive.org | Only with Audio tweaks on |
 | `archive.org` | A video file's height, for the picture size icon (LD to 8K) | In the Cable box, once for each tape whose details you look at; the answer is saved |
-| `query.wikidata.org` | Which programs are movies, and their genres. It is sent the IMDb IDs of long programs, or their titles | In the Cable box, once for each program of the channels you look at in the guides (all channels when you open Movies); the answers are saved |
+| `query.wikidata.org` | Which programs are movies, and their genres. It is sent the IMDb IDs of long programs, or their titles | In the Cable box, once for each program of the channels you look at in the guides (all channels when you open Movies), and in [Search](#search) once you choose a movie genre; the answers are saved |
 | `cdn.jsdelivr.net` | The MP4Box library (pinned to one version and checked against a hash by Tampermonkey). Only Audio tweaks uses it | Your userscript extension downloads it when it installs or updates Delve |
 
 ## The DELVE menu
 
 Click **DELVE** in the top bar (at the far right, after the clock). It's on every page of the site; on the landing page it sits with the Directory, About and Updates links. On a phone, DELVE is the last item in the site's ☰ menu. A window opens over the page, which stays visible behind it so you can see a theme or layout change as you make it (on a phone the menu fills the screen). Click anywhere outside it, or the **✕**, to close it. It also closes when you go to another page.
 
-The menu has five pages: **Layout**, **Theme**, **Guide**, **Player** and **About**. It always opens on About. Every feature on the Guide and Player pages has a line saying what it does and a switch, and is **off by default**, except [Show previously aired program](#show-previously-aired-program); the numbers beside those two pages show how many of their features are on. **Cable box** opens the [Cable box](#cable-box) in the same tab.
+The menu has five pages: **Layout**, **Theme**, **Guide**, **Player** and **About**. It always opens on About. Every feature on the Guide and Player pages has a line saying what it does, a **?** and a switch, and is **off by default**, except [Show previously aired program](#show-previously-aired-program); the numbers beside those two pages show how many of their features are on. The **?** opens more about the feature inside its card: what it does, where to find it and what is good to know. **Cable box** opens the [Cable box](#cable-box) in the same tab.
 
 **About** has the installed version, **Check for Updates**, **What's new**, a link to this repository and the disclaimer. **Reset all settings** there puts every setting back to its default, including your remembered volume; click it twice to confirm. Your favorites (the site keeps them) and your tapes are left alone, but everything you set in the Cable box goes too: its settings and keys, its other favorite lists, reminders and saved searches.
 
@@ -62,8 +62,8 @@ The menu has five pages: **Layout**, **Theme**, **Guide**, **Player** and **Abou
 |---|---|
 | Layout | [View type](#view-type) |
 | Theme | [Skin](#skin) · [Palette](#palette) · [Mode](#mode) |
-| Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [24-hour clock](#24-hour-clock) · [Watcher count](#watcher-count) · [Show breaks](#show-breaks) · [Show previously aired program](#show-previously-aired-program) · [Show play head](#show-play-head) · [Tape stack](#tape-stack) · [Program list](#program-list) · [Group marathons](#group-marathons) · [Time window](#time-window) · [Short programs](#short-programs) |
-| Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Watermark](#watermark) · [Tube](#tube) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) · [Lock playback controls](#lock-playback-controls) · [Stay in Watch on refresh](#stay-in-watch-on-refresh) · [Max reactions](#max-reactions) |
+| Guide | [Program information](#program-information) · [Favorites](#favorites) · [Hide channels](#hide-channels) · [Sort](#sort) · [Search](#search) · [24-hour clock](#24-hour-clock) · [Watcher count](#watcher-count) · [Show breaks](#show-breaks) · [Show previously aired program](#show-previously-aired-program) · [Show play head](#show-play-head) · [Titles only](#titles-only) · [Series titles](#series-titles) · [Tape stack](#tape-stack) · [Program list](#program-list) · [Group marathons](#group-marathons) · [Time window](#time-window) · [Short programs](#short-programs) |
+| Player | [Theater mode](#theater-mode) · [Picture tweaks](#picture-tweaks) · [Audio tweaks](#audio-tweaks) · [Preload favorites](#preload-favorites) · [Watermark](#watermark) · [Tube](#tube) · [Volume slider](#volume-slider) · [Auto spelunk](#auto-spelunk) · [Lock playback controls](#lock-playback-controls) · [Stay in Watch on refresh](#stay-in-watch-on-refresh) · [Max reactions](#max-reactions) |
 
 Two things work without a switch: [volume and mute](#volume-and-mute) and [updates](#updates). The [Cable box](#cable-box) has its own address instead of a switch.
 
@@ -133,6 +133,7 @@ Hidden channels are skipped:
 - Flipping with Channel Up / Down (the buttons or W and S) passes over them.
 - SPELUNK (the button or R) and the Auto spelunk timer never stay on one.
 - While shown dimmed, a click on them does nothing except ↺.
+- [Search](#search) leaves them and their programs out.
 
 If you reach a hidden channel some other way (typing its address, for example), the video's stream is removed, so nothing plays. On a channel's own page a **HIDE CHANNEL** button above WATCH and GUIDE hides it (the stream is removed at once); the same button, now **UNHIDE CHANNEL**, brings it back.
 
@@ -150,6 +151,22 @@ When the order changes while you watch (for example a channel's viewer count ris
 ![Sorted by Most watched](images/guide-sort-most-watched.png)
 
 ![Sorted with favorites first](images/guide-sort-favorites.png)
+
+### Search
+
+A **Search** button in the guide toolbar (a magnifying glass on phones) opens a popup that searches the channels and the programs of the next 14 days. Results appear as you type, in this order:
+
+- **Channels**, by name or number.
+- **Series**, by name. Click one for its episodes, by number, each with its next time. With more than one season, each season has an expander; the one with the next episode starts open.
+- **People** (actors and directors), by any of their names. Click one for their programs.
+- **Programs**, by title, soonest first. Each is listed once per channel.
+- **Programs with the words in their description**, marked "in the description".
+
+Click a result to see it on the right: the channel with a **Tune to channel** button, and for a program its year, length, description, next time, a few later ones, and its IMDb and Internet Archive links. With [Tape stack](#tape-stack) on, a program also has a **Check out tape** button. An episode or a person's program opens the same way, with a button above it that goes back to the list. On phones the details open under the result.
+
+The drop-down to the left of the search box lists only series, or movies: all of them, or one genre. Leave the box empty to see every one, or type to search within them. Movies are found with Wikidata, as in the Cable box, and only once you choose a genre.
+
+Series, people and descriptions take a little longer to load than titles. Hidden channels and the TAPES channel are left out; channels the ★ Favorites button leaves out of the guide are included. At most 200 results are shown. The site's own search, the magnifying glass in the top bar, covers the next 24 hours and stays as it is.
 
 ### 24-hour clock
 
@@ -171,13 +188,23 @@ On by default, as on the site: a program that already ended stays in the guide, 
 
 Marks the current time with a thin red line down the whole guide, behind the programs' titles. It moves as time passes, and is out of view when the guide is moved to later times.
 
+### Titles only
+
+Shows only the title of each program in the guide. The line under it goes away: the tags (**REWIND**, **[TV-MA]** and **ARCHIVE DIFFICULTIES**), the year and the length, and a marathon's number of shows. The block above the guide still shows them for the program that is playing. This works in the site's TV mode too. The Cable box is not affected.
+
+### Series titles
+
+Shows a program by its series: "Double Dare" instead of "Double Dare: Mad Dogs". The episode's name, season and number go before the description: "Mad Dogs," S2/Ep1, ... This applies in the guide, Now playing, Up next, the program card, the site's schedule pages, [Search](#search) and [Program list](#program-list). The lists of episodes in Search and Program list keep each episode's name, and so does the guide's tooltip. Where the site has no description to put the episode in, the title stays whole.
+
+A channel's titles change once its line-up has loaded, a moment after its row comes into view. Marathons, the TAPES channel and the results of the site's own search keep their titles. This works in the site's TV mode too. The Cable box has its own setting, Series Titles in Guide Setup.
+
 ### Tape stack
 
-A personal playlist of programs. With this on, a **Check out tape** button checks out the program shown: in the guide it sits at the right end of the WATCH / VIEW CHANNEL row, for the program the site's Now playing block shows. In watch mode it sits under the description in the player info. It is also on the site's program card, among its buttons, while that card's program is playing. Checked-out programs show **Checked out**; pressing it again returns the tape. At most 5 tapes can be checked out at once (with 5 out, the button is disabled and its tooltip says why), and each is returned automatically 48 hours after checkout, which also takes it out of the stack. Tapes checked out before 0.42.12 start their 48 hours the first time that version loads. A marathon block can't be saved as one tape, but each show in its card's list has its own Check out tape button (needs Program information on). The guide's own button needs no other feature; opening a program's card needs Program information.
+A personal playlist of programs. With this on, a **Check out tape** button checks out the program shown: in the guide it sits at the right end of the WATCH / VIEW CHANNEL row, for the program the site's Now playing block shows. In watch mode it sits under the description in the player info. It is also on the site's program card, among its buttons, and in the details of any program in [Search](#search). On both, the program doesn't have to be playing. Checked-out programs show **Checked out**; pressing it again returns the tape. At most 5 tapes can be checked out at once (with 5 out, the button is disabled and its tooltip says why), and each is returned automatically 48 hours after checkout, which also takes it out of the stack. Tapes checked out before 0.42.12 start their 48 hours the first time that version loads. A marathon block can't be saved as one tape, but each show in its card's list has its own Check out tape button (needs Program information on). The guide's own button needs no other feature; opening a program's card needs Program information.
 
 A checked-out tape keeps the program's details (description, director, stars, season and episode, IMDb link), so the TAPES channel shows them under the player. Tapes checked out before 0.42.7 get theirs after one page load.
 
-The guide panel gets two tabs, **GUIDE** and **TAPES (n/5)**. TAPES hides the guide and shows every tape you have checked out, one row each, in play order (the order of the TAPES channel):
+Two tabs, **GUIDE** and **TAPES (n/5)**, sit at the right end of the bar above the guide, in line with Favorites, Hidden and Sort when those are on. TAPES hides the guide and those buttons and shows every tape you have checked out, one row each, in play order (the order of the TAPES channel):
 
 - **☰**: drag a row to reorder
 - **Play**: reloads the guide with the TAPES channel tuned in the preview, starting at that tape; you stay in the view you were in (guide or watch) and on the TAPES tab
@@ -256,18 +283,24 @@ An **AUDIO** button appears just left of the mute button in watch and channel mo
 | *Volume tab* | |
 | **Volume boost** | A slider from 50% to 400%: above 100% for channels that play too quietly, below it for ones that play too loud. |
 | **Leveling** and **Target loudness** | Evens out the volume: quiet channels are lifted and loud ones trimmed toward the target (-30 to -10 LUFS, -23 by default), with a limiter to prevent clipping. The sound fades in when you change channel. |
-| **Hold level** | Only works with Leveling on and running. Freezes the show's leveling at its current gain (shown next to the label) until the next show, or until you turn it or Leveling off. Bumps keep leveling. It is not saved; a reload releases it. |
-| **Auto-hold** | Only matters with Leveling on. Off by default. Leveling keeps the show's gain while the sound is 10 dB or more below that tape's usual loudness, so quiet scenes stay quiet instead of being turned up. Usual loudness is an average over about the last five minutes, so a tape that turns quiet for good is leveled again. Bumps are not affected. |
-| **Bumps match tape** | Only matters with Leveling on. Audio tweaks also apply to the bumps and up-next cards between shows (boost, Night mode, Hiss reduction, Hum filter, Equalizer, Mono, Stereo width, Pseudo-stereo and Leveling). The site plays them 10.5 dB quieter than the show; with this Off that gap stays, with it On Leveling brings them to the show's loudness. |
+| **Hold level** | Auto, On or Off; Off by default. Only matters with Leveling on. **Auto** keeps the show's gain while the sound is 10 dB or more below that tape's usual loudness, so quiet scenes stay quiet instead of being turned up. Usual loudness is an average over about the last five minutes, so a tape that turns quiet for good is leveled again. **On** freezes the show's leveling at its current gain (shown next to the label) until the next show, or until you turn Leveling off or reload; then your last choice of Auto or Off is back. It can be picked once Leveling is running. Bumps keep leveling. |
+| **Bumps match tape** | Only matters with Leveling on. Audio tweaks also apply to the bumps and up-next cards between shows (boost, Night mode, Hiss reduction, Hum filter, Bass boost, Equalizer, Mono, Stereo width, Pseudo-stereo, Sound effect, Digital compression, Reverb and Leveling). The site plays them 10.5 dB quieter than the show; with this Off that gap stays, with it On Leveling brings them to the show's loudness. |
 | **Night mode** | Compresses the sound: loud moments are pulled down toward the quiet ones, so you can keep the volume low without losing the dialogue. |
 | *Sound tab* | |
 | **Hiss reduction** | Off, Light, Strong or Removed. **Light** turns the highs above 6 kHz down by 6 dB, which softens tape and stream hiss and makes everything sound a little duller. **Strong** cuts everything above 4.8 kHz, for tapes with loud hiss or buzz; tapes with real highs sound clearly duller. **Removed** learns the steady noise under the show, taking about 1.5 seconds on each new show, and subtracts it across the whole range. It plays the sound about 0.04 seconds late, and long held notes can be softened along with the noise. |
 | **Hum filter** | Off, Auto, 50 Hz or 60 Hz. Cuts mains hum and its overtones with narrow notches, leaving the rest of the sound alone. Auto tests each tape when it starts: it listens for about 6 seconds, skipping near silence, with the filter off, then cuts 50 or 60 Hz, or nothing if it hears no hum. It stays selected, also after a reload, until you pick another choice; select it again to repeat the test on the same tape. |
 | **Equalizer** | Five vertical sliders, one per band, each from -12 to +12 dB: Bass (80 Hz), Low mids (250 Hz), Mids (1 kHz), Voice (3 kHz) and Treble (8 kHz). The presets Flat, Voice, Warm, Bright and Bass set all five at once; the matching preset stays lit. The section is folded shut each time the page loads; its heading shows the preset in use, or Custom. |
 | **Mono** | A row of five choices: **Off**, **Auto**, **Left**, **Mix**, **Right**. Left or Right plays that channel in both ears and Mix plays both mixed (at half level), for files with sound in one ear only. |
+| **Audio sync** | -500 to +500 ms. Minus plays the sound earlier, plus later, for sources whose sound is out of step with the picture. The buffer reloads once you let go of the slider (or pause for a moment), so the video stalls for a second per adjustment, not per step. With Audio tweaks off, no offset is applied. |
+| *Effects tab* | |
+| **Sound effect** | Off, FM, AM or Small speaker, one at a time; Off by default. **FM** keeps stereo and cuts the highs above about 12 kHz, which many old tapes don't have, so it can be hard to hear. **AM** is mono and muffled, with little deep bass and almost nothing above 5 kHz. **Small speaker** is mono, thin and boxy, with a slight distortion that grows with the volume. |
+| **Digital compression** | Off, MP3, Web video or Dial-up; Off by default. Drops detail from the sound the way low-quality downloads do. **MP3** is slightly watery, with nothing above 11 kHz. **Web video** is mono, swirly and dull, with nothing above 5.5 kHz. **Dial-up** is mono and garbled, with nothing above 3.4 kHz. Each plays the sound about 0.04 seconds late, which Audio sync can make up for. It works together with Sound effect and Reverb. |
+| **Reverb** and **Reverb amount** | Off, Room, Theater or Hall; Off by default. Adds the echo of a room (about 0.4 seconds), a theater (about 1 second) or a hall (about 2 seconds). The echo differs in each ear, so mono tapes sound wider. Reverb amount, 50% by default, sets how loud the echo is; near 100% it is louder than the tape, so speech gets hard to follow. It works together with Sound effect. |
+| **Bass boost** | A slider from Off to 100%, Off by default. Lifts quiet bass most (by up to about 10 dB) and loud bass much less, so weak lows get fuller without booming. Needs speakers or headphones that can play low notes. |
 | **Stereo width** | 0% to 200%, 100% by default. Lower narrows the sound toward the middle (0% is mono); higher spreads it wider than recorded. |
 | **Pseudo-stereo** | Spreads a mono tape across both speakers by adding a slightly delayed copy of the middle frequencies to one side and taking it from the other. Played in mono, it still sounds the same as the original. |
-| **Audio sync** | -500 to +500 ms. Minus plays the sound earlier, plus later, for sources whose sound is out of step with the picture. The buffer reloads once you let go of the slider (or pause for a moment), so the video stalls for a second per adjustment, not per step. With Audio tweaks off, no offset is applied. |
+| **Music overlay** | On by default, as on the site. On its silent film channels the site plays music over the tapes and mutes the tape's own sound, or plays it faintly. Off silences that music and plays the tape's own sound at your volume, in Watch and Chat; a tape without sound is then silent. Bumps, ads and the projector hum (below) don't change. |
+| **Projector hum** | On by default, as on the site. On its silent film channels the site adds a faint projector sound in Watch and Chat. Off silences it. |
 
 **Auto** (in the Mono row) tests each tape when it starts. It plays Mix until it has heard about ten seconds of sound louder than -45 LUFS in either channel, then picks for you:
 
@@ -281,13 +314,17 @@ All of these are remembered, and they apply to every channel: Delve does not res
 
 **How it works.** The site's video comes straight from archive.org, and a browser won't let a script process the sound of a video from another website. So, while Audio tweaks is on, Delve plays the stream itself: it fetches the video from archive.org in pieces, with audio and video fetched separately, and feeds it to the player. Seeking works as usual. Music the site plays from archive.org (channel music and some bump tracks) is downloaded whole the same way and played from that copy, so the audio settings reach it too; until the copy is in, it plays as the site made it. Tampermonkey may ask you once to allow connections to `archive.org`; allow it.
 
-- **Faster channel changes.** Once a minute of the current video is loaded, Delve also loads the index (the part a video needs before it can start) of what is on now on the next channel, the previous channel and your favorite channels. This is usually 1 to 6 MB per channel, and can be over 30 MB for a very long tape. It loads one at a time, skips hidden channels, and checks for new programs every minute.
+- **Faster channel changes.** Once a minute of the current video is loaded, Delve also loads the index (the part a video needs before it can start) of what is on now on the next channel and the previous channel, and on your favorite channels when [Preload favorites](#preload-favorites) is on. This is usually 1 to 6 MB per channel, and can be over 30 MB for a very long tape. It loads one at a time, skips hidden channels, and checks for new programs every minute.
 - Other channels whose files store the index at the end (very large files) can take a little longer to start.
 - When requests to archive.org fail, the part already loaded (up to about a minute, sometimes more) plays on while Delve keeps trying, every three seconds after the first two tries. If it runs out, the site is told that the stream failed, as if its own had: it shows its tuning screen, tries again, and after about half a minute shows PROGRAM UNAVAILABLE with a RETUNE button. The Cable box hides those screens, so there Delve keeps trying by itself, with a frozen or black picture and a ONE MOMENT PLEASE box until the stream is back.
 - If the first stream after a page load can't be played this way, the site plays it as before, and the audio tweaks do nothing for that stream.
 - Once a stream has been swapped, switching Audio tweaks off keeps the swap until you reload the page, with the boost back at 100%.
 - Bumps and up-next cards join Delve's audio once the first stream has played, and stay in it until you reload (they pass unchanged with Audio tweaks off). Channels that play sound apart from the video (such as the music and projector hum on Vacation Slides) are handled the same way, and Leveling measures only the video and bumps. If one of these can't be loaded this way it plays as the site made it, without Audio tweaks. On iPhone and iPad the site already routes them itself, so Audio tweaks don't reach them there.
 - If a stream can't be swapped *after* another channel has already been, Delve has the site rebuild its video player, because the old one would play that stream silent. This adds a moment to the start and leaves the site's fullscreen. The stream then plays with the site's own sound, without the audio tweaks, and the next channel is swapped again.
+
+### Preload favorites
+
+Loads the start of what is on now on your favorite channels, so they start faster when you change to one. It needs [Audio tweaks](#audio-tweaks): while that is off, the switch is grayed out and shows as off, and your choice is kept. It uses more data; see **Faster channel changes** there.
 
 ### Watermark
 
@@ -410,11 +447,15 @@ The same setting is in the Cable box, under Comments and Reactions.
 
 ### TV link
 
-The site's Pages menu (☰) has a **TV** link that opens the site's TV mode. Most features you turned on work there too (Troubleshooting lists [those that are off](#troubleshooting)), and it has its own setting, [Show Mouse](#show-mouse-in-tv-mode).
+The site's Pages menu (☰) has a **TV** link that opens the site's TV mode. Most features you turned on work there too (Troubleshooting lists [those that are off](#troubleshooting)), and its MENU has a [DELVE row](#the-delve-row-in-tv-mode).
 
-### Show Mouse in TV mode
+### The DELVE row in TV mode
 
-The site's TV mode always hides the mouse pointer. Delve adds a **SHOW MOUSE** row at the bottom of its MENU, off by default. When on, the pointer shows while you move the mouse and hides after 3 seconds without movement.
+The MENU of the site's TV mode, on the bar over the video, has a **DELVE** row at the bottom. It opens a page made for a remote or the arrow keys: up and down pick a row, left and right change it, and Back goes up one page. With a mouse, click **‹** or **›**.
+
+- **PICTURE**, **AUDIO** and **WATERMARK** open the settings of [Picture tweaks](#picture-tweaks), [Audio tweaks](#audio-tweaks) and [Watermark](#watermark). Each row is there only while its feature is on in the Delve menu. Audio has a page each for Volume, Sound and Effects.
+- **PLAYBACK CONTROLS** set to OFF is [Lock playback controls](#lock-playback-controls).
+- **SHOW MOUSE**, off by default: TV mode always hides the mouse pointer. When on, the pointer shows while you move the mouse and hides after 3 seconds without movement.
 
 ### Updates
 
@@ -430,12 +471,12 @@ About once an hour Delve reads the version number of the published script on Git
 
 ## Your settings
 
-Everything is saved by your userscript extension, in your browser, and kept between visits: view type, video side, scroll-down video size, skin, palette, mode, the menu page you used last, the favorites-only toggle, hidden channels, sort, volume, mute, the audio settings (boost, leveling, its target and Auto-hold, Bumps match tape, night mode, hiss reduction, hum filter, equalizer, Mono and its choice, stereo width, pseudo-stereo, sync), the picture settings, the watermark settings, the Tube settings, the auto spelunk interval and its All channels / Favorites choice, the Cable box's settings and keys, Show Mouse in TV mode, the guide's Group marathons and Time window choices, and the feature switches. Your saved tapes, the stack and the Cable box's list of video heights are stored separately. None of it is sent anywhere. Favorites are the site's own list (see [Favorites](#favorites)), so the site keeps them, and **Reset all settings** leaves them alone. The Cable box's settings and keys, its other favorite lists, reminders and saved searches are saved with Delve's settings, so the reset deletes them.
+Everything is saved by your userscript extension, in your browser, and kept between visits: view type, video side, scroll-down video size, skin, palette, mode, the menu page you used last, the favorites-only toggle, hidden channels, sort, volume, mute, the audio settings (boost, leveling, its target and Hold level's Auto, Bumps match tape, night mode, hiss reduction, hum filter, Bass boost, equalizer, Mono and its choice, stereo width, pseudo-stereo, sync, Sound effect, Digital compression, Reverb and its amount, Music overlay, Projector hum), the picture settings, the watermark settings, the Tube settings, the auto spelunk interval and its All channels / Favorites choice, the Cable box's settings and keys, Show Mouse in TV mode, the guide's Group marathons and Time window choices, and the feature switches. Your saved tapes, the stack and the Cable box's list of video heights are stored separately. None of it is sent anywhere. Favorites are the site's own list (see [Favorites](#favorites)), so the site keeps them, and **Reset all settings** leaves them alone. The Cable box's settings and keys, its other favorite lists, reminders and saved searches are saved with Delve's settings, so the reset deletes them.
 
 ## Troubleshooting
 
 - **The DELVE button isn't there:** check that Tampermonkey or Violentmonkey is enabled for `spelunkr.tv` and that only one Delve script is installed.
-- **Some features are off in the site's TV mode** (`?tv`), because they don't fit it: View type, Scroll-down video size, Favorites, Hide channels, Sort, Show breaks, Show play head, Group marathons, Time window, Program information, Program list, Show previously aired program, Tape stack, Tube, Theater mode, Volume slider, Auto spelunk and Stay in Watch on refresh. The Delve menu shows them as off there; your choices are kept for normal pages. Audio tweaks, Picture tweaks and Watermark work there with the settings you chose on a normal page, but TV mode hides their buttons.
+- **Some features are off in the site's TV mode** (`?tv`), because they don't fit it: View type, Scroll-down video size, Favorites, Hide channels, Sort, Search, Show breaks, Show play head, Group marathons, Time window, Program information, Program list, Show previously aired program, Tape stack, Tube, Theater mode, Volume slider, Auto spelunk and Stay in Watch on refresh. The Delve menu shows them as off there; your choices are kept for normal pages. Audio tweaks, Preload favorites, Picture tweaks and Watermark work there with the same settings as on a normal page. TV mode hides their buttons; change the settings of all but Preload favorites under DELVE in its MENU.
 - **Split looks like Wide:** your window is under 1400 px wide.
 - **Descriptions or links are missing:** not every program has an IMDb or Archive entry, and descriptions come from `data.spelunkr.tv`. Make sure your userscript extension allows that connection.
 - **Audio tweaks: a channel has no sound or the AUDIO button does nothing:** that stream couldn't be played through Delve (see the Delve messages in the browser console, which start with `[delve]`). Reload the page; if the channel keeps failing, switch Audio tweaks off for it.

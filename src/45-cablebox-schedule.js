@@ -8,6 +8,21 @@
   // Tells apart a channel's programs with the same title: one archive item can hold several files, and one file several programs.
   function cableProgramTape({ id, file, mp4, inS }) { return [id, file || mp4, inS || 0].join('\n'); }
   function cableProgramKey({ title, tape = '' }) { return title + '\n' + tape; }
+  // One line-up's cableSeriesByTitle().
+  function cableLineupSeries(channel, items, details) {
+    const MOVIE_MINUTES = 60;
+    // A guess for splitting titles only: a long program with a director, outside a series and the film channels.
+    function looksLikeMovie(item, detail) {
+      if (channel.family === 'film') return false;   // their split titles are hosted shows
+      if (item.show || detail.season || detail.episode) return false;
+      return !!detail.director && ((item.outS || item.duration) - (item.inS || 0)) / 60 >= MOVIE_MINUTES;
+    }
+    return cableSeriesByTitle(items, details, {
+      channelSeries: cableChannelSeries(channel.id),
+      isRewind: item => channel.family === 'rewind' || item.offAir === true,   // what the site labels REWIND
+      isMovie: looksLikeMovie,
+    });
+  }
   function startCableSchedule(getJSON, subtitlesPath) {
     const DATA_BASE = 'https://data.spelunkr.tv/';
     const newPrograms = createCableNewPrograms({ readLineup: version => versionFile(version.manifest), readPreviousLineup: path => getJSON(DATA_BASE + path) });
@@ -23,14 +38,6 @@
     const MAX_LATER_PRESSES = 60;
     const WAIT_MS = 20000, POLL_MS = 8;
     const MAX_MISSING_CARDS = 3;
-
-    // A guess for splitting titles only: a long program with a director, outside a series and the film channels.
-    const MOVIE_MINUTES = 60;
-    function looksLikeMovie(channel, item, detail) {
-      if (channel.family === 'film') return false;   // their split titles are hosted shows
-      if (item.show || detail.season || detail.episode) return false;
-      return !!detail.director && ((item.outS || item.duration) - (item.inS || 0)) / 60 >= MOVIE_MINUTES;
-    }
 
     // Screens waiting for details; each is told once for all the programs found together.
     const waitingByProgram = new Map(), toTell = new Set();
@@ -180,11 +187,7 @@
     async function readSeries(channel, version) {
       const [manifest, details] = await versionData(version);
       if (!seriesByVersion.has(version.manifest)) {
-        seriesByVersion.set(version.manifest, cableSeriesByTitle(manifest.items || [], details.items || [], {
-          channelSeries: cableChannelSeries(channel.id),
-          isRewind: item => channel.family === 'rewind' || item.offAir === true,   // what the site labels REWIND
-          isMovie: (item, detail) => looksLikeMovie(channel, item, detail),
-        }));
+        seriesByVersion.set(version.manifest, cableLineupSeries(channel, manifest.items || [], details.items || []));
       }
       return seriesByVersion.get(version.manifest);
     }

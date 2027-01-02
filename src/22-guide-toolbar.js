@@ -1,16 +1,19 @@
   // ---------------------------------------------------------------------------
-  // Guide toolbar: Favorites and Sort at the top of the guide, plus a star on every channel. Guide view only.
+  // Guide toolbar: Favorites, Sort, Search (167) and the tape stack's tabs (56) at the top of the guide, plus a star on every channel. Guide view only.
   // Channels are hidden / re-ordered with an attribute and CSS `order`, so the site's elements are never moved or rebuilt.
   // ---------------------------------------------------------------------------
   const BAR_CSS = `
 .delve-bar { position: sticky; top: var(--dock-h, 0px); z-index: 8; flex: 0 0 auto; box-sizing: border-box; height: 52px; padding: 8px; display: flex; align-items: center; gap: 8px; background: inherit; }
 .delve-bar button { min-height: 36px; padding: 0 14px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; cursor: pointer; }
 .delve-bar .delve-select { display: inline-block; width: auto; min-width: 190px; }
+.delve-searchbtn > svg { display: none; width: 18px; height: 18px; fill: currentColor; }
 .delve-bar > [hidden] { display: none !important; }   /* the site's button classes set a display that beats [hidden] */
 @media (max-width: 480px) {
+  .delve-bar, .delve-bar > .delve-modebar { gap: 4px; }
   .delve-bar button { padding: 0 8px; letter-spacing: 0; }
-  .delve-bar .delve-select { min-width: 0; flex: 1 1 0; width: 0; }
-  .delve-bar .delve-fav-label, .delve-bar .delve-hidden-label { display: none; }
+  .delve-bar .delve-select { min-width: 0; flex: 1 1 0; width: 0; padding: 0 4px 0 8px !important; }   /* !important: the site's buttons have a heavier padding */
+  .delve-bar .delve-fav-label, .delve-bar .delve-hidden-label, .delve-bar .delve-search-label { display: none; }
+  .delve-searchbtn > svg { display: block; }
 }
 html[data-delve-bar] :is(.app--guide, .app--watch:not(.app--channel)) .tv-grid .grid-time-header { top: calc(var(--dock-h, 0px) + 52px) !important; }   /* !important: the site has a heavier rule in watch mode */
 :is(.app--guide, .app--watch:not(.app--channel)) .grid-time-header { order: -1; }
@@ -75,7 +78,7 @@ html[data-delve-favorites] .grid-channel-fav { display: none; }
     ensureGuide();
   }
 
-  let bar = null, favBtn = null, hiddenBtn = null, sortSel = null;
+  let bar = null, favBtn = null, hiddenBtn = null, sortSel = null, searchBtn = null;
   function buildBar() {
     const b = el('div', 'delve-bar');
     favBtn = el('button', 'delve-favbtn popup-toggle-btn');
@@ -92,7 +95,13 @@ html[data-delve-favorites] .grid-channel-fav { display: none; }
     sortSel.setAttribute('aria-label', 'Sort channels');
     Object.keys(SORTS).forEach(k => { const o = el('option', null, (window.matchMedia('(max-width: 480px)').matches ? '' : 'Sort: ') + SORTS[k]); o.value = k; sortSel.append(o); });
     sortSel.addEventListener('change', () => { setSettings({ sort: sortSel.value }); ensureGuide(); });
-    b.append(favBtn, hiddenBtn, sortSel);
+    searchBtn = el('button', 'delve-searchbtn bbtn bbtn-outline');
+    searchBtn.append(cablePathIcon(cableMagnifierPath()), el('span', 'delve-search-label', 'Search'));   // phones show the icon, others the word
+    searchBtn.type = 'button';
+    searchBtn.title = 'Search channels and programs';
+    searchBtn.setAttribute('aria-label', 'Search channels and programs');
+    searchBtn.addEventListener('click', () => guideSearch.open());
+    b.append(favBtn, hiddenBtn, sortSel, searchBtn);
     return b;
   }
   // The sort in effect: Channel # when the Sort feature is off, or when "Favorites first" is chosen but Favorites is off.
@@ -101,23 +110,23 @@ html[data-delve-favorites] .grid-channel-fav { display: none; }
   function ensureBar() {
     const grid = document.querySelector(':is(.app--guide, .app--watch:not(.app--channel)) .tv-grid');
     // With every tool switched off there is nothing to put on the bar, so there is no bar.
-    if (!grid || !(settings.favoritesOn || settings.hideChannelsOn || settings.sortOn)) {
+    if (!grid || !(settings.favoritesOn || settings.hideChannelsOn || settings.sortOn || settings.searchOn || settings.tapesOn)) {
       if (bar && bar.parentNode) bar.remove();
       root.removeAttribute('data-delve-bar');
       return;
     }
     if (!bar) bar = buildBar();
-    const first = grid.firstElementChild;
-    const slot = first && first.classList.contains('delve-modebar') ? first.nextElementSibling : first;   // the tape stack's tabs, when on, come first
-    if (slot !== bar) grid.insertBefore(bar, slot);
+    if (grid.firstElementChild !== bar) grid.prepend(bar);
     root.setAttribute('data-delve-bar', '1');
     favBtn.hidden = !settings.favoritesOn;
     hiddenBtn.hidden = !settings.hideChannelsOn;
     hiddenBtn.classList.toggle('popup-toggle-btn--on', settings.showHidden);
     hiddenBtn.setAttribute('aria-pressed', String(settings.showHidden));
     sortSel.hidden = !settings.sortOn;
+    searchBtn.hidden = !settings.searchOn;
     const favOpt = sortSel.querySelector('option[value="favorites"]');
-    if (favOpt) { favOpt.disabled = !settings.favoritesOn; favOpt.hidden = !settings.favoritesOn; }
+    // Only when it changes: any write makes the browser redraw the open list.
+    if (favOpt && favOpt.hidden === settings.favoritesOn) favOpt.disabled = favOpt.hidden = !settings.favoritesOn;
     favBtn.classList.toggle('popup-toggle-btn--on', settings.favOnly);
     favBtn.setAttribute('aria-pressed', String(settings.favOnly));
     if (sortSel.value !== effectiveSort()) sortSel.value = effectiveSort();

@@ -10,6 +10,7 @@
 @media (max-width: 480px) { :root .delve-audio-ctl .delve-audio-panel { position: fixed; z-index: 1000; left: 50% !important; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%) !important; max-height: calc(100vh - 40px); overflow-y: auto; } }
 .delve-audio-panel .delve-seg { gap: 4px; }
 :root .delve-audio-panel .delve-seg button { padding-left: 2px; padding-right: 2px; letter-spacing: 0; font-size: 16px; }
+:root .delve-audio-panel .delve-seg :is([data-sound-effect], [data-digital-compression], [data-reverb]) { flex: 1 1 auto; white-space: nowrap; }
 .delve-audio-panel .cc-panel-head { display: flex; justify-content: space-between; text-align: left; }
 :root .delve-audio-panel .delve-slider.player-volume-slider { display: block; flex: none; width: 100%; max-width: none; margin: 6px 0 0; box-sizing: border-box; }
 .delve-audio-panel [data-audio-section] > .cc-panel-head:not(:first-child) { margin-top: 12px; }

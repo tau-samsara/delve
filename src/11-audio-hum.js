@@ -102,6 +102,11 @@
 
   const savedHum = choice => (choice === 'off' ? 0 : choice === 'auto' ? 'auto' : Number(choice));
 
+  function chooseHum(key) {
+    if (key === 'auto') startHumDetection();
+    setSettings({ hum: savedHum(key) });
+  }
+
   // The popup's Hum filter row: Off, Auto and one button per mains frequency.
   function buildHumControls() {
     const head = document.createElement('div');
@@ -114,10 +119,7 @@
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'popup-toggle-btn'; button.dataset.humChoice = key; button.textContent = name;
       button.title = key === 'off' ? 'No hum filter' : key === 'auto' ? 'Listens to each new tape for mains hum, then cuts it at 50 or 60 Hz; off until it knows' : 'Cuts hum at ' + name + ' and its overtones';
-      button.addEventListener('click', () => {
-        if (key === 'auto') startHumDetection();
-        setSettings({ hum: savedHum(key) });
-      });
+      button.addEventListener('click', () => chooseHum(key));
       choices.append(button);
     });
     return [head, choices];

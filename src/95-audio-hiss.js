@@ -37,7 +37,7 @@
   async function connectHissRemover() {
     const { context, hiss } = audioGraph;
     try {
-      hiss.removerModule ||= loadHissRemover(context);
+      hiss.removerModule ||= addWorklet(context, hissRemoverWorklet);
       await hiss.removerModule;
       if (hiss.choice !== 'removed' || hiss.remover) return;
       hiss.remover = new AudioWorkletNode(context, 'delve-hiss-remover', { channelCount: 2, channelCountMode: 'explicit', outputChannelCount: [2] });
@@ -53,8 +53,8 @@
     hiss.remover.connect(hiss.output);
   }
 
-  async function loadHissRemover(context) {
-    const url = URL.createObjectURL(new Blob(['(' + hissRemoverWorklet + ')()'], { type: 'text/javascript' }));
+  async function addWorklet(context, worklet) {
+    const url = URL.createObjectURL(new Blob(['(' + worklet + ')()'], { type: 'text/javascript' }));
     try { await context.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
   }
 
